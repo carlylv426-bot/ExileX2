@@ -165,7 +165,7 @@ public partial class ChaosTrialTests
         Assert.Contains(Rooms.Claimable, s.QuestFlags);
         Assert.Equal(2, s.AscendancyPoints);
         Assert.Equal(TrialAltarStatusPoe2.Awarded, s.UseTrialAltar(AscendancyTrialPoe2.Chaos).Status);
-        var retry = Expedition([.. s.QuestFlags], [.. s.SavedItems], scope: save);
+        var retry = Expedition(InstanceFlagsPoe2Tests.NextArea(s.QuestFlags), [.. s.SavedItems], scope: save);   // out and in again, after a restart
         Assert.Equal(Route.RewardLanding, retry.Walk.Cell(0));
         var before = save.Writes;
         ClickBox(retry, 1);

@@ -66,6 +66,15 @@ log says that a level is not the same. The bytes are described in [the level gen
   The current fight or objective restarts. Confirm a new rematch again if the
   Gateway restarted before it spent your pass. Chaos room progress stays
   session-only. Committed flags, items, points and class persist.
+* These flags are in the client's table of an instance's flags, but stay with
+  the character (`Poe2InstanceFlags.TrialProgress`): the cleared first floor
+  (`Sanctum-KillFloorBossCompleted`), the way from the temple to the twins and
+  Ashar (`Sanctum-KillBossEntered`, `Sanctum-KillBossCompleted`), the cleared
+  Trial of Chaos (`UtlimatumTrialComplete`) and its unopened chest
+  (`UltimatumRewardsClaimable`). A save that lost one of the two clears while
+  every area change took them gets it back on the next entry: the key's "used"
+  flag is there and the clear's points are not. A lost chest or a lost run to
+  Ashar cannot be told from the save and does not come back.
 * A save from before this feature has no checkpoint. The server rejects an
   invalid checkpoint or one without the matching character and ticket state.
   `/trial abandon` ends the current attempt and removes its checkpoint.

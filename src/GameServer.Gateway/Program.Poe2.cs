@@ -170,6 +170,7 @@ partial class Program
     static readonly TimeSpan Poe2EndTimeout = TimeSpan.FromSeconds(2);   // for the client to close after the reason
 
     static readonly Poe2LiveSessions Poe2Live = new();
+    static readonly Poe2SharedTowns Poe2Towns = new();
 
     // The client's table for the latency answers (Poe2LatencyAnswers), read once it is there.
     internal static byte[]? Poe2LatencyMask;
@@ -600,8 +601,11 @@ partial class Program
                 session.IsCharacterOnline = Poe2Live.IsOnline;
                 session.WaitForClient = true;
                 var groundVisit = new Poe2InstanceItems.Visit($"{instanceKey}|{ticket.MemoryKey}", session.TakeGroundItems, inventorySaves.Drain);
+                Poe2SharedTowns.Entry? townEntry = null;
                 leaveInstance = saved =>
                 {
+                    Poe2Towns.Leave(townEntry);
+                    townEntry = null;
                     Poe2LeaveInstance(monsterVisit, session);   // wave 107
                     Poe2GroundItems.Leave(groundVisit, keep: saved);
                 };
@@ -790,6 +794,7 @@ partial class Program
                         }
                         if (!wasInWorld && session.InWorld)
                         {
+                            if (areaRow?.Town == true) townEntry = Poe2Towns.Join(instanceKey, session);
                             Poe2RestCollection.Server.Enter();
                             if (session.ClientAreaHashes is { } hashes) _ = ServerLevelsPoe2.Shared.CheckClient(Poe2AreaId(area), seed, hashes.Tile);
                             frameLoop = InstanceSessionPoe2.PreciseFramesDefault

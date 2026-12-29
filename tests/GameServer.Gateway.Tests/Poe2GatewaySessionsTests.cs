@@ -270,4 +270,72 @@ public class Poe2GatewaySessionsTests
             Directory.Delete(folder, recursive: true);
         }
     }
+
+    // PARTY-06: entering a shared town creates mutual remote player objects (name, class, visible gear) under unused IDs,
+    // and leaving or disconnecting sends exactly one removal.
+    [Fact]
+    public void Second_player_entering_shared_town_creates_mutual_remote_actors_and_leaving_removes_once()
+    {
+        var towns = new Poe2SharedTowns();
+        var witchGear = new[] { new VisibleItem(0, 1234), new VisibleItem(2, 5678) };
+        var warriorGear = new[] { new VisibleItem(0, 2345), new VisibleItem(1, 6789) };
+        var exit = new AreaTransitionObjectPoe2(220, 200, 0x1001);
+
+        var alice = new InstanceSessionPoe2(
+            new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 100, Name: "Alice", ClassRow: 1, Visible: witchGear),
+            exits: [exit]);
+        var bob = new InstanceSessionPoe2(
+            new PlayerObjectPoe2(GridX: 205, GridY: 200, Life: 120, Name: "Bob", ClassRow: 2, Visible: warriorGear),
+            exits: [exit]);
+        var charlie = new InstanceSessionPoe2(
+            new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 90, Name: "Charlie", ClassRow: 3),
+            exits: [exit]);
+
+        byte[] areaGenerated = Convert.FromHexString("009A003533F5D53A64F181");
+        alice.Handle(areaGenerated, 0);
+        bob.Handle(areaGenerated, 0);
+        charlie.Handle(areaGenerated, 0);
+
+        var aliceEntry = towns.Join("Standard|G1_town#1", alice);
+        Assert.Empty(alice.Tick(0.1));
+
+        var bobEntry = towns.Join("Standard|G1_town#1", bob);
+        var charlieEntry = towns.Join("Hardcore|G1_town#2", charlie);
+
+        // Charlie in a different town sees neither and is seen by neither.
+        Assert.Empty(charlie.Tick(0.2));
+        Assert.Null(charlie.RemotePlayerId("Alice"));
+        Assert.Null(charlie.RemotePlayerId("Bob"));
+
+        // Alice receives exactly one CreateObject (0x02F7) for Bob under a fresh unused ID, with Bob's name, class, and gear.
+        var aliceMessages = alice.Tick(0.2);
+        var createBob = Assert.Single(aliceMessages);
+        uint bobIdInAlice = Assert.NotNull(alice.RemotePlayerId("Bob"));
+        Assert.NotEqual(alice.PlayerId, bobIdInAlice);
+        Assert.NotEqual(alice.ExitId(0), bobIdInAlice);
+        var expectedBobBlob = bob.RemotePlayerState().Actor.Blob();
+        Assert.Equal(InstanceProtocolPoe2.CreateObject(bobIdInAlice, InstanceEntities.ObjectTypeHash(InstanceSessionPoe2.DefaultObjectType), expectedBobBlob), createBob);
+
+        // Bob receives exactly one CreateObject (0x02F7) for Alice under a fresh unused ID, with Alice's name, class, and gear.
+        var bobMessages = bob.Tick(0.2);
+        var createAlice = Assert.Single(bobMessages);
+        uint aliceIdInBob = Assert.NotNull(bob.RemotePlayerId("Alice"));
+        Assert.NotEqual(bob.PlayerId, aliceIdInBob);
+        Assert.NotEqual(bob.ExitId(0), aliceIdInBob);
+        var expectedAliceBlob = alice.RemotePlayerState().Actor.Blob();
+        Assert.Equal(InstanceProtocolPoe2.CreateObject(aliceIdInBob, InstanceEntities.ObjectTypeHash(InstanceSessionPoe2.DefaultObjectType), expectedAliceBlob), createAlice);
+
+        // Alice leaves (and a duplicate Leave call is a no-op): Bob receives exactly one removal (0x02FA).
+        towns.Leave(aliceEntry);
+        towns.Leave(aliceEntry);
+        var bobRemoval = Assert.Single(bob.Tick(0.3));
+        Assert.Equal(0x02, bobRemoval[0]);
+        Assert.Equal(0xFA, bobRemoval[1]);
+        Assert.Equal(aliceIdInBob, System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(bobRemoval.AsSpan(2, 4)));
+        Assert.Null(bob.RemotePlayerId("Alice"));
+        Assert.Empty(bob.Tick(0.4));
+
+        towns.Leave(bobEntry);
+        towns.Leave(charlieEntry);
+    }
 }

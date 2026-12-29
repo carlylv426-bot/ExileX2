@@ -7936,8 +7936,8 @@
     "needs": [
       "PARTY-04"
     ],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "PoE2 1.0.1 · InstanceSessionPoe2.RemotePlayers.cs and Poe2SharedTowns (wired in Program.Poe2.cs) mutually create remote player actors (name, class, visible gear) under fresh unused object IDs on shared town entry and emit one removal on leave/disconnect; Poe2GatewaySessionsTests.Second_player_entering_shared_town_creates_mutual_remote_actors_and_leaving_removes_once passed (9/9 Poe2GatewaySessionsTests)."
   },
   {
     "id": "PARTY-07",

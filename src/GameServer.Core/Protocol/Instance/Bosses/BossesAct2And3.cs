@@ -334,6 +334,9 @@ public sealed partial class InstanceSessionPoe2
 
     static BossScriptPoe2 Ekbab() => new()
     {
+        // MastodonSlam, MastodonSlamBackTurn, MastodonDualSwipe, MastodonAttackRightTurnHalf, MastodonAttackLeftTurnHalf
+        // carry action_do_not_face_target in GrantedEffectStatSets; MeleeAtAnimationSpeed and MastodonCharge do not (BOSS-59).
+        KeepsHeading = true,
         Phases =
         [
             new BossPhasePoe2("one", EnterBelow: 1)

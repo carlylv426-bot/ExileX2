@@ -321,4 +321,75 @@ public class BossesAct2And3Poe2Tests
             Assert.Equal([(guard, 1), (elite, 1)], script.Adds.OrderBy(a => a.Variety));
         }
     }
+
+    // BOSS-59: Ekbab's skills with action_do_not_face_target strike along his heading; moves without the stat still face the player.
+    [Fact]
+    public void Ekbab_swings_do_not_face_target_moves_along_his_heading_while_other_moves_face_the_player()
+    {
+        const string ekbabId = "Metadata/Monsters/MastodonBoss/MastodonBoss";
+        var script = Script(ekbabId);
+        Assert.True(script.KeepsHeading);
+
+        InstanceSessionPoe2 EkbabSession(string skillId, bool doNotFace, BossMovePoe2 move, int playerX, int playerY)
+        {
+            string flags = doNotFace ? ",\"flags\":[\"action_do_not_face_target\"]" : "";
+            var table = Poe2Bosses.Parse($$"""
+            {"bosses":[{"id":"{{ekbabId}}","row":736,"name":"Ekbab, Ancient Steed","areas":[{"area":"G2_5_2","level":22}],
+              "bar":true,"lifeMultiplier":200,"damageMultiplier":270,
+              "skills":[{"effect":100,"id":"{{skillId}}","active":"melee","castMs":1000,"levels":[[1,500,600]]{{flags}}}]}]}
+            """);
+            string[] states = ["boss_life_bar", "first_aggro", "dead", "necromancerdeath"];
+            var variety = new Poe2Monsters.Variety(ekbabId, 736, [.. MonsterObjectPoe2.BaseComponents, "StateMachine"],
+                SharedStates: states, Name: "Ekbab, Ancient Steed", AttackSpeed: 2145, MaximumAttackDistance: 25,
+                MovementSpeed: 35, ObjectSize: 5, MaxAgroRange: 90, AttackEffect: 100, AttackLevels: [[1, 500, 600]]);
+            var attack = Poe2Monsters.AttackOf(variety, Level16)!;
+            var monster = new Poe2Monster(ekbabId, 736, 16,
+                new MonsterObjectPoe2(220, 200, 1000, variety.Components, SharedStates: states,
+                    Skills: Poe2Bosses.SkillsFor(table.Find(ekbabId)!, 16, attack)),
+                variety, Level16, attack);
+            var session = new InstanceSessionPoe2(
+                new PlayerObjectPoe2(GridX: playerX, GridY: playerY, Life: 500_000, Skills: WarriorSkills),
+                monsters: [monster], random: new Random(1))
+            { BossTable = table, BossTapers = false };
+            session.OverrideBoss(ekbabId, script with { Phases = [new BossPhasePoe2("one", 1) { Moves = [move] }] });
+            session.Handle(AreaGenerated, -InstanceSessionPoe2.ArrivalSeconds);
+            return session;
+        }
+
+        var slam = BossMovePoe2.Circle("MastodonSlam", radiusCells: 10, delaySeconds: 0.896, weight: 2, cooldown: 3, at: BossAim.Target) with { ActionSeconds = 1.682 };
+        // 1. Staying in front of Ekbab during MastodonSlam (action_do_not_face_target): hit.
+        var front = EkbabSession("MastodonSlam", doNotFace: true, slam, 200, 200);
+        int frontLife = front.PlayerLife;
+        Run(front, 0, 5);
+        Assert.True(front.PlayerLife < frontLife);
+
+        // 2. Stepping to Ekbab's side once his heading is established along (-1, 0) and MastodonSlam starts: missed.
+        var side = EkbabSession("MastodonSlam", doNotFace: true, slam, 200, 200);
+        double startedAt = -1;
+        for (double t = 0; t <= 5; t += 0.05)
+        {
+            var sent = side.Tick(t);
+            if (side.BossHeading(0) is { X: < -0.9 } && sent.Any(m => m.Length > 12 && m[0] == InstanceSkillsPoe2.ActionStartedId >> 8 && m[1] == (InstanceSkillsPoe2.ActionStartedId & 0xff)))
+            {
+                startedAt = t;
+                break;
+            }
+        }
+        Assert.True(startedAt >= 0);
+        var bossAt = side.MonsterCell(0, startedAt);
+        side.Walk.Place(bossAt.X, bossAt.Y + 20, startedAt + 0.05);
+        int sideLife = side.PlayerLife;
+        Run(side, startedAt + 0.05, startedAt + 1.5);
+        Assert.Equal(sideLife, side.PlayerLife);
+
+        // 3. A move without action_do_not_face_target (MeleeAtAnimationSpeed) still faces and hits a player to his side.
+        var melee = BossMovePoe2.Melee("MeleeAtAnimationSpeed", weight: 4);
+        var meleeSession = EkbabSession("MeleeAtAnimationSpeed", doNotFace: false, melee, 200, 200);
+        Run(meleeSession, 0, 0.5);
+        var atMelee = meleeSession.MonsterCell(0, 0.5);
+        meleeSession.Walk.Place(atMelee.X, atMelee.Y + 8, 0.55);
+        int meleeLife = meleeSession.PlayerLife;
+        Run(meleeSession, 0.55, 5);
+        Assert.True(meleeSession.PlayerLife < meleeLife);
+    }
 }

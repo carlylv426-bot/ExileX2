@@ -8529,8 +8529,8 @@
     "test": "BossesAct2And3Poe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "PoE2 1.0.1 · BossesAct2And3Poe2Tests.Ekbab_swings_do_not_face_target_moves_along_his_heading_while_other_moves_face_the_player passed (BossesAct2And3 + BossesAct5Fights all green): set KeepsHeading = true on Ekbab(); MastodonSlam/MastodonSlamBackTurn/MastodonDualSwipe/MastodonAttackRightTurnHalf/MastodonAttackLeftTurnHalf (action_do_not_face_target) strike along Ekbab's heading (front hit, side step missed), while MeleeAtAnimationSpeed/MastodonCharge without the stat continue facing the player."
   },
   {
     "id": "BOSS-60",

@@ -8106,8 +8106,8 @@
     "test": "LevelGenerationPoe2Tests",
     "suite": "Data",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "PoE2 1.0.1 (build 27643583) · Agents/docs/re/011-level-generation.md records Conquerors_ForestCamp (battlefield_01.dgr) across seeds 1–10 via LevelGen (1173×1311, 152,743 walkable cells, 28 doodads, 13 objects, 0 stops); LevelGenerationPoe2Tests.Conquerors_forest_camp_selects_variant_58_and_places_arrival_on_walkable_ground passed."
   },
   {
     "id": "LEAGUE-06",

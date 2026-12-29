@@ -498,6 +498,27 @@ and G3_1 seed 1 agree in every draw of the generator and in the tile hash):
 - *A room tagged "special…"* has no tag once its number is read (`0x142da7a41`), so it does not close its cells to overlays
   (G1_11's DeadBull, Barrow and Landmark rooms). 26744644 does the same.
 
+### Conquerors battlefield offline generation (`LEAGUE-05`)
+
+`Conquerors_ForestCamp` ("Forest Outpost", `battlefield_01.dgr`, variant `58`, hash16 `0x23d0`) was generated offline on
+Steam build `27643583` across seeds 1 to 10 with `dotnet run --project scripts/re/levelgen -- poe2 Conquerors_ForestCamp <seed>`.
+All 10 seeds complete with zero generator stops and place the fallback arrival on walkable ground:
+
+| Seed | Status | Size | Walkable cells | Doodads | Objects | Arrival walkable |
+|---|---|---|---|---|---|---|
+| 1 | generated | 1173×1311 | 152,743 | 28 | 13 | yes |
+| 2 | generated | 1173×1311 | 152,743 | 28 | 13 | yes |
+| 3 | generated | 1173×1311 | 152,743 | 28 | 13 | yes |
+| 4 | generated | 1173×1311 | 152,743 | 28 | 13 | yes |
+| 5 | generated | 1173×1311 | 152,743 | 28 | 13 | yes |
+| 6 | generated | 1173×1311 | 152,743 | 28 | 13 | yes |
+| 7 | generated | 1173×1311 | 152,743 | 28 | 13 | yes |
+| 8 | generated | 1173×1311 | 152,743 | 28 | 13 | yes |
+| 9 | generated | 1173×1311 | 152,743 | 28 | 13 | yes |
+| 10 | generated | 1173×1311 | 152,743 | 28 | 13 | yes |
+
+Verified by `LevelGenerationPoe2Tests.Conquerors_forest_camp_selects_variant_58_and_places_arrival_on_walkable_ground` and `dotnet run --project scripts/re/levelgen -- poe2 Conquerors_ForestCamp <1..10>`.
+
 New in this build, the placer also clears the height of the vertices inside the spot (`0x1423ff8e0`).
 
 For implementation history of the shared terrain algorithms, consult the [archived generator notes](https://github.com/Ehco/ExileX2/blob/965c2b49796275cbb06e1e192415cb5a9aea9ae3/Agents/docs/re/011-level-generation.md). The active generator reads PoE2 files only.

@@ -195,4 +195,25 @@ public class LevelGenerationPoe2Tests
             var.AddRange(b);
         }
     }
+
+    // LEAGUE-05: Conquerors battlefield topology selection (variant 58) and walkable arrival check.
+    [Fact]
+    public void Conquerors_forest_camp_selects_variant_58_and_places_arrival_on_walkable_ground()
+    {
+        var synthetic = Poe2Area("Conquerors_ForestCamp", town: false, type: 2,
+            tops: [new TopologyInfo("Metadata/Terrain/Gallows/Leagues/Conquerors/Battlefields/Act1_ForestCamp/Graphs/battlefield_01.dgr", [0], 58)]);
+        var picked = Assert.Single(LevelGenerator.Choices(synthetic, AreaInfo.Poe2DefaultVariant));
+        Assert.Equal(58, picked.Variant);
+        Assert.Contains("battlefield_01.dgr", picked.Graph);
+
+        // Verify fallback arrival lands on walkable ground when an object sits beside blocked border cells.
+        var placed = new[]
+        {
+            new GameServer.Core.World.Poe2Areas.PlacedObject("Metadata/MiscellaneousObjects/AreaTransition_Auto", null, "gate_02.arm", 58, 81, 0),
+        };
+        static bool Walkable(int x, int y) => x >= 50 && x <= 70 && y >= 75 && y <= 90;
+        var arrival = GameServer.Core.World.Poe2Travel.FallbackArrival(placed, [], Walkable);
+        Assert.NotNull(arrival);
+        Assert.True(Walkable(arrival!.Value.X, arrival.Value.Y));
+    }
 }

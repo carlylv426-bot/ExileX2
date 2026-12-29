@@ -4154,7 +4154,8 @@ Ninth Treasure have no boss bar and are shown without the rarity.
   `server_only`, and DreadnoughtArena_01.tgt, the ground between, holds no mesh. The server did not send them, so the client drew nothing under the fight (seen
   2026-12-29: both stood in the air over the sand). *Now* they are sent (`Poe2SecondArena.Deck`, `DeckFront`; `quest-objects.json` format 3), at their records'
   height 0, which is the walkable ground's; the terrain under the front half is 195 units lower. At the cut ArenaCart gets `has_exploded` 1 (its client part swaps
-  the whole hull for the damaged one) and `stop_all_dreadnought_movement` 1. The deck has not been seen in the client yet.
+  the whole hull for the damaged one) and `stop_all_dreadnought_movement` 1. Seen in the client on 2026-12-29: the deck is drawn
+  under the fight (the damaged hull was not looked at on its own).
   *Read* (build 27643583): the core that crashes with the deck is CaravanBoss with `arena_core`, whose .ot has `no_serialise`: the client makes it itself, and it
   must not be sent. Its mesh is transparent (`CartWobbleRig/cart_mesh.sm`).
   PerennialKing.ot destroys it at `on_state_dead_1` and in its client Function `destroy_cart_core` (crash_01), has the shared state `first_arena_complete`

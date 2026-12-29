@@ -74,6 +74,19 @@ public class InstanceOpeningPoe2Tests
             Convert.ToHexString(new AreaInstancePoe2(InstanceId: 1, AreaHash: 0x6a61, Seed: 7, Level: 0, MiniQuestState: 13).Encode()));
     }
 
+    // 1.0.1 writer 0x142517f20: the bytes at +0x188 end the message, with bit 3 of the second flag byte; reader 0x1421b7970, little-endian.
+    [Fact]
+    public void Area_instance_ends_with_what_a_terrain_plugin_is_told()
+    {
+        var plain = new AreaInstancePoe2(InstanceId: 1, AreaHash: 0x3f70, Seed: 7, Level: 22);
+        string wire = Convert.ToHexString(plain.Encode()), told = Convert.ToHexString((plain with { Plugin = new(0x20b5, [1, 0x23, 0, 0xff, 0xff]) }).Encode());
+        Assert.Equal(wire[..38] + "00" + "08" + wire[42..] + "000C" + "2000" + "01" + "B520" + "0500" + "012300FFFF", told);
+        // After the league's part, which has its own bit.
+        plain = plain with { LeagueSiteCulture = 4 };
+        (wire, told) = (Convert.ToHexString(plain.Encode()), Convert.ToHexString((plain with { Plugin = new(0x20b5, []) }).Encode()));
+        Assert.Equal(wire[..38] + "80" + "08" + wire[42..] + "0007" + "2000" + "01" + "B520" + "0000", told);
+    }
+
     [Fact]
     public void Area_instance_defaults_encode_the_Clearfell_opening_fields()
     {

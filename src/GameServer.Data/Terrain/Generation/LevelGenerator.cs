@@ -11,7 +11,8 @@ public sealed record AreaInfo(string Id, bool IsTown, IReadOnlyList<TopologyInfo
 {
     public int DefaultVariant { get; init; } = Poe2DefaultVariant;
 
-    internal Poe2TrialTerrain.Layout? TrialRoom { get; init; }
+    /// <summary>The rooms the server names in 0x1e for SanctumPlugin (<see cref="SanctumEntry"/>).</summary>
+    internal IReadOnlyList<SanctumEntry> SanctumRooms { get; init; } = [];
 
     /// <summary>The selected PoE2 client's default topology variant (Topologies +0x40).</summary>
     public static int Poe2DefaultVariant => Poe2Data.DefaultVariant;
@@ -158,7 +159,7 @@ public static class LevelGenerator
         {
             var tiler = new DungeonTiler(files, rng, notes, pool)
             {
-                Secondaries = secondaries, Town = area.IsTown, TrialRoom = area.TrialRoom, NobleTerraces = area.Id == "G5_15", Plugin = area.Plugin, Level = area.Level,
+                Secondaries = secondaries, Town = area.IsTown, SanctumRooms = area.SanctumRooms, NobleTerraces = area.Id == "G5_15", Plugin = area.Plugin, Level = area.Level,
             };
             grid = tiler.Generate(topology.Graph, orientation);
             records = tiler.Records;
@@ -219,6 +220,12 @@ public static class LevelGenerator
         // PoE2 0x14244e670: the terrain plugins' hook +0x20 runs before the graph's sub-areas. ShipPlugin's (0x14228f100)
         // adds the world area G4_ship: the ship's interior beside each island of Act 4.
         if (area.Plugin == "ShipPlugin") Add("G4_ship", area.SubArea?.Invoke("G4_ship"));
+        // SanctumPlugin's (1.0.1, 0x1422a84b0): each entry is a sub-area of its floor, which must not be turned.
+        foreach (var entry in area.SanctumRooms)
+        {
+            Add(entry.Floor, area.SubArea?.Invoke(entry.Floor));
+            if (result[^1].Item2 != 0) throw new InvalidOperationException("Cannot rotate sanctum subgraph");
+        }
         foreach (var id in ids) Add(id, area.SubArea?.Invoke(id));
         // 0x142047540, then: each row in the extra room pool that names a world area (+0x51) adds it the same way
         // (0x1420471f0; a row with rooms passes its first room as the topology, which names no Topologies row, so the
@@ -241,7 +248,8 @@ sealed class DungeonTiler(TerrainCache files, LevelRandom rng, List<string> note
 {
     /// <summary>The area is a town (WorldAreas IsTown): the walkability pass lets an area transition tile be enclosed.</summary>
     public bool Town { get; init; }
-    internal Poe2TrialTerrain.Layout? TrialRoom { get; init; }
+    /// <summary>The rooms of the first <see cref="Secondaries"/>, in the same order.</summary>
+    internal IReadOnlyList<SanctumEntry> SanctumRooms { get; init; } = [];
     public bool NobleTerraces { get; init; }
 
     /// <summary>The area's terrain plugin and level (<see cref="AreaInfo"/>).</summary>
@@ -307,7 +315,8 @@ sealed class DungeonTiler(TerrainCache files, LevelRandom rng, List<string> note
     /// <summary><c>0x1420457f0</c>: the record of the graph at (x, y): a .tgr's size is its graph's (+0x40 / +0x48), a
     /// .dgr's its graph's in room units. Anchoring by the orientation's corner is ported for orientation 0 only (no
     /// offset).</summary>
-    Subgraph Record(string graphPath, int x, int y, int orientation, int parent, List<Subgraph>? records = null, (int W, int H)? entry = null)
+    Subgraph Record(string graphPath, int x, int y, int orientation, int parent, List<Subgraph>? records = null, (int W, int H)? entry = null,
+        SanctumEntry? sanctum = null)
     {
         // The game's file lookup takes backslashes too (the Escher hideout's graph nodes name "Metadata\Terrain\..."), and
         // PoE2's Act 3 3_14 names "…/3_14//Subarea/Graphs/Utzaal_Interior_1.dgr": a doubled slash is one.
@@ -327,9 +336,7 @@ sealed class DungeonTiler(TerrainCache files, LevelRandom rng, List<string> note
         }
         var master = TerrainText.KeyValues(files.Text(masterPath) ?? throw new FileNotFoundException(masterPath));
         int unit = int.Parse(master.GetValueOrDefault("RoomUnitSize", "1")), overlap = int.Parse(master.GetValueOrDefault("RoomOverlap", "1"));
-        int w = (unit - overlap) * graph.Width + overlap, h = (unit - overlap) * graph.Height + overlap;
-        if (parent < 0 && TrialRoom is { } trial)
-            (w, h) = ((unit - overlap) * trial.Width + overlap, (unit - overlap) * trial.Height + overlap);
+        int w = (unit - overlap) * (sanctum?.Width ?? graph.Width) + overlap, h = (unit - overlap) * (sanctum?.Height ?? graph.Height) + overlap;
         if (graphPath.EndsWith(".tgr", StringComparison.OrdinalIgnoreCase)) (w, h) = (graph.Width, graph.Height);
         if ((orientation & 1) != 0 && orientation < 8) (w, h) = (h, w);
         var m = Margins(master);
@@ -440,7 +447,7 @@ sealed class DungeonTiler(TerrainCache files, LevelRandom rng, List<string> note
             }
             else
             {
-                var t = i == 0 ? this : new DungeonTiler(files, rng, notes, pool) { Town = Town, Plugin = Plugin, Level = Level, _records = records, _layouts = _layouts, _fixHeights = _fixHeights };
+                var t = i == 0 ? this : new DungeonTiler(files, rng, notes, pool) { Town = Town, SanctumRooms = SanctumRooms, Plugin = Plugin, Level = Level, _records = records, _layouts = _layouts, _fixHeights = _fixHeights };
                 t.Tilise(r, grid, records, i);
                 store = t._store;
                 roomsOf.Add(t._placed);
@@ -486,7 +493,7 @@ sealed class DungeonTiler(TerrainCache files, LevelRandom rng, List<string> note
     (int W, int H) PlaceSecondaries(List<Subgraph> records)
     {
         for (int i = 0; i < Secondaries.Count; i++)
-            records.Add(Record(Secondaries[i].Graph, 0, 0, Secondaries[i].Orientation, i + 1));
+            records.Add(Record(Secondaries[i].Graph, 0, 0, Secondaries[i].Orientation, i + 1, sanctum: SanctumRooms.ElementAtOrDefault(i)));
         int threshold = records.Count > 10 ? (int)Math.Sqrt(records.Sum(r => r.W * r.H)) * 4 / 5 : 0;
         var placed = new List<(int X0, int Y0, int X1, int Y1)> { (records[0].X, records[0].Y, records[0].X + records[0].W, records[0].Y + records[0].H) };
         int mw = records[0].W, mh = records[0].H;
@@ -694,13 +701,12 @@ sealed class DungeonTiler(TerrainCache files, LevelRandom rng, List<string> note
         bool share = true, int index = 0)
     {
         var graph = TileGraph.Parse(files.Text(graphPath) ?? throw new FileNotFoundException(graphPath));
-        if (primary && TrialRoom is { } trial) trial.Place(graph);
         // A Sanctum floor's .dgr is one node tagged "land"; the client rebuilds the first graph (0x141f5e790): 6 × 4
         // cells of 23 units, a node at cell (0, 0) with "default" for the server's first room and one at (4, 2) for its
         // second (0x141f5ea10: the room's .arm tag, any orientation). Without server data both are SanctumRooms row 0,
         // and every floor fails as the client does: the Crypt has no room of that tag ("No possible rooms found for room
         // at (0, 0)"), the others find no free cells for the second ("No suitable room found for room at (4, 2)").
-        else if (primary && graph.Nodes.Any(n => n.Tag == "land") && SanctumRoomTag(masterPath) is { } land)
+        if (primary && graph.Nodes.Any(n => n.Tag == "land") && SanctumRoomTag(masterPath) is { } land)
         {
             (graph.Width, graph.Height) = (6, 4);
             graph.Nodes = [new GraphNode { Tag = land, Descriptions = ["default"] }, new GraphNode { X = 4 * 23, Y = 2 * 23, Tag = land }];
@@ -719,6 +725,7 @@ sealed class DungeonTiler(TerrainCache files, LevelRandom rng, List<string> note
         }
         // The plugins' graph hook (0x142444f19) comes after the turn (0x142444e72).
         estate?.Graph(graph, graphOrientation, _layouts[1], EstateGroups(1));
+        if (index > 0 && SanctumRooms.ElementAtOrDefault(index - 1) is { } rooms) rooms.Graph(graph);
         TileGraphGenerator.Prepare(graph, rng, primary);
         // A subgraph whose parent is the first takes its share of the extra terrain rows.
         if (share) pool.Spread(FeatureWeight(graphPath, _records, false), rng);

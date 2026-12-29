@@ -86,6 +86,41 @@ public class Poe2TrialRoomTerrainTests
         Assert.Throws<InvalidDataException>(() => Poe2TrialTerrain.ExpeditionRooms(map));
     }
 
+    // The client builds a floor beside its foyer's own room, and an encounter leads into a treasure room: neither is a trial room.
+    [Theory]
+    [InlineData("Airlock/airlock_01")]
+    [InlineData("Treasure/treasure_chest_bronze")]
+    public void The_rooms_beside_the_trials_do_not_count(string name)
+    {
+        var map = Map();
+        var other = map.Rooms[0] with { Path = Folder + name + ".arm", X = 795, Y = 0, Width = 5 };
+        Assert.Equal(7, Poe2TrialTerrain.ExpeditionRooms(map with { Rooms = [other, .. map.Rooms, other] }).Count);
+        Assert.Throws<InvalidDataException>(() => Poe2TrialTerrain.ExpeditionRooms(map with { Rooms = [other, .. map.Rooms.Skip(1)] }));
+    }
+
+    // SanctumPlugin's (1.0.1): bytes read at 0x142b847c0, rooms set side by side at 0x1422a8880, graph made at 0x1422a8250.
+    [Theory]
+    [InlineData(1, 0, 0, 1, 4)]
+    [InlineData(0, 0, 0, 0, 4)]
+    [InlineData(0, 3, 3, 0, 7)]   // the first one moves
+    [InlineData(3, 0, 0, 3, 5)]   // the second one reaches past it
+    public void Rooms_are_told_by_their_rows_and_replace_the_floors_graph(int way, int otherWay, int y, int otherY, int height)
+    {
+        var alone = new SanctumEntry("Sanctum_1", new(0x01bc, "boss", 7, 3, 1));
+        var pair = new SanctumEntry("Sanctum_1", new(28, "gauntlet", 3, 4, way), new(48, "chest", 1, 2, otherWay));
+        Assert.Equal([2, 0xbc, 1, 0xff, 0xff, 28, 0, 48, 0], SanctumEntry.Data([alone, pair]));
+        static (string, int, int, int)[] Nodes(TileGraph g) => [.. g.Nodes.Select(n => (n.Tag, n.X, n.Y, (int)n.Orientation))];
+        var graph = new TileGraph { Width = 6, Height = 4, Nodes = [new GraphNode { Tag = "land" }, new GraphNode { X = 23 }] };
+        graph.Edges.Add(new());
+        alone.Graph(graph);
+        Assert.Equal([("boss", 0, 0, 0)], Nodes(graph));
+        Assert.Equal((7, 3), (graph.Width, graph.Height));
+        Assert.Empty(graph.Edges);
+        pair.Graph(graph);
+        Assert.Equal([("gauntlet", 0, y * 23, 0), ("chest", 3 * 23, otherY * 23, 0)], Nodes(graph));
+        Assert.Equal((4, height), (graph.Width, graph.Height));
+    }
+
     [Fact]
     public void An_expedition_never_loads_an_unrelated_area()
     {

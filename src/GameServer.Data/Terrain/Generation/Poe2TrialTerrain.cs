@@ -2,57 +2,47 @@ using GameServer.Core.World;
 
 namespace GameServer.Data.Terrain.Generation;
 
-/// <summary>Explicit, server-only reconstruction of Trial of the Sekhemas rooms. Client placement
-/// and its room selection message are unverified. Ordinary level requests never select this layout.</summary>
+/// <summary>The floors of the Trial of the Sekhemas with rooms the server chooses. The client is told the same rooms in 0x1e
+/// (<see cref="Poe2Level.TrialFloor"/>) and builds them beside the floor's first foyer (<see cref="SanctumEntry"/>), so the generator does too.
+/// Ordinary level requests never select this layout.</summary>
 public static partial class Poe2TrialTerrain
 {
-    // The empty floor graphs in 1.0.1 use an 8 by 12 frame. The second floor points to an airlock
-    // instead. Its record extent and its layout need the same frame for the selected room.
-    internal sealed record Layout(string Tag, int Width = 8, int Height = 12)
-    {
-        public IReadOnlyList<(string Tag, int X, int Y)> Challenges { get; init; } = [];
+    /// <summary>What the client must be told to build a floor: the foyer to enter instead of the floor (Sanctum_1 to Sanctum_4 are not
+    /// in SanctumAirlocks, and the client's plugin throws in any other area), the plugin's TerrainPlugins hash and its bytes
+    /// (<see cref="SanctumEntry.Data"/>).</summary>
+    public sealed record FloorMessage(ushort Area, ushort Plugin, IReadOnlyList<byte> Rooms);
 
-        public void Place(TileGraph graph)
-        {
-            if (!graph.IsDungeon || graph.Edges.Count != 0 ||
-                graph.Nodes is not ([] or [{ Tag: "airlock_1" }]))
-                throw new InvalidDataException("Unexpected Sekhemas trial topology");
-            (graph.Width, graph.Height) = (Width, Height);
-            graph.Nodes = [new GraphNode { X = Challenges.Count == 0 ? graph.CellWidth / 2 : 5 * 23,
-                Y = Challenges.Count == 0 ? graph.CellHeight / 2 : 12 * 23,
-                Tag = Tag, Orientation = 0, Descriptions = ["default"] }];
-            // Separate dungeon components. Only session-controlled transitions can connect them.
-            foreach (var extra in Challenges)
-                graph.Nodes.Add(new GraphNode { X = extra.X * 23, Y = extra.Y * 23, Tag = extra.Tag, Orientation = 0 });
-        }
-    }
+    const string PluginName = "SanctumPlugin";
 
     /// <summary>Use a floor's local SanctumRooms entry by file stem, e.g. arena_01. Choosing the floor,
     /// serving the zone and issuing rewards all remain caller responsibilities.</summary>
     public static Poe2Level Generate(TerrainCache files, Func<string, byte[]?> read, string areaId, uint seed, string room = "boss_01")
-        => GenerateRooms(files, read, areaId, seed, room, expedition: false);
+        => GenerateRooms(files, read, areaId, seed, [room]);
 
+    /// <summary>The floor with every room of the local sequence and the guardian's.</summary>
     public static Poe2Level GenerateExpedition(TerrainCache files, Func<string, byte[]?> read, string areaId, uint seed)
-        => GenerateRooms(files, read, areaId, seed, "boss_01", expedition: true);
+        => GenerateRooms(files, read, areaId, seed, [.. Plan(areaId).Select(c => c.Name), "boss_01"]);
 
-    private static Poe2Level GenerateRooms(TerrainCache files, Func<string, byte[]?> read, string areaId, uint seed,
-        string room, bool expedition)
+    static string Foyer(string areaId) => areaId + "_Foyer_1";
+
+    static void CheckFloor(string areaId)
     {
         if (areaId is not ("Sanctum_1" or "Sanctum_2" or "Sanctum_3" or "Sanctum_4"))
             throw new ArgumentOutOfRangeException(nameof(areaId), "Expected a numbered Sanctum floor");
-        ArgumentException.ThrowIfNullOrEmpty(room);
-        if (room.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '_'))
-            throw new ArgumentException("Expected a room file stem", nameof(room));
+    }
 
-        var area = Poe2Level.LoadArea(read, areaId);
-        string prefix = $"Metadata/Terrain/Gallows/Leagues/Sanctum/Level_{areaId[^1]}/";
-        if (area.Topologies.Count != 1 || !area.Topologies[0].Graph.StartsWith(prefix + "Graphs/", StringComparison.OrdinalIgnoreCase)
-            || !area.Topologies[0].Graph.EndsWith(".dgr", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException($"Unexpected topology for {areaId}");
-        var rooms = new RawDat(read("Data/Balance/SanctumRooms.datc64") ?? read("Data/SanctumRooms.datc64")
-            ?? throw new FileNotFoundException("SanctumRooms.datc64"));
-        string folder = prefix + "Rooms/";
-        RoomDef Resolve(string name)
+    static RawDat Table(Func<string, byte[]?> read, string name) =>
+        new(read($"Data/Balance/{name}.datc64") ?? read($"Data/{name}.datc64") ?? throw new FileNotFoundException($"{name}.datc64"));
+
+    // The room each encounter's way out leads to, on every floor: without one the way ends at the subgraph's side and is closed, and a gauntlet's
+    // goal lies in it. The barest of the treasure rooms; the server puts nothing there.
+    const string Beyond = "treasure_chest_bronze";
+
+    static IReadOnlyList<SanctumEntry> Rooms(TerrainCache files, Func<string, byte[]?> read, string areaId, IReadOnlyList<string> names)
+    {
+        var rooms = Table(read, "SanctumRooms");
+        string folder = $"Metadata/Terrain/Gallows/Leagues/Sanctum/Level_{areaId[^1]}/Rooms/";
+        SanctumRoom Room(string name)
         {
             int row = rooms.Find(r =>
             {
@@ -60,23 +50,48 @@ public static partial class Poe2TrialTerrain
                 return file.StartsWith(folder, StringComparison.OrdinalIgnoreCase)
                     && Path.GetFileName(file).Equals(name + ".arm", StringComparison.OrdinalIgnoreCase);
             });
-            if (row < 0) throw new ArgumentException($"Unknown trial room for {areaId}", nameof(room));
+            if (row < 0) throw new ArgumentException($"Unknown trial room for {areaId}", nameof(names));
             string path = rooms.String(row, 8);
-            var arm = files.Room(path) ?? throw new FileNotFoundException(path);
+            var arm = DungeonRoomSet.Parse(files, path, 1, 1) ?? throw new FileNotFoundException(path);
             if (string.IsNullOrEmpty(arm.Tag)) throw new InvalidDataException($"Missing room tag for {path}");
-            return arm;
+            return new SanctumRoom(row, arm.Tag, arm.Width, arm.Height, rooms.I32(row, 0x48));
         }
-        var requested = Resolve(room);
-        var layout = new Layout(requested.Tag);
-        if (expedition) layout = new Layout(requested.Tag, 15, 17)
-        {
-            Challenges = [.. Plan(areaId).Select(c => (Resolve(c.Name).Tag, c.X, c.Y))]
-        };
-        var level = Poe2Level.GenerateArea(files, read, area with { TrialRoom = layout }, seed, false);
-        if (!level.Rooms.Any(r => r.Path.Equals(requested.Path, StringComparison.OrdinalIgnoreCase)))
-            throw new InvalidDataException($"The requested room was not placed in {areaId}");
-        return level;
+        return [.. names.Select(name => new SanctumEntry(areaId, Room(name), name.StartsWith("boss", StringComparison.Ordinal) ? null : Room(Beyond)))];
     }
+
+    private static Poe2Level GenerateRooms(TerrainCache files, Func<string, byte[]?> read, string areaId, uint seed, IReadOnlyList<string> names)
+    {
+        CheckFloor(areaId);
+        foreach (string room in names)
+        {
+            ArgumentException.ThrowIfNullOrEmpty(room);
+            if (room.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '_'))
+                throw new ArgumentException("Expected a room file stem", nameof(names));
+        }
+        var chosen = Rooms(files, read, areaId, names);
+        var plugins = Table(read, "TerrainPlugins");
+        int plugin = plugins.Find(r => plugins.String(r, 0) == PluginName);
+        if (plugin < 0) throw new InvalidDataException($"No {PluginName} in TerrainPlugins");
+        var foyer = Poe2Level.LoadArea(read, Foyer(areaId));
+        var level = Poe2Level.GenerateArea(files, read, foyer with { SanctumRooms = chosen }, seed, false) with
+        {
+            Area = areaId, TrialFloor = new(foyer.Hash16, plugins.U16(plugin, 8), SanctumEntry.Data(chosen))
+        };
+        if (TrialRooms(level).Count() != chosen.Count)
+            throw new InvalidDataException($"Not every requested room was placed in {areaId}");
+        IReadOnlyList<Poe2PlacedObject> Trial(IReadOnlyList<Poe2PlacedObject> objects) => [.. objects.Where(o => o.Room is null || IsTrial(o.Room))];
+        return level with
+        {
+            Objects = Trial(level.Objects), QuestTiles = Trial(level.QuestTiles), TileNpcs = Trial(level.TileNpcs),
+            TileChests = Trial(level.TileChests), TileSpawners = Trial(level.TileSpawners)
+        };
+    }
+
+    /// <summary>The level's rooms without the foyer's own and those the encounters lead into.</summary>
+    static IEnumerable<PlacedArmRoom> TrialRooms(Poe2Level level) => level.Rooms.Where(r => IsTrial(r.Path));
+
+    static bool IsTrial(string room) => !room.Contains("/Rooms/Airlock/", StringComparison.OrdinalIgnoreCase)
+        && !room.Contains("/Rooms/Treasure/", StringComparison.OrdinalIgnoreCase);
 
     public sealed record BossRoomRoute((int X, int Y) Entry, (int X, int Y) Boss, (int X, int Y) RewardLanding,
         Poe2PlacedObject Altar, Poe2PlacedObject Exit, int Floor, (int X, int Y)? Twin);
@@ -95,7 +110,7 @@ public static partial class Poe2TrialTerrain
         };
         string room = $"Metadata/Terrain/Gallows/Leagues/Sanctum/Level_{floor}/Rooms/Unique/boss_01.arm";
         const string objects = "Metadata/Terrain/Gallows/Leagues/Sanctum/Objects/";
-        if (level.Rooms.Count is not (1 or 8) || level.Rooms.Count(r => room.Equals(r.Path, StringComparison.OrdinalIgnoreCase)) != 1
+        if (TrialRooms(level).Count() is not (1 or 8) || level.Rooms.Count(r => room.Equals(r.Path, StringComparison.OrdinalIgnoreCase)) != 1
             || level.Width <= 0 || level.Height <= 0 || (long)level.Width * level.Height != level.Walk.Length)
             throw new InvalidDataException("Expected the designated Sekhemas boss room");
 
@@ -120,9 +135,10 @@ public static partial class Poe2TrialTerrain
             ?? throw new InvalidDataException("No reachable arena pad");
         var altar = Device($"SanctumAscendancyDeviceFloor{floor}");
         var exit = Device("FloorEndPortal");
-        var reward = Approach(altar);
-        var end = Approach(exit);
-        if (!Connected(reward, end)) throw new InvalidDataException("Unreachable trial exit");
+        var reward = Approaches(altar)[0];
+        // The rocks behind the portal can enclose a few open cells as near to it as the arena's.
+        var end = Approaches(exit).Cast<(int X, int Y)?>().FirstOrDefault(c => Connected(c!.Value, reward))
+            ?? throw new InvalidDataException("Unreachable trial exit");
         // Later devices are absent from the staged object catalogue. The existing floor
         // portal handles onward travel/reward instead. Keep an explicit click to leave.
         if (floor > 1)
@@ -136,7 +152,7 @@ public static partial class Poe2TrialTerrain
 
         // The centres of both devices are obstructed. Stay within interaction range, even when another
         // component of the floor is walkable farther from the object.
-        (int X, int Y) Approach(Poe2PlacedObject device)
+        (int X, int Y)[] Approaches(Poe2PlacedObject device)
         {
             const int reach = 10;
             var candidates = from x in Enumerable.Range(device.X - reach, 2 * reach + 1)
@@ -146,8 +162,7 @@ public static partial class Poe2TrialTerrain
                                  && (Open(x - 1, y) || Open(x + 1, y) || Open(x, y - 1) || Open(x, y + 1))
                              orderby d
                              select (x, y);
-            return candidates.Cast<(int, int)?>().FirstOrDefault()
-                ?? throw new InvalidDataException($"No landing near {device.Type}");
+            return candidates.ToArray() is { Length: > 0 } found ? found : throw new InvalidDataException($"No landing near {device.Type}");
         }
     }
 }

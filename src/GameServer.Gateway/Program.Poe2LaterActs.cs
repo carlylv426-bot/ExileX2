@@ -95,13 +95,17 @@ partial class Program
     /// <summary>S→C 0x1e: the area the client generates, in the scene the character's flags call for
     /// (<see cref="Poe2Travel.EntryScene"/>: the caravan with its side ramp lowered), at the level of <paramref name="row"/>
     /// (<see cref="AreaInstancePoe2.For"/>; null: WorldAreas'). <paramref name="worldMapSeed"/> is what the client keeps the
-    /// explored map by (<see cref="Poe2MapChecks"/>). The one Game_POE2_MAP_WORLD chooses goes first: the server's level is made with it.</summary>
+    /// explored map by (<see cref="Poe2MapChecks"/>). The one Game_POE2_MAP_WORLD chooses goes first: the server's level is made with it.
+    /// <paramref name="floor"/>: a trial floor, which the client builds in its foyer from the rooms it is told
+    /// (<see cref="GameServer.Data.Terrain.Generation.Poe2TrialTerrain"/>); everything else keeps the floor's own area.</summary>
     internal static AreaInstancePoe2 Poe2AreaInstance(ushort hash, uint seed, ulong instance, IEnumerable<string> flags,
-        IReadOnlyDictionary<string, Poe2ServerObjects.ObjectType> types, Poe2Areas.Area? row = null, uint worldMapSeed = 0) =>
-        AreaInstancePoe2.For((uint)instance, hash, seed, row) with
+        IReadOnlyDictionary<string, Poe2ServerObjects.ObjectType> types, Poe2Areas.Area? row = null, uint worldMapSeed = 0,
+        GameServer.Data.Terrain.Generation.Poe2TrialTerrain.FloorMessage? floor = null) =>
+        AreaInstancePoe2.For((uint)instance, floor?.Area ?? hash, seed, row) with
         {
             WorldMapSeed = Poe2MapWorld.SeedOr(worldMapSeed),
             MiniQuestState = Poe2TownSceneOn ? Poe2Travel.EntryScene(row ?? Poe2Areas.ByHash(hash), Poe2QuestBlocking.WithClientMade(types), flags.ToHashSet(StringComparer.Ordinal)) : (byte)0,
+            Plugin = floor is null ? null : new(floor.Plugin, floor.Rooms),
         };
 
     /// <summary>The quest blockers of an area past Act 1 that the client makes itself (the caravan's side ramp): held by the

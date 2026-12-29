@@ -102,6 +102,9 @@ public sealed record Poe2Level(string Area, uint Seed, int Width, int Height, by
     /// <see cref="Objects"/>: the league's rooms have them whatever league the server stands for.</summary>
     public IReadOnlyList<Poe2Camp> Camps { get; init; } = [];
 
+    /// <summary>What 0x1e must say for the client to build this level, when it is a trial floor with rooms the server chose.</summary>
+    public Poe2TrialTerrain.FloorMessage? TrialFloor { get; init; }
+
     /// <summary>Every NPC type a tile of the level's TileSets can place (<see cref="AreaObjects.Poe2TileSetNpcTypes"/>),
     /// for `lg.ps1 poe2 objects` (server_objects.py's type list); only when <see cref="Generate"/> is asked for them.</summary>
     public IReadOnlyCollection<string> TileSetNpcTypes { get; init; } = [];

@@ -29,7 +29,7 @@ public sealed partial class RealWorldPoe2Tests
             Assert.NotEqual(challenge.Boss, challenge.Entry);
             Assert.Equal(area, level.Area);
             Assert.Equal(seed, level.Seed);
-            Assert.EndsWith($"/Level_{area[^1]}/Rooms/Unique/boss_01.arm", Assert.Single(level.Rooms).Path);
+            Assert.EndsWith($"/Level_{area[^1]}/Rooms/Unique/boss_01.arm", TrialRoom(level).Path);
             Assert.Contains(level.Points, p => p.Name.StartsWith("mapboss", StringComparison.Ordinal));
             Assert.Contains(level.Objects, o => o.Type.EndsWith($"/SanctumAscendancyDeviceFloor{area[^1]}", StringComparison.Ordinal));
             Assert.Contains(level.Objects, o => o.Type.EndsWith("/FloorEndPortal", StringComparison.Ordinal));
@@ -58,7 +58,7 @@ public sealed partial class RealWorldPoe2Tests
                 Assert.True(level.Walk.AsSpan().SequenceEqual(again.Walk));
             }
             var arena = Poe2TrialTerrain.Generate(files, bundles.Read, area, seed, "arena_01");
-            Assert.EndsWith($"/Level_{area[^1]}/Rooms/Arena/arena_01.arm", Assert.Single(arena.Rooms).Path);
+            Assert.EndsWith($"/Level_{area[^1]}/Rooms/Arena/arena_01.arm", TrialRoom(arena).Path);
             Assert.True(arena.Walk.AsSpan().IndexOfAnyExcept((byte)0) >= 0);
             Assert.Throws<InvalidDataException>(() => Poe2TrialTerrain.FirstFloor(arena));
         }
@@ -66,6 +66,53 @@ public sealed partial class RealWorldPoe2Tests
         Assert.Equal(ordinary.TileHash, unchanged.TileHash);
         Assert.True(ordinary.Walk.AsSpan().SequenceEqual(unchanged.Walk));
         Assert.Throws<ArgumentException>(() => Poe2TrialTerrain.Generate(files, bundles.Read, "Sanctum_1", 1, "unknown_room"));
+    }
+
+    // The client builds a floor in its foyer (SanctumPlugin): the foyer's own room, then the trial's, then, but for the guardian's, the one it leads into.
+    static PlacedArmRoom TrialRoom(Poe2Level level)
+    {
+        Assert.Contains("/Rooms/Airlock/", level.Rooms[0].Path);
+        if (level.Rooms.Count > 2) Assert.Contains("/Rooms/Treasure/", level.Rooms[2].Path);
+        Assert.Equal(level.Rooms[1].Path.Contains("/boss_01.") ? 2 : 3, level.Rooms.Count);
+        Assert.All(level.Objects, o => Assert.Equal(level.Rooms[1].Path, o.Room ?? level.Rooms[1].Path, ignoreCase: true));
+        return level.Rooms[1];
+    }
+
+    [LocalWorldTheory]
+    [InlineData("Sanctum_1")]
+    [InlineData("Sanctum_2")]
+    [InlineData("Sanctum_3")]
+    [InlineData("Sanctum_4")]
+    public void The_client_is_told_the_rooms_a_floor_was_made_with(string area)
+    {
+        ushort foyer = Assert.Single(Poe2Campaign.WorldAreas(bundles.Read("Data/Balance/WorldAreas.datc64")!), a => a.Id == area + "_Foyer_1").Hash;
+        var rows = new RawDat(bundles.Read("Data/Balance/SanctumRooms.datc64")!);
+        var hashes = new HashSet<uint>();
+        for (uint seed = 1; seed <= 6; seed++)
+        {
+            var level = bundles.GenerateExpedition(area, seed);
+            var told = level.TrialFloor!;
+            output.WriteLine($"{area} seed {seed}: 0x{told.Area:x4} plugin 0x{told.Plugin:x4} {Convert.ToHexString([.. told.Rooms])}, {level.Width}x{level.Height}, tile hash {level.TileHash}, {level.Milliseconds} ms");
+            Assert.Equal((area, foyer, (ushort)0x20b5), (level.Area, told.Area, told.Plugin));
+            // A count, then for each entry the rows of its two rooms, 0xffff for none: only the guardian's stands alone.
+            Assert.Equal((8, 1 + 8 * 4), (told.Rooms[0], told.Rooms.Count));
+            int[] numbers = [.. Enumerable.Range(0, 16).Select(i => told.Rooms[1 + 2 * i] | told.Rooms[2 + 2 * i] << 8)];
+            Assert.Equal(0xffff, numbers[^1]);
+            string[] named = [.. numbers[..^1].Select(row => rows.String(row, 8))];
+            Assert.EndsWith("/Unique/boss_01.arm", named[^1]);
+            Assert.All(Enumerable.Range(0, 7), i => Assert.Contains("/Rooms/Treasure/", named[2 * i + 1]));
+            // The foyer's own room first, then those, apart from each other.
+            Assert.Contains("/Rooms/Airlock/", level.Rooms[0].Path);
+            Assert.Equal(named, level.Rooms.Skip(1).Select(r => r.Path), StringComparer.OrdinalIgnoreCase);
+            foreach (var (r, i) in level.Rooms.Select((r, i) => (r, i)))
+                Assert.All(level.Rooms.Skip(i + 1), o => Assert.True(r.X + r.Width <= o.X || o.X + o.Width <= r.X || r.Y + r.Height <= o.Y || o.Y + o.Height <= r.Y, $"{r} on {o}"));
+            Assert.Equal(level.TileHash, bundles.GenerateExpedition(area, seed).TileHash);
+            hashes.Add(level.TileHash);
+        }
+        Assert.Equal(6, hashes.Count);
+        // One room: the guardian's alone.
+        var guardian = Poe2TrialTerrain.Generate(bundles.Terrain, bundles.Read, area, 1).TrialFloor!;
+        Assert.Equal((foyer, 1, 5), (guardian.Area, guardian.Rooms[0], guardian.Rooms.Count));
     }
 
     static ServerObjectPoe2 TrialDevice(Poe2Level level, IReadOnlyDictionary<string, Poe2ServerObjects.ObjectType> types, string name)

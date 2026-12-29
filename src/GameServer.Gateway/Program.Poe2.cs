@@ -316,8 +316,11 @@ partial class Program
                 areaRow = Poe2Endgame.AtLevel(areaRow, mapRun);
                 uint worldMapSeed = Poe2MapChecks.Enabled && !Poe2MapWorld.Set && Poe2Areas.ByHash(area) is { } visited
                     ? Poe2MapNumbers.Value.For(visited, ticket.MemoryKey, instance, ticket.Created) : 0;
-                await Send(Poe2AreaInstance(area, seed, instance, ticket.QuestFlags, Poe2QuestObjectTypes.Value, areaRow, worldMapSeed).Encode(),
-                    $"0x1e area 0x{area:x4} seed {seed} instance {instance} map number 0x{worldMapSeed:x8}");
+                // The client must be told the rooms the server's floor has: the level first.
+                var trialFloor = GenerateTrialFloor(Poe2AreaId(area)) ? (await areaData).TrialFloor : null;
+                await Send(Poe2AreaInstance(area, seed, instance, ticket.QuestFlags, Poe2QuestObjectTypes.Value, areaRow, worldMapSeed, trialFloor).Encode(),
+                    $"0x1e area 0x{area:x4} seed {seed} instance {instance} map number 0x{worldMapSeed:x8}"
+                    + (trialFloor is null ? "" : $", built in 0x{trialFloor.Area:x4} with rooms {Convert.ToHexString([.. trialFloor.Rooms])}"));
                 Poe2OldConnections.Arrived(opening.Ticket);
 
                 var row = Poe2Classes.Of(ticket.Class);
@@ -1329,7 +1332,12 @@ partial class Program
                         TrialRooms = TrialExpeditionsEnabled ? TrialRoomPlan(arena) : []
                     };
                 }
-                catch (InvalidDataException ex) { Console.WriteLine($"[gateway] {area} trial unavailable ({ex.Message})"); }
+                catch (InvalidDataException ex)
+                {
+                    Console.WriteLine($"[gateway] {area} trial unavailable ({ex.Message})");
+                    // The client can still build it, to be sent on from there.
+                    return new("none", null, 0, 0, null, new Dictionary<string, int>()) { TrialFloor = arena.TrialFloor };
+                }
             }
             return new("none", null, 0, 0, null, new Dictionary<string, int>());
         }

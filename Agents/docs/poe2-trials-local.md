@@ -41,6 +41,22 @@ points independently. A full inventory leaves the orb in the treasury, where
 `/chaos reward` returns you until it is taken. `/chaos return` returns to the
 entrance. Clearing Chaos before Sekhemas never substitutes for the first pair.
 
+## The floor the client builds
+
+A trial floor (`Sanctum_1` to `Sanctum_4`) cannot be the client's own area: its SanctumPlugin throws "SanctumPlugin is
+only valid in SanctumAirlock areas" in any area that `SanctumAirlocks` does not list, and that table lists only the
+foyers. The Gateway therefore names the floor's first foyer in S->C `0x1e` and gives the plugin the rooms there. The
+client builds the foyer and, beside it, each room of the list; the generator does the same (`SanctumEntry`,
+`Poe2TrialTerrain`). For everything else (tickets, exits, saves, rules) the area stays the floor.
+
+One level holds the seven rooms of the local sequence and the guardian's. The player is moved from one to the next, as
+before. Each of the seven leads into a treasure room, as its way out would otherwise be closed at the level's side (a
+gauntlet's goal lies in that way). The treasure rooms are empty: the server creates none of their objects.
+
+Read in the client's code, not yet seen in the game: that the client accepts eight entries in one level, and that its
+level is the generator's. After an entry, a `WARNING ... the client's level differs` line in the Gateway's log says that
+it is not. The bytes are described in [the level generation notes](re/011-level-generation.md).
+
 ## Save boundaries
 
 * In G2_13, use `/trial resume` or the altar after a disconnect or a server

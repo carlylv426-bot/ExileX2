@@ -53,6 +53,16 @@ public class Poe2TrialTerrainTests
         Assert.Equal((54, 8), (route.Exit.X, route.Exit.Y));
     }
 
+    // Half of the first floor's seeds: open cells enclosed by the rocks behind the portal, nearer than the arena's.
+    [Fact]
+    public void Enclosed_ground_at_the_portal_does_not_close_the_trial()
+    {
+        var room = Strips();
+        room.Walk[9 * 60 + 53] = room.Walk[9 * 60 + 54] = 1;
+        room.Walk[7 * 60 + 54] = room.Walk[7 * 60 + 53] = 0;   // the arena's ground is farther from it
+        Assert.Equal((5, 7), Poe2TrialTerrain.FirstFloor(room).RewardLanding);
+    }
+
     [Fact]
     public void Reject_wrong_floor_missing_or_duplicate_device_and_unreachable_routes()
     {

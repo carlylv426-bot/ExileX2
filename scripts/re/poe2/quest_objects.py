@@ -171,6 +171,8 @@ TYPES = [
     "Metadata/Terrain/Gallows/Act2/2_9_2/Objects/KinarhaActivator",
     "Metadata/Terrain/Gallows/Act2/2_9_2/Objects/KinarhaMinimapIcon",
     "Metadata/Terrain/Gallows/Act2/2_6/Objects/MedallionUI",
+    # The two halves of the Dreadnought's deck in the first arena of Jamanra, the Abomination (G2_12, tiles' objects).
+    *(f"Metadata/Terrain/Gallows/Act2/2_12_2/Objects/ArenaCart{t}" for t in ("", "Front")),
     # The totems of Freya's prison at Journey's End (G4_2_2), the bells of Arastas (G4_8b) and of the Domes (G5_15), the Waterwheel
     # of the Cisterns (G5_3_1) with the nests on it and its map icon.
     "Metadata/Terrain/Gallows/Act4/4_2_2/Objects/KaruiPrisonStatue",

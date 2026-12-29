@@ -4,9 +4,9 @@ namespace GameServer.Core.Protocol.Instance;
 
 /// <summary>
 /// The change of a fight that goes on in another arena (<see cref="BossPhasePoe2.Arena"/>): Jamanra, the Abomination cuts the Dreadnought in two and the
-/// fight goes on in the sand. The client creates the deck itself (CaravanBoss.ot: no_serialise) and destroys it when he dies (his .ot, on_state_dead_1:
-/// crash_01 on globals.destructable_arena_core): fought to the end on the first arena, he left her over bare sand. The cut, its event break_cart and
-/// the Functions are the client's; what the official server sends, and when, was never recorded: the order here is ours.
+/// fight goes on in the sand. The deck is two objects the server sends (<see cref="Poe2SecondArena.Deck"/>); the core that shakes and crashes with it is the
+/// client's own (CaravanBoss.ot: no_serialise). The cut, its event break_cart, the Functions and the deck's states are the client's; what the official server
+/// sends, and when, was never recorded: the order here is ours.
 /// </summary>
 public sealed partial class InstanceSessionPoe2
 {
@@ -37,11 +37,19 @@ public sealed partial class InstanceSessionPoe2
         ctx.Schedule(now + change.BreaksAfter / pace, _ =>
         {
             _arenaLost = true;
-            return CallBossFunction(i, change.Breaks);
+            return [.. CallBossFunction(i, change.Breaks), .. BreakDeck()];
         });
         ctx.Schedule(black, _ => CallBossFunction(i, change.FadesOut));
         ctx.Schedule(moved, t => MoveToArena(i, b, change, t));
     }
+
+    // ArenaCart.ot: has_exploded 1 puts the damaged hull in place of the whole one, stop_all_dreadnought_movement 1 ends the ride through the sand.
+    private IEnumerable<byte[]> BreakDeck() =>
+    [
+        .. SetObjectState(ObjectOf(Poe2SecondArena.Deck), "has_exploded", 1),
+        .. SetObjectState(ObjectOf(Poe2SecondArena.Deck), "stop_all_dreadnought_movement", 1),
+        .. SetObjectState(ObjectOf(Poe2SecondArena.DeckFront), "has_exploded", 1),
+    ];
 
     private IEnumerable<byte[]> CallBossFunction(int i, string name) =>
         Poe2ClientFunctions.Of(_monsters[i].VarietyId, name) is { } function ? CallClientFunction(MonsterId(i), function) : [];

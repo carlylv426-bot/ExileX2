@@ -168,6 +168,8 @@ public sealed record Poe2Level(string Area, uint Seed, int Width, int Height, by
         { Milliseconds = clock.ElapsedMilliseconds, Projectile = walk.Projectile, ShotShapes = walk.OwnShapes, Hulls = stage.HullsOf(objects), Heights = ground, Points = AreaObjects.RoomPoints(result), QuietRooms = QuietOf(result), Telepads = Poe2Transitions.Telepads(result), Bosses = BossesOf(read, areaId), RoomTags = Poe2InAreaTransitions.RoomTags(result),
           EntranceSets = Poe2Exits.Sets(result), Teleports = Poe2Teleports.Of(result, files.Text, ClientString, notes),
           QuestTiles = [.. AreaObjects.Poe2QuestTiles(files, result).Select(o => new Poe2PlacedObject(o.Type, o.Model, null, o.X, o.Y, o.Rotation,
+              // (She walks on the deck: always at its own height, not only when far off the ground.)
+              o.Type is Poe2SecondArena.Deck or Poe2SecondArena.DeckFront && !float.IsNaN(o.Z) ? o.Z :
               Poe2SwitchDoors.IsPart(o.Type) || o.Type == Poe2CrowbellArena.RootDoor ? HeightOf(o, ground, result) : null) { Pose = o.Pose })],
           // The model the client built for the record when it loaded the tile (TileObject.ClientModel): a story glyph's
           // type (StoryGlyphBase) has none of its own, so without it the glyph is clickable but not drawn (live

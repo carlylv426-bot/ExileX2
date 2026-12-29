@@ -14,6 +14,10 @@ public static class Poe2SecondArena
         Middle = "Metadata/Terrain/Gallows/Act2/2_12_2/Objects/PerennialKingArena2Mid";
     public const int Before = 1, Telepad = 2;
 
+    /// <summary>The deck of the first arena, which two tiles place (DreadnoughtArena_02 and _03.tmd): its aft and its fore half. Both are server_only and the
+    /// ground's own tiles hold no mesh there (DreadnoughtArena_01.tgt), so without them the fight is over bare sand.</summary>
+    public const string Deck = "Metadata/Terrain/Gallows/Act2/2_12_2/Objects/ArenaCart", DeckFront = "Metadata/Terrain/Gallows/Act2/2_12_2/Objects/ArenaCartFront";
+
     // Its ground lies within 118 cells of the telepad (seeds 1 to 4); the first arena is over 1200 away.
     const double Cells = 200;
 

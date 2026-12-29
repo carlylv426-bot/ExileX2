@@ -42,6 +42,9 @@ public class SecondArenaPoe2Tests
     sealed class Fight
     {
         public readonly InstanceSessionPoe2 Session;
+        // As quest-objects.json has them.
+        static ServerObjectPoe2 Half(string type, int y, params string[] states) => new(type, 1138, y, ["Positioned", "BaseEvents", "Animated", "Functions", "StateMachine"])
+            { StateDefaults = [.. states.Select(s => (s, 0))], SharedStates = [.. states.Select(_ => 0)] };
         public readonly List<(double At, byte[] Message)> Sent = [];
         public double Now;
 
@@ -49,7 +52,8 @@ public class SecondArenaPoe2Tests
         {
             Session = new(new PlayerObjectPoe2(First.X, First.Y, Life: 50_000, Skills: Poe2StartingSkills.For(Poe2Classes.Of(CharacterClass.Warrior))),
                 monsters: [Monster(Jamanra, 1704, States, Life), Monster(Friend, 1705, null, 50, dormant: true)], random: new Random(3), area: new Poe2Areas.Area("G2_12", 0x1234, 31, []),
-                walkable: (x, y) => (x, y) != walls)
+                walkable: (x, y) => (x, y) != walls,
+                serverObjects: [Half(Poe2SecondArena.Deck, 3556, "has_exploded", "stop_all_dreadnought_movement"), Half(Poe2SecondArena.DeckFront, 3733, "has_exploded")])
             { BossTapers = false, BossTable = Table, PortalInstance = 7, LaterActsTravel = true, Telepads = telepads ? Pads : [] };
             Session.Handle(AreaGenerated, -InstanceSessionPoe2.ArrivalSeconds);
         }
@@ -102,6 +106,26 @@ public class SecondArenaPoe2Tests
         f.Sent.Clear();
         f.Run(8);
         Assert.True(f.Session.PlayerLife < life || f.Sent.Any(s => Id(s.Message) == InstanceSkillsPoe2.ActionStartedId), "he fights on");
+    }
+
+    [Fact]
+    public void The_deck_is_whole_until_he_cuts_it()
+    {
+        var f = new Fight();
+        double from = f.Change();
+        int[] States() => [f.Session.ServerObject(0).State("has_exploded")!.Value, f.Session.ServerObject(0).State("stop_all_dreadnought_movement")!.Value,
+            f.Session.ServerObject(1).State("has_exploded")!.Value];
+        f.Run(5);
+        Assert.Equal([0, 0, 0], States());
+        f.Run(1.5);
+        Assert.Equal([1, 1, 1], States());
+        double cut = f.Called("destroy_cart_core")!.Value;
+        foreach (int i in (int[])[0, 1])     // told in place: created again, the client would run none of its on_state_* events
+        {
+            uint id = f.Session.ServerObjectId(i);
+            Assert.Equal(cut, f.Of(m => Id(m) == 0x2f9 && BinaryPrimitives.ReadUInt32BigEndian(m.AsSpan(2)) == id)!.Value, 0.001);
+            Assert.Null(f.Of(m => Id(m) == 0x2f7 && BinaryPrimitives.ReadUInt32BigEndian(m.AsSpan(2)) == id));
+        }
     }
 
     [Fact]

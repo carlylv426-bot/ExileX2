@@ -92,6 +92,31 @@ public sealed class DreadnoughtArenasPoe2Tests : IClassFixture<LocalBundles>, ID
         output.WriteLine($"seed {seed}: ground of {ground.Count} cells, cut at {cut:f2}, moved at {moved:f2}, she {session.Walk.Cell(now)}, he {session.MonsterCell(0, now)}");
     }
 
+    // Without them the client draws nothing under the fight (seen 2026-12-29).
+    [RealDataTheory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void The_deck_of_the_first_arena_is_sent(uint seed)
+    {
+        var level = ServerLevelsPoe2.From(bundles.Generate(Poe2SecondArena.Area, seed));
+        var types = Poe2ServerObjects.Load(LocalStage.Of(Poe2QuestObjects.DefaultPath));
+        var home = Assert.Single(level.Objects!, o => o.Type.EndsWith("/PerennialKingHuman", StringComparison.Ordinal));
+        foreach (var (type, model) in ((string, string)[])[(Poe2SecondArena.Deck, "/BossCartSeperate.ao"), (Poe2SecondArena.DeckFront, "/BossCartSeperateFront.ao")])
+        {
+            var at = Assert.Single(level.QuestTiles, o => o.Type == type);
+            output.WriteLine($"seed {seed}: {at}; he ({home.X}, {home.Y}), first telepad {level.Telepads[Poe2SecondArena.Before]}");
+            var notes = new List<string>();
+            var made = Assert.Single(Poe2ServerObjects.InArea([at], types, notes));
+            Assert.Empty(notes);
+            Assert.EndsWith(model, made.Model);
+            Assert.Equal(0, made.State("has_exploded"));
+            Assert.Equal(0, made.Height!.Value, 0.01);
+            Assert.InRange(Math.Max(Math.Abs(at.X - home.X), Math.Abs(at.Y - home.Y)), 0, 250);
+        }
+    }
+
     // The area's packs stand anywhere on its ground; the second arena was some of it.
     [RealDataTheory]
     [InlineData(1)]

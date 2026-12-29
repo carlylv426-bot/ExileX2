@@ -6,7 +6,7 @@ found only here is missing on the server unless it is added by name. The client 
 `scripts/re/levelgen` (`poe2 tileobjects act1 --seeds 3`, `poe2 tileobjects later --seeds 1`): another seed can place
 further types, since a tile set holds more tiles than one level uses.
 
-Served today: the relic altar (MedallionUI), the shrine (KinarhaActivator), the wounded man, Leitis (ExecutionerFemaleNPC) and the three TreeOfSoulsNailStakes (`Poe2QuestTileTypes`),
+Served today: the relic altar (MedallionUI), the shrine (KinarhaActivator), the two halves of the deck Jamanra, the Abomination is fought on (ArenaCart, ArenaCartFront; G2_12), the wounded man, Leitis (ExecutionerFemaleNPC) and the three TreeOfSoulsNailStakes (`Poe2QuestTileTypes`),
 the glyphs and other NPC types that are in server-objects.json (`Poe2TileNpcs`; GargoyleGlyph with them), the chests, the secret doors of G1_8 with their switches (`Poe2SwitchDoors`, below) and the way out of the Crowbell's last arena (BossRootDoor of G1_11, `Poe2CrowbellArena`:
 [his fight](poe2-act1-bosses.md) shuts it), the medallions under the bosses of G1_8 and G1_9, and the monsters of three kinds of spawner (`Poe2RoomSpawners`, below). The rest falls into these groups:
 

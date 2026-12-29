@@ -8032,8 +8032,8 @@
     "test": "Poe2EndgameDataTests",
     "suite": "Data",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "PoE2 1.0.1 (build 27643583) · Agents/docs/poe2-conquerors-tables.md documents ConquerorsMissions (238 B, 53 rows), ConquerorsMissionEnemyTroops (38 B, 143 rows), ConquerorsTroopTypes (310 B, 137 rows), ConquerorsUnitTypes (67 B, 137 rows), and ConquerorsPvPMissions (32 B, 3 rows) with 1,932/1,932 foreign refs verified (0 bad) and worked mission Conquerors_G1Q1_ForestOutpost; Poe2EndgameDataTests.Conquerors_mission_and_troop_tables_verify_row_sizes_and_decode_mission_references passed."
   },
   {
     "id": "LEAGUE-02",

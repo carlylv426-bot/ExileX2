@@ -333,4 +333,53 @@ public class Poe2EndgameDataTests
             _ => null,
         }));
     }
+
+    // LEAGUE-01: verify Conquerors mission/troop/unit table row sizes and reference decoding (build 27643583).
+    [Fact]
+    public void Conquerors_mission_and_troop_tables_verify_row_sizes_and_decode_mission_references()
+    {
+        var missionsDat = new Dat(Poe2ConquerorsData.MissionsRowSize);
+        var m0 = missionsDat.Row();
+        missionsDat.String(m0, 0x000, "Conquerors_G1Q1_ForestOutpost");
+        missionsDat.String(m0, 0x018, "Forest Outpost");
+        Dat.Ref(m0, 0x031, 507);
+        Dat.Ref(m0, 0x059, 6523);
+        Dat.Ref(m0, 0x069, 6531);
+        Dat.Ref(m0, 0x089, 130);
+
+        var enemyDat = new Dat(Poe2ConquerorsData.MissionEnemyTroopsRowSize);
+        var e0 = enemyDat.Row();
+        Dat.Ref(e0, 0x000, 0);
+        Dat.Ref(e0, 0x012, 0);
+
+        var troopsDat = new Dat(Poe2ConquerorsData.TroopTypesRowSize);
+        var t0 = troopsDat.Row();
+        troopsDat.String(t0, 0x01d, "Ezomyte Soldier");
+        Dat.Ref(t0, 0x03d, 0);
+
+        var unitsDat = new Dat(Poe2ConquerorsData.UnitTypesRowSize);
+        var u0 = unitsDat.Row();
+        Dat.Ref(u0, 0x008, 3413);
+
+        var mission = Assert.Single(Poe2ConquerorsData.ReadMissions(missionsDat.ToArray()));
+        Assert.Equal(("Conquerors_G1Q1_ForestOutpost", "Forest Outpost", 507, 6523, 6531, 130),
+            (mission.Id, mission.Name, mission.WorldArea, mission.QuestFlag1, mission.QuestFlag2, mission.Quest));
+
+        var enemy = Assert.Single(Poe2ConquerorsData.ReadEnemyTroops(enemyDat.ToArray()));
+        Assert.Equal((0, 0), (enemy.Mission, enemy.TroopType));
+
+        var troop = Assert.Single(Poe2ConquerorsData.ReadTroopTypes(troopsDat.ToArray()));
+        Assert.Equal(("Ezomyte Soldier", 0), (troop.Name, troop.UnitType1));
+
+        var unit = Assert.Single(Poe2ConquerorsData.ReadUnitTypes(unitsDat.ToArray()));
+        Assert.Equal(3413, unit.MonsterVariety);
+
+        // Wrong row sizes are rejected immediately.
+        var badMissions = new Dat(Poe2ConquerorsData.MissionsRowSize + 1);
+        badMissions.Row();
+        Assert.Throws<InvalidDataException>(() => Poe2ConquerorsData.ReadMissions(badMissions.ToArray()));
+        var badEnemies = new Dat(Poe2ConquerorsData.MissionEnemyTroopsRowSize - 1);
+        badEnemies.Row();
+        Assert.Throws<InvalidDataException>(() => Poe2ConquerorsData.ReadEnemyTroops(badEnemies.ToArray()));
+    }
 }

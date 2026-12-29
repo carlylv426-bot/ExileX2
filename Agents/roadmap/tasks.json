@@ -7915,8 +7915,8 @@
     "test": "InstanceWorldPoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "PoE2 1.0.1 · Agents/docs/poe2-session-area-state.md documents all 7 area-state categories (monsters, ground items, chests, doors/objects, bosses, ground effects, object IDs) with exact files, owners, writers, second-player defects, and a 7-step migration order; InstanceWorldPoe2Tests.Separate_sessions_on_identical_area_inputs_have_overlapping_ids_and_isolated_monster_state passed (8/8 InstanceWorldPoe2Tests)."
   },
   {
     "id": "PARTY-06",

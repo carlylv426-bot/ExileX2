@@ -8657,8 +8657,8 @@
     "test": "MonsterWeaponsPoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "PoE2 1.0.1 · Poe2MonsterWeapons.Entry.HasShield (ItemClasses 26/94/117) and InstanceSessionPoe2.MonsterBlockChance/MonsterBlocks roll monster_base_block_% before damage; MonsterWeaponsPoe2Tests.Shielded_monster_blocks_at_data_chance_with_no_damage_or_leech_and_unshielded_never_blocks passed (10,000 seeded hits within 1 percentage point of 20%, blocked hits deal 0 damage/leech and set LastAttackBlocked)."
   },
   {
     "id": "COMBAT-51",

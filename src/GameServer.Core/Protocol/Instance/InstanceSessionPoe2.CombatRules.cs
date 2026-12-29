@@ -48,10 +48,47 @@ public sealed partial class InstanceSessionPoe2
 
     public DefenceOutcome LastDefence { get; private set; }
 
-    /// <summary>Whether the player's last attack roll missed, and whether it was a critical hit.</summary>
+    /// <summary>Whether the player's last attack roll missed, was blocked by a shielded monster, or was a critical hit.</summary>
     public bool LastAttackMissed { get; private set; }
 
+    public bool LastAttackBlocked { get; private set; }
+
     public bool LastAttackCritical { get; private set; }
+
+    /// <summary>The i-th monster's chance to block an attack (percent): <c>monster_base_block_%</c> from its variety's
+    /// mods (data/poe2/monster-mods.json) when it holds a shield (<see cref="Poe2MonsterWeapons.Entry.HasShield"/>),
+    /// capped by <see cref="Poe2CombatRules.BlockChance"/>. Zero without a shield or while heavy stunned or frozen.</summary>
+    public int MonsterBlockChance(int i, double now)
+    {
+        lock (_lock) return MonsterBlockChanceLocked(i, now);
+    }
+
+    private int MonsterBlockChanceLocked(int i, double now)
+    {
+        if (i < 0 || i >= _monsters.Count) return 0;
+        var m = _monsters[i];
+        if (m.Variety?.Weapons?.HasShield != true) return 0;
+        if (MonsterHeavyStunned(i, now) || HasBuff(MonsterId(i), "frozen", now)) return 0;
+        int baseBlock = m.Rolled?["monster_base_block_%"] ?? 0;
+        if (baseBlock <= 0) return 0;
+        int addedMax = m.Rolled?["additional_maximum_block_%"] ?? 0;
+        return Poe2CombatRules.BlockChance(baseBlock, 0, addedMax);
+    }
+
+    private bool MonsterBlocks(int i, uint skillId, double now)
+    {
+        int chance = MonsterBlockChanceLocked(i, now);
+        if (chance <= 0) return false;
+        int roll = CombatRandom.Next(100);
+        measure?.Emit("block_check", now, PlayerId, MonsterId(i), new { chance_percent = chance, roll_percent = roll }, skillId);
+        if (roll < chance)
+        {
+            measure?.Emit("avoid", now, PlayerId, MonsterId(i), new { outcome = "blocked", chance_percent = chance, roll_percent = roll }, skillId);
+            LastAttackBlocked = true;
+            return true;
+        }
+        return false;
+    }
 
     private readonly EvasionEntropy _playerEvasion = new();
     private readonly Dictionary<int, EvasionEntropy> _monsterEvasion = [];
@@ -604,7 +641,7 @@ public sealed partial class InstanceSessionPoe2
     // A player attack's roll of `damage` on the i-th monster from `from`: null when it misses.
     private AttackRoll? PlayerAttackRoll(int i, uint skillId, (int X, int Y) from, double now, int damage, bool offHand = false, bool ofWeapon = false, bool always = false)
     {
-        (LastAttackMissed, LastAttackCritical) = (false, false);
+        (LastAttackMissed, LastAttackBlocked, LastAttackCritical) = (false, false, false);
         _criticalOn.Remove(i);
         int evasion = PinOf(i, now) is null ? MonsterEvasion(i, now) : 0;     // a pinned one cannot evade
         int excess = 0;
@@ -647,6 +684,7 @@ public sealed partial class InstanceSessionPoe2
                 return null;
             }
         }
+        if (MonsterBlocks(i, skillId, now)) return null;
         var by = skillId == 0 ? null : GemModifiers(skillId);
         double chance = PlayerAttackCriticalChance(skillId, now, PinCriticalIncrease(i, now) + AimedShot() + TargetCriticalIncrease(i, now)
             + LeverageOn(by, i, now) + PiercedCritical(now) + FinalStrikeCritical(now), offHand, excess);

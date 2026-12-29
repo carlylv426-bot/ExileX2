@@ -427,4 +427,82 @@ public class MonsterWeaponsPoe2Tests
         Assert.Equal("Metadata/Projectiles/DefaultArrow", skills.Find(RattlerId)!.Skills[0].Arrow!.Id);
         Assert.Equal("Metadata/Projectiles/SpiritCollectorSpirit1", skills.Find(UndertakerId)!.Skills[0].Projectile!.Id);
     }
+
+    // COMBAT-50: shielded monsters roll monster_base_block_% before damage; blocked hits deal no damage, leech nothing,
+    // and show as blocked. Monsters without a shield never block.
+    [Fact]
+    public void Shielded_monster_blocks_at_data_chance_with_no_damage_or_leech_and_unshielded_never_blocks()
+    {
+        var shieldedVariety = Armed(new Poe2Monsters.Variety(SwordId, 400, MonsterObjectPoe2.BaseComponents,
+            AttackSpeed: 1500, MinimumAttackDistance: 6, MaximumAttackDistance: 10, MovementSpeed: 11, MaxAgroRange: 105));
+        Assert.True(shieldedVariety.Weapons!.HasShield);
+
+        var blockRoll = new Poe2MonsterRarity.Rolled(MonsterRarity.Normal, [], [],
+            new Dictionary<string, int> { ["monster_base_block_%"] = 20 });
+        var shielded = Placed(shieldedVariety, 205) with
+        {
+            Object = new MonsterObjectPoe2(205, 200, 1_000_000, MonsterObjectPoe2.BaseComponents),
+            Rolled = blockRoll,
+        };
+        var unshieldedVariety = Armed(Rattler);
+        Assert.False(unshieldedVariety.Weapons!.HasShield);
+        var unshielded = Placed(unshieldedVariety, 205) with
+        {
+            Object = new MonsterObjectPoe2(205, 200, 1_000_000, MonsterObjectPoe2.BaseComponents),
+            Rolled = blockRoll,
+        };
+
+        var session = new InstanceSessionPoe2(
+            new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 5000, Skills: WarriorSkills),
+            monsters: [shielded, unshielded],
+            random: new Random(42))
+        {
+            CombatRules = true,
+            CombatRandom = new Random(42),
+        };
+        session.BonusPlayerStats["life_leech_from_physical_attack_damage_permyriad"] = 1000;
+        session.BonusPlayerStats["accuracy_rating"] = 100_000;
+        session.Handle(AreaGenerated, -InstanceSessionPoe2.ArrivalSeconds);
+        Assert.Equal(20, session.MonsterBlockChance(0, 0));
+        Assert.Equal(0, session.MonsterBlockChance(1, 0));
+
+        // Hurt the player so any leech from a hit is observable.
+        typeof(InstanceSessionPoe2).GetField("_playerLife", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .SetValue(session, 2000);
+
+        var rollMethod = typeof(InstanceSessionPoe2).GetMethod("PlayerAttackRoll",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        int blocked = 0, landed = 0;
+        for (int n = 0; n < 10_000; n++)
+        {
+            double t = n * 0.01;
+            int lifeBefore = session.MonsterLife(0);
+            int playerBefore = session.PlayerLife;
+            var res = rollMethod.Invoke(session, [0, 0u, (200, 200), t, 100, false, false, true]);
+            if (res is null)
+            {
+                Assert.True(session.LastAttackBlocked);
+                Assert.False(session.LastAttackMissed);
+                Assert.Equal(lifeBefore, session.MonsterLife(0));
+                Assert.Equal(playerBefore, session.PlayerLife);
+                blocked++;
+            }
+            else
+            {
+                Assert.False(session.LastAttackBlocked);
+                landed++;
+            }
+        }
+        double rate = blocked / 100.0; // percent
+        Assert.InRange(rate, 19.0, 21.0);
+        Assert.Equal(10_000, blocked + landed);
+
+        // Unshielded monster never blocks even if Roll carries the stat.
+        for (int n = 0; n < 100; n++)
+        {
+            var res = rollMethod.Invoke(session, [1, 0u, (200, 200), n * 0.01, 100, false, false, true]);
+            Assert.NotNull(res);
+            Assert.False(session.LastAttackBlocked);
+        }
+    }
 }

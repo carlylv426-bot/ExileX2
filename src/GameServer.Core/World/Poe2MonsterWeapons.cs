@@ -26,11 +26,21 @@ public sealed class Poe2MonsterWeapons
     /// <param name="MainWieldable">The WieldableClasses row of the main hand's class (the value of the stat
     /// main_hand_weapon_type), when it has one.</param>
     public sealed record Entry(string Id, ushort[]? Weapon1 = null, ushort[]? Weapon2 = null, ushort? Back = null,
-        ushort? Helmet = null, int? MainClass = null, int? OffClass = null, int? MainWieldable = null);
+        ushort? Helmet = null, int? MainClass = null, int? OffClass = null, int? MainWieldable = null)
+    {
+        /// <summary>Whether the variety holds a shield in its off hand (ItemClasses rows 26 TowerShield, 94 Buckler, 117 CrestShield).</summary>
+        public bool HasShield => IsShieldClass(OffClass);
+    }
 
     sealed record Table(int[]? ItemClassStances, Entry[]? Monsters);
 
     public const string DefaultPath = "data/poe2/monster-weapons.json";
+
+    /// <summary>ItemClasses rows that are shields in PoE2 1.0.1: TowerShield (26), Buckler (94), CrestShield (117).</summary>
+    public const int TowerShieldClass = 26, BucklerClass = 94, CrestShieldClass = 117;
+
+    /// <summary>Whether an ItemClasses row is a shield class.</summary>
+    public static bool IsShieldClass(int? itemClass) => itemClass is TowerShieldClass or BucklerClass or CrestShieldClass;
 
     /// <summary>Monsters hold their variety's weapons (default on; env <c>Game_POE2_MONSTER_WEAPONS=0</c> sends the empty
     /// Inventories component and the Unarmed hand of before).</summary>

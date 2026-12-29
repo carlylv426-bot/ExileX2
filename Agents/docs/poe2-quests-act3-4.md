@@ -92,6 +92,9 @@ Open: who hands them over (likely the boss's death or an NPC's generic reward op
   "[DNT] Endgame Transition" (G6_7) and the Library of Kamasa (G3_15: no connection, its access flag is NEVER_SET).
 - **Trials** (SanctumAscendancyTrialBegun, AscendancyDevice1Used, HaveAscendancy): the Trial of the Sekhemas and the
   Trial of Chaos are served as [local routes](poe2-trials-local.md); `Game_POE2_ASCENDANCY=1` sets an ascendancy by command (wave 101).
+  In `G3_10_Airlock`, clicking `UltimatumEntrancePedestal` (`Poe2QuestObjects.UltimatumPedestal`) takes one Inscribed Ultimatum
+  (`Metadata/Items/Ultimatum/UltimatumKeyNew`) from the backpack and opens `DoorUltimatum` and its scripted way once; clicking without
+  a key, with a full cursor, on a repeated click, or when the save fails refuses and keeps the key (`QUEST-33`).
 - Steps with a marker-like name and no marker in the rooms: Act4SingingCavernsEntranceSeen,
   Act4SolitaryConfinementEntranceSeen (Abandoned Prison has `IzarosPrisonProximityTrigger`, whose QuestFlags namesake
   is `VisitedIzarosPrisonAudio`, an audio flag, so it is not paired), HallsOfTheDeadEntranceSeen, RavineEntranceSeen.

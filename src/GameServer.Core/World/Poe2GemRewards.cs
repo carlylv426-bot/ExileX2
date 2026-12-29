@@ -148,7 +148,7 @@ public static class Poe2GemRewards
         new("G2_4_3", Poe2QuestObjects.Offering + "Cold", "KethSanctumRingPickedUp", "Metadata/Items/Rings/FourRing4", With: "Metadata/Items/SoulCores/RuneColdLesser"),
         new("G2_4_3", Poe2QuestObjects.Offering + "Lightning", "KethSanctumRingPickedUp", "Metadata/Items/Rings/FourRing5", With: "Metadata/Items/SoulCores/RuneLightningLesser"),
         // Four bases have this name; that it is this one is inferred: the only plain one with an .it file of its own.
-        new("G3_14", Poe2QuestObjects.TrialmastersGift, Poe2QuestObjects.GiftTaken, "Metadata/Items/Ultimatum/UltimatumKeyNew"),
+        new("G3_14", Poe2QuestObjects.TrialmastersGift, Poe2QuestObjects.GiftTaken, Poe2QuestObjects.InscribedUltimatum),
         // Both pages: "guaranteed Iron Ring or Lazuli Ring", "a random ring". No page gives its rarity: normal is ours.
         new("G1_7", "Metadata/Terrain/Gallows/Act1/1_7/Objects/Landmark_Chest", "GraveyardSarcophagusRingPickedUp", OneOf: ["Metadata/Items/Rings/FourRing1", "Metadata/Items/Rings/FourRing2"]),
         new("G1_13_2", "Metadata/Terrain/Gallows/Act1/1_13_2/Objects/BlacksmithChest", "OghamVillageSoulCorePickedUp", "Metadata/Items/QuestItems/SoulCores/RuneBlankQuest"),

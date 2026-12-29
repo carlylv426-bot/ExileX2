@@ -8602,8 +8602,8 @@
     "test": "QuestsLatePoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "PoE2 1.0.1 · Poe2QuestObjects.UltimatumPedestal/UltimatumDoor/InscribedUltimatum and InstanceSessionPoe2.UseUltimatumPedestal take one Inscribed Ultimatum from the backpack and open the entrance once; QuestsLatePoe2Tests.Ultimatum_entrance_pedestal_takes_one_key_and_opens_once_refusing_invalid_or_failed_saves passed (covers missing key, full cursor, failed save rollback, single-key consumption, and repeated click)."
   },
   {
     "id": "QUEST-34",

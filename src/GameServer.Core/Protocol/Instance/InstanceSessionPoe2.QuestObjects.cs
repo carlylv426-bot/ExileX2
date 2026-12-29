@@ -33,8 +33,65 @@ public sealed partial class InstanceSessionPoe2
     public IReadOnlyList<Poe2QuestObjects.Trigger> QuestTriggers { get; init; } = [];
 
     private readonly HashSet<int> _firedTriggers = [];
+    private bool _ultimatumPedestalOpened;
+
+    /// <summary>Whether the Trial of Chaos entrance pedestal has opened the airlock way in this session.</summary>
+    public bool UltimatumEntranceOpened { get { lock (_lock) return _ultimatumPedestalOpened || _openers.Contains(Poe2QuestObjects.UltimatumPedestal); } }
+
+    /// <summary>Optional commit callback for consuming an Inscribed Ultimatum at <see cref="Poe2QuestObjects.UltimatumPedestal"/>;
+    /// returning false aborts the interaction and keeps the key and closed entrance.</summary>
+    public Func<IReadOnlyList<Accounts.SavedItem>, bool>? CommitUltimatumKey { get; init; }
 
     // ---- The quest objects ------------------------------------------------------------------------------------------
+
+    // QUEST-33: take one Inscribed Ultimatum from the backpack and open the Trial of Chaos entrance once.
+    // Refuses without a key, with a full cursor, on a repeated click, or when the inventory save fails, changing nothing.
+    private IEnumerable<byte[]> UseUltimatumPedestal(int i)
+    {
+        if (_ultimatumPedestalOpened || _openers.Contains(Poe2QuestObjects.UltimatumPedestal)) yield break;
+        if (_cursor.Items.Count > 0) yield break;
+        if (!_itemTypes.TryGetValue(Poe2QuestObjects.InscribedUltimatum, out var keyType)) yield break;
+        var key = _mainInventory.Items.FirstOrDefault(e => e.Item.TypeHash == keyType.Hash && e.Item.StackSize > 0);
+        if (key is null) yield break;
+
+        // Preview inventory after taking one key so a failed save leaves live state untouched.
+        var rest = _mainInventory.Items.Where(e => e.Id != key.Id);
+        if (key.Item.StackSize > 1)
+            rest = rest.Append(key with { Item = key.Item with { StackSize = (ushort)(key.Item.StackSize - 1) } });
+        var preview = SaveItems(rest);
+        if (CommitUltimatumKey is not null)
+        {
+            if (!CommitUltimatumKey(preview)) yield break;
+        }
+        else if (_onItems is not null)
+        {
+            try { _onItems(preview); }
+            catch { yield break; }
+        }
+
+        if (_mainInventory.Take(key.Id, 1) is { } taken) yield return taken;
+        _ultimatumPedestalOpened = true;
+
+        var o = _objects[i];
+        foreach (string state in new[] { "activated", "open" })
+            if (o.State(state) is 0)
+            {
+                _objects[i] = o.WithState(state, 1);
+                foreach (var m in InPlaceUpdates(i, o, _objects[i])) yield return m;
+                break;
+            }
+        for (int d = 0; d < _objects.Length; d++)
+        {
+            if (!string.Equals(_objects[d].TypePath, Poe2QuestObjects.UltimatumDoor, StringComparison.OrdinalIgnoreCase)) continue;
+            var door = _objects[d];
+            _objects[d] = Poe2SwitchDoors.Opened(door);
+            foreach (var m in InPlaceUpdates(d, door, _objects[d])) yield return m;
+            if (door.Shut) yield return ChestObjectPoe2.BlockageMessage(ServerObjectId(d), false);
+        }
+        foreach (var ground in DoorGrounds)
+            if (string.Equals(ground.Door, Poe2QuestObjects.UltimatumDoor, StringComparison.OrdinalIgnoreCase)) ground.Open();
+        foreach (var m in OpenWays(Poe2QuestObjects.UltimatumPedestal)) yield return m;
+    }
 
     // A click on a quest object, once the player is in reach: an obelisk opens and drops its rune, a stake or the summon
     // point sets its flags.
@@ -94,6 +151,11 @@ public sealed partial class InstanceSessionPoe2
         if (Poe2SwitchDoors.Of(o.TypePath) is { } pair)
         {
             foreach (var m in UseSwitch(i, pair)) yield return m;
+            yield break;
+        }
+        if (string.Equals(o.TypePath, Poe2QuestObjects.UltimatumPedestal, StringComparison.OrdinalIgnoreCase))
+        {
+            foreach (var m in UseUltimatumPedestal(i)) yield return m;
             yield break;
         }
         if (Poe2ScriptedWays.Openables.GetValueOrDefault(o.TypePath) is { } state)

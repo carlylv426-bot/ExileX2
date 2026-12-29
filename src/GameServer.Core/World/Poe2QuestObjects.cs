@@ -853,6 +853,13 @@ public static class Poe2QuestObjects
     /// <summary>The Trialmaster's Gift at the Chaos Statue (G3_14 landmark_01.arm and its variants): gone with its item's flag.</summary>
     public const string TrialmastersGift = "Metadata/Terrain/Gallows/Act3/3_14/Objects/UltimatumKey", GiftTaken = "UtzaalLandmarkUltimatumKeyPickedUp";
 
+    /// <summary>The Inscribed Ultimatum key item given by the Trialmaster's Gift and accepted by the airlock entrance pedestal.</summary>
+    public const string InscribedUltimatum = "Metadata/Items/Ultimatum/UltimatumKeyNew";
+
+    /// <summary>The Trial of Chaos airlock entrance pedestal and its door (G3_10_Airlock, QUEST-33).</summary>
+    public const string UltimatumPedestal = "Metadata/Terrain/Gallows/Act3/3_10/Objects/UltimatumEntrancePedestal",
+        UltimatumDoor = "Metadata/Terrain/Gallows/Act3/3_10/Objects/DoorUltimatum";
+
     static Use Idol(int n) => new([], [$"GoldIdolHeld{n}", $"GoldIdolUsed{n}"], []);
 
     /// <summary>One of her two gifts, exchangeable at any time: the flag whose QuestStaticRewards row holds the stat, and its passive

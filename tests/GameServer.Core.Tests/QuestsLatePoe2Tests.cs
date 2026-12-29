@@ -345,4 +345,85 @@ public class QuestsLatePoe2Tests
         Assert.All(new[] { Present, Past }, t => Assert.True(new ServerObjectPoe2(t, 0, 0, ["Positioned"]).IsWaypoint));
         Assert.Equal((508, 500), Poe2Areas.WaypointArrival([new(Past, null, null, 100, 100, 0), new(Present, null, null, 500, 500, 0)], null));
     }
+
+    // QUEST-33: UltimatumEntrancePedestal takes one Inscribed Ultimatum from the backpack and opens the entrance once;
+    // refuses without a key, with a full cursor, on a repeated click, or when the save fails, keeping every item intact.
+    [Fact]
+    public void Ultimatum_entrance_pedestal_takes_one_key_and_opens_once_refusing_invalid_or_failed_saves()
+    {
+        const uint KeyHash = 3330839573u;
+        var keyType = new Poe2Items.ItemType(Poe2QuestObjects.InscribedUltimatum, 1, "Inscribed Ultimatum", KeyHash, 1, 1, 1, 0,
+            ["Base", "UltimatumKey"], ClassName: "UltimatumKey");
+        var itemTypes = new Dictionary<string, Poe2Items.ItemType>(StringComparer.OrdinalIgnoreCase) { [keyType.Id] = keyType };
+        var pedestal = new ServerObjectPoe2(Poe2QuestObjects.UltimatumPedestal, 205, 200, ["Positioned", "InteractionAction", "StateMachine"],
+            SharedStates: [0]) { StateDefaults = [("activated", 0)] };
+        var door = new ServerObjectPoe2(Poe2QuestObjects.UltimatumDoor, 210, 200, ["Positioned", "TriggerableBlockage", "StateMachine"],
+            SharedStates: [0]) { StateDefaults = [("open", 0)], Shut = true };
+        var exit = new AreaTransitionObjectPoe2(215, 200, 0x1234, OpenedBy: Poe2QuestObjects.UltimatumPedestal);
+
+        List<byte[]> UsePedestal(InstanceSessionPoe2 s) =>
+            ((IEnumerable<byte[]>)typeof(InstanceSessionPoe2).GetMethod("UseQuestObject", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(s, [0, 1.0])!).ToList();
+
+        // 1. Without a key: refused, nothing changes, entrance stays closed.
+        var saves = new List<IReadOnlyList<SavedItem>>();
+        var noKey = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 100),
+            exits: [exit], serverObjects: [pedestal, door], itemTypes: itemTypes, items: [], onItems: saves.Add);
+        noKey.Handle(AreaGenerated, 0);
+        Assert.Empty(UsePedestal(noKey));
+        Assert.False(noKey.UltimatumEntranceOpened);
+        Assert.Empty(saves);
+
+        // 2. With a full cursor: refused, key is not lost, entrance stays closed.
+        var fullCursor = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 100),
+            exits: [exit], serverObjects: [pedestal, door], itemTypes: itemTypes,
+            items: [new SavedItem(1, 0, 0, KeyHash, 1), new SavedItem(1, 1, 0, KeyHash, 1)], onItems: saves.Add);
+        fullCursor.Handle(AreaGenerated, 0);
+        // Pick up the second key onto the cursor (C→S 0x2a: 14 bytes).
+        fullCursor.Handle(Convert.FromHexString($"002A0000000001{fullCursor.MainInventory[1].Id:X8}000000"), 0);
+        Assert.NotNull(fullCursor.Held);
+        saves.Clear();
+        Assert.Empty(UsePedestal(fullCursor));
+        Assert.False(fullCursor.UltimatumEntranceOpened);
+        Assert.Single(fullCursor.MainInventory);
+        Assert.NotNull(fullCursor.Held);
+        Assert.Empty(saves);
+
+        // 3. Failed save (CommitUltimatumKey returns false): key is kept, entrance stays closed.
+        var failedCommit = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 100),
+            exits: [exit], serverObjects: [pedestal, door], itemTypes: itemTypes,
+            items: [new SavedItem(1, 0, 0, KeyHash, 1)]) { CommitUltimatumKey = _ => false };
+        failedCommit.Handle(AreaGenerated, 0);
+        Assert.Empty(UsePedestal(failedCommit));
+        Assert.False(failedCommit.UltimatumEntranceOpened);
+        Assert.Single(failedCommit.MainInventory);
+
+        // 4. Failed save (onItems throws): key is kept, entrance stays closed.
+        var failedThrow = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 100),
+            exits: [exit], serverObjects: [pedestal, door], itemTypes: itemTypes,
+            items: [new SavedItem(1, 0, 0, KeyHash, 1)], onItems: _ => throw new IOException("disk full"));
+        failedThrow.Handle(AreaGenerated, 0);
+        Assert.Empty(UsePedestal(failedThrow));
+        Assert.False(failedThrow.UltimatumEntranceOpened);
+        Assert.Single(failedThrow.MainInventory);
+
+        // 5. Two keys in backpack: first use takes exactly one key, opens door & exit, persists; repeated click does nothing.
+        var okSaves = new List<IReadOnlyList<SavedItem>>();
+        var ok = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 100),
+            exits: [exit], serverObjects: [pedestal, door], itemTypes: itemTypes,
+            items: [new SavedItem(1, 0, 0, KeyHash, 1), new SavedItem(1, 1, 0, KeyHash, 1)], onItems: okSaves.Add);
+        ok.Handle(AreaGenerated, 0);
+        var opened = UsePedestal(ok);
+        Assert.NotEmpty(opened);
+        Assert.True(ok.UltimatumEntranceOpened);
+        Assert.Single(ok.MainInventory);
+        Assert.Single(okSaves);
+        Assert.Single(okSaves[0]);
+        Assert.Contains(opened, m => m.Length >= 2 && m[0] == 0x02 && m[1] == 0xF7); // ExitCreated
+
+        // Repeated click: no second key lost, no messages emitted.
+        Assert.Empty(UsePedestal(ok));
+        Assert.Single(ok.MainInventory);
+        Assert.Single(okSaves);
+    }
 }

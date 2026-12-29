@@ -53,9 +53,10 @@ One level holds the seven rooms of the local sequence and the guardian's. The pl
 before. Each of the seven leads into a treasure room, as its way out would otherwise be closed at the level's side (a
 gauntlet's goal lies in that way). The treasure rooms are empty: the server creates none of their objects.
 
-Read in the client's code, not yet seen in the game: that the client accepts eight entries in one level, and that its
-level is the generator's. After an entry, a `WARNING ... the client's level differs` line in the Gateway's log says that
-it is not. The bytes are described in [the level generation notes](re/011-level-generation.md).
+Seen in the client (1.0.1, 29 December 2026): it takes the eight entries, and its tile hash is the generator's on seeds 1
+and 2 of the first floor and on seed 2 of the other three. The first floor was walked through twice, by all seven rooms,
+the guardian, the altar and the way out. After an entry, a `WARNING ... the client's level differs` line in the Gateway's
+log says that a level is not the same. The bytes are described in [the level generation notes](re/011-level-generation.md).
 
 ## Save boundaries
 
@@ -98,5 +99,6 @@ require separate in-game checks.
 An object the server sends closes the ground under its model, so a room's goal can
 lie on closed ground: the Gateway moves it to the nearest cell reached from the
 room's entry. A floor that still cannot be played ends at its first room, and the
-Gateway's log says `trial: <floor> REFUSED` with the room and the cell. What nobody
-has seen in the client yet is [QUEST-36](https://ehco.github.io/ExileX2/#QUEST-36).
+Gateway's log says `trial: <floor> REFUSED` with the room and the cell. The altar's
+model leaves no open ground within 11 cells of it, so its use is taken from where a
+click's own walk ends. What nobody has seen in the client yet is [QUEST-36](https://ehco.github.io/ExileX2/#QUEST-36).

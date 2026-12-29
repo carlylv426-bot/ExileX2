@@ -97,6 +97,19 @@ public class SekhemasRouteTests
     }
 
     [Fact]
+    public void The_altar_answers_from_the_nearest_ground_its_model_leaves_open()
+    {
+        var saved = new Character { Flags = [Cleared, "Sanctum-KillFloorBossCompleted", Spent], Items = [] };
+        var s = saved.Enter(reload: true, expeditions: true);
+        s.Walk.Place(203, 189, 0.5);   // the landing in the client's level: 3 and 11 cells from the altar
+        Click(s, 1);
+        s.Handle(Chat("/trial 1"), 2);
+        Click(s, 3);
+        Assert.Equal(1, s.AscendancyClass);
+        Assert.Equal(2, s.AscendancyPoints);
+    }
+
+    [Fact]
     public void A_shared_kill_flag_outside_the_floor_cannot_authorize_a_first_choice_with_campaign_trials_enabled()
     {
         var saved = new Character { Flags = [Cleared], Items = [] };

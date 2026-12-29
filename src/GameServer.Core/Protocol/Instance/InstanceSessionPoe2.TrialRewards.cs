@@ -172,8 +172,7 @@ public sealed partial class InstanceSessionPoe2
             if (!TrialRoutesOn) return true;
             if (!LaterActsTravel || !ClearedFirstFloor || !CanConfirmTrialClass) return false;
             var at = Walk.Cell(observationTime);
-            return _objects.Any(o => o.TypePath == FirstAltar && o.Present(_questFlags)
-                && Distance(at, (o.GridX, o.GridY)) <= TrialDeviceReach);
+            return _objects.Any(o => o.TypePath == FirstAltar && o.Present(_questFlags) && AtTrialDevice(at, o));
         }
     }
 }

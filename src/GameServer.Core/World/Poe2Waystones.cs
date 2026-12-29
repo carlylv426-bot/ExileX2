@@ -106,4 +106,52 @@ public static class Poe2Waystones
             for (int i = 0; i < row.Stats.Count && i < mod.Values.Count; i++) yield return (row.Stats[i].Id, mod.Values[i]);
         }
     }
+
+    /// <summary>The waystone stats that <see cref="Run"/> applies today (rewards, pack scaling, potency, and <see cref="MonsterStatOf"/>).</summary>
+    public static readonly IReadOnlySet<string> ServedStats = new HashSet<string>(
+        [
+            "map_item_drop_quantity_+%", "map_item_drop_quantity_+%_final_from_map",
+            "map_item_drop_rarity_+%", "map_item_drop_rarity_+%_final_from_map",
+            "map_pack_size_+%", "map_pack_size_+%_final_from_map",
+            "map_number_of_magic_packs_+%", "map_number_of_rare_packs_+%",
+            "map_number_of_magic_and_rare_packs_+%_and_rare_monster_modifiers_chance_%",
+            "map_number_of_magic_and_rare_packs_+%_final_and_rare_monster_modifiers_chance_+%_final_from_map",
+            "map_map_item_drop_chance_+%", "map_map_item_drop_chance_+%_final_from_map",
+            "map_monster_potency_+%", "map_monster_potency_+%_final_from_map",
+            .. MonsterStatOf.Keys,
+        ], StringComparer.Ordinal);
+
+    /// <summary>The unserved effect stats of the 17 Desecration Abyssal waystone modifiers (Mods domain 28, tag <c>map</c>),
+    /// mapped to the system each needs (ATLAS-31, Agents/docs/poe2-crafting-systems.md).</summary>
+    public static readonly IReadOnlyDictionary<string, string> AbyssalMissingStats = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["map_abyss_overrun_extra_pits"] = "Abyss encounter",
+        ["map_abyss_overrun_no_monsters"] = "Abyss encounter",
+        ["map_abyss_num_additional_rare_monsters"] = "Abyss encounter",
+        ["map_abyss_tower_augment_quantity_+%_final_from_overrun_unique_tablet"] = "Abyss encounter",
+        ["map_abyss_monster_spawn_amount_+%"] = "Abyss encounter",
+        ["map_abyss_monster_experience_+%"] = "Abyss encounter",
+        ["map_contains_abyss_depths_with_no_boss"] = "Abyss encounter",
+        ["map_contains_abyss_boss"] = "Abyss encounter",
+        ["map_abyss_%_chance_path_spawns_at_least_magic_monsters"] = "Abyss encounter",
+        ["map_abyss_%_chance_chasm_spawns_at_least_magic_monsters"] = "Abyss encounter",
+        ["map_abyss_monsters_enhanced_per_chasm_closed"] = "Abyss encounter",
+        ["map_monster_additional_abyssal_monolithic_slug_packs"] = "Abyss encounter",
+        ["map_abyss_no_reward_chance_+%"] = "Abyss encounter",
+        ["map_ground_mana_siphoning"] = "Ground effect",
+        ["map_ground_mana_siphoning_mana_degeneration_per_minute"] = "Ground effect",
+        ["map_ground_mana_siphoning_base_lightning_damage_to_deal_per_minute"] = "Ground effect",
+        ["map_ground_effect_radius"] = "Ground effect",
+        ["map_ground_effect_patches_per_100_tiles"] = "Ground effect",
+        ["map_natural_rare_monsters_have_x_additional_abyssal_modifiers"] = "Monster stat / rarity modifier",
+        ["map_natural_rare_monsters_have_soul_eater"] = "Monster stat / rarity modifier",
+        ["map_player_soul_eater_souls_stolen_on_rare_kill"] = "Player debuff / buff",
+        ["map_monster_add_x_grasping_vines_on_hit"] = "Monster stat + player debuff",
+        ["map_player_speed_+%_final_per_recent_skill_use"] = "Player debuff",
+        ["map_uber_map_player_damage_cycle"] = "Player debuff",
+        ["map_player_death_mark_on_rare_unique_kill_ms"] = "Player debuff",
+    };
+
+    /// <summary>Whether a waystone modifier stat is accounted for as either served by <see cref="Run"/> or listed in <see cref="AbyssalMissingStats"/>.</summary>
+    public static bool IsAbyssalStatClassified(string stat) => ServedStats.Contains(stat) || AbyssalMissingStats.ContainsKey(stat);
 }

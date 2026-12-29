@@ -868,4 +868,37 @@ public sealed class CurrencyMatrixPoe2Tests : IDisposable
                 Assert.Equal((tag, classes), (catalyst.Kind.Tag, string.Join(", ", catalyst.Classes)));
             }
     }
+
+    // ATLAS-31: every stat on the 17 Desecration Abyssal waystone modifiers (domain 28, tag "map") must be either
+    // served by Poe2Waystones.Run or explicitly listed in Poe2Waystones.AbyssalMissingStats.
+    [RealDataFact]
+    public void Every_abyssal_waystone_modifier_stat_is_served_or_listed_as_missing()
+    {
+        var abyssMods = Mods.Mods.Where(m => m.Domain == Poe2ModTable.DesecratedDomain
+            && m.SpawnWeights.Any(w => w.Tag == "map" && w.Weight > 0)).ToList();
+        Assert.Equal(17, abyssMods.Count);
+
+        var unclassified = new List<string>();
+        var seenMissing = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var mod in abyssMods)
+        {
+            foreach (var stat in mod.Stats)
+            {
+                if (!Poe2Waystones.IsAbyssalStatClassified(stat.Id))
+                    unclassified.Add($"{mod.Id}: {stat.Id}");
+                else if (Poe2Waystones.AbyssalMissingStats.ContainsKey(stat.Id))
+                    seenMissing.Add(stat.Id);
+            }
+        }
+        Assert.Empty(unclassified);
+        Assert.Equal(Poe2Waystones.AbyssalMissingStats.Keys.Order(), seenMissing.Order());
+    }
+
+    [Fact]
+    public void Abyssal_waystone_stat_classification_is_disjoint_and_rejects_unknown_stats()
+    {
+        foreach (string missing in Poe2Waystones.AbyssalMissingStats.Keys)
+            Assert.DoesNotContain(missing, Poe2Waystones.ServedStats);
+        Assert.False(Poe2Waystones.IsAbyssalStatClassified("map_abyss_unclassified_stat_example"));
+    }
 }

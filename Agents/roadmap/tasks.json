@@ -8712,8 +8712,8 @@
     "test": "InstanceMovementPoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "PoE2 1.0.1 · InstanceMovementPoe2Tests.Fight_replay_counts_position_corrections_deterministically_by_cause_within_budget replays walking, dodge roll, and body blocking against ClientPathfinder.Line, verifies identical (Time, Distance, Cause) counts across two runs, and enforces the recorded correction budget."
   },
   {
     "id": "ITEM-43",

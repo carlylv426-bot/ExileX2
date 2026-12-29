@@ -381,6 +381,7 @@ partial class Program
                         [.. Poe2AreaMonsters(remote, area, seed, objects, layout, spawn, exits, instanceKey, mapRun, areaRow?.Level, ticket.Class, serverObjects),
                             .. Poe2BuriedMonsters(remote, area, Poe2BuriedTargets(area, seed, instance, objects, layout), layout, areaRow?.Level)],
                         keepForMap: prepared is not null);
+                spawn = Poe2SecondArena.Entry(Poe2AreaId(area), spawn, layout.Telepads, monsters);
                 // The strongboxes are drawn with the monsters: from here on they are walls too, for the chests' places, the walks and the shots.
                 if (Poe2StrongboxWalls && tour is null && Poe2Strongboxes.Enabled)
                 {

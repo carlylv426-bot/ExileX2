@@ -95,6 +95,9 @@ public static class Poe2ClientFunctions
         new(Poe2QuestObjects.WellOfPassing, "ShowWeapons", Argument.Player, []),
         // Out of his cage he can be spoken to.
         new(Poe2QuestObjects.Risu, "enable_targetable", Argument.None, []),
+        // Jamanra, the Abomination cuts the Dreadnought in two (InstanceSessionPoe2.SecondArena.cs): the deck's crash_01; FadeToBlack( 0, 3000, 6000 ).
+        new(Poe2SecondArena.Boss, "destroy_cart_core", Argument.None, []),
+        new(Poe2SecondArena.Boss, "fade_out", Argument.None, []),
         new(Delwyn, "PlayFirstEncounterLineStory", Argument.Player, []),
         new(Delwyn, "PlaySubsequentEncounterLineStory", Argument.Player, []),
         new(Delwyn, "PlayFirstEncounterLineMaps", Argument.Player, []),

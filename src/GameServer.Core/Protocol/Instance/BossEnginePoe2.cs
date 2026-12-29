@@ -289,6 +289,10 @@ public sealed class BossBodyMoveState
     public double LandAt { get; set; }
 }
 
+/// <summary>How a boss takes the fight to another arena: his skill, when its clip breaks the first one and the client Function for it, when the picture
+/// goes black and the Function for that (seconds from the clip's start), the shared state that tells the client, and the arena's telepad.</summary>
+public sealed record BossArenaChangePoe2(string Effect, double BreaksAfter, string Breaks, double BlackAfter, string FadesOut, string State, int Telepad);
+
 /// <summary>A phase of a fight: entered when the boss's life falls to <paramref name="EnterBelow"/> of its maximum (the
 /// first phase: 1.0).</summary>
 public sealed record BossPhasePoe2(string Name, double EnterBelow = 1.0)
@@ -304,6 +308,8 @@ public sealed record BossPhasePoe2(string Name, double EnterBelow = 1.0)
     /// <summary>Shared states set on entering (the type's StateMachine; ignored when it has no such state).</summary>
     public IReadOnlyList<(string State, int Value)> States { get; init; } = [];
     public Func<BossContextPoe2, double, IEnumerable<byte[]>>? OnEnter { get; init; }
+    /// <summary>The fight goes on in another arena of the level (InstanceSessionPoe2.SecondArena.cs); nothing in a level without its telepad.</summary>
+    public BossArenaChangePoe2? Arena { get; init; }
     /// <summary>Seconds after entering in which the boss takes no damage (a transition).</summary>
     public double UntargetableSeconds { get; init; }
     /// <summary>The phase begins with a kneel that only a bolt of the arena's ballistas ends (the Prisoner,

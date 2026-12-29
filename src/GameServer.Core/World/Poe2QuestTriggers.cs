@@ -158,6 +158,7 @@ public static class Poe2QuestTriggers
         [Poe2QuestObjects.WaterWheel] = ["active"], [Poe2QuestObjects.WaterWheelNests] = ["active"], [Poe2QuestObjects.WaterWheelIcon] = ["secret_activated"],
         [Poe2QuestObjects.FreyaTotem] = [Transition],
         [Poe2QuestObjects.KinarhaShrine] = ["active"], [Poe2QuestObjects.KinarhaIcon] = ["secret_activated"],
+        [Poe2QuestObjects.TorbikIcon] = ["secret_activated"],
         // Their on_interaction_started ends their use; created again, the heart would come a second time.
         [Poe2QuestObjects.HeartPlace] = [Transition], [Poe2QuestObjects.HeartDestroy] = [Transition],
         [Poe2QuestObjects.ElderWarrens] = ["freedom"], [Poe2QuestObjects.ElderCaverns] = ["freedom"], [Poe2QuestObjects.ElderShrike] = ["freedom"],

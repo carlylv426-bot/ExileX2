@@ -793,6 +793,11 @@ public static class Poe2QuestObjects
     public const string KinarhaShrine = "Metadata/Terrain/Gallows/Act2/2_9_2/Objects/KinarhaActivator", KinarhaIcon = "Metadata/Terrain/Gallows/Act2/2_9_2/Objects/KinarhaMinimapIcon",
         KinarhaActivated = "KinarhaShrineActivated";
 
+    /// <summary>The Imperilled Merchant of Keth (G2_4_1): Torbik in his cart (<see cref="Poe2ArenaTests"/>), the flag of his rescue and the
+    /// map icon that it turns off.</summary>
+    public const string Torbik = "Metadata/NPC/Four_Interlude/Part2/TrappedInCartVendor", TorbikRescued = "G2_4_1MerchantRescued",
+        TorbikIcon = "Metadata/Terrain/Gallows/Act2/2_4/Objects/MerchantRescueMinimapIcon";
+
     // ---- The optional places of Acts 4 and 5 ----
     /// <summary>Freya Hartlin at Journey's End (G4_2_2 entrance_01.arm), who waits where the room's DeliriumEncounter stands: its
     /// Preload names her (MonsterVarieties 1395) and Omniphobia, whom she becomes. The five Karui totems round her prison ask for

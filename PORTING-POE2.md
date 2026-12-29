@@ -12539,6 +12539,13 @@ room's PackMarkers are dead. The monsters are the chest controller's Preload; ho
 wait for the fight (no page says so). Wares (web): Gwendolyn armour, Sebastian martial weapons, all magic or rare. Their nameless companions
 (TreasureHunter1 to 3) are not placed.
 
+*The Imperilled Merchant* (G2_4_1 merchant_01.arm, merchant_02.arm; `Poe2ArenaTests`): Torbik (NPCs row 829, shop InterludeCasterVendor) waits in
+his cart, shut and not clickable while his shared state `store_open` is 0. The room's two server-only markers, `VendorLandmarkBugPack` and
+`VendorLandmarkBugPack2`, have a state `pack_killed`; no file or page says which monsters they make. Ours: 7 Tarnished Beetles at the first when the
+player comes within 50 cells of it, 2 Tarnished Scarabs at the second once those are dead (the area's own pack G2-etchedbeetle), his line
+`CallOutForHelp` at the start. Then `store_open` 1 and G2_4_1MerchantRescued, with which he is created open. No page names a reward.
+Not served: `MerchantRescueTitle` (its .ot has no Positioned) and the "sellswords for hire" of his map pin's text.
+
 *Chests a room places as a named point*: most landmark chests are a line `x y angle "name"` of the room and no object of it, often with a rarity
 before the type (`rare:`, `magic:`, also written `magic ` or `magic` alone). The server created none of them until 2026-12-26, among them the chests of
 G2_2, G2_4_1, G2_4_2, G2_8, G3_1 and G3_5 in the table above and the corpse of the Venom Crypts. `Poe2Chests.Named` reads the line and gives the chest that rarity.
@@ -12555,7 +12562,6 @@ Act 4, the boots for Tibbs and Tullina (Act 5). They were all handed out as norm
 | G1_8 | Forgotten Riches, MausoleumSecretRoomEntered | gold and a rare chest, nothing fixed | the hidden switch, `MausoleumSecretRoomController` |
 | G2_10_1 | Tinker's Tools, QuarryMinerCurrencyAllNormal | none named; the marker is `WhetstoneArmourScrapDrop` | who drops it at the marker, and how many |
 | G2_10_2 | Essence, G2_10_2_EssenceReward_PickedUp | Lesser Essence of Insulation | `QuestEssence`: the imprisoned monster, its release by clicks |
-| G2_4_1 | Imperilled Merchant, G2_4_1MerchantRescued | none named | `VendorLandmarkBugPack`, the vendor in the cart |
 | G2_4_2 | The Galleria, LowerTempleDistrictBeetleRewardPickedUp | a Ruby, Emerald or Sapphire | the gilded beetle: which variety and where is not found |
 | G2_4_3 | Guarded Sarcophagus, KethSanctumGemPickedUp | an uncut gem, kind and level not named | `KethTrapChest`, `TerracottaWarriorAmbush` |
 | G2_6 | Essence, G2_6_EssenceReward_PickedUp | none named | as G2_10_2 |

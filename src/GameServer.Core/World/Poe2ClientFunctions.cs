@@ -65,6 +65,10 @@ public static class Poe2ClientFunctions
     /// up; 30 s in, the client fades the screen of those on it to black.</summary>
     public const string ActivateLift = "activate_lift";
 
+    /// <summary>Torbik in his cart (TrappedInCartVendor.ot): one of his Torbik_Wild_BeingAttacked_Random lines. The server calls it as the
+    /// attack on him starts (InstanceSessionPoe2.ArenaTests.cs); when the real one does is not known.</summary>
+    public const string CallOutForHelp = "CallOutForHelp";
+
     /// <summary>The suffix of the Functions the server calls when a player starts interacting with the NPC (its dialogue
     /// opens): <c>bitterguy_interaction_start</c>, <c>shambrin_interaction_start</c>. They are the only two
     /// <c>*_interaction_start</c> Functions of build 26744644's .ot files, no client script calls them, and each starts
@@ -90,6 +94,7 @@ public static class Poe2ClientFunctions
         new(Countess, "interloper", Argument.None, []),
         // What her option "Investigate Platform" calls (InstanceSessionPoe2.TimePortalLift.cs).
         new(Poe2QuestObjects.AlvaZiggurat, ActivateLift, Argument.None, []),
+        new(Poe2QuestObjects.Torbik, CallOutForHelp, Argument.None, []),
         // The Well of Passing's end (InstanceSessionPoe2.QuestObjects.cs).
         new(Poe2QuestObjects.WellOfPassing, "EndInteractionReal", Argument.Player, []),
         new(Poe2QuestObjects.WellOfPassing, "ShowWeapons", Argument.Player, []),

@@ -475,6 +475,7 @@ public sealed partial class InstanceSessionPoe2
             if (s.Barred is { } stone) foe = stone.Cell;
             foreach (var m in ModHelpersFollow(i, toPlayer, now)) yield return m;
             if (now < s.FreeAt || s.Throw && s.Hit is not null) continue;   // mid-swing, or a throw with a contact left
+            if (EndsItsWait(i, now)) continue;                              // it gets up first (LeaveWaits, below)
             if (kit is not null)
             {
                 var (acted, kitSent) = KitDecide(i, kit, at, foe, player, now);

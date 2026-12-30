@@ -213,7 +213,9 @@ static async Task HandleConnection(TcpClient tcp, LoginServerKeys keys, AccountS
                     GameServer.Core.World.Poe2Equipment.Preview(c.Items, Poe2ItemTypeCache.ByHash.Value,
                         Poe2ItemTypeCache.Uniques.Value), c.Poe2Cosmetics),
             };
-            link = new InstanceDirectory.LoginLink(stream, ciphers, session, peer);
+            var game = ClientProcess.Of(tcp.Client.RemoteEndPoint, tcp.Client.LocalEndPoint);
+            Console.WriteLine($"[auth] {peer} is {(game is null ? "an unknown program" : $"{game.Name}, process {game.Id}")}");
+            link = new InstanceDirectory.LoginLink(stream, ciphers, session, peer, game is { IsGame: true } ? game : null);
             byte[] rest = buf[used..have];
             try
             {

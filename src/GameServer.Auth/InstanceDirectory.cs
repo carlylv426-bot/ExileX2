@@ -38,13 +38,34 @@ sealed class InstanceDirectory(InstanceRegistry registry, AccountService? accoun
     public sealed record TicketInfo(string Character, ulong Instance, ushort Area, League? League, CharacterClass Class,
         int Level, Guid? CharacterId);
 
+    /// <summary>Closing the game ends the character's area instances (env <c>Game_POE2_CLOSED_GAME_RESETS</c>, on unless "0"): a player of the
+    /// official game says so; not recorded. No end of a connection tells a closed game from a lost connection, and one ends at every resurrection too:
+    /// the next login decides. From another process than the last one's the game was started anew; from the same one, or when Auth cannot tell
+    /// (<see cref="ClientProcess"/>), the instances stay their time.</summary>
+    public static bool ClosedGameResets { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_CLOSED_GAME_RESETS") != "0";
+
+    // The game each character was last played with.
+    private readonly ConcurrentDictionary<string, ClientProcess> _playedWith = new(StringComparer.OrdinalIgnoreCase);
+
+    private void EndIfGameWasClosed(string character, Guid? characterId, ClientProcess? game)
+    {
+        if (game is null) return;
+        string id = characterId?.ToString("N") ?? character;
+        bool closed = _playedWith.TryGetValue(id, out var last) && last != game;
+        _playedWith[id] = game;
+        if (closed && ClosedGameResets && registry.Reset(character, characterId?.ToString("N")) is > 0 and var gone)
+            Console.WriteLine($"[auth] {character}'s game was closed and started again: {gone} area instances end");
+    }
+
     /// <summary>A logged-in client's login connection. Writes go through <see cref="SendAsync"/> (the reply loop and the
     /// control server both write).</summary>
-    public sealed class LoginLink(NetworkStream stream, ConnectionCiphers ciphers, LoginServerSession session, string peer)
+    public sealed class LoginLink(NetworkStream stream, ConnectionCiphers ciphers, LoginServerSession session, string peer, ClientProcess? game = null)
     {
         private readonly SemaphoreSlim _lock = new(1, 1);
         public LoginServerSession Session => session;
         public string Peer => peer;
+        /// <summary>The game at the other end, or null when that is not known.</summary>
+        public ClientProcess? Game => game;
 
         public async Task SendAsync(ILoginMessage message)
         {
@@ -77,6 +98,7 @@ sealed class InstanceDirectory(InstanceRegistry registry, AccountService? accoun
             return null;
         }
         _links[character] = link;
+        EndIfGameWasClosed(character, session.CharacterId, link.Game);
         var (start, seed) = Poe2Login.StartArea is { } test ? (test, 0u)
             : Poe2Areas.LoginArea(Poe2Login.CampaignStart ? accounts?.FindCharacter(character) : null);
         var inst = registry.Enter(start,
@@ -101,7 +123,8 @@ sealed class InstanceDirectory(InstanceRegistry registry, AccountService? accoun
 
     public void Forget(LoginLink link)
     {
-        foreach (var kv in _links.Where(kv => kv.Value == link).ToList()) _links.TryRemove(kv.Key, out _);
+        foreach (var kv in _links.Where(kv => kv.Value == link).ToList())
+            _links.TryRemove(kv.Key, out _);
     }
 
     /// <summary>Serves <see cref="InstanceControl"/> requests on 127.0.0.1.</summary>

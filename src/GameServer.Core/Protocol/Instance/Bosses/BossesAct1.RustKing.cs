@@ -73,6 +73,6 @@ public static partial class Act1BossScripts
         RustKingSwords(BossMovePoe2.Circle("RustKingSwordRainEAA", radiusCells: 7, delaySeconds: 1.34, weight: 18, cooldown: 7, at: BossAim.Target, damageMore: 0.35)),
         BossMovePoe2.Cone("RustKingHurricaneProjectile", rangeCells: 90, halfAngle: 25, delaySeconds: 1.2, weight: 4, cooldown: 15) with { WeightAt = cells => cells > 40 ? 200 : 4 },
         BossMovePoe2.Line("RustKingClawCascadeEAA", lengthCells: 40, widthCells: 5, delaySeconds: 1.62, weight: 4, cooldown: 10, damageMore: 1.4).Tune(min: 20)
-            with { WeightAt = cells => cells is >= 25 and <= 40 ? 200 : 4, Use = (b, cast) => { RustKingEffectsPoe2.Cascade(b, cast); return []; } },
+            with { BlowOf = "RustKingClawCascadeGA", WeightAt = cells => cells is >= 25 and <= 40 ? 200 : 4, Use = (b, cast) => { RustKingEffectsPoe2.Cascade(b, cast); return []; } },
     ];
 }

@@ -179,6 +179,7 @@ public static class BossPartsPoe2
             if (damage is { } shot) b.HitAs(skill.Id, () => { b.Shoot(skill.Id, at, 80, part.RadiusCells, Poe2Monsters.BaseShotCells, shot, now, sequence); return []; });
             return [message];
         }
+        var shown = Shown();
         if (damage is { } hit)
         {
             if (IsShell(skill))
@@ -186,11 +187,14 @@ public static class BossPartsPoe2
                 double flight = Math.Sqrt(Math.Pow(at.X - from.X, 2) + Math.Pow(at.Y - from.Y, 2)) / Poe2MonsterSkills.MortarCellsPerSecond;
                 b.HitAs(skill.Id, () => { b.Schedule(now + flight, t => b.HitCircle(at, part.RadiusCells, hit, t)); return []; });
             }
-            else b.HitGeometry(skill, from, at, hit, now, contactAt: Poe2GeometryAttack.AtOwnCell(skill.Id) ? null : place, rule: part.Rule, takes: takes);
+            else b.HitGeometry(skill, from, at, hit, now, contactAt: Poe2GeometryAttack.AtOwnCell(skill.Id) ? null : place, rule: part.Rule, takes: takes,
+                part: shown is [var its] ? InstanceSessionPoe2.PartSequence(its) : null);
         }
-        if (part is { Drawn: true, Told: { } told } && TellsEvent && BossShownPartsPoe2.Enabled)
-            return [b.PartAtEvent(skill.Id, told, part.ToldAtSelf ? from : place is { } there ? OnBoss(b, from, at, there) : at)];
-        return Enabled || part.Drawn && BossShownPartsPoe2.Enabled ? [b.TriggeredPart(skill.Id, at, SendsStart && place is { } start && StartsAtEvent(skill) ? OnBoss(b, from, at, start) : null)] : [];
+        return shown;
+
+        List<byte[]> Shown() => part is { Drawn: true, Told: { } told } && TellsEvent && BossShownPartsPoe2.Enabled
+            ? [b.PartAtEvent(skill.Id, told, part.ToldAtSelf ? from : place is { } there ? OnBoss(b, from, at, there) : at)]
+            : Enabled || part.Drawn && BossShownPartsPoe2.Enabled ? [b.TriggeredPart(skill.Id, at, SendsStart && place is { } start && StartsAtEvent(skill) ? OnBoss(b, from, at, start) : null)] : [];
     }
 
     static (int Min, int Max)? AttackHit(BossContextPoe2 b, Poe2Bosses.Skill skill)

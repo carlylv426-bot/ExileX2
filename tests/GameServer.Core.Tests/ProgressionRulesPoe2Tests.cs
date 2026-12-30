@@ -165,6 +165,34 @@ public class ProgressionRulesPoe2Tests
         Assert.Equal(3, memory.Enter("9875|8", Kept, Roll).Monsters.Count);
     }
 
+    /// <summary>Recorded on the official server, 27 to 29 Dec, 1.0.1: after each of 15 deaths other packs stood elsewhere.</summary>
+    [Fact]
+    public void After_a_death_the_monsters_are_rolled_anew_and_stay_until_the_next_one()
+    {
+        var memory = new Poe2InstanceMonsters(new FakeClock());
+        int rolls = 0;
+        IReadOnlyList<Poe2Monster> Roll() => [Monster(100 * ++rolls), Monster(100 * rolls + 10)];
+
+        var first = memory.Enter("k", Kept, Roll);
+        memory.Leave(first, i => i == 0, [(5, 6)], died: true);
+        Assert.Equal((1, 0), (memory.Deaths("k"), memory.Killed("k")));
+        var second = memory.Enter("k", Kept, Roll);
+        Assert.True(second.Rolled);
+        Assert.Equal([200, 210], second.Monsters.Where(m => !m.Killed).Select(m => m.Object.GridX));
+        Assert.Equal([(5, 6)], memory.Altars("k"));
+
+        // Town and back, no death: the same monsters, the killed one dead.
+        memory.Leave(second, i => i == 1);
+        var third = memory.Enter("k", Kept, Roll);
+        Assert.False(third.Rolled);
+        Assert.Equal([200], third.Monsters.Where(m => !m.Killed).Select(m => m.Object.GridX));
+
+        // A connection from before the death that ends late says nothing about the new monsters.
+        memory.Leave(first, _ => true);
+        memory.Leave(third, i => i == 1);
+        Assert.Equal((1, 1, 2), (memory.Deaths("k"), memory.Killed("k"), rolls));
+    }
+
     /// <summary>Auth lets a player in at the last second and the client needs some more to load: the kills are still known. An
     /// instance no one came back to is forgotten after its own time.</summary>
     [Fact]

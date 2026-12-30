@@ -35,10 +35,38 @@ partial class Program
         return (visit.Monsters, visit);
     }
 
+    /// <summary>The key of what is drawn with an instance's monsters (the essences): another one after each death.</summary>
+    internal static string Poe2PopulationKey(string key) => Poe2InstanceMemory.Deaths(key) is > 0 and var deaths ? $"{key}|{deaths}" : key;
+
+    /// <summary>After a death the groups of the level's own monsters whose nearest member stands within <see cref="Poe2MonsterPacks.DeadNearWaking"/>
+    /// cells of where she wakes are dead at first sight, whole. Recorded: one group with its nearest at 37 to 63 cells and its farthest at 80 lay dead,
+    /// 11 of 11; one with its nearest at 107 lived, 2 of 2. So the limit lies between 63 and 107, and that the nearest decides is ours. A group is what
+    /// stands within <see cref="Poe2MonsterPacks.GroupGap"/> cells of another member. One with a rare or a boss, and what waits to emerge, stay (not recorded).</summary>
+    internal static IReadOnlyList<Poe2Monster> Poe2DeadNearWaking(IReadOnlyList<Poe2Monster> monsters, Func<int, bool> ofLevel, (int X, int Y) wakes)
+    {
+        static double Between((int X, int Y) a, MonsterObjectPoe2 b) => Math.Sqrt(Math.Pow(a.X - b.GridX, 2) + Math.Pow(a.Y - b.GridY, 2));
+        var left = Enumerable.Range(0, monsters.Count).Where(i => ofLevel(i) && !monsters[i].Dormant && monsters[i].Emerge is not { Emerges: true }).ToList();
+        var dead = new HashSet<int>();
+        while (left.Count > 0)
+        {
+            var group = new List<int> { left[0] };
+            left.RemoveAt(0);
+            for (int k = 0; k < group.Count; k++)
+            {
+                var at = (monsters[group[k]].Object.GridX, monsters[group[k]].Object.GridY);
+                group.AddRange(left.Where(i => Between(at, monsters[i].Object) <= Poe2MonsterPacks.GroupGap));
+                left.RemoveAll(group.Contains);
+            }
+            if (group.All(i => monsters[i].Object.Rarity is MonsterRarity.Normal or MonsterRarity.Magic)
+                && group.Min(i => Between(wakes, monsters[i].Object)) <= Poe2MonsterPacks.DeadNearWaking) dead.UnionWith(group);
+        }
+        return dead.Count == 0 ? monsters : [.. monsters.Select((m, i) => dead.Contains(i) ? m with { Object = m.Object with { Dead = true } } : m)];
+    }
+
     /// <summary>The connection leaves the instance: the monsters it killed and the bosses it beat stay gone in it.</summary>
     internal static void Poe2LeaveInstance(Poe2InstanceMonsters.Visit? visit, InstanceSessionPoe2 session)
     {
         if (visit is null) return;
-        Poe2InstanceMemory.Leave(visit, session.MonsterBeaten, session.FinishedRitualAltars);
+        Poe2InstanceMemory.Leave(visit, session.MonsterBeaten, session.FinishedRitualAltars, session.LeavingByDeath);
     }
 }

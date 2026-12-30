@@ -584,15 +584,16 @@ public static partial class Act1BossScripts
             string partId = part.Id;
             use = (point, t) =>
             {
+                byte[]? shown = TriggeredPartActions ? b.TriggeredPart(partId, point) : null;
                 if (damage is { } hit)
                 {
                     double flight = shell ? Dist(b.Cell(t), point) / Poe2MonsterSkills.MortarCellsPerSecond : 0;
                     // A geometry part hits in the client's shape: the boss's action with the point as its target
                     // location (the 0x1f9's), placed as the client places it (Poe2GeometryAttack).
-                    if (shell || !b.HitGeometry(part, b.Cell(t), point, hit, t))
+                    if (shell || !b.HitGeometry(part, b.Cell(t), point, hit, t, part: shown is null ? null : InstanceSessionPoe2.PartSequence(shown)))
                         b.HitAs(explosion ?? partId, () => { b.Schedule(t + flight, h => b.HitCircle(point, radiusCells, hit, h)); return []; });
                 }
-                return TriggeredPartActions ? [b.TriggeredPart(partId, point)] : [];
+                return shown is null ? [] : [shown];
             };
         }
         // The action's contact events (the GeometryTrigger action's vtable +0x7b8 runs on them); without the clip's data,

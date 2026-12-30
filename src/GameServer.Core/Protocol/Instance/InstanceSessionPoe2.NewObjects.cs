@@ -37,7 +37,7 @@ public sealed partial class InstanceSessionPoe2
     }
 
     // The messages that begin with the object they are about and when in the client's frame they are done (Agents/docs/poe2-client-messages.md).
-    private static bool NamesItsObject(ushort id) => id is InstanceProtocolPoe2.CreateObjectId or InstanceProtocolPoe2.RemoveObjectId
+    internal static bool NamesItsObject(ushort id) => id is InstanceProtocolPoe2.CreateObjectId or InstanceProtocolPoe2.RemoveObjectId
         or InstanceMovementPoe2.DirectionMoveEchoId or (>= 0x1c5 and <= 0x1ee) or 0x1f1 or 0x1f2 or (>= 0x1f8 and <= 0x1fc) or 0x295 or 0x2a6 or 0x2e7
         or InstanceProgressionPoe2.ComponentUpdateId or (>= 0x2fe and <= 0x300) or 0x30e or 0x318 or 0x319 or InstanceSkillsPoe2.WeaponRecordsId;
 

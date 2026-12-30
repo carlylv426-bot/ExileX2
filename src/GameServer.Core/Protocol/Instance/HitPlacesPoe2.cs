@@ -126,12 +126,25 @@ public static class HitPlacesPoe2
     {
         if (!Enabled || !batch.Any(IsPlaced)) return batch;
         var places = new Dictionary<uint, byte[]>();       // target → the placed hit it took last
-        List<byte[]> first = [], placed = [];
+        List<byte[]> first = [], placed = [], last = [];
+        // An object made behind a placed hit is made at the frame's end (InstanceSessionPoe2.BehindTheirCreation), and all about it stays behind its creation.
+        var made = new HashSet<uint>();
         byte[] With(byte[] message, byte[] hit) => InstanceSessionPoe2.InFrame(message, U32(hit, UpdatingAt), hit[ComponentAt],
             InstanceSessionPoe2.DeathsBySide && InstanceCombatPoe2.IsDeath(message, out uint dead) && dead != player ? DeathStep
                 : (ushort)Math.Min(ushort.MaxValue, (hit[StepAt] << 8 | hit[StepAt + 1]) + ((hit[HitBuildupPoe2.KindAt] & 1) != 0 ? 4 : 5)));
         foreach (var message in batch)
         {
+            if (message.Length >= HeaderLength && InstanceSessionPoe2.NamesItsObject((ushort)(message[0] << 8 | message[1])))
+            {
+                uint about = U32(message, ObjectAt);
+                if (placed.Count > 0 && (message[0] << 8 | message[1]) == InstanceProtocolPoe2.CreateObjectId) made.Add(about);
+                if (made.Contains(about))
+                {
+                    last.Add(message);
+                    if (InstanceSkillsPoe2.TargetOf(message) is { } struck) made.Add(struck);     // what its hit brings, behind the hit
+                    continue;
+                }
+            }
             if (!HasHeader(message)) { (placed.Count == 0 ? first : placed).Add(message); continue; }
             uint updating = U32(message, UpdatingAt);
             if ((message[0] << 8 | message[1]) == InstanceSkillsPoe2.ActionHitId && (AllHits ? InstanceSkillsPoe2.TargetOf(message) : InstanceSkillsPoe2.PlayedNowOn(message)) is { } target)
@@ -145,7 +158,7 @@ public static class HitPlacesPoe2
             else if (places.TryGetValue(U32(message, ObjectAt), out var by)) placed.Add(With(message, by));
             else first.Add(message);
         }
-        return AllHits ? [.. first, .. ByObject(placed)] : [.. first, .. placed];
+        return AllHits ? [.. first, .. ByObject(placed), .. last] : [.. first, .. placed, .. last];
     }
 
     // The placed messages by the number of the object they wait for, as the client goes through its objects; those of one object as they were, a message without a

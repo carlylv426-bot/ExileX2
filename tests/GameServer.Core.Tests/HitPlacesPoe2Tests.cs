@@ -81,6 +81,20 @@ public sealed class HitPlacesPoe2Tests : IDisposable
         Assert.Same(plain, Sent(plain));
     }
 
+    // An object made in the frame of a hit: what is about it must not come before its creation, whatever the hits' objects are.
+    [Fact]
+    public void What_is_about_an_object_made_behind_a_hit_stays_behind_its_creation()
+    {
+        (HitPlacesPoe2.Enabled, HitPlacesPoe2.AllHits) = (true, true);
+        var skills = new HitPlacesPoe2.ActionSkills();
+        byte[] create = [0x02, 0xf7, 0, 0, 0, 120, 0xff, 0xff, 0xff, 0xff, 0, 0, 0, 1, 2, 3, 4], its = InstanceCombatPoe2.StatsUpdate(120, [(1u, 1)]),
+            starts = InstanceSkillsPoe2.ActionStarted(120, 1, 1, 2, 2, 0x40000007, 0, null, 33000);
+        var sent = HitPlacesPoe2.WithTheirHits(HitPlacesPoe2.PlaceAll([InstanceSkillsPoe2.ActionHit(80, 60, 0x4201, 7, 1), InstanceCombatPoe2.LifeUpdate(60, 9), create, its,
+            InstanceSkillsPoe2.ActionHit(50, 61, 0x4201, 7, 2), InstanceCombatPoe2.LifeUpdate(61, 9), starts], 91, skills), 91);
+        Assert.Equal([50u, 50, 80, 80, uint.MaxValue, 0, 0], sent.Select(Place));
+        Assert.Equal((create, its, starts), (sent[4], sent[5], sent[6]));
+    }
+
     // The client counts a step at each of its sync points and plays what waits for that step at once, also inside a hit that has not written its angle yet.
     [Fact]
     public void A_monster_s_death_waits_until_the_hit_is_played_whole()

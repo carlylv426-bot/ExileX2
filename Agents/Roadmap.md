@@ -460,6 +460,26 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [COMBAT-71](https://ehco.github.io/ExileX2/#COMBAT-71) | P1 | Investigation | Reconcile predicted life drain with a shield absorbing damage over time | — |
 | [COMBAT-72](https://ehco.github.io/ExileX2/#COMBAT-72) | P1 | Regression | Recheck a predicted damage-over-time death after a last-moment heal | — |
 | [COMBAT-73](https://ehco.github.io/ExileX2/#COMBAT-73) | P1 | Investigation | Recreate a draining enemy after it leaves visibility | — |
+| [COMBAT-74](https://ehco.github.io/ExileX2/#COMBAT-74) | P1 | Investigation | Trace chain eligibility and distance on the first child of a split | — |
+| [COMBAT-75](https://ehco.github.io/ExileX2/#COMBAT-75) | P1 | Regression | Share struck objects without sharing future shotgun hits | — |
+| [COMBAT-76](https://ehco.github.io/ExileX2/#COMBAT-76) | P1 | Investigation | Decide whether a returning projectile may turn again after a fork | — |
+| [COMBAT-77](https://ehco.github.io/ExileX2/#COMBAT-77) | P1 | Regression | Reserve a chain target for a sibling only while its leg is live | — |
+| [COMBAT-78](https://ehco.github.io/ExileX2/#COMBAT-78) | P1 | Regression | Spend a terrain bounce separately from the next enemy chain | — |
+| [COMBAT-79](https://ehco.github.io/ExileX2/#COMBAT-79) | P1 | Investigation | Reconcile a frozen-target fork with a skill that forbids forks | — |
+| [COMBAT-80](https://ehco.github.io/ExileX2/#COMBAT-80) | P1 | Regression | Keep existing projectile budgets when a Gambleshot roll is blocked | — |
+| [COMBAT-81](https://ehco.github.io/ExileX2/#COMBAT-81) | P1 | Investigation | Compare Mana Tempest copy targets after the parent pierced an enemy | — |
+| [COMBAT-82](https://ehco.github.io/ExileX2/#COMBAT-82) | P2 | Regression | Fill spare split directions only after assigning nearby targets | — |
+| [COMBAT-83](https://ehco.github.io/ExileX2/#COMBAT-83) | P1 | Investigation | Compare the range left to ordinary and empowered split arrows | — |
+| [COMBAT-84](https://ehco.github.io/ExileX2/#COMBAT-84) | P1 | Investigation | Recheck player knockback protection between announcement and contact | — |
+| [COMBAT-85](https://ehco.github.io/ExileX2/#COMBAT-85) | P1 | Investigation | Resolve opposing queued pushes landing at the same instant | — |
+| [COMBAT-86](https://ehco.github.io/ExileX2/#COMBAT-86) | P1 | Regression | Scale forced travel time to the last cell before a fixed body | — |
+| [COMBAT-87](https://ehco.github.io/ExileX2/#COMBAT-87) | P1 | Regression | Make space for the player past an owned minion during a shove | — |
+| [COMBAT-88](https://ehco.github.io/ExileX2/#COMBAT-88) | P1 | Investigation | Defer a shove into a frozen clip until the first advancing step | — |
+| [COMBAT-89](https://ehco.github.io/ExileX2/#COMBAT-89) | P1 | Regression | Change reporter ownership halfway through a monster crossing | — |
+| [COMBAT-90](https://ehco.github.io/ExileX2/#COMBAT-90) | P1 | Regression | Stop a carrying swing when its attacker dies between frames | — |
+| [COMBAT-91](https://ehco.github.io/ExileX2/#COMBAT-91) | P1 | Regression | Check a follower’s first clear charge step after a blocked group launch | — |
+| [COMBAT-92](https://ehco.github.io/ExileX2/#COMBAT-92) | P1 | Investigation | Resolve two charge leaders competing for one delayed follower | — |
+| [COMBAT-93](https://ehco.github.io/ExileX2/#COMBAT-93) | P1 | Regression | Clip an emergence push when the player and boss share an origin | — |
 
 ### [Passives & ascendancy](https://ehco.github.io/ExileX2/#BUILD)
 

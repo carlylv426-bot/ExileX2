@@ -14315,5 +14315,385 @@
     "needs": [],
     "done": false,
     "proof": ""
+  },
+  {
+    "id": "COMBAT-74",
+    "title": "Trace chain eligibility and distance on the first child of a split",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "SplitChild and Child both derive a hit list but only Child explicitly copies NoReturn, Flown and TerrainChainsLeft. VolleyHitsPoe2Tests.A_forks_projectiles_share_the_volleys_list checks sibling history after a fork.",
+    "task": "Compare the two child constructors using the same parent that already travelled and cannot chain to previous targets. Exercise a spell with a no-contact starting distance, a used target nearby and a terrain opportunity.",
+    "verify": "Record inherited values, first legal contact, wall redirect and next target by branch. Distinguish intentional budget consumption from resetting a restriction or distance at split.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/ProjectileContinuationPoe2.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Spells.cs",
+      "tests/GameServer.Core.Tests/VolleyHitsPoe2Tests.cs"
+    ],
+    "test": "VolleyHitsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-75",
+    "title": "Share struck objects without sharing future shotgun hits",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Onward makes an independent list for a shotgun and copies Struck and Objects. VolleyHitsPoe2Tests.The_list_is_shared_but_with_the_flag checks the prior monster in the copy.",
+    "task": "Seed a volley with an earlier object collision, a monster hit and an outstanding chain aim. Create two shotgun branches, let one hit a fresh object and reserve a new target. Compare with an ordinary volley.",
+    "verify": "Both shotgun children exclude the old object and monster. Later contacts and aim reservations stay local while ordinary children see the shared contact and reservation.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/VolleyHitsPoe2.cs",
+      "src/GameServer.Core/Protocol/Instance/ProjectileContinuationPoe2.cs",
+      "tests/GameServer.Core.Tests/VolleyHitsPoe2Tests.cs"
+    ],
+    "test": "VolleyHitsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-76",
+    "title": "Decide whether a returning projectile may turn again after a fork",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "TurnBack blocks a second turn on one state. Child copies Returns and ReturnPierces but does not assign Returning. When HitSupports is enabled, ReturningPoe2Tests.A_returning_projectile_turns_once_with_a_hit_list_of_its_volley_and_pierces_only_by_its_stat tests repeated turns on the same instance.",
+    "task": "Drive a synthetic returning spell with a fork available on its way home and return piercing off. Check whether the branch is reachable through SpellContinue before testing the resulting children at end of range.",
+    "verify": "Give the segment and hit-list trace through final expiry. Show the reachability gate or demonstrate how many turns each descendant can make and whether the original victim can be hit again.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/ProjectileContinuationPoe2.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Spells.cs",
+      "tests/GameServer.Core.Tests/ReturningPoe2Tests.cs"
+    ],
+    "test": "ReturningPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-77",
+    "title": "Reserve a chain target for a sibling only while its leg is live",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "ChainCandidate prefers a target outside the other branches’ Aimed values when possible. ChainOn sets a reservation that flight cleanup removes. AttackSkillsPoe2TestsPierceChain.Children_chaining_towards_the_same_monster_share_their_history sends siblings toward a common victim.",
+    "task": "Give two sibling projectiles two new choices at different distances. Stop the first leg at a wall before it reaches its preferred target, then request another selection. Include a one-candidate control.",
+    "verify": "The second choice avoids a reserved monster while an eligible alternative exists. The unhit victim is available again after cleanup and one remaining candidate is not excluded solely by a reservation.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Spells.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Attacks.cs",
+      "src/GameServer.Core/Protocol/Instance/VolleyHitsPoe2.cs",
+      "tests/GameServer.Core.Tests/AttackSkillsPoe2TestsPierceChain.cs"
+    ],
+    "test": "AttackSkillsPoe2TestsPierceChain",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-78",
+    "title": "Spend a terrain bounce separately from the next enemy chain",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "ChainAtWall decrements TerrainChainsLeft, while Next spends ChainsLeft on an ordinary target. When HitSupports is enabled, SupportConsumePoe2Tests.An_items_chance_makes_projectiles_go_on_from_a_wall checks whether a shot can reach one monster from a wall.",
+    "task": "Give a constructed shot one guaranteed terrain bounce and one normal chain. Arrange a first wall, two fresh enemies and a second wall with a potential third target. Compare an arrow with a spell.",
+    "verify": "Both paths redirect at the first wall, spend the normal chain after the first enemy and cannot bounce at the second wall. The chained-hit condition begins after the first redirect.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/ProjectileContinuationPoe2.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Attacks.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Spells.cs",
+      "tests/GameServer.Core.Tests/SupportConsumePoe2Tests.cs"
+    ],
+    "test": "SupportConsumePoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-79",
+    "title": "Reconcile a frozen-target fork with a skill that forbids forks",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Of applies cannotFork while building the regular count. ForkFrozenLeft comes from a separate modifier and Next checks it before ordinary forks. When HitSupports is enabled, LineageBuffsPoe2Tests.The_projectiles_way_pierces_one_ignited_and_forks_from_one_frozen exercises the frozen bonus on an allowed arrow.",
+    "task": "Construct the conditional bonus with a skill flag and separately with a support exclusion. Check whether normal compatibility permits both sources on a real cast, using minimal skill descriptors. Compare the exported fork stat with the frozen hit result.",
+    "verify": "Show which combinations are reachable and whether a denied fork can still consume the frozen bonus. Separate assembly restrictions from continuation behavior for synthetic combinations.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/ProjectileContinuationPoe2.cs",
+      "tests/GameServer.Core.Tests/LineageBuffsPoe2Tests.cs"
+    ],
+    "test": "LineageBuffsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-80",
+    "title": "Keep existing projectile budgets when a Gambleshot roll is blocked",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "ProjectileContinuationPoe2.Of selects one randomized continuation and checks the exclusion on that branch. When HitSupports is enabled, SupportAilmentsPoe2Tests.Gambleshot_forks_chains_or_pierces observes downstream damage across repeated uses.",
+    "task": "Use a synthetic skill with deterministic gamble outcomes on each side of the selection boundaries with the chosen branch forbidden. Keep a pre-existing allowed continuation as a control and count delegate invocations.",
+    "verify": "The rejected outcome neither rerolls nor augments another budget. The pre-existing count and ordinary continuation order survive, and enabling the selected branch gives only its documented increment.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/ProjectileContinuationPoe2.cs",
+      "tests/GameServer.Core.Tests/SupportAilmentsPoe2Tests.cs"
+    ],
+    "test": "SupportAilmentsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-81",
+    "title": "Compare Mana Tempest copy targets after the parent pierced an enemy",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "TempestSplit passes state.Struck to TempestTargets. The attack helper TempestWays requests targets without that set. When the fixture is ready, ManaTempestInteractionsPoe2Tests.Both_projectile_modes_split_to_the_target_outside_the_fireball_blast checks two spell geometry modes with one nearby choice.",
+    "task": "Construct empowered attack and spell cases with a previously hit candidate and a fresh one. Verify when TempestSplits first becomes available, using a sibling’s shared hit history if the parent already split. Fix the target draw.",
+    "verify": "List eligible targets, selected directions and credited hits on both paths. Show whether a previously hit candidate can consume a copy without producing a fresh contact.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.ManaTempest.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Attacks.cs",
+      "src/GameServer.Core/Protocol/Instance/ProjectileContinuationPoe2.cs",
+      "tests/GameServer.Core.Tests/ManaTempestInteractionsPoe2Tests.cs"
+    ],
+    "test": "ManaTempestInteractionsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-82",
+    "title": "Fill spare split directions only after assigning nearby targets",
+    "priority": "P2",
+    "kind": "Regression",
+    "evidence": "SplitDirections sorts unstruck live monsters by distance and uses random angles for spare branches. When the fixture is ready, FlameWallShotsPoe2Tests.A_splits_projectiles_keep_the_walls_damage_and_the_hit_list verifies wall damage and hit history.",
+    "task": "Build a synthetic split with fewer available targets than branches. Present candidates out of distance order, include a struck neighbour and a dead one, and inject a counted angle source. Repeat with enough eligible targets.",
+    "verify": "The closest eligible directions come first. Exactly one angle draw is consumed per spare branch, none when full, and the total always equals the split count.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.UniqueWeapons.cs",
+      "src/GameServer.Core/Protocol/Instance/ProjectileContinuationPoe2.cs",
+      "tests/GameServer.Core.Tests/FlameWallShotsPoe2Tests.cs"
+    ],
+    "test": "FlameWallShotsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-83",
+    "title": "Compare the range left to ordinary and empowered split arrows",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "MadeFrom shortens a child by the distance already flown. TempestCopies sets Length to the parent length while both advance Before. AttackSkillsPoe2TestsPierceChain.Fork_respects_a_wall_on_one_side_and_the_shots_remaining_range checks remaining range at a fork.",
+    "task": "Place an off-axis target just beyond remaining range but inside the additional targeting radius. Compare ordinary and empowered copies at the same late contact with a closer control and no chains.",
+    "verify": "Report parent path length, child distance allowance, initial exclusion distance and actual furthest hit. Separate a new full flight from a continuation with the original range.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Attacks.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.ManaTempest.cs",
+      "tests/GameServer.Core.Tests/AttackSkillsPoe2TestsPierceChain.cs"
+    ],
+    "test": "AttackSkillsPoe2TestsPierceChain",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-84",
+    "title": "Recheck player knockback protection between announcement and contact",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "WithPush can encode the distance immediately and schedule a second MayBePushed check at strike time. PlayerPushesPoe2Tests.It_is_on_its_way_for_a_tenth_of_a_second_and_begins_at_the_strike keeps the player eligible throughout.",
+    "task": "Process a delayed knockback, start a roll or grant knockback immunity before contact and compare with immunity already present when the hit is announced. Use a synthetic attack with an explicit strike time.",
+    "verify": "Report the announced distance, movement at contact and final reconciled cell in each case. Identify a pending push that bypasses protection or leaves the two positions inconsistent.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.PlayerPushes.cs",
+      "tests/GameServer.Core.Tests/PlayerPushesPoe2Tests.cs"
+    ],
+    "test": "PlayerPushesPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-85",
+    "title": "Resolve opposing queued pushes landing at the same instant",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "PushPlayer creates one _backflip and MayBePushed excludes an active one. PlayerPushesPoe2Tests.A_skill_that_knocks_back_pushes_her_away_from_it deals one directional hit.",
+    "task": "Schedule two independent enemy hits with opposite directions and different distances at the same future strike. Reverse receipt order and compare with strikes far enough apart for both movements to finish.",
+    "verify": "Assign each hit’s angle and distance to its own packet. Record which displacement actually begins, whether the later order replaces it and whether the next ordinary walk starts at the resolved endpoint.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.PlayerPushes.cs",
+      "tests/GameServer.Core.Tests/PlayerPushesPoe2Tests.cs"
+    ],
+    "test": "PlayerPushesPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-86",
+    "title": "Scale forced travel time to the last cell before a fixed body",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "PlayerPushedPast falls back to the last successful partial path. PushPlayer scales travel time by the realized distance. PlayerPushesPoe2Tests.A_wall_ends_it checks a wall.",
+    "task": "Put a movable monster and a fixed obstacle in an otherwise open knockback lane. Compare an unobstructed run with a run where only part of the shove chain fits. Observe positions through landing.",
+    "verify": "The player stops at the last legal cell in proportionally less time, moved bodies settle with that accepted path and no displacement from the rejected longer attempt leaks through.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.PlayerPushes.cs",
+      "src/GameServer.Core/World/Poe2Shove.cs",
+      "tests/GameServer.Core.Tests/PlayerPushesPoe2Tests.cs"
+    ],
+    "test": "PlayerPushesPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-87",
+    "title": "Make space for the player past an owned minion during a shove",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "BodiesToShove marks minions with PlayersBody as owner. Way.Step skips a child of the displaced body during clearance. KnockbackPoe2Tests.One_that_steps_aside_shoves_the_next uses unrelated bodies in a chain.",
+    "task": "Put an owned stationary body beside the player’s only escape cell, off the mover’s lane. Run the shove with its correct owner and compare the identical geometry with an unowned blocker.",
+    "verify": "The player can take the owner-exempt step without moving the minion. An unrelated fixed blocker still prevents that step. No owned body is returned as a displaced monster.",
+    "files": [
+      "src/GameServer.Core/World/Poe2Shove.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.HitTriggers.cs",
+      "tests/GameServer.Core.Tests/KnockbackPoe2Tests.cs"
+    ],
+    "test": "KnockbackPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-88",
+    "title": "Defer a shove into a frozen clip until the first advancing step",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "ShoveNow stores a pending cell on an unfinished clip. Clip movement returns before consuming it during freeze or time stop. With the animation table loaded, ClipMovesThroughBodiesPoe2Tests.A_push_takes_the_place_of_the_clips_way puts a change directly into a moving clip.",
+    "task": "Shove a synthetic moving monster twice while its clip cannot advance. Thaw it into open space and repeat with the clip cancelled before thaw. Observe the walk and clip positions independently.",
+    "verify": "Report which pending cell survives, the first post-thaw displacement and whether an old push contaminates a later clip. No frozen interval should become extra movement time.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.AreaPushing.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.ClipMoves.cs",
+      "tests/GameServer.Core.Tests/ClipMovesThroughBodiesPoe2Tests.cs"
+    ],
+    "test": "ClipMovesThroughBodiesPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-89",
+    "title": "Change reporter ownership halfway through a monster crossing",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "TouchesOneToShove and ShoveNow both consult LeavesHerAlone. When the fixture is ready, AreaPushingPoe2Tests.A_client_that_reports_is_not_shoved fixes Walk.ByRecords before movement starts.",
+    "task": "Use a constructed heavy mover. Switch from record-led walking to server walking while the mover still overlaps the player and repeat in reverse. Record each accepted direction and shove.",
+    "verify": "Only server-led steps can displace the player. Restoring record ownership applies no queued shove and leaves the monster free to finish its path.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.AreaPushing.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.WalkRecords.cs",
+      "tests/GameServer.Core.Tests/AreaPushingPoe2Tests.cs"
+    ],
+    "test": "AreaPushingPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-90",
+    "title": "Stop a carrying swing when its attacker dies between frames",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "SwingTakesAlong schedules recursive Frame work with a MonsterAlive guard and an accumulated step limit. When the fixture is ready, SwingPushPoe2Tests.A_swing_puts_her_where_her_client_had_her follows a full swing.",
+    "task": "Use a synthetic multi-frame sweep and kill its source after the first displacement. Run past the last key with an unopposed control and start a normal walk from the interrupted position.",
+    "verify": "The first displacement remains, every later carry step is absent and the control progresses further. The walk continues from the actual last carried cell.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.SwingPush.cs",
+      "src/GameServer.Core/World/Poe2SwingPush.cs",
+      "tests/GameServer.Core.Tests/SwingPushPoe2Tests.cs"
+    ],
+    "test": "SwingPushPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-91",
+    "title": "Check a follower’s first clear charge step after a blocked group launch",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "GoesAlong keeps the queued destination when ChargeHasRoom refuses it. RoomAsked suppresses rapid repeat checks. ChargeRunsPoe2Tests.A_charge_does_not_begin_into_a_body uses a fixed blocker but fails in Root without the private variety table.",
+    "task": "Supply a synthetic variety, a non-passing charge row and a ChargeEnd clip. Build a two-charger kit with a blocker on the follower’s first cell only. Remove it within the failed order interval, let the next eligible order run and keep the leader out of a new charge.",
+    "verify": "The follower starts no charge into the body and no early retry during the suppressed interval. It takes the pending direction once after clearance without a duplicate order.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.ChargePauses.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MonsterSkills.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.ClipMoves.cs",
+      "tests/GameServer.Core.Tests/ChargeRunsPoe2Tests.cs"
+    ],
+    "test": "ChargeRunsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-92",
+    "title": "Resolve two charge leaders competing for one delayed follower",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "TakesAlong writes one translated Along destination for each nearby charger. ChargeRunsPoe2Tests.A_rhoas_charge_takes_its_fellows_along compares the group to a preceding leader but fails in Root without the private variety table.",
+    "task": "Supply synthetic varieties, charge rows and ChargeEnd clips. Place a follower near two leaders that cannot recruit each other. Delay its order, issue two different leading vectors and reverse their timing, then allow the follower to act.",
+    "verify": "Report the stored goal after each request and the actual start, endpoint and target field. Determine whether the older instruction can survive or trigger an extra launch after the chosen charge.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.ChargePauses.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.ClipMoves.cs",
+      "tests/GameServer.Core.Tests/ChargeRunsPoe2Tests.cs"
+    ],
+    "test": "ChargeRunsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-93",
+    "title": "Clip an emergence push when the player and boss share an origin",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "BossPutsPlayerOut substitutes a vertical component for coincident centres and computes distance from the remaining overlap. DevourerRecordedPoe2Tests.Who_stands_where_he_comes_up_is_in_nobodys_way_until_then_and_put_out_to_his_edge starts the player five cells off centre.",
+    "task": "Use a synthetic overlapping boss and player at the same cell. Check open ground, a short wall in the fallback direction and a completely blocked first step, then try a second separation after moving clear.",
+    "verify": "One well-defined direction is encoded, the endpoint stays on legal terrain and no zero-length travel timer starts on a blocked step. A player already beyond the body receives no second push.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.PlayerPushes.cs",
+      "src/GameServer.Core/Protocol/Instance/Bosses/BossesAct1.Devourer.cs",
+      "tests/GameServer.Core.Tests/DevourerRecordedPoe2Tests.cs"
+    ],
+    "test": "DevourerRecordedPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
   }
 ]

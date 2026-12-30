@@ -55,10 +55,16 @@ public sealed partial class InstanceSessionPoe2
     // The two flasks a new PoE2 character has (Lesser Life Flask, Lesser Mana Flask) for a character whose items were never
     // saved (as the starting weapon, InitEquipment; 0xde on entering, after the inventory). Called after InitItems (the saved flasks) and InitExperience (the
     // mana maximum).
+    internal const int StartingScrolls = 3;
+
     private void InitFlasks(bool startingFlasks)
     {
         _playerMana = _maximumMana;
         if (!startingFlasks || _flasks.Items.Count > 0) return;
+        // Three Scrolls of Wisdom in the bag's last cell, as two new characters had them (Ranger 2026-12-28, Titan 2026-12-29).
+        if (_itemTypes.GetValueOrDefault(Poe2Currency.ScrollOfWisdom) is { } wisdom
+            && _mainInventory.Restore(Poe2Items.Create(wisdom, StartingScrolls), wisdom.Width, wisdom.Height, 11, 4) is { } scrolls)
+            _itemChanges.Add(scrolls);
         foreach (var (id, x) in new[] { (Poe2Items.LesserLifeFlask, (byte)0), (Poe2Items.LesserManaFlask, (byte)1) })
             if (_itemTypes.GetValueOrDefault(id) is { Flask: not null } type
                 && _flasks.Restore(Poe2Items.CreateFlask(type) with { Charges = type.Flask.MaxCharges }, type.Width, type.Height, x, 0) is { } change)

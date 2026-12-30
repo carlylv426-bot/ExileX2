@@ -92,9 +92,8 @@ public sealed partial class InstanceSessionPoe2
         // Its last attack order: number, time, whom it names (InstanceSessionPoe2.ChaseOrders.cs).
         public ushort Order;
         public (int X, int Y)? OrderCell;
-        public int? LifeSeen;                          // (GivesUp: when it was hurt last)
-        public double HurtAt = double.NegativeInfinity;
-        public double OrderAt = double.NegativeInfinity, LedUntil = double.NegativeInfinity, StandsSince = double.NaN, FarSince = double.NaN;
+        public double AlarmUntil = double.NegativeInfinity;     // hit from beyond its range, it comes until then (GivesUp)
+        public double OrderAt = double.NegativeInfinity, LedUntil = double.NegativeInfinity, StandsSince = double.NaN;
         public uint? OrderFoe;
         public MonsterMove? OrderMove;      // the kit's move it is ordered to; null: its plain swing
         public long OrderRound;
@@ -350,7 +349,7 @@ public sealed partial class InstanceSessionPoe2
 
     /// <summary>A hit on the monster wakes it up (whatever its aggro range) and turns it on the hitter (the player, or the
     /// minion <paramref name="by"/>) for a while (<see cref="GrudgeSeconds"/>; the time is taken at its next decision).</summary>
-    private void Provoke(int i, uint? by = null) =>
+    internal void Provoke(int i, uint? by = null) =>
         (_monsterStates[i].Aggro, _monsterStates[i].Grudge, _monsterStates[i].GrudgeAt) = (true, by ?? PlayerId, double.NaN);
 
     private IEnumerable<byte[]> MonsterTick(double now)
@@ -461,11 +460,10 @@ public sealed partial class InstanceSessionPoe2
                 foreach (var m in Wander(i, s, at, toPlayer, now)) yield return m;
                 continue;
             }
-            if (GivesUp(i, s, variety, d, now))
+            if (GivesUp(i, s, d, now))
             {
+                // No stop: the walk under way goes on to its end (a direction move's leg to its cell, where Walk.Tick stops it).
                 foreach (var m in ComesUp(i, now)) yield return m;
-                foreach (var m in StopsRunning(i, now)) yield return m;
-                if (s.Walk.Stop(now) is { } leaves) yield return SendWalk(MonsterId(i), s.Walk, leaves, now);
                 continue;
             }
             if (!s.Aggro) foreach (var m in AlertMinions(i, now)) yield return m;

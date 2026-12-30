@@ -254,17 +254,105 @@ public sealed class ChaseOrdersPoe2Tests : SharedState
         }
     }
 
+    /// <summary>Recorded (28 and 29 Dec 2026): the last order is the last one with her within MaxAgroRange + 3, and no message follows it: that order runs out.</summary>
     [Fact]
     public void One_that_is_not_hurt_lets_her_go_beyond_its_range()
     {
         var m = Made(300, 300, speed: 20, most: 60);
         var seen = Play(World((340, 300), [m]), m, k => (Math.Min(690, 340 + (int)(50 * k * Frame)), 300), 300);
 
-        int beyond = Enumerable.Range(0, 300).First(k => 50 * k * Frame + 40 - 20 * k * Frame > 60);
         var attacks = seen.Orders.Where(o => o.Target is not null).ToList();
-        Assert.InRange(attacks[^1].K, beyond - 6, beyond + 45);
-        var stands = seen.Orders.First(o => o.Target is null);
-        Assert.Equal((InstanceSessionPoe2.MoveSkillId, (ushort)0, stands.At), (stands.Skill, stands.Flags, stands.To));
+        Assert.InRange(attacks[^1].To.X - attacks[^1].At.X, 60 - 3, 60 + 3);
+        Assert.All(attacks, o => Assert.True(o.To.X - o.At.X <= 63));
+        var next = seen.Orders.FirstOrDefault(o => o.Target is null);
+        if (next is not null) Assert.NotEqual(next.At, next.To);        // a walk of its own, no stand
+    }
+
+    // By direction moves, the default: she runs off to 480, and the monster's messages until then.
+    static (InstanceSessionPoe2 S, List<(double At, bool Stops, (int X, int Y) Cell, double Apart)> Told) RunsFromIt(int? life = null, double seconds = 12)
+    {
+        var s = World((340, 300), [Made(300, 300, speed: 20, most: 60)]);
+        (s.ChaseByOrder, s.SightRange) = (false, false);
+        var told = new List<(double, bool, (int X, int Y), double)>();
+        for (int k = 0; k * Frame < seconds; k++)
+        {
+            double now = k * Frame;
+            int x = Math.Min(480, 340 + (int)(50 * now));
+            s.Walk.Place(x, 300, now);
+            if (k == 10 && life is int left) { s.SetMonsterLife(0, left); s.Provoke(0); }
+            foreach (var m in s.Tick(now))
+                if (BinaryPrimitives.ReadUInt16BigEndian(m) == InstanceMovementPoe2.DirectionMoveEchoId && BinaryPrimitives.ReadUInt32BigEndian(m.AsSpan(2)) == s.MonsterId(0))
+                    told.Add((now, m[13] == 0 && m[14] == 0, s.MonsterCell(0, now), InstanceSessionPoe2.Distance(s.MonsterCell(0, now), (x, 300))));
+        }
+        return (s, told);
+    }
+
+    /// <summary>The same by direction moves: within a decision of the first frame beyond the range, hurt or not, and the leg under way is walked to its end.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData(50_000)]
+    public void By_direction_moves_it_lets_her_go_too_and_walks_its_last_leg_to_the_end(int? life)
+    {
+        var (s, told) = RunsFromIt(life);
+        int stop = told.FindIndex(t => t.Stops && t.Apart > 63);
+        Assert.True(stop > 0, string.Join(" ", told));
+        var last = told[stop - 1];
+        Assert.False(last.Stops);
+        Assert.InRange(last.Apart, 50, 63 + 30 * InstanceSessionPoe2.DecisionSeconds + 1);
+        Assert.True(told[stop].At - last.At > InstanceSessionPoe2.DecisionSeconds + Frame, $"{last} {told[stop]}");      // no stop as it lets go
+        Assert.True(told[stop].Cell.X > last.Cell.X + 5, $"{last} {told[stop]}");
+        Assert.All(told.Skip(stop), t => Assert.True(t.Cell.X < last.Cell.X + 63));
+        Assert.Equal(life ?? 100_000, s.MonsterLife(0));        // no life comes back
+    }
+
+    /// <summary>The switch off: it follows her without end.</summary>
+    [Fact]
+    public void Without_the_rule_it_follows_her_to_where_she_stands()
+    {
+        var s = World((340, 300), [Made(300, 300, speed: 20, most: 60)]);
+        (s.ChaseByOrder, s.SightRange, s.ChaseGivesUp) = (false, false, false);
+        for (int k = 0; k * Frame < 12; k++)
+        {
+            s.Walk.Place(Math.Min(480, 340 + (int)(50 * k * Frame)), 300, k * Frame);
+            s.Tick(k * Frame);
+        }
+        Assert.True(s.MonsterCell(0, 12).X > 440);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void One_that_let_her_go_notices_her_again_when_she_comes_back(bool byOrder)
+    {
+        var s = World((340, 300), [Made(300, 300, speed: 20, most: 60)]);
+        (s.ChaseByOrder, s.SightRange) = (byOrder, false);
+        int k = 0;
+        for (; k * Frame < 6; k++)
+        {
+            s.Walk.Place(Math.Min(480, 340 + (int)(50 * k * Frame)), 300, k * Frame);
+            s.Tick(k * Frame);
+        }
+        var at = s.MonsterCell(0, k * Frame);
+        Assert.True(at.X < 417, $"{at}");
+        var her = (X: at.X + 40, at.Y);
+        for (int end = k + 90; k < end; k++) { s.Walk.Place(her.X, her.Y, k * Frame); s.Tick(k * Frame); }
+        Assert.InRange(InstanceSessionPoe2.Distance(s.MonsterCell(0, k * Frame), her), 0, 14);
+    }
+
+    /// <summary>Recorded: one hit from beyond its range is ordered at her for 0.1 to 1.2 s after the wound, then no more.</summary>
+    [Fact]
+    public void One_hit_from_beyond_its_range_comes_for_a_moment()
+    {
+        var s = World((420, 300), [Made(300, 300, speed: 20, most: 60)]);
+        var orders = new List<double>();
+        for (int k = 0; k < 200; k++)
+        {
+            if (k == 30) { s.SetMonsterLife(0, 90_000); s.Provoke(0); }
+            orders.AddRange(s.Tick(k * Frame).Select(x => Read(x, k)).OfType<Order>().Where(o => o.Target is not null).Select(o => o.K * Frame));
+        }
+        Assert.NotEmpty(orders);
+        Assert.InRange(orders[0], 30 * Frame, 30 * Frame + 0.3);
+        Assert.InRange(orders[^1] - 30 * Frame, 0.5, 1.3);
     }
 
     /// <summary>Recorded: a male Pict with axes runs at her in its second stance, and is in the first again in the frame in which its blow or a flinch begins.</summary>
@@ -314,27 +402,28 @@ public sealed class ChaseOrdersPoe2Tests : SharedState
         finally { InstanceSessionPoe2.RunsAtHer = true; }
     }
 
-    /// <summary>Recorded: a hurt one goes on beyond its range for 10 s after it last lost life, then it turns away (28 Dec: 10.0 s still followed, 11.2 s not).</summary>
+    /// <summary>Recorded: a wound changes nothing in the distance (10 orders to hurt ones that had been inside, none over 2.4 cells beyond; 28 gave up). The "10 s after its
+    /// last wound" that stood here was a measuring error.</summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void A_hurt_one_lets_her_go_ten_seconds_after_its_last_wound(bool letsGo)
+    public void A_hurt_one_lets_her_go_at_the_same_distance(bool letsGo)
     {
         InstanceSessionPoe2.HurtGivesUp = letsGo;
         try
         {
-            const double Wound = 1;
             var s = World((340, 300), [Made(300, 300, speed: 20, most: 60)]);
             s.SightRange = false;       // she runs farther than she sees, where it would stand still (SightPoe2Tests): only when it gives up is looked at here
             double last = 0;
+            int apart = 0;
             for (int k = 0; k * Frame < 20; k++)
             {
                 double now = k * Frame;
                 s.Walk.Place(Math.Min(690, 340 + (int)(50 * now)), 300, now);
-                if (k == (int)(Wound / Frame)) s.SetMonsterLife(0, 99_000);
-                foreach (var m in s.Tick(now)) if (Read(m, k) is { Target: not null }) last = now;
+                if (k == 10) s.SetMonsterLife(0, 99_000);
+                foreach (var m in s.Tick(now)) if (Read(m, k) is { Target: not null } o) (last, apart) = (now, Math.Max(apart, o.To.X - o.At.X));
             }
-            if (letsGo) Assert.InRange(last - Wound, 10, 11.2); else Assert.True(last > 19, $"{last}");
+            if (letsGo) Assert.InRange(apart, 57, 63); else Assert.True(last > 19, $"{last}");
         }
         finally { InstanceSessionPoe2.HurtGivesUp = true; }
     }

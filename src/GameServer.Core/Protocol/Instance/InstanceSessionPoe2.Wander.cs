@@ -44,7 +44,7 @@ public sealed partial class InstanceSessionPoe2
 
     private IEnumerable<byte[]> Wander(int i, MonsterState s, (int X, int Y) at, double toPlayer, double now)
     {
-        if (!Wanders || _walkable is not { } walkable || s.Walk.Walking || now < s.FreeAt || toPlayer > WanderFrom
+        if (!Wanders || _walkable is not { } walkable || s.Walk.Walking && !s.Walk.HoldsOrder || now < s.FreeAt || toPlayer > WanderFrom
             || _monsters[i] is not { Variety: { MovementSpeed: > 0 } variety } monster || monster.Object.Held is not null
             || WandersAsRecorded && (monster.Kit is { Immobile: true } || monster.VarietyId == WaitsInTheGround)
             || _wanderRandom.NextDouble() >= 1 - Math.Exp(-WandersPerSecond * DecisionSeconds)) yield break;
@@ -55,7 +55,9 @@ public sealed partial class InstanceSessionPoe2
             if (goal == at || !WayOpen(walkable, i, at, goal)) continue;
             goal = FreeLeg(i, at, goal, now);
             if (goal == at || WandersAsRecorded && Distance(at, goal) < ShortestWander) continue;
-            if (_wandered.Add(i)) foreach (var m in TellMonsterSpeed(i, now)) yield return m;
+            bool slows = _wandered.Add(i);
+            foreach (var m in StopsRunning(i, now)) yield return m;
+            if (slows) foreach (var m in TellMonsterSpeed(i, now)) yield return m;
             s.Walk.Speed = Math.Max(1, variety.MovementSpeed) * MonsterSpeedScale * s.SpeedRoll * MonsterMoveSpeed(i, now);
             if (s.Walk.Go(goal, now, MonsterCorrectionSeconds) is { } order) yield return SendWalk(MonsterId(i), s.Walk, order, now);
             yield break;

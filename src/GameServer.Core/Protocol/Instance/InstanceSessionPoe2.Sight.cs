@@ -228,7 +228,7 @@ public sealed partial class InstanceSessionPoe2
         _frozen[i] = (now, dots);
         s.Walk.Stop(now);
         (s.Hit, s.Clock, s.Sweep, s.Follower, s.SwingTarget, s.Curse, s.HitQueued, s.Throw) = (null, null, null, null, null, null, false, false);
-        (s.ClipMove, s.ClipMovedFrom, s.MovesIn, s.FarSince) = (null, null, null, double.NaN);
+        (s.ClipMove, s.ClipMovedFrom, s.MovesIn) = (null, null, null);
         (s.Chasing, s.Behind, s.LegAsked) = (default, null, double.NaN);      // the time away is no time in which its chase came no nearer (StandsBehind)
     }
 

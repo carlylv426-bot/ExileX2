@@ -716,6 +716,26 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [CLIENT-34](https://ehco.github.io/ExileX2/#CLIENT-34) | P2 | Live check | Change the loot filter while items lie on the ground | — |
 | [CLIENT-35](https://ehco.github.io/ExileX2/#CLIENT-35) | P2 | Investigation | Apply the gamepad targeting setting | — |
 | [CLIENT-36](https://ehco.github.io/ExileX2/#CLIENT-36) | P1 | Implementation | Stand still for a gamepad attack without a target | — |
+| [CLIENT-37](https://ehco.github.io/ExileX2/#CLIENT-37) | P1 | Regression | Keep independent flag bits when two skills share a targeting option | — |
+| [CLIENT-38](https://ehco.github.io/ExileX2/#CLIENT-38) | P1 | Regression | Decode a single skill bound on both sides of the 32-bit slot boundary | — |
+| [CLIENT-39](https://ehco.github.io/ExileX2/#CLIENT-39) | P1 | Investigation | Account for an unknown skill in an occupied slot edit | — |
+| [CLIENT-40](https://ehco.github.io/ExileX2/#CLIENT-40) | P1 | Regression | Discard a queued cursor when a touch session takes over before the beat | — |
+| [CLIENT-41](https://ehco.github.io/ExileX2/#CLIENT-41) | P1 | Regression | Reset gamepad attack intent on the next keyboard use | — |
+| [CLIENT-42](https://ehco.github.io/ExileX2/#CLIENT-42) | P1 | Investigation | Replace a channel while its key release is deferred | — |
+| [CLIENT-43](https://ehco.github.io/ExileX2/#CLIENT-43) | P1 | Regression | Put a message behind a frame that spans a pause | — |
+| [CLIENT-44](https://ehco.github.io/ExileX2/#CLIENT-44) | P2 | Regression | Keep an ordered snapshot of consecutive client error reports | — |
+| [CLIENT-45](https://ehco.github.io/ExileX2/#CLIENT-45) | P1 | Regression | Decode weapon switches after both optional skill fields | — |
+| [CLIENT-46](https://ehco.github.io/ExileX2/#CLIENT-46) | P1 | Regression | Resume a nested shop event at a partial wide character | — |
+| [CLIENT-47](https://ehco.github.io/ExileX2/#CLIENT-47) | P2 | Regression | Frame an Atlas pin path with a multi-byte point count | — |
+| [CLIENT-48](https://ehco.github.io/ExileX2/#CLIENT-48) | P1 | Regression | Cancel a queued frame sender without releasing another turn | — |
+| [CLIENT-49](https://ehco.github.io/ExileX2/#CLIENT-49) | P1 | Investigation | Trace commands queued behind exit to character selection | — |
+| [CLIENT-50](https://ehco.github.io/ExileX2/#CLIENT-50) | P2 | Regression | Coalesce repeated wake signals without losing queued answers | — |
+| [CLIENT-51](https://ehco.github.io/ExileX2/#CLIENT-51) | P1 | Regression | Continue frame numbers on re-entry to the same instance | — |
+| [CLIENT-52](https://ehco.github.io/ExileX2/#CLIENT-52) | P1 | Regression | Keep a replacement transfer waiter when the old disconnect sender finishes | — |
+| [CLIENT-53](https://ehco.github.io/ExileX2/#CLIENT-53) | P1 | Implementation | Select the last played character from the list being sent | — |
+| [CLIENT-54](https://ehco.github.io/ExileX2/#CLIENT-54) | P1 | Regression | Follow a listed character through a rename on another connection | — |
+| [CLIENT-55](https://ehco.github.io/ExileX2/#CLIENT-55) | P1 | Regression | Keep request records separate across character creation and deletion | — |
+| [CLIENT-56](https://ehco.github.io/ExileX2/#CLIENT-56) | P2 | Investigation | Reconcile restored bar positions with the editable slot range | — |
 
 ### [Parties & shared areas](https://ehco.github.io/ExileX2/#PARTY)
 

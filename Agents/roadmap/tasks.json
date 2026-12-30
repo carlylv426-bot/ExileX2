@@ -12800,5 +12800,391 @@
     "needs": [],
     "done": false,
     "proof": ""
+  },
+  {
+    "id": "CLIENT-37",
+    "title": "Keep independent flag bits when two skills share a targeting option",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "SaveSkillBar emits one record per set bit and skill. GamepadSkillBarPoe2Tests.A_targeting_choice_for_one_skill_is_saved_and_comes_back turns bits on and off for a single attack.",
+    "task": "Give two known skills one common bit and different additional bits. Reload from reversed save records, turn the first skill off, rebind the second and read both a merged update and a fresh entry.",
+    "verify": "The shared bit survives on the second skill only. Its other bit, the first skill’s zero flags and the binding round trip with no obsolete records.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Gamepad.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.cs",
+      "tests/GameServer.Core.Tests/GamepadSkillBarPoe2Tests.cs"
+    ],
+    "test": "GamepadSkillBarPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-38",
+    "title": "Decode a single skill bound on both sides of the 32-bit slot boundary",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "SlotMask shifts a ulong and BindSlot admits slots through 36. GamepadSkillBarPoe2Tests.A_changed_bar_is_saved_and_comes_back exercises bar edits without a paired low and high mask for the same skill.",
+    "task": "Bind one attack to a keyboard key and the last pad slot. Reassign just the high slot and attempt the first out-of-range one. Decode both skills’ masks from each update and the saved bar on entry.",
+    "verify": "The initial pair has two distinct bits. The high bit migrates exactly once, the keyboard bit stays and the rejected edit produces no saved mutation or aliased low bit.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Gamepad.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceProtocolPoe2.cs",
+      "tests/GameServer.Core.Tests/GamepadSkillBarPoe2Tests.cs"
+    ],
+    "test": "GamepadSkillBarPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-39",
+    "title": "Account for an unknown skill in an occupied slot edit",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "BindSlot removes an existing binding before checking membership of the requested skill in SkillIds. GamepadSkillBarPoe2Tests.One_action_on_an_empty_pad_slot_is_kept_once_and_leaves_the_defaults fills an empty position with a known action.",
+    "task": "Compare an explicit clear, an unavailable nonzero skill from an older list and a valid replacement in the same occupied slot. Decode updates, save callbacks and reload results against a control that edits an empty slot.",
+    "verify": "Record which requests clear, replace or preserve the old action and whether client and saved bar agree. Identify the existing clear convention and flag any ambiguous nonzero request separately.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Gamepad.cs",
+      "tests/GameServer.Core.Tests/GamepadSkillBarPoe2Tests.cs"
+    ],
+    "test": "GamepadSkillBarPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-40",
+    "title": "Discard a queued cursor when a touch session takes over before the beat",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "NoteAim stores a cell until AimTick, which consumes the cell even when the current device suppresses it. WasdAimPoe2Tests.The_latest_cursor_cell_of_a_frame_is_sent_back_once coalesces cells under one input mode.",
+    "task": "Queue a WASD cursor, change to touch before the beat, then return to mouse after that beat. Capture direct device replies, stance updates and aim messages through the next fresh cursor.",
+    "verify": "The touch update and restored stance carry the current modes. There is no delayed aim to the discarded cell on return and one new cursor yields one new target.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/PlayerInputPoe2.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Gamepad.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.WasdAim.cs",
+      "tests/GameServer.Core.Tests/WasdAimPoe2Tests.cs"
+    ],
+    "test": "WasdAimPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-41",
+    "title": "Reset gamepad attack intent on the next keyboard use",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "GroundFlags and AttacksWhereItStands use _gamepadUse inferred from the skill sequence. WasdAimPoe2Tests.A_gamepad_swings_towards_a_targeted_monster_out_of_reach_without_walking_to_it attacks a far monster with pad input.",
+    "task": "In click-to-move mode alternate a pad strike and a keyboard strike against one distant target. Insert a movement command between attacks and compare against fresh sessions with the same final input.",
+    "verify": "Compare approach, attack origin and start messages after each finished use. Only the pad use stands to swing short and a later keyboard attack resumes its ordinary approach.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Gamepad.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.WasdAim.cs",
+      "tests/GameServer.Core.Tests/WasdAimPoe2Tests.cs"
+    ],
+    "test": "WasdAimPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-42",
+    "title": "Replace a channel while its key release is deferred",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Answer can owe a channel release until WithOwedLetGo runs. A new non-move use clears that debt before Handle. When the fixture is ready, InputAnswersPoe2Tests.A_channel_that_goes_on_after_the_key_is_told_let_go_at_its_end waits out the original channel.",
+    "task": "Simulate a second skill press between the deferred release and the channel finish. Compare a queued replacement, a refused press and a click move at the same point using synthetic channel timings.",
+    "verify": "List used, finish and let-go replies in order alongside ToldHeldSkill and the actual next action. Identify any lost release, duplicate reply or old finish that clears the replacement hold.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.InputAnswers.cs",
+      "tests/GameServer.Core.Tests/InputAnswersPoe2Tests.cs"
+    ],
+    "test": "InputAnswersPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-43",
+    "title": "Put a message behind a frame that spans a pause",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "FrameBegins subtracts _pausedSeconds from the reported reach. Behind reschedules until the frame start passes its threshold. ClientFramesPoe2Tests.In_whole_frames_what_comes_behind_waits_for_the_next_beat runs the barrier on a continuous clock.",
+    "task": "Queue a marker behind the current frame and pause before the next beat. Advance wall time while paused, resume and step the reported frame reach across the original game-time threshold in both frame modes.",
+    "verify": "Compare to an unpaused trace after translating wall time. The marker stays absent during the pause, fires once at the corresponding eligible frame and never repeats.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.ClientFrames.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Pause.cs",
+      "tests/GameServer.Core.Tests/ClientFramesPoe2Tests.cs"
+    ],
+    "test": "ClientFramesPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-44",
+    "title": "Keep an ordered snapshot of consecutive client error reports",
+    "priority": "P2",
+    "kind": "Regression",
+    "evidence": "HandleClientMessage appends the decoded string and invokes ClientErrorLog. ClientErrors returns a copy. ClientMessagesPoe2Tests.A_client_error_report_is_kept_and_logged inspects one report.",
+    "task": "Feed two distinct synthetic reports separated by a setting change. Retain the first snapshot and read the property from the callback while a second session reports independently.",
+    "verify": "The callback sees its appended message, the first snapshot stays fixed and each session exposes only its own reports in receive order. Both settings and next message framing remain intact.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.ClientMessages.cs",
+      "src/GameServer.Core/Protocol/Instance/Poe2ClientMessages.cs",
+      "tests/GameServer.Core.Tests/ClientMessagesPoe2Tests.cs"
+    ],
+    "test": "ClientMessagesPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-45",
+    "title": "Decode weapon switches after both optional skill fields",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "ReadSkillConfig steps over two optional values before reading sets and switches. ClientLayoutsPoe2Tests.The_language_frames_counts_strings_and_conditions checks the size change from the first optional value.",
+    "task": "Send a SkillConfig followed by another command. Vary the two presence bits independently with distinct nonzero payloads and three different switch bytes. Split at the optional boundaries, resume and decode flags as well as switches.",
+    "verify": "All four encodings recover the same intended flags, sets and three switch bytes. Split consumes exactly the config before returning the intact following command.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceProtocolPoe2.cs",
+      "src/GameServer.Core/Protocol/Instance/Poe2ClientLayouts.cs",
+      "src/GameServer.Core/Protocol/Instance/Poe2ClientLayouts.g.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.cs",
+      "tests/GameServer.Core.Tests/ClientLayoutsPoe2Tests.cs"
+    ],
+    "test": "ClientLayoutsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-46",
+    "title": "Resume a nested shop event at a partial wide character",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "The catalogue defines ShopEventLog as repeated events containing repeated pairs of wide strings. Poe2WireIdsTests.One_point_zero_tree_requests_shop_log_and_close_are_split_as_themselves splits a complete log with a single ASCII pair.",
+    "task": "Use multiple inner pairs with mixed one-, three- and five-byte character encodings. Fragment the stream within a later character after a complete preceding message and reassemble the pending suffix before a final command.",
+    "verify": "No prefix containing a partial pair commits the event. The completed split emits one log of the calculated encoded length and both neighbouring messages once in order.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/Poe2ClientLayouts.cs",
+      "src/GameServer.Core/Protocol/Instance/Poe2ClientLayouts.g.cs",
+      "src/GameServer.Core/Protocol/Instance/Poe2ClientMessages.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.cs",
+      "tests/GameServer.Core.Tests/Poe2WireIdsTests.cs"
+    ],
+    "test": "Poe2WireIdsTests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-47",
+    "title": "Frame an Atlas pin path with a multi-byte point count",
+    "priority": "P2",
+    "kind": "Regression",
+    "evidence": "ReadCount masks the first byte according to CompactLength for nc groups. The EndgamePinPath layout repeats x and y pairs. ClientLayoutsPoe2Tests.The_split_frames_every_catalogued_id_as_the_catalogue_does uses zero-filled bodies.",
+    "task": "Encode paths on both sides of the first compact-count transition, with the last point distinct from the following command. Use a partial count and a partial coordinate in separate reads and compare Length with Split.",
+    "verify": "The compact prefix and exactly eight bytes per point belong to the path. Incomplete data stays pending and the next command starts at the independently computed offset.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/Poe2ClientLayouts.cs",
+      "src/GameServer.Core/Protocol/Instance/Poe2ClientLayouts.g.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.cs",
+      "tests/GameServer.Core.Tests/ClientLayoutsPoe2Tests.cs"
+    ],
+    "test": "ClientLayoutsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-48",
+    "title": "Cancel a queued frame sender without releasing another turn",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "InTurn acquires its semaphore before the try block and awaits send inside it. Poe2SendOrderTests.A_failure_gives_the_turn_back throws in the work delegate after acquisition.",
+    "task": "Block the first send, cancel a second waiting turn and enqueue a third. Then fail the first asynchronous send after it has yielded. Use task completion signals to control the schedule.",
+    "verify": "The cancelled turn never computes or sends. The third cannot begin before the first unwinds and completes once afterward. The first failure and second cancellation remain observable to their callers.",
+    "files": [
+      "src/GameServer.Gateway/Program.Poe2Frames.cs",
+      "tests/GameServer.Gateway.Tests/Poe2SendOrderTests.cs"
+    ],
+    "test": "Poe2SendOrderTests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-49",
+    "title": "Trace commands queued behind exit to character selection",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Poe2Frames.Beat drains the answer queue before checking ExitRequested and ticking. Poe2FramesTests.The_read_loop_wakes_when_a_frame_sends_the_player_away verifies that the read loop wakes on exit.",
+    "task": "Queue movement, exit to selection and a distinctive setting change in one beat. Compare the immediate-answer route with the queued route and repeat with the exit option disabled, restoring the switch.",
+    "verify": "Give the exact effect and reply order, exit completion point and last applied command. Identify any work that only one route performs after the accepted exit.",
+    "files": [
+      "src/GameServer.Gateway/Program.Poe2Frames.cs",
+      "src/GameServer.Gateway/Program.Poe2.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.ClientMessages.cs",
+      "tests/GameServer.Gateway.Tests/Poe2FramesTests.cs"
+    ],
+    "test": "Poe2FramesTests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-50",
+    "title": "Coalesce repeated wake signals without losing queued answers",
+    "priority": "P2",
+    "kind": "Regression",
+    "evidence": "Poke uses a single-slot wake semaphore and Wait enqueues answers independently. AnswersInBeatPoe2Tests.An_answer_leaves_directly_before_the_beats_frame_end pokes once after queuing one move.",
+    "task": "With a clock attached, release several producers simultaneously to enqueue labelled replies and poke. Consume one wake, drain a beat and then submit a further reply. Include the no-clock branch without starting a timer.",
+    "verify": "One outstanding wake suffices for the burst, each label appears once in producer order and a later poke works after consumption. An absent clock leaves the wake count alone.",
+    "files": [
+      "src/GameServer.Gateway/Program.Poe2Frames.cs",
+      "tests/GameServer.Gateway.Tests/AnswersInBeatPoe2Tests.cs"
+    ],
+    "test": "AnswersInBeatPoe2Tests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-51",
+    "title": "Continue frame numbers on re-entry to the same instance",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "NumberBefore uses the last number saved by Ended and a lead of fifteen. Poe2FramesTests.The_beat_log_tells_an_uneven_beat_from_work_between_two_beats observes beat timing without restarting a clock for that instance.",
+    "task": "End a numbered clock after multiple whole beats and create subsequent clocks for that instance and a fresh one. Decode their first frame ends. Include an unnumbered visit with Counts restored afterward.",
+    "verify": "The returning clock adds the lead and one increment to its last end, a fresh instance starts independently and an unnumbered end cannot replace a recorded count.",
+    "files": [
+      "src/GameServer.Gateway/Program.Poe2Frames.cs",
+      "src/GameServer.Core/Protocol/Instance/Poe2FrameClock.cs",
+      "tests/GameServer.Gateway.Tests/Poe2FramesTests.cs"
+    ],
+    "test": "Poe2FramesTests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-52",
+    "title": "Keep a replacement transfer waiter when the old disconnect sender finishes",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "End stores one completion per ticket and removes the matching pair in finally. OldConnectionsPoe2Tests.The_old_connection_ends_when_the_player_has_arrived_and_not_before waits on one transfer while a different ticket arrives.",
+    "task": "With a synthetic ticket, hold the first disconnect send open after arrival. Register a second waiter for the same key, release the first send and signal the second arrival twice. Finish with a fresh unrelated waiter.",
+    "verify": "Old cleanup leaves the newer waiter reachable. Each registered sender observes one disconnect for its own arrival and an unrelated ticket receives none.",
+    "files": [
+      "src/GameServer.Gateway/Poe2OldConnections.cs",
+      "src/GameServer.Gateway/Program.Poe2.cs",
+      "tests/GameServer.Gateway.Tests/OldConnectionsPoe2Tests.cs"
+    ],
+    "test": "OldConnectionsPoe2Tests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-53",
+    "title": "Select the last played character from the list being sent",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "CharacterListPoe2 takes a character snapshot and LastPlayedIndex reads the account again. LoginServerSessionPoe2Tests.The_list_and_the_detail_carry_the_characters_preview checks the preview for a stable list.",
+    "task": "Compute the selected index from the same snapshot used for entries and the listed IDs. Use a scripted store that changes the most recent character between enumerations and give each character a distinct preview.",
+    "verify": "The selected index and preview identify the most recently played entry of the returned list, with one character lookup for selection and entries together. An empty list still has an empty preview.",
+    "files": [
+      "src/GameServer.Core/Protocol/Login/LoginServerSession.cs",
+      "src/GameServer.Core/Accounts/AccountService.cs",
+      "tests/GameServer.Core.Tests/LoginServerSessionPoe2Tests.cs"
+    ],
+    "test": "LoginServerSessionPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-54",
+    "title": "Follow a listed character through a rename on another connection",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "RenamePoe2 returns a result without refreshing another session’s _listed IDs. Listed resolves those IDs against current characters. ShopServicesPoe2Tests.The_rename_renames_the_accounts_character_or_answers_why_not checks account names and IDs after rename.",
+    "task": "Keep a list open on one in-memory connection. Rename its selected character on another, reuse the old name for a third character, then request detail and Play through the original index before refreshing.",
+    "verify": "Detail and assignment still identify the original character and its preview. The next list carries the new name and shows the replacement separately with its own identifier in the store.",
+    "files": [
+      "src/GameServer.Core/Protocol/Login/LoginServerSession.cs",
+      "src/GameServer.Core/Accounts/AccountService.cs",
+      "tests/GameServer.Core.Tests/ShopServicesPoe2Tests.cs"
+    ],
+    "test": "ShopServicesPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-55",
+    "title": "Keep request records separate across character creation and deletion",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "CreatePoe2 and Delete produce list refreshes using _poe2RecordId and results using the individual request record. LoginServerSessionPoe2Tests.Creating_a_character_sends_the_list_with_it_then_the_result checks the create response order.",
+    "task": "Issue a list request and then a successful create and delete on one in-memory connection with three distinct nonzero records. Decode the response pairs and try a detail request with each record.",
+    "verify": "Each refresh retains the list record, each trailing result echoes only its own request and only the current list record retrieves a surviving character’s detail.",
+    "files": [
+      "src/GameServer.Core/Protocol/Login/LoginServerSession.cs",
+      "src/GameServer.Core/Protocol/Login/LoginMessagesPoe2.cs",
+      "tests/GameServer.Core.Tests/LoginServerSessionPoe2Tests.cs"
+    ],
+    "test": "LoginServerSessionPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-56",
+    "title": "Reconcile restored bar positions with the editable slot range",
+    "priority": "P2",
+    "kind": "Investigation",
+    "evidence": "The constructor restores keys below SkillBarSlots, which is forty. BindSlot accepts thirteen keyboard and twenty-four pad slots. GamepadSkillBarPoe2Tests.Existing_keyboard_bindings_survive_the_first_gamepad_login imports earlier keyboard bindings.",
+    "task": "Load an older bar containing known actions solely in the three remaining mask positions. Inspect pad default selection, emitted mask, clear attempts and re-save after a normal edit. Contrast a clean first entry.",
+    "verify": "Document whether reserved positions suppress usable defaults or survive as unreachable actions. Reconcile the five-byte wire layout with the editable range before proposing any migration.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceProtocolPoe2.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Gamepad.cs",
+      "tests/GameServer.Core.Tests/GamepadSkillBarPoe2Tests.cs"
+    ],
+    "test": "GamepadSkillBarPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
   }
 ]

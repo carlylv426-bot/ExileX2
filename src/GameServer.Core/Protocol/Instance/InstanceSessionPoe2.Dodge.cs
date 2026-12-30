@@ -21,7 +21,8 @@ namespace GameServer.Core.Protocol.Instance;
 /// OneRig.amd) is 1000 ms with 500 units (46 cells); movement speed shortens it (<see cref="RollSeconds"/>).</item>
 /// <item>The aim: from standing, 1.0 first shortens the target to 3 cells of the player (<see cref="RollAim"/>), so the
 /// roll goes one of 16 ways.</item>
-/// <item>Re-aims (0x1a8 while Space is held) change nothing: the action's vtable +0x128 is the no-op 0x14010c9b0.</item>
+/// <item>Re-aims (0x1a8) turn it when its record has <see cref="RollFollowsKeysStat"/> and no walk key was held in it: <see cref="RollToAim"/>. Without the
+/// stat they change nothing (the action's vtable +0x128 is the no-op 0x14010c9b0).</item>
 /// <item>A direction move never cancels it (0x141e5e388) and a Move is refused while it plays (0x141e4d5e7).</item>
 /// <item>With <see cref="RollFollowsKeysStat"/> in its record the keys turn it; the server sends that with WASD and a gamepad.</item>
 /// </list>
@@ -214,6 +215,9 @@ public sealed partial class InstanceSessionPoe2
         /// <summary>The client stands in it although its clip goes on: something is in his way there (RollStandsAsTheClient).</summary>
         public bool Stands { get; init; }
 
+        /// <summary>A walk key was held in it: it goes by the keys, and by the last one when all are let go, no more by the cursor.</summary>
+        public bool Keyed { get; init; }
+
         /// <summary>When an imprisonment stopped it and for how long (HoldRoll).</summary>
         public (double At, double Seconds)? Held { get; init; }
 
@@ -315,7 +319,7 @@ public sealed partial class InstanceSessionPoe2
             way = (way.X / length, way.Y / length);
             _actionFacing = ((int)Math.Round(way.X * 100), (int)Math.Round(way.Y * 100));
         }
-        _roll = Tracked(new DodgeRollMove(now, now, now + RollSeconds(), RollDistance(), way, []) { Origin = from }, place, now);
+        _roll = Tracked(new DodgeRollMove(now, now, now + RollSeconds(), RollDistance(), way, []) { Origin = from, Keyed = Walk.Walking }, place, now);
         List<byte[]> cured = now - _rolledAt < RecentlySeconds ? [] : CureRandomAilment("remove_random_ailment_when_you_dodge_roll_if_not_dodge_rolled_recently", now);
         _rolledAt = now;
         (_rollCounted, _rollAim, _caltropsLeft) = (now, (use.X, use.Y), CaltropRule()?.GetValueOrDefault("skill_buff_grants_caltrops_on_dodge_X_triggers") ?? 0);
@@ -661,8 +665,29 @@ public sealed partial class InstanceSessionPoe2
     // with every key let go it keeps the last way.
     private void SteerRoll(int dx, int dy, double now)
     {
-        if (!_rollSent.Steers || (dx, dy) == (0, 0) || _roll is not { Motion: null, Stands: false } r || now < r.Start || now >= r.End) return;
-        double length = Math.Sqrt((double)dx * dx + (double)dy * dy);
+        if (!_rollSent.Steers || (dx, dy) == (0, 0) || _roll is not { Motion: null } keyed) return;
+        _roll = keyed with { Keyed = true };
+        TurnRoll(dx, dy, now);
+    }
+
+    /// <summary>Whether a roll with no walk key goes towards the cursor (env <c>Game_POE2_ROLL_TO_CURSOR</c>, on unless "0": straight on).</summary>
+    public static bool RollsToCursor { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_ROLL_TO_CURSOR") != "0";
+
+    // The stat's name says that the keys come first in the target's updating: with none held in the roll, the client goes towards the cell of each 0x1af it is
+    // told, from where it is then, during the whole roll. Recorded on the official server, 29 Dec, 1.0.1, 43 rolls of one recording and one character: they end 1.2
+    // cells (median, 11 at most) from that way, and 3.4 (81 at most) from the straight one. With a key held the cursor steers nothing (483 rolls, 28 and 29 Dec).
+    private void RollToAim(uint skill, (int X, int Y) cell, double now)
+    {
+        if (!RollsToCursor || !_rollSent.Steers || skill != Poe2StartingSkills.DodgeRollId || _roll is not { Motion: null, Keyed: false } r || now >= r.End) return;
+        var (x, y) = RollPlace(r, now);
+        var (dx, dy) = (cell.X + 0.5 - x, cell.Y + 0.5 - y);
+        if (dx * dx + dy * dy >= 1) TurnRoll(dx, dy, now);
+    }
+
+    private void TurnRoll(double dx, double dy, double now)
+    {
+        if (_roll is not { Motion: null, Stands: false } r || now < r.Start || now >= r.End) return;
+        double length = Math.Sqrt(dx * dx + dy * dy);
         (double X, double Y) way = (dx / length, dy / length);
         if (Math.Abs(way.X - r.Way.X) < 0.01 && Math.Abs(way.Y - r.Way.Y) < 0.01) return;
         RollTravelled(r, now);

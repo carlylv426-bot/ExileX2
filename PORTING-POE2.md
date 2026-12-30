@@ -9124,6 +9124,13 @@ S→C `0x1c8` (Actor handler `0x142159130`: the message's target cell at `+0x24`
   roll clip in `Art/Models/CharactersFour/Animations/BaseDodgeRoll/OneRig.amd` (`dodge_*_01`; Character.act `DodgeRoll =
   "dodge_roll_*_01"`) is 1000 ms with 500 units of root motion = 46 cells (250/23 units a cell); the `_moving` and
   `_sprinting` clips 580–639 units, the `_bwd` ones −500.
+- *With no walk key the roll follows the cursor* (`Game_POE2_ROLL_TO_CURSOR`, on; `0`: straight on, as before). The stat's name says that the movement vector comes
+  first; without one the target is the cell of the last `0x1af`, and the client turns towards it from where it is, during the whole roll. Recorded on the official server
+  (29 Dec 2026, 1.0.1; 43 rolls, all of one recording and one character; no walk key by the `0x63` and by the keyboard): from that way they end 1.2 cells off in the
+  median and 11 at most, from the straight one 3.4 and 81. In the 16 whose cursor went 30 degrees and more: 2.7 and 10 against 26 and 81, and 22 and 56 from the first
+  cell's way alone. With a key held all through (483 rolls, 28 and 29 Dec) the cursor steers nothing: 169 with the cursor 30 degrees and more off the key's way end 0.4
+  cells from it in the median, 14 from the cursor's. In the lab, with the mouse
+  still: 0.4 and 2.2 against 0.7 and 6.4 (39). When a key was held in the roll and is let go, the rest goes on the last key's way.
 - *Without a travel distance the roll does not move*: the controller's start `0x141b9a810` logs "Trying to do
   pathfinding action movement with base travel distance <= 0" (`0x14346b110`) and returns (`0x141b9abc4`). Our record
   carried no stats.

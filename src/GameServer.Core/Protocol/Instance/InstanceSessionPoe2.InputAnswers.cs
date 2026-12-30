@@ -80,18 +80,22 @@ public sealed partial class InstanceSessionPoe2
     {
         if (InstanceSkillsPoe2.ReadAim(message) is { } relative)
         {
+            if (RollsToCursor && _roll is not null) RollTick(now);      // relative to where she is now, not to the last beat's cell
             var (x, y) = Absolute(true, relative.X, relative.Y, now);
             SteerAction(relative.SkillId, (x, y), now);
+            RollToAim(relative.SkillId, (x, y), now);
             return InstanceInputAnswersPoe2.Aimed(PlayerId, relative.SkillId, x, y);
         }
         if (InstanceHeldPoe2.ReadAimAbsolute(message) is { } absolute)
         {
             SteerAction(absolute.SkillId, (absolute.X, absolute.Y), now);
+            RollToAim(absolute.SkillId, (absolute.X, absolute.Y), now);
             return InstanceInputAnswersPoe2.Aimed(PlayerId, absolute.SkillId, absolute.X, absolute.Y);
         }
         // With the object's own cell (232 of 236 to the cell). One whose place is not known here gets no answer.
         if (InstanceHeldPoe2.ReadAimObject(message) is not { } on || (TargetCell(on.ObjectId, now) ?? StandingCell(on.ObjectId)) is not { } place) return null;
         SteerAction(on.SkillId, place, now);
+        RollToAim(on.SkillId, place, now);
         return InstanceInputAnswersPoe2.Aimed(PlayerId, on.SkillId, place.X, place.Y, on.ObjectId);
     }
 

@@ -11,4 +11,9 @@
     <InternalsVisibleTo Include="GameServer.Core.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- What the servers need in data/poe2 (World/Poe2DataRequired.cs); install_data.py stamps the data with the same list. -->
+    <EmbeddedResource Include="..\GameServer.Gateway\data-formats.json" LogicalName="data-formats.json" />
+  </ItemGroup>
+
 </Project>

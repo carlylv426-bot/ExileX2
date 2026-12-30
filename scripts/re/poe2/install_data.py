@@ -204,7 +204,7 @@ def sha256(path):
 
 
 def formats():
-    """The format number of each file of poe2/ whose content has changed since numbers were kept (data-formats.json; any other file has 1).
+    """The format number of each file of poe2/ that the servers need (data-formats.json). They do not start with an older or a missing one.
     A change to what a generator writes raises its file's number there and says what goes wrong in play with the older file."""
     return {f"poe2/{name}": entry["format"] for name, entry in json.loads(FORMATS.read_text(encoding="utf-8")).items()}
 
@@ -212,7 +212,7 @@ def formats():
 def stamp(data, build, bundles, files):
     """Leaves poe2/stage.json with the data: what it was made from, and in which format each file is. It goes along when the data is
     copied, and the Gateway compares it at its start with the client files it opens and the formats it was built for
-    (Program.Poe2Stage.cs). Returns its name."""
+    (Program.Poe2Stage.cs, Poe2DataRequired.cs). Returns its name."""
     name = "poe2/stage.json"
     made = {"profile": PROFILE, "steamBuild": build, "index": sha256(bundles / "_.index.bin"),
             "files": {relative: sha256(data / relative) for relative in files},

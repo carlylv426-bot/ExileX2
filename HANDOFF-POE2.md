@@ -14,6 +14,7 @@ Tests and tools that only load the code get them with `1`.
 
 | Switch | Default | What it does | Wave |
 |---|---|---|---|
+| `Game_POE2_ALLOW_OLD_DATA` | off | `1`, for developers only: Auth and Gateway start with game data older than they are, or with files missing, and print at every start what is wrong. Without it they refuse ([step 1 after every update](Agents/docs/poe2-1.0.md#step-1-after-every-update-make-the-game-data-again-required)) | – |
 | `Game_POE2_EMERGE` | on | `0` leaves emerge monsters as before (created risen, no aggro step) | 80 |
 | `Game_POE2_EMERGE_CELLS` | 24 | the distance (cells) at which a waiting monster rises | 80 |
 | `Game_POE2_ROOM_MONSTERS` | on | `0` leaves out the monsters the rooms place by plain points | 80 |

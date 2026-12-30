@@ -252,6 +252,53 @@ The [Gateway tests](../../tests/GameServer.Gateway.Tests/EndgamePoe2Tests.cs)
 hold the first assignment open to check that a second portal waits for the same instance. These checks use
 simulated sessions. Live portal travel still needs verification.
 
+## Step 1 after every update: make the game data again. Required.
+
+A new version of the server can need more from the game's files than the last one wrote. With old data you see bugs that are not
+there, so Auth and Gateway do not start with it. Stop both servers and run this from the repository root, in PowerShell. It is
+the same for a fresh clone:
+
+```powershell
+dotnet build scripts/re/poe2/steamdump/SteamDump.csproj -c Release
+dotnet build scripts/re/levelgen/LevelGen.csproj -c Release
+npm ci --prefix Tools/ooz --ignore-scripts --no-audit --no-fund
+Remove-Item artifacts/poe2-trial -Recurse -ErrorAction SilentlyContinue
+python -B scripts/re/poe2/install_data.py --stage artifacts/poe2-trial --later-acts --endgame --client-tables --late-bosses
+python -B scripts/re/poe2/install_data.py --verify artifacts/poe2-trial
+robocopy data data-before /E
+robocopy artifacts/poe2-trial/data data /E
+```
+
+It needs the .NET 10 SDK, Python 3.11 or newer, Node.js with npm and an installed [client 1.0.1](../ClientBuild.md), whose files it only reads; the
+game is not started. If Steam is in another place, set `$env:POE2_BUNDLES` to the game's `Bundles2` folder first. If a line ends with an error, stop there. robocopy's exit
+codes below 8 are success.
+
+**Copy the new files over your old `data/`. Never delete or replace the folder:** the commands do not write everything that is in
+it. Lost would be your characters (`saves.db`), the login keys, the instance secret, `poe2/uniques.json` (no unique item is known
+then) and the shop's two files if the client has no shop catalogue cached. The last line adds and overwrites and deletes nothing; the one
+before it keeps a copy in `data-before`.
+
+Without an older `data/`, make `uniques.json` afterwards with `python -B scripts/re/poe2/uniques.py`, which loads one page for each unique from poe2db.tw
+([more about it](#generate-the-echo-catalogue)).
+
+What the two servers do at their start (`Poe2DataRequired.cs`), before they open a save or a key:
+
+| The data | The server |
+|---|---|
+| a file older than the server, by the numbers in `poe2/stage.json` | does not start, exit code 2; names each file and what goes wrong in play with it |
+| a file missing that a feature needs | does not start; not for a feature that is switched off with `0`, such as `Game_POE2_LATER_ACTS=0` |
+| no data at all, or data without a `stage.json` | does not start |
+| an older file written again by a single script since | starts with a warning, for its age is not known |
+| `uniques.json` missing | starts with a warning, for the commands above do not make it |
+
+For developers, `Game_POE2_ALLOW_OLD_DATA=1` starts with any data and prints what is wrong with it at every start. Do not report a bug seen that way.
+
+The numbers stand in [data-formats.json](../../src/GameServer.Gateway/data-formats.json): the stage writes them into `stage.json`, and both servers
+have the same list built in. It names every file the server needs. All files of a stage from before the numbers have 1. A change to what a
+generator writes raises the number of its file, and of every file made from that one, and says what goes wrong in play with the
+older file (`older`). A new generated file gets an entry with `format` 1 and `missing`, which says what goes wrong without it, and with `for`
+when only some switches need it. Tests: `DataRequiredPoe2Tests`, `test_install_data.py`.
+
 ## Generate a private trial dataset
 
 The staged generator reads the [frozen client build](../ClientBuild.md), 1.0.1. It needs a local Steam copy of it, Python 3,
@@ -283,43 +330,9 @@ so a standalone output override cannot overwrite an existing quest catalogue.
 The data holds `poe2/stage.json`: the profile, the Steam build, and the SHA-256 of `Bundles2/_.index.bin` and of every
 generated file. It is copied with the data, and the Gateway compares it at its start with the client files it opens
 (`Program.Poe2Stage.cs`), in one line beginning `poe2 data:`. `ERROR` is data from other client files, after a Steam
-update for example. `WARNING` names files written again by a single script since, or gone. Data without the file, from a stage made
-before 2026-12-26, is "not known". None of these stops the server, only another build does. `uniques.json`
+update for example. `WARNING` names files written again by a single script since, or gone. This line stops nothing; another build and
+[data older than the server](#step-1-after-every-update-make-the-game-data-again-required) do. `uniques.json`
 is not covered, for the stage does not write it. Tests: `DataStagePoe2Tests`, `test_install_data.py`.
-
-**After an update of the server**, look at the Gateway's first lines. Data made before a change to a generator still loads, but
-something in play is then missing or wrong. The Gateway names those files and what goes wrong with each:
-
-```text
-[gateway] WARNING: 1 file of data/poe2 is older than this server. Run scripts/re/poe2/install_data.py and put its files in place. Until then:
-[gateway]   player-clips.json: arrows start one cell too far out
-```
-
-Generate a new stage as above, keep a copy of your `data/`, and copy the stage's `data/` over it. **Never replace the folder:** the stage does not write everything
-that is in it. Lost would be `poe2/uniques.json` (no unique item is known then), the login keys, the instance secret, account files, and the shop's two files if the client has no
-shop catalogue cached.
-
-```powershell
-Copy-Item data data-before -Recurse
-robocopy artifacts/poe2-trial/data data /E    # adds and overwrites, deletes nothing; exit codes below 8 are success
-```
-
-Without an older `data/`, make `uniques.json` afterwards with `python -B scripts/re/poe2/uniques.py`, which loads one page for each unique from poe2db.tw
-([more about it](#generate-the-echo-catalogue)).
-
-The numbers behind it stand in
-[data-formats.json](../../src/GameServer.Gateway/data-formats.json): the stage writes them into `stage.json`, and the Gateway has the same
-list built in. A file that is not listed has 1, as have all files of a stage from before the numbers. A change to what a
-generator writes raises the number of its file, and of every file made from that one, and says what goes wrong in play with the
-older file. A file written again by a single script is not judged; the line beginning `poe2 data:` names it.
-
-Files that older data does not have at all, and that the server does without, are named in the same way, with or without a stamp. A new
-generated file of that kind gets an entry with `format` 1 and `missing`, which says what goes wrong in play without it:
-
-```text
-[gateway] WARNING: 1 file is missing in data/poe2. Run scripts/re/poe2/install_data.py and put its files in place. Until then:
-[gateway]   missing: supply-camps.json; the league's supply camps are not there
-```
 
 The last step, `client_constants`, reads the 64-byte table of the client's latency side channel from the program beside
 `Bundles2` (`Poe2LatencyAnswers.cs`). It and `side_stream`, which reads the program too, are left out, with a note, when only the bundles are

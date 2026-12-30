@@ -96,6 +96,8 @@ switch (cmd)
         return 0;
     }
     case "serve":
+        // Before the keys and the saves are opened.
+        if (GameServer.Core.World.Poe2DataRequired.StopsStart(typeof(FeatureDefaults).Assembly, "auth")) return 2;
         await Serve(LoginServerKeys.FromJson(File.ReadAllText(args.Length > 1 ? args[1] : DefaultKeys)));
         return 0;
     default:

@@ -26,7 +26,24 @@ dotnet test GameServer.slnx -c Release --no-build
 
 **To test real maps**, follow the [private data guide](Agents/docs/poe2-1.0.md#generate-a-private-trial-dataset). It uses your own Steam installation, Python 3.11+ and Node.js. The map tests skip until you point `LE2_STAGE` at a matching dataset. They use simulated input.
 
-**Upgrading?** Back up saves and keep your working data. PoE2 1.0.1 is now the default for the exporter, tests and both servers, and the only client they accept, so leave `Game_POE2_BUILD` unset. [Generate and verify a separate dataset](Agents/docs/poe2-1.0.md#generate-a-private-trial-dataset) from a matching installation to pick up the new attack timing and animation data. After each update read the Gateway's first lines: with data made for an older server it says `WARNING: ... of data/poe2 ... older than this server` and names what goes wrong in play until you run `scripts/re/poe2/install_data.py` again. Keep private data out of Git and bind local servers to loopback.
+### Updating
+
+**Step 1 after every update: make the game data again. Required.** Auth and Gateway do not start with data older than they are, and name what is old. Stop both servers and run this from the repository root, in PowerShell ([more about it](Agents/docs/poe2-1.0.md#step-1-after-every-update-make-the-game-data-again-required)):
+
+```powershell
+dotnet build scripts/re/poe2/steamdump/SteamDump.csproj -c Release
+dotnet build scripts/re/levelgen/LevelGen.csproj -c Release
+npm ci --prefix Tools/ooz --ignore-scripts --no-audit --no-fund
+Remove-Item artifacts/poe2-trial -Recurse -ErrorAction SilentlyContinue
+python -B scripts/re/poe2/install_data.py --stage artifacts/poe2-trial --later-acts --endgame --client-tables --late-bosses
+python -B scripts/re/poe2/install_data.py --verify artifacts/poe2-trial
+robocopy data data-before /E
+robocopy artifacts/poe2-trial/data data /E
+```
+
+Copy the new files over your old `data/`, as the last line does. Never delete or replace the folder: your characters, login keys and `uniques.json` are in it.
+
+PoE2 1.0.1 is the only client the exporter, the tests and both servers accept, so leave `Game_POE2_BUILD` unset. Keep private data out of Git and bind local servers to loopback.
 
 ## Server mods
 

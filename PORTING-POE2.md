@@ -4783,6 +4783,10 @@ getter `0x142b74a70` takes the player's own value over Character.ot's, it does n
 angle then (`+0x454`). `DirectionWalk.LimitTurn` does the same, by the time also while a corner holds the player; a sprint
 begins the way the roll went, and so does one that goes on after a roll (our reading of `+0x454` at the roll's end). The
 arc with the two stats is not seen live yet.
+*The side, straight back:* the client (1.0.1, `0x14220c270`) takes the wanted way as whole cells, (0, -180), adds half a cell to each part (`0x1425a7e90`) and asks
+for the sign of the cross product, 0 by more than 0 degrees. So from (1, 0) and (0, -1) it goes round by more than 0 and from (-1, 0) and (0, 1) by less: 7 of 7 in the lab
+(29 Dec); the server went by more than 0 in all of them and the two parted by up to 26 cells. `DirectionWalk.ClientTurnsBack` does the same
+(`Game_POE2_TURN_SIDE=0`: as before; `SprintPoe2Tests`, 1,000 turns). *Open:* straight back along a diagonal, where the half cell decides nothing.
 
 Not done: the buff itself (S→C `0x1eb` with row 2737; the format is not decoded here).
 ### How the official server tells a sprint (recorded on the official server, 28 Dec, 1.0.1; 64 sprints)

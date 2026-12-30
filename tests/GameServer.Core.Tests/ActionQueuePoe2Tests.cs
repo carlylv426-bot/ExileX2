@@ -9,7 +9,8 @@ namespace GameServer.Core.Tests;
 /// decides, and the server's 0x1c8 goes out when the action starts, so the client and the server play and release the
 /// same casts. The clips are an excerpt of player-clips.json (Steam build 26744644): Spark's 750 ms clip with its contact
 /// at 386 ms and its lock_cancelling window 300-700 ms (spark.atl GP_spark_base_02).</summary>
-public sealed class ActionQueuePoe2Tests
+[Collection(SharedState.Name)]
+public sealed class ActionQueuePoe2Tests : SharedState
 {
     static readonly byte[] AreaGenerated = Convert.FromHexString("009A003533F5D53A64F181");
     static readonly byte[] Release = Convert.FromHexString("01AC00");

@@ -7,7 +7,8 @@ namespace GameServer.Core.Tests;
 
 /// <summary>A sprint with WASD (InstanceSessionPoe2.WasdSprint.cs): the key told to the client, the sprint's stats in time for
 /// the roll's sprint_start, its least time and the run-out after it. The player rolls east from (200, 200), a second long.</summary>
-public class WasdSprintPoe2Tests
+[Collection(SharedState.Name)]
+public class WasdSprintPoe2Tests : SharedState
 {
     static readonly byte[] KeyDown = Convert.FromHexString("02E60001"), KeyUp = Convert.FromHexString("02E60000");
     static readonly byte[] Roll = Convert.FromHexString("01A500000001030400FF000000001000000000");

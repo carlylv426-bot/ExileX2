@@ -226,7 +226,7 @@ public sealed record ChestObjectPoe2(string TypePath, int GridX, int GridY, IRea
         {
             switch (c)
             {
-                case "Positioned": PositionedPoe2.Write(w, GridX, GridY, Rotation, Height, Pose); break;
+                case "Positioned": PositionedPoe2.Write(w, GridX, GridY, Rotation, Height, Pose, World.Poe2Chests.TilesAsRecorded); break;
                 case "Animated": if (Model is null) w.U8(0); else w.U8(1).WStr32(Model); break;
                 case "Chest": w.Bytes(ChestData()); break;
                 case "Stats": w.Stats(null).U32(0).U8(0).U8(0); break;

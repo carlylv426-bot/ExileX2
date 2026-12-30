@@ -146,9 +146,20 @@ generated levels of every served area (`TileNpcHeightsPoe2Tests.OffTheGround`, c
 The Water Goddess had no body in the client (lab 2026-12-27) because of it: `WaterGoddess.sm`'s box reaches 36.9 over her own
 place, her `.ao` scales it by 2.01, so on the terrain she ends 74 units up, inside an altar 95 high. No state of hers hides her.
 
-Open: chests and quest objects of tiles are still sent on the terrain. Off it by their records are, among others, the coffins of
-G5_14 and MapMezzanine (ProcessionChest, 50 to 120), TombWallChest_01 (G1_9, 83), T2_WeaponDrop (G1_5, 100), CisternBlockedGrate01
-(-180) and LandmarkSwordChest (G2_7, 1555: the sword a titan holds).
+**Chests** (`Game_POE2_TILE_CHEST_RECORDS`, on). Recorded on the official server (28 and 29 Dec 2026, 1.0.1) for 15 types of G1_5, G1_6, G1_9 and
+G1_12, and compared with the records that the generator gives for the same types:
+
+- A tile's chest always has the height field, with its record's z, also where that is 0 or the terrain's height. The field's whole number is z / -7.8125
+  cut off towards 0 (T2_WeaponDrop: 12 and -100). It is cut off for the other kinds of objects too, about 600 records; ours still round those.
+- The model is the record's own. Where that is a set (`AOSet`), the server picks: T2_WeaponDrop's `RedVale_Chest_Set.ao` names three
+  models of equal weight, `random_rotation` and `random_flip`, and all ten Refined Arms of the recorded level came as `redvalechestweapons_02.ao`,
+  `_03.ao` or without a name (the type's own `_01.ao`), at any angle, five mirrored. A set sent by its own name draws nothing: only the label showed.
+- By the same rule, but not recorded: the coffins of G5_14 and MapMezzanine (ProcessionChest, 50 to 120 over the ground), the chests of G3_17 and G4_3_2.
+- Ours: which model of the set a chest gets follows from the level's seed. LandmarkSwordChest (G2_7) stays on the terrain: its record is 1555 over
+  it (the sword a titan holds), and what the official server does there is not recorded.
+
+Open: quest objects of tiles are still sent on the terrain (CisternBlockedGrate01 is -180 off it).
+Not written yet, seen in the same records: the second byte of a chest's Chest component is the area's level, and the last byte of its Stats is 1. Ours are 0.
 
 ## Act 1 (seeds 1 to 3)
 

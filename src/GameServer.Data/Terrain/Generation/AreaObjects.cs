@@ -133,13 +133,36 @@ public static class AreaObjects
     public static bool IsPoe2TileChest(string type) =>
         type.StartsWith("Metadata/Chests/", StringComparison.OrdinalIgnoreCase) && !type.EndsWith(".ao", StringComparison.OrdinalIgnoreCase)
         || type.Equals("Metadata/Terrain/Gallows/Act1/1_5/Objects/T2_WeaponDrop", StringComparison.OrdinalIgnoreCase)
-        || type.Equals("Metadata/Terrain/Gallows/Act2/2_7/Objects/LandmarkSwordChest", StringComparison.OrdinalIgnoreCase);
+        || type.Equals(LandmarkSwordChest, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The chests a generated grid's tiles place (the Grim Tangle's boulders, the Tomb of the Consort's wall
     /// coffins, the Red Vale's Refined Arms ...; Agents/docs/poe2-tile-objects.md), with the model the client holds for the
     /// record (<see cref="TileObject.ClientModel"/>).</summary>
     public static List<PlacedTileObject> Poe2TileChests(TerrainCache files, GenerationResult result) =>
         Place(files, result, IsPoe2TileChest, _ => false);
+
+    /// <summary>The one tile chest left on the terrain: its record holds it 1555 units over the ground (the sword in a titan's hand), and what the
+    /// official server does with it is not recorded. On the ground the player can open it.</summary>
+    public const string LandmarkSwordChest = "Metadata/Terrain/Gallows/Act2/2_7/Objects/LandmarkSwordChest";
+
+    /// <summary>A tile's chest as the server sends it. Recorded on the official server (28 and 29 Dec 2026, 1.0.1; G1_5, G1_6, G1_9 and G1_12, 15 types):
+    /// always with its record's height, also where that is 0 or the terrain's. A model that is a set (<see cref="AoSet"/>) has nothing to draw:
+    /// ten of ten Refined Arms came with one of its three, at any angle, some mirrored. <paramref name="pick"/> resolves the set as for a
+    /// doodad; null when the set places nothing.</summary>
+    internal static Poe2PlacedObject? AsRecorded(PlacedTileObject o, Func<string, AoPick?> pick)
+    {
+        if (pick(o.Model) is not { } own) return null;
+        var pose = o.Pose;
+        if (own.Mirrored || own.Scale != 1)
+        {
+            var (tilt, scale, mirror) = pose ?? new(System.Numerics.Quaternion.Identity, 1, false);
+            pose = new(tilt, scale * own.Scale, mirror ^ own.Mirrored);
+            if (pose is { Tilt.IsIdentity: true, Scale: 1, Mirror: false }) pose = null;
+        }
+        const float turn = MathF.PI * 2;
+        float rotation = own.Angle == 0 ? o.Rotation : ((o.Rotation + own.Angle) % turn + turn) % turn;
+        return new(o.Type, own.Model, null, o.X, o.Y, rotation, float.IsNaN(o.Z) || o.Type == LandmarkSwordChest ? null : o.Z) { Pose = pose };
+    }
 
     /// <summary>Whether a tile object is a spawner the client leaves to the server: the Mud Burrow's wall golems
     /// (<c>MudGolemSpawnerBase…</c>), which no room line places, Ogham Village's burning pigs, the small scarabs of

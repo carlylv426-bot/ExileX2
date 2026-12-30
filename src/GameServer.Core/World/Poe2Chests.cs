@@ -24,6 +24,11 @@ public static class Poe2Chests
 {
     public const string DefaultPath = "data/poe2/chests.json";
 
+    /// <summary>Game_POE2_TILE_CHEST_RECORDS (on unless "0"): a chest that a tile places stands at its record's height, and one whose
+    /// record names a set of models (<c>AOSet</c>: the Red Vale's Refined Arms) is sent with one model of the set, turned and mirrored as the
+    /// set says. Off: on the terrain, with the set's own name, which draws nothing.</summary>
+    public static bool TilesAsRecorded { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_TILE_CHEST_RECORDS") != "0";
+
     /// <summary>A chest type as chests.py writes it.</summary>
     public sealed record ChestType(string Id, string[] Components, string? Model = null, string? Name = null, int? Row = null,
         int Drops = 1, bool Breakable = false, int MinLevel = 0, int MaxLevel = 100, string? Effects = null, string? Rarity = null,

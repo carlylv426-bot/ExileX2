@@ -46,8 +46,8 @@ public class CheckpointsPoe2Tests
 
         Assert.StartsWith("0200" + "0D040000" + "16020000", Convert.ToHexString(b));
         // After Positioned and Animated (1 + u32 3 + "c.ao" in UTF-16): MinimapIcon 02; StateMachine 2 states, 0 timers,
-        // checkpoint_state 0 + 02, reveal_minimap 0 + 02; ControlZone nothing; InteractionAction 0; tasks 0.
-        Assert.Equal("02" + "0200" + "0002" + "0002" + "00" + "00", Convert.ToHexString(b[(2 + 17 + 5 + 8)..]));
+        // checkpoint_state 0 + 00, reveal_minimap 0 + 00; ControlZone nothing; InteractionAction 0; tasks 0.
+        Assert.Equal("02" + "0200" + "0000" + "0000" + "00" + "00", Convert.ToHexString(b[(2 + 17 + 5 + 8)..]));
         Assert.Equal(4, Checkpoint(0, 0).ComponentIndex("StateMachine"));
     }
 
@@ -116,7 +116,7 @@ public class CheckpointsPoe2Tests
         Assert.Empty(session.Tick(1.7));                       // at 217: 26 cells off
         var lit = session.Tick(1.9);                          // at 219
 
-        // 0x2f9 on the checkpoint's StateMachine (component 4): both states 1, flags 02. The area map's destinations
+        // 0x2f9 on the checkpoint's StateMachine (component 4): both states 1, flags 00. The area map's destinations
         // (code 0x352, wire 0x355): checkpoint 1 at (243, 200). Then it is the current checkpoint: S→C 0x6b names it.
         Assert.Equal([InstanceProgressionPoe2.ComponentUpdate(0x1001, 4, Convert.FromHexString("0200" + "0100" + "0100")),
             Convert.FromHexString("0352" + "00" + "01" + "01" + "00F3" + "00C8"),

@@ -110,8 +110,8 @@ public class TownPortalPoe2Tests
     {
         var blob = new PortalObjectPoe2(10, 20, PortalObjectPoe2.PlayerPortal).Blob();
         Assert.Equal("02" + "00" + "0A000000" + "14000000" + "00000000" + "0000" + "000000"   // flags, base data, Positioned
-            + ("00" + "0600" + Convert.ToHexString([.. Compact(1), 2, .. Compact(-1), 2, .. Compact(0), 2, .. Compact(1), 2, .. Compact(2), 2,
-                    .. Compact(0), 2]))
+            + ("00" + "0600" + Convert.ToHexString([.. Compact(1), 0, .. Compact(-1), 0, .. Compact(0), 0, .. Compact(1), 0, .. Compact(2), 0,
+                    .. Compact(0), 0]))
             + "01" + "01" + "02" + "01" + "00", Convert.ToHexString(blob));   // Portal, Transitionable, MinimapIcon, InteractionAction, tasks
     }
 

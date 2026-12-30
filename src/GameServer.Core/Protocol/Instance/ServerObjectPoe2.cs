@@ -395,7 +395,7 @@ public sealed record ServerObjectPoe2(string TypePath, int GridX, int GridY, IRe
                     break;
                 case "TriggerableBlockage": if (Shut) w.U8(1).U8(0); else w.U8(0); break;   // on, no section named: all of the model's
                 case "NPC": w.U8(1).U8(0xff); break;
-                case "MinimapIcon": if (MapIcon is { } icon) w.Bytes(MapIconData(icon, 0x03)); else w.U8(0x02); break;
+                case "MinimapIcon": if (MapIcon is { } icon) w.Bytes(MapIconData(icon, 0x03)); else w.U8((byte)(World.Poe2QuestObjects.MadeWithoutMark(TypePath, State) ? 0 : 0x02)); break;
                 case "Buffs": w.U16(0); break;
                 case "Stats": w.Stats(null).U32(0).U8(0).U8(0); break;
                 case "Transitionable": w.U8((byte)(TransitionState & 0x7f)); break;

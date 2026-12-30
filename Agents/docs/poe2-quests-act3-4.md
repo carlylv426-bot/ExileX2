@@ -575,7 +575,10 @@ sub-scene, beside the ship's (`telepad1`).
 Matiki sits in three places: a cage in the Volcanic Warrens (a click once Krutog is dead), the Singing Caverns and Shrike Island
 (free with the boss's death: the island's cage has no click in its script). Each has its own "Eye of Hinekora" row by NPCTalk's
 WorldArea1 and its flag; the first one frees him and the client hides him in the others, so only one of the rows 528 to 530's
-"Speak to Matiki" ever shows. The tests (`Poe2ArenaTests`): the rooms place the controller, two kinds of spawner, the rare one's and
+"Speak to Matiki" ever shows. The two cages have an icon on
+the map. A `HideMinimapIcon()` in an object's create event did not take it off (client 1.0.1, 2026-12-30: the Volcanic Warrens' cage made
+with `hidden` 1), so the server makes them with the icon's byte 0 (`MadeWithoutMark`); a later `ShowMinimapIcon()` does show it. The
+island's follows its state `hide`, which goes with KaruiElderFreed (ours: no file says who sets it). The tests (`Poe2ArenaTests`): the rooms place the controller, two kinds of spawner, the rare one's and
 the totem; which monsters, how many and in which order is ours (in the Halls the nine `LeagueAncestral/Standalone…` varieties that
 no pack has, in the Eye the area's own three packs). Navali's body is beyond the third arena.
 

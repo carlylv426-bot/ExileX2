@@ -170,6 +170,8 @@ public sealed partial class InstanceSessionPoe2
                 else yield return InstanceProtocolPoe2.RemoveObject(ServerObjectId(i));
                 continue;
             }
+            // Gone before: he has no object, or it has played his leaving.
+            if (_objects[i].GoneFlags.Any(f => _questFlags.Contains(f) && !added.Contains(f))) continue;
             // An object sent only from a flag on (FarrowTreeOfSoulsSummon's serialisation_start_flag): created when its
             // flag comes, for the flags the character has then.
             if (_objects[i].AppearFlag is { } appear)
@@ -177,6 +179,7 @@ public sealed partial class InstanceSessionPoe2
                 if (!_questFlags.Contains(appear)) continue;
                 if (added.Contains(appear))
                 {
+                    if (!_objects[i].Present(_questFlags)) continue;   // come and gone at once
                     _objects[i] = _objects[i].ForFlags(_questFlags);
                     yield return InstanceProtocolPoe2.CreateObject(ServerObjectId(i), InstanceEntities.ObjectTypeHash(_objects[i].CreationPath), _objects[i].Blob());
                     if (_objects[i].GhostOf is not null) foreach (var m in GhostLinks(i)) yield return m;

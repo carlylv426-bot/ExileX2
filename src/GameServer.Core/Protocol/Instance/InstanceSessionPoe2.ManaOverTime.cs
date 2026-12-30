@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+
 namespace GameServer.Core.Protocol.Instance;
 
 /// <summary>
@@ -13,6 +15,11 @@ public sealed partial class InstanceSessionPoe2
 
     /// <summary>This session's <see cref="CostOverTimeDefault"/>.</summary>
     public bool CostOverTime { get; set; } = CostOverTimeDefault;
+
+    /// <summary>Whether the buff names its action and the time to the release (env <c>Game_POE2_COST_BUFF_TIME</c>, on unless "0"). Recorded on the official
+    /// server (29 Dec 2026, 1.0.1) in 1,808 of 1,808: the number of the player's own action (its 0x1c8) as the source's skill, and the time to the contact
+    /// (0.2385 s) while the rate counts whole frames (8 of them). Before: no number, no time.</summary>
+    public static bool CostBuffTime { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_COST_BUFF_TIME") != "0";
 
     public const string CostOverTimeBuff = "skill_cost_over_time";
     public static uint ManaSpentPerMinuteKey => 0x3579u;
@@ -40,7 +47,11 @@ public sealed partial class InstanceSessionPoe2
         foreach (var cost in costs) _untold.Remove(cost);
         double seconds = frames * FrameMs / 1000.0;
         var run = _manaRun = new(costs.Sum(c => c.Amount), now, now + seconds, skillId);
-        _manaRunSays.AddRange(ShowBuff(PlayerId, CostOverTimeBuff, double.PositiveInfinity, now, skillId));
+        // (Without an end for the server: EndManaRun takes it off.)
+        foreach (var m in ShowBuff(PlayerId, CostOverTimeBuff, double.PositiveInfinity, now, skillId))
+            _manaRunSays.Add(CostBuffTime && BuffMessage is null && m.Length >= 17 && BinaryPrimitives.ReadUInt16BigEndian(m) == InstanceBuffsPoe2.AddBuffId
+                ? InstanceBuffsPoe2.AddBuff(PlayerId, BinaryPrimitives.ReadUInt16BigEndian(m.AsSpan(13)), BinaryPrimitives.ReadUInt16BigEndian(m.AsSpan(15)), PlayerId, _clientSequence, (float)takes, skillId: skillId)
+                : m);
         _manaRunSays.AddRange(InstanceCombatPoe2.PlayerStatsUpdate(PlayerId, [(ManaSpentPerMinuteKey, (int)(run.Amount * 60 / seconds))]));
     }
 

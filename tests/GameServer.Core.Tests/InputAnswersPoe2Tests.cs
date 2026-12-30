@@ -535,6 +535,20 @@ public class InputAnswersPoe2Tests : SharedState
         Assert.Contains(Rate(whole, (int)(cost * 60 / (frames * 0.033))), start.Select(Hex));
         Assert.Contains(later, m => Is(m.Message, whole, 0x1ec) && m.At == off);
 
+        // The buff, as recorded but for her id, its number and the skill: the number of the action's 0x1c8 and the time to the contact.
+        // 0200 0000046f 00000000 00 0007  0006 0711 0000046f 8471 0000 000a 3e743710 4cae 8600004000 00000000
+        var (told, action) = (start[buff], start.First(m => Is(m, whole, 0x1c8)));
+        string number = Hex(told[21..23]);
+        Assert.Equal(Hex([.. BitConverter.GetBytes((ushort)WornStats.Get(whole, "_clientSequence")!).Reverse()]), number);
+        Assert.Contains(number, Hex(action[13..]));
+        Assert.Equal("0711" + Hex(told[2..6]) + number + "0000" + "000A", Hex(told[15..27]));
+        Assert.Equal((float)contact, System.Buffers.Binary.BinaryPrimitives.ReadSingleBigEndian(told.AsSpan(27)));
+        Assert.Equal(42, told.Length);
+        InstanceSessionPoe2.CostBuffTime = false;
+        var before = Fresh(out arrow).Answer(PresetWorldPoe2.UseAt(arrow, 15, 0), 1).First(m => Is(m, whole, 0x1eb));
+        Assert.Equal("000000000008", Hex(before[21..27]));
+        InstanceSessionPoe2.CostBuffTime = true;
+
         var cut = Fresh(out arrow);
         cut.Answer(PresetWorldPoe2.UseAt(arrow, 15, 0), 1);
         double half = 1 + frames * 0.033 / 2;

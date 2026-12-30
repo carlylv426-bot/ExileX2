@@ -11,14 +11,15 @@ namespace GameServer.Core.Protocol.Instance;
 /// </summary>
 public sealed partial class InstanceSessionPoe2
 {
-    private readonly List<(uint Id, uint Hash)> _mysteryBoxes = [];
+    private readonly List<(uint? Id, uint Hash)> _mysteryBoxes = [];
     private uint _nextMysteryBoxId = InstanceMysteryBoxesPoe2.FirstBoxRecordId;
     private Poe2MysteryBoxes _mysteryBoxTable = Poe2MysteryBoxes.Empty;
     private Action<IReadOnlyList<uint>>? _onMysteryBoxes;
 
     /// <summary>Gives the session the account's unopened boxes (their MtxTypes HASH32s, one per box) and the box table;
-    /// <paramref name="onChange"/> gets the whole new list to save after each purchase or opening. Without a table boxes
-    /// are refused as before (MicrotransactionDoesNotExist).</summary>
+    /// <paramref name="onChange"/> gets the whole new list to save after each purchase or opening, retaining any hashes
+    /// absent from the current table in their original order while keeping them hidden from the panel. Without a table
+    /// boxes are refused as before (MicrotransactionDoesNotExist).</summary>
     public void SetUpMysteryBoxes(IEnumerable<uint>? unopened, Poe2MysteryBoxes? table, Action<IReadOnlyList<uint>>? onChange)
     {
         lock (_lock)
@@ -27,19 +28,19 @@ public sealed partial class InstanceSessionPoe2
             _onMysteryBoxes = onChange;
             _mysteryBoxes.Clear();
             foreach (uint hash in unopened ?? [])
-                if (_mysteryBoxTable.ByHash(hash) is not null) _mysteryBoxes.Add((_nextMysteryBoxId++, hash));
+                _mysteryBoxes.Add((_mysteryBoxTable.ByHash(hash) is not null ? _nextMysteryBoxId++ : null, hash));
         }
     }
 
-    /// <summary>The account's unopened boxes (MtxTypes HASH32s, one per box).</summary>
-    public IReadOnlyList<uint> UnopenedMysteryBoxes { get { lock (_lock) return [.. _mysteryBoxes.Select(b => b.Hash)]; } }
+    /// <summary>The account's recognized unopened boxes (MtxTypes HASH32s, one per box).</summary>
+    public IReadOnlyList<uint> UnopenedMysteryBoxes { get { lock (_lock) return [.. _mysteryBoxes.Where(b => b.Id is not null).Select(b => b.Hash)]; } }
 
     /// <summary>Rolls a box's prize; tests set a seeded one.</summary>
     public Random MysteryBoxRandom { get; set; } = ServerRandom.Create();
 
-    // The unopened boxes as owned records, for the owned list (0x227).
+    // The recognized unopened boxes as owned records, for the owned list (0x227).
     private IEnumerable<InstanceMicrotransactions.Record> MysteryBoxRecords() =>
-        _mysteryBoxes.Select(b => new InstanceMicrotransactions.Record(b.Hash, b.Id));
+        _mysteryBoxes.Where(b => b.Id is not null).Select(b => new InstanceMicrotransactions.Record(b.Hash, b.Id!.Value));
 
     // A box (or its bundle) bought from the shop, or null for any other item: called first by Buy.
     private IReadOnlyList<byte[]>? BuyMysteryBox(InstanceShopPoe2.Purchase purchase)
@@ -56,14 +57,14 @@ public sealed partial class InstanceSessionPoe2
         var added = new List<byte[]>();
         for (int i = 0; i < found.Count; i++)
         {
-            var box = (Id: _nextMysteryBoxId++, found.Box.Hash);
-            _mysteryBoxes.Add(box);
-            added.Add(InstanceMysteryBoxesPoe2.RecordAdded(new(box.Hash, box.Id)));
+            uint id = _nextMysteryBoxId++;
+            _mysteryBoxes.Add((id, found.Box.Hash));
+            added.Add(InstanceMysteryBoxesPoe2.RecordAdded(new(found.Box.Hash, id)));
         }
         ShopChanged();
         MysteryBoxesChanged();
         ShopLog?.Invoke($"bought {purchase.ItemId}: {found.Count} × {found.Box.Name} (MtxTypes row {found.Box.Row}) for {purchase.Price} points; " +
-            $"balance {_shopPoints}, {_mysteryBoxes.Count} unopened");
+            $"balance {_shopPoints}, {_mysteryBoxes.Count(b => b.Id is not null)} unopened");
         // The box records before the 0x141, whose handler refreshes the shop's page (InstanceShopPoe2.Completed).
         return InstanceShopPoe2.Completed(added, _shopPoints, GuildPoints);
     }
@@ -85,7 +86,7 @@ public sealed partial class InstanceSessionPoe2
         ShopChanged();
         MysteryBoxesChanged();
         ShopLog?.Invoke($"opened {box.Name} (record {id}): {prize.Id} (MtxTypes row {prize.Row}){(isNew ? "" : ", already owned")}; " +
-            $"{_mysteryBoxes.Count} unopened");
+            $"{_mysteryBoxes.Count(b => b.Id is not null)} unopened");
         // The reveal first: the window plays it only while it still shows the box's tile, which the removal can take away.
         var prizeRecord = new InstanceMicrotransactions.Record(prize.Hash, (uint)prize.Row + 1);
         var answers = new List<byte[]> { InstanceMysteryBoxesPoe2.Reveal(prize.Hash) };

@@ -393,4 +393,51 @@ public class MysteryBoxesPoe2Tests
         Assert.Equal(InstanceShopPoe2.DoesNotExist, ResultOf(Assert.Single(none.Handle(Purchase(Allflame.Id, 50), 2))));
         Assert.Equal((777u, 70u), (Assert.Single(none.OwnedMicrotransactions), none.ShopPoints));
     }
+
+    [Fact]
+    public void Unknown_unopened_boxes_stay_hidden_without_record_ids_and_survive_opening_a_known_box()
+    {
+        var hiddenA = new Poe2MysteryBoxes.Box("MysteryPackHiddenA", "", 0, 7913, 0x11223344u, "Hidden A", [Otter]);
+        var hiddenB = new Poe2MysteryBoxes.Box("MysteryPackHiddenB", "", 0, 7914, 0x55667788u, "Hidden B", [Horns]);
+        uint[] savedBefore = [hiddenA.Hash, hiddenA.Hash, Allflame.Hash, hiddenB.Hash, hiddenA.Hash];
+        var saves = new Saves();
+        var session = InWorld(0, saves, unopened: savedBefore, sendLists: true);
+
+        // Unknown hashes stay hidden from the visible list and owned records packet.
+        Assert.Equal([Allflame.Hash], session.UnopenedMysteryBoxes);
+        var lists = session.Handle(Convert.FromHexString("02250003"), 1);
+        string recordsHex = Convert.ToHexString(lists[0]);
+        static string BigEndianHex(uint h) => BitConverter.ToString(BitConverter.GetBytes(h).Reverse().ToArray()).Replace("-", "");
+        Assert.Contains(BigEndianHex(Allflame.Hash), recordsHex);
+        Assert.DoesNotContain(BigEndianHex(hiddenA.Hash), recordsHex);
+        Assert.DoesNotContain(BigEndianHex(hiddenB.Hash), recordsHex);
+
+        // No temporary ID was issued for the two leading unknown boxes, so the known box takes FirstBoxRecordId.
+        var opened = session.Handle(Open(InstanceMysteryBoxesPoe2.FirstBoxRecordId), 2);
+        Assert.Equal(4, opened.Count);
+        Assert.Equal(InstanceMysteryBoxesPoe2.RecordRemoved(InstanceMysteryBoxesPoe2.FirstBoxRecordId), opened[^1]);
+        Assert.Empty(session.UnopenedMysteryBoxes);
+
+        uint[] expectedAfter = [hiddenA.Hash, hiddenA.Hash, hiddenB.Hash, hiddenA.Hash];
+        Assert.Equal(expectedAfter, Assert.Single(saves.Boxes));
+
+        // Restoring the full catalogue brings back both hidden records in order and multiplicity while the opened box stays gone.
+        var fullCatalogue = new Poe2MysteryBoxes([Allflame, hiddenA, hiddenB]);
+        var reloaded = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 58), walkSpeed: 10)
+        {
+            MysteryBoxRandom = new Random(1),
+        };
+        reloaded.SetUpShop(0, session.OwnedMicrotransactions, Mtx, null);
+        reloaded.SetUpMysteryBoxes(saves.Boxes[^1], fullCatalogue, null);
+        reloaded.Handle(AreaGenerated, 0);
+
+        Assert.Equal(expectedAfter, reloaded.UnopenedMysteryBoxes);
+        Assert.DoesNotContain(Allflame.Hash, reloaded.UnopenedMysteryBoxes);
+        for (uint i = 0; i < 4; i++)
+        {
+            uint id = InstanceMysteryBoxesPoe2.FirstBoxRecordId + i;
+            Assert.Equal(InstanceMysteryBoxesPoe2.RecordRemoved(id), reloaded.Handle(Open(id), 1 + i)[^1]);
+        }
+        Assert.Empty(reloaded.UnopenedMysteryBoxes);
+    }
 }

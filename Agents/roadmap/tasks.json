@@ -10166,8 +10166,8 @@
     "test": "MysteryBoxesPoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "PoE2 1.0.1 · MysteryBoxesPoe2Tests.Unknown_unopened_boxes_stay_hidden_without_record_ids_and_survive_opening_a_known_box passed in the offline Core suite: InstanceSessionPoe2 retains unknown box hashes with null record IDs so they stay hidden from the panel and consume no temporary IDs, survive opening a known box between them in order and multiplicity, and return when the full catalogue is restored while the opened box stays gone."
   },
   {
     "id": "TRADE-60",

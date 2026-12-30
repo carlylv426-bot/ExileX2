@@ -16233,5 +16233,379 @@
     "needs": [],
     "done": false,
     "proof": ""
+  },
+  {
+    "id": "SKILL-80",
+    "title": "Require progress when an invocation repeatedly spends energy",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "TriggeredSpells converts a positive duration to integer centienergy and Invoke can halve an integer debit. Its loop repeats while any spell fits. With preset data loaded, TriggerGemsPoe2Tests.Added_total_cast_time_counts_double_for_the_energy checks the cast-time formula.",
+    "task": "Guard against a nonpositive effective debit. Cover a synthetic duration and divisor that truncate to zero and a one-unit debit with guaranteed half cost. Check ritual scheduling as well as immediate invocation.",
+    "verify": "Invalid costs cannot produce an unbounded series of actions or callbacks. A normal multi-cast invocation still terminates at the exact remainder and each paid iteration reduces energy.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TriggerGems.cs",
+      "tests/GameServer.Core.Tests/TriggerGemsPoe2Tests.cs"
+    ],
+    "test": "TriggerGemsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-81",
+    "title": "Spend an invocation across unequal spell costs in socket order",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Invoke loops over ordered TriggeredSpells and can skip an unaffordable entry. With preset data loaded, TriggerGemsPoe2Tests.An_Invocation_spends_its_energy_by_hand repeats a single spell.",
+    "task": "Provide two eligible synthetic spells without cooldowns. Start with a budget that buys both once and only the cheaper one again, then one that admits either first but cannot cover both. Reverse socket indices and disable refunds.",
+    "verify": "Triggered action IDs follow affordable entries in socket order. Mana and remaining energy equal the successful cast sequence, and the final remainder cannot pay for either spell.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TriggerGems.cs",
+      "tests/GameServer.Core.Tests/TriggerGemsPoe2Tests.cs"
+    ],
+    "test": "TriggerGemsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-82",
+    "title": "Account for energy when a triggered spell cannot pay mana",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "AddEnergy commits the new balance before scheduling TriggerSpell. Invoke debits before the spell's mana check. With preset data loaded, TriggerGemsPoe2Tests.Cast_on_Critical_triggers_its_spell_at_the_energy_of_its_cast_time_and_loses_it_all reaches the threshold with a payable spell.",
+    "task": "In a simulated encounter, reach the automatic threshold with insufficient mana, then repeat as a manual invocation with a matching budget. Restore mana without generating more energy and compare a no-cost meta skill.",
+    "verify": "Trace energy, mana, readiness, scheduled work and emitted actions before and after the failed cast. Distinguish energy spent on an attempt from a queued retry and forbid unpaid hits.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TriggerGems.cs",
+      "tests/GameServer.Core.Tests/TriggerGemsPoe2Tests.cs"
+    ],
+    "test": "TriggerGemsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-83",
+    "title": "Recompute the displayed energy fraction after changing sockets",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "MostEnergy sums eligible spell costs on an automatic trigger. EnergyPercent bounds the displayed fraction and AddEnergy caps the balance on gain. When HitSupports is enabled, SupportConsumePoe2Tests.A_frozen_uniques_energy_shows_on_an_invocation reads an invocation's energy indicator.",
+    "task": "Partially charge an automatic trigger with two synthetic spells, remove the larger spell so the new threshold is below the balance, then remove all spells and reinsert one. Sample ticks between edits before a new gain.",
+    "verify": "Compare actual centienergy, recalculated maximum, buff stacks and emitted actions at each edit. Record whether surplus carries forward, is clamped or triggers, and detect a stale percentage.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TriggerGems.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.GemSlots.cs",
+      "tests/GameServer.Core.Tests/SupportConsumePoe2Tests.cs"
+    ],
+    "test": "SupportConsumePoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-84",
+    "title": "Keep excluded inner skills out of an automatic trigger's threshold",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "TriggeredSpells excludes channels and requires Fire for the melee-hit meta skill. When the fixture is ready, NodeSpiritGemsPoe2Tests.Melee_hits_gather_three_energy_and_cast_the_socketed_fire_spell_for_no_mana exercises its eligible fire spell.",
+    "task": "Load synthetic saved sockets containing a qualifying spell alongside a non-fire spell and a channel with known cast times. Compare the cost list and actual trigger with a valid-only layout. Capture any earlier socket rejection.",
+    "verify": "Only eligible rows contribute to the maximum. The same gain triggers the same spell once, the excluded records never run and a layout with no eligible spell cannot produce energy actions.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TriggerGems.cs",
+      "tests/GameServer.Core.Tests/NodeSpiritGemsPoe2Tests.cs"
+    ],
+    "test": "NodeSpiritGemsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-85",
+    "title": "Release Ritual Cadence's energy lock when the invocation is disabled",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "AddEnergy ignores a skill while _rituals contains it. RitualStep checks the active reservation on its scheduled visit. With preset data loaded, KeystonesPoe2Tests.Ritual_Cadence_triggers_every_two_seconds_for_half_the_energy_and_gathers_none_meanwhile waits for the entire sequence.",
+    "task": "In a simulated fight, disable the invocation after its first cast. Re-enable it once before and once after the next scheduled step in separate runs. Offer an energy gain while inactive and after reactivation.",
+    "verify": "Show casts, accepted energy, active flag and lock duration in both schedules. An inactive step cannot fire and a completed interruption must not block future gains indefinitely.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TriggerGems.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Buffs.cs",
+      "tests/GameServer.Core.Tests/KeystonesPoe2Tests.cs"
+    ],
+    "test": "KeystonesPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-86",
+    "title": "Separate invocation cooldown ownership from a reused skill slot",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "CentiEnergy compares the gem hash as well as the slot-derived ID. _invokeReady is indexed by skill ID. When the fixture is ready, SpiritGapsPoe2Tests.An_Invocation_can_be_used_again_after_a_fifth_of_a_second reuses the same invocation after its cooldown.",
+    "task": "Use a synthetic invocation that leaves energy unspent, then install a different invocation in that slot before the deadline. Supply independent energy and try it immediately. Compare moving the original item to a fresh slot and returning it.",
+    "verify": "Record held energy and earliest permitted use by item and slot. Determine whether an unrelated gem inherits a wait, an old balance returns or a move bypasses the prior wait.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TriggerGems.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.GemSlots.cs",
+      "tests/GameServer.Core.Tests/SpiritGapsPoe2Tests.cs"
+    ],
+    "test": "SpiritGapsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-87",
+    "title": "Refund half of the energy actually paid on a discounted invocation",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Invoke computes paid after its cost roll and passes paid to Refund. With item data loaded, ItemStatRarePoe2Tests.Invocations_hold_more_energy_and_spend_less checks the discount. UniqueWeaponRulesPoe2Tests.Energy_is_doubled_and_half_of_what_is_spent_comes_back checks an energy refund.",
+    "task": "Give a synthetic item guaranteed half-cost and half-refund modifiers. Use an odd centienergy price large enough to keep the debit positive and a balance for one normal cast. Repeat with both modifiers disabled.",
+    "verify": "Assert the exact fractional remainder after integer cost division and refund. A repeat still needs the listed threshold. No full-price refund is applied to a discounted payment.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TriggerGems.cs",
+      "tests/GameServer.Core.Tests/ItemStatRarePoe2Tests.cs"
+    ],
+    "test": "ItemStatRarePoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-88",
+    "title": "Revalidate a queued automatic trigger if its inner spell changes",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "At maximum energy AddEnergy schedules inner IDs. TriggerSpell resolves the current socket, record and parent when called. With preset data loaded, TriggerGemsPoe2Tests.A_triggered_spell_is_no_action_of_hers observes an installed trigger.",
+    "task": "Use the scheduled-work boundary in a synthetic session to replace the inner spell after the energy award but before dispatch. Compare an empty socket and a stable loadout. Establish whether ordinary input can interleave there.",
+    "verify": "Record the paid threshold, resolved effect, client action, cost and hit. Identify any substitution of a spell whose cost was never included and explicitly separate a synthetic interleaving from a reachable one.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TriggerGems.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Gems.cs",
+      "tests/GameServer.Core.Tests/TriggerGemsPoe2Tests.cs"
+    ],
+    "test": "TriggerGemsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-89",
+    "title": "Accrue all elapsed seal intervals before the next cast",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "SealTick increments Count and Next once when a deadline has passed. When HitSupports is enabled, SupportSealsPoe2Tests.Unleash_gains_a_seal_every_two_base_cast_times_up_to_two samples successive frames.",
+    "task": "Settle all elapsed positive intervals up to the seal limit before a cast after a long update. Keep block-only skills outside the time-based calculation. Compare a single jump with regular ticks on a simulated clock.",
+    "verify": "Both schedules break the same number of seals and give the same repeats. The client receives the settled count, no extra seal accrues while full and the next interval starts from the break.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Seals.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Spells.cs",
+      "tests/GameServer.Core.Tests/SupportSealsPoe2Tests.cs"
+    ],
+    "test": "SupportSealsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-90",
+    "title": "Detach seal state when a gem leaves a skill slot",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "SealTick scans currently installed gems while _seals and _sealsBroken use skill IDs. When HitSupports is enabled, ReturningPoe2Tests.Tuls_Avalanche_gains_a_seal_for_two_blocks_and_echoes_for_each accumulates seals from blocks without changing the gem.",
+    "task": "Clear the outgoing skill's partial blocks, counts, broken-seal effects and visible instance on removal. Replace a gem with a synthetic sealed skill in that slot before the next tick. Keep an unrelated sealed gem installed.",
+    "verify": "The old instance ends once. The new skill starts empty and needs the full block or time interval to gain a seal. The other gem retains its own count and timer.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Seals.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.GemSlots.cs",
+      "tests/GameServer.Core.Tests/ReturningPoe2Tests.cs"
+    ],
+    "test": "ReturningPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-91",
+    "title": "Reconcile the visible seal count immediately after casting",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "BreakSeals resets Count and Next. ShowSeals replaces the existing buff instance on a count update. When HitSupports is enabled, SupportSealsPoe2Tests.Expand_widens_the_spell_for_each_seal measures the area earned by breaking seals.",
+    "task": "In a simulated session, track the skill_seals buff from its last gain through a consuming cast and the first subsequent gain. Replay packets into an instance map before any new timer tick. Include a refused cast.",
+    "verify": "Document when displayed stacks clear relative to the server count, the remove and add order and whether both instances coexist. A refusal must keep the original count.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Seals.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Spells.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceBuffsPoe2.cs",
+      "tests/GameServer.Core.Tests/SupportSealsPoe2Tests.cs"
+    ],
+    "test": "SupportSealsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-92",
+    "title": "Trace broken seals when repeat timing data is missing",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "The spell path calls BreakSeals before SpellReleases falls back to one release on a missing repeat schedule. When HitSupports is enabled, SupportSealsPoe2Tests.Unleash_repeats_the_spell_for_each_seal_with_a_part_of_its_damage measures successful repeats.",
+    "task": "Provide a cast clip but omit its repeat timings in a synthetic table. Cast with seals and compare with complete timing data and a zero-seal control. Include a modifier applied per broken seal.",
+    "verify": "List the diagnostic, seal debit, resource cost, recorded duration, actual releases and per-seal bonus. Establish which benefits survive the fallback and whether the next cast inherits any repeats.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Seals.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Spells.cs",
+      "src/GameServer.Core/World/Poe2PlayerClips.cs",
+      "tests/GameServer.Core.Tests/SupportSealsPoe2Tests.cs"
+    ],
+    "test": "SupportSealsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-93",
+    "title": "Spend one Verisium across several eligible infusion requests",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "ConsumeInfusions iterates eligible types and can substitute Verisium when a type is missing. When the fixture is ready, InfusionsPoe2Tests.A_verisium_infusion_stands_in_for_a_missing_one_only uses a spell asking for one element.",
+    "task": "Use a synthetic multi-element spell, one matching elemental stack, one Verisium and two missing elements. Block the earliest missing type with a specific inhibitor, then remove the inhibitor. Disable chance to retain stacks.",
+    "verify": "Only requested, permitted elements count as taken. The natural stack pays for its own type, a single substitute covers at most one gap and the blocked type never consumes it.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Infusions.cs",
+      "tests/GameServer.Core.Tests/InfusionsPoe2Tests.cs"
+    ],
+    "test": "InfusionsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-94",
+    "title": "Trace several delayed pickups competing for one free infusion slot",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "InfusionTick consults Wanted before TakeRemnant schedules delayed collection. GainInfusion caps the amount on arrival. When the fixture is ready, InfusionsPoe2Tests.At_the_maximum_a_remnant_stays_and_the_time_runs_on starts at the maximum.",
+    "task": "Simulate two delayed remnants in pickup range with room for one stack. Collect them in one frame, then compare staggered pickups and a direct gain before either callback.",
+    "verify": "Track both remnant IDs, pickup messages, delivered stacks, duration refreshes and excess pickups. Establish whether a delayed pickup disappears without a gain and whether capacity is exceeded.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Infusions.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.RemnantsShown.cs",
+      "tests/GameServer.Core.Tests/InfusionsPoe2Tests.cs"
+    ],
+    "test": "InfusionsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-95",
+    "title": "Duplicate a remnant's reward without duplicating its return",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Collected schedules a return with Again cleared before optionally invoking the reward twice. With both world tables loaded, AscendancyRulesPoe2Tests.Storms_Recollection_brings_a_remnant_back_once_and_from_half_as_far_again observes a single return without a forced duplicate.",
+    "task": "Give a synthetic remnant guaranteed duplicate rewards and a delayed return. Leave capacity for four gains and move out of range after the first collection. Observe the new ID and collect it once.",
+    "verify": "Two gains occur at each collection but only one new physical remnant appears. The first ID ends, the new ID differs and no third remnant or callback survives another return interval.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Infusions.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.RemnantsShown.cs",
+      "tests/GameServer.Core.Tests/AscendancyRulesPoe2Tests.cs"
+    ],
+    "test": "AscendancyRulesPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-96",
+    "title": "Choose the creation type before displaying a converted infusion",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "LeaveInfusion checks fire-to-chaos conversion before the Elemental Equilibrium rotation and captures the resulting type in Wanted. When the fixture is ready, InfusionsPoe2Tests.Elemental_equilibrium_shifts_what_is_created checks rotation.",
+    "task": "Enable both effects in a synthetic passive tree. Create fire and cold remnants with one destination at its cap. Decode their visual kinds, then free space and collect. Repeat with each effect alone.",
+    "verify": "Original fire converts once to chaos. Original cold follows the rotation without a second conversion. The shown kind, full-pool gate, gained stack and emitted stat all use the same final type.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Infusions.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.RemnantsShown.cs",
+      "tests/GameServer.Core.Tests/InfusionsPoe2Tests.cs"
+    ],
+    "test": "InfusionsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-97",
+    "title": "Track a returning remnant across player death",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "ClearInfusions clears the live remnant list on death. Collected can schedule an insertion later. When the fixture is ready, RemnantsShownPoe2Tests.A_gems_remnant_is_shown_where_it_lies_until_its_time_is_over follows visible expiry.",
+    "task": "Collect a synthetic returning remnant and die before its delayed reappearance. Keep one session dead through the deadline and revive another before it. Compare an uninterrupted control.",
+    "verify": "Trace callback execution, remnant IDs, show and remove packets, and any awarded resource after revival. Establish whether old-life work can repopulate a cleared list.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Infusions.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.ChargeSources.cs",
+      "tests/GameServer.Core.Tests/RemnantsShownPoe2Tests.cs"
+    ],
+    "test": "RemnantsShownPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-98",
+    "title": "Combine increased pickup range with the edge of a large monster",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "InfusionTick scales pickup distance with stats. BodyOver scans covering monsters only within a fixed offset from the base range. When the fixture is ready, RemnantsShownPoe2Tests.A_remnant_under_a_living_monster_is_collected_from_its_edge uses a body of size five or zero.",
+    "task": "Set a large synthetic body over a remnant and increase pickup range until the calculated edge passes the scan cutoff. Approach from both sides and repeat with the body gone and with an overlapping smaller body.",
+    "verify": "Compare actual and calculated pickup distances with and without the cutoff. Report any discontinuity, which body determines the allowance and whether collection remains single-shot.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Infusions.cs",
+      "tests/GameServer.Core.Tests/RemnantsShownPoe2Tests.cs"
+    ],
+    "test": "RemnantsShownPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-99",
+    "title": "Deduplicate Snap proliferation where two branches reconverge",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "SnapSpread shares a blasted set across delayed branches and adds a target before scheduling it. When the fixture is ready, InfusionsPoe2Tests.Snap_needs_an_ailment_and_leaves_its_element checks the initial ailment and remnant.",
+    "task": "Arrange four affected synthetic monsters in a diamond so two secondaries can both reach the same last carrier. Use fixed proliferation delays. Swap the secondary indices and put another carrier just beyond the depth limit.",
+    "verify": "The shared target becomes a blast origin once regardless of traversal order. Distinguish overlapping area hits from a second scheduled blast. No origin appears past the configured depth.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Infusions.cs",
+      "tests/GameServer.Core.Tests/InfusionsPoe2Tests.cs"
+    ],
+    "test": "InfusionsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
   }
 ]

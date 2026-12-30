@@ -422,6 +422,26 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [SKILL-77](https://ehco.github.io/ExileX2/#SKILL-77) | P1 | Investigation | Find a riding weapon when only the third set qualifies | — |
 | [SKILL-78](https://ehco.github.io/ExileX2/#SKILL-78) | P1 | Regression | Release a held Rhoa after the approach route fails | — |
 | [SKILL-79](https://ehco.github.io/ExileX2/#SKILL-79) | P1 | Regression | Retire an obsolete mounting action when the Rhoa is resummoned | — |
+| [SKILL-80](https://ehco.github.io/ExileX2/#SKILL-80) | P1 | Implementation | Require progress when an invocation repeatedly spends energy | — |
+| [SKILL-81](https://ehco.github.io/ExileX2/#SKILL-81) | P1 | Regression | Spend an invocation across unequal spell costs in socket order | — |
+| [SKILL-82](https://ehco.github.io/ExileX2/#SKILL-82) | P1 | Investigation | Account for energy when a triggered spell cannot pay mana | — |
+| [SKILL-83](https://ehco.github.io/ExileX2/#SKILL-83) | P1 | Investigation | Recompute the displayed energy fraction after changing sockets | — |
+| [SKILL-84](https://ehco.github.io/ExileX2/#SKILL-84) | P1 | Regression | Keep excluded inner skills out of an automatic trigger's threshold | — |
+| [SKILL-85](https://ehco.github.io/ExileX2/#SKILL-85) | P1 | Investigation | Release Ritual Cadence's energy lock when the invocation is disabled | — |
+| [SKILL-86](https://ehco.github.io/ExileX2/#SKILL-86) | P1 | Investigation | Separate invocation cooldown ownership from a reused skill slot | — |
+| [SKILL-87](https://ehco.github.io/ExileX2/#SKILL-87) | P1 | Regression | Refund half of the energy actually paid on a discounted invocation | — |
+| [SKILL-88](https://ehco.github.io/ExileX2/#SKILL-88) | P1 | Investigation | Revalidate a queued automatic trigger if its inner spell changes | — |
+| [SKILL-89](https://ehco.github.io/ExileX2/#SKILL-89) | P1 | Implementation | Accrue all elapsed seal intervals before the next cast | — |
+| [SKILL-90](https://ehco.github.io/ExileX2/#SKILL-90) | P1 | Implementation | Detach seal state when a gem leaves a skill slot | — |
+| [SKILL-91](https://ehco.github.io/ExileX2/#SKILL-91) | P1 | Investigation | Reconcile the visible seal count immediately after casting | — |
+| [SKILL-92](https://ehco.github.io/ExileX2/#SKILL-92) | P1 | Investigation | Trace broken seals when repeat timing data is missing | — |
+| [SKILL-93](https://ehco.github.io/ExileX2/#SKILL-93) | P1 | Regression | Spend one Verisium across several eligible infusion requests | — |
+| [SKILL-94](https://ehco.github.io/ExileX2/#SKILL-94) | P1 | Investigation | Trace several delayed pickups competing for one free infusion slot | — |
+| [SKILL-95](https://ehco.github.io/ExileX2/#SKILL-95) | P1 | Regression | Duplicate a remnant's reward without duplicating its return | — |
+| [SKILL-96](https://ehco.github.io/ExileX2/#SKILL-96) | P1 | Regression | Choose the creation type before displaying a converted infusion | — |
+| [SKILL-97](https://ehco.github.io/ExileX2/#SKILL-97) | P1 | Investigation | Track a returning remnant across player death | — |
+| [SKILL-98](https://ehco.github.io/ExileX2/#SKILL-98) | P1 | Investigation | Combine increased pickup range with the edge of a large monster | — |
+| [SKILL-99](https://ehco.github.io/ExileX2/#SKILL-99) | P1 | Regression | Deduplicate Snap proliferation where two branches reconverge | — |
 
 ### [Combat & movement](https://ehco.github.io/ExileX2/#COMBAT)
 

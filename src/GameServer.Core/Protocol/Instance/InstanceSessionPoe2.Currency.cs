@@ -361,7 +361,7 @@ public sealed partial class InstanceSessionPoe2
             ? (byte)item.Sockets.Count : (byte)0;
         if (item.Quality == 0 && gemSockets == 0 && !item.Corrupted && fractured == 0 && !item.Mirrored && enchants.Count == 0 && sockets is null && supports is null && experience is null
             && item.DefenceBaseRoll == 0 && !item.Sanctified && item.DesecratedMinimumLevel == 0 && item.QualityType is null && item.GemLevelBonus == 0
-            && !item.TwiceCorrupted && item.CorruptionResult == 0 && item.Foresight == 0 && item.Hatching is null && item.Siphon is null) return null;
+            && !item.TwiceCorrupted && item.CorruptionResult == 0 && item.Foresight == 0 && item.Hatching is null && item.Siphon is null && item.UltimatumBoss == 0) return null;
         Dictionary<int, SavedItem>? jewels = null;
         if (sockets is not null)
             for (int i = 0; i < sockets.Count; i++)
@@ -373,7 +373,8 @@ public sealed partial class InstanceSessionPoe2
             item.QualityType?.Hash ?? 0, item.GemLevelBonus, item.TwiceCorrupted, item.CorruptionResult, item.Foresight, experience, item.Hatching?.Left ?? 0,
             item.Siphon is { } s ? new(s.Incubator, s.Kills, s.Level) : null, item.CatalystQuality,
             _itemTypesByHash.TryGetValue(item.TypeHash, out var plain) && Poe2Items.IsBejewelled(plain) ? (byte)0
-                : (byte)item.Sockets.Select((k, i) => k.Colour == Poe2Items.JewelSocketColour ? 1 << i : 0).Sum());
+                : (byte)item.Sockets.Select((k, i) => k.Colour == Poe2Items.JewelSocketColour ? 1 << i : 0).Sum(),
+            item.Components.Contains("UltimatumKey") && Item.IsValidUltimatumBoss(item.UltimatumBoss) ? item.UltimatumBoss : (byte)0);
     }
 
     // Restore only known types; a socket keeps the record of any other, of a jewel the data does not know as one and of an
@@ -506,6 +507,7 @@ public sealed partial class InstanceSessionPoe2
             FracturedCount = (byte)Math.Min(craft.Fractured, explicits), Mods = [.. item.Mods, .. enchants],
             Sockets = sockets.Count > 0 ? sockets : item.Sockets,
             DefenceBaseRoll = item.Components.Contains("Armour") ? Math.Min(craft.DefenceRoll, Item.MaximumDefenceBaseRoll) : (byte)0,
+            UltimatumBoss = item.Components.Contains("UltimatumKey") && Item.IsValidUltimatumBoss(craft.UltimatumBoss) ? craft.UltimatumBoss : (byte)0,
         };
     }
 

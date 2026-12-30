@@ -120,6 +120,45 @@ public class InstanceItemsPoe2Tests
     }
 
     [Fact]
+    public void Ultimatum_key_encodes_each_valid_boss_refuses_unknown_and_loads_saved_keys()
+    {
+        var keyType = new Poe2Items.ItemType("Metadata/Items/Ultimatum/UltimatumKeyNew", 4366, "Inscribed Ultimatum",
+            0x23456789, 1, 1, 1, 2085, ["Base", "UltimatumKey"], 1);
+        var types = new Dictionary<string, Poe2Items.ItemType> { [keyType.Id] = keyType };
+
+        // Each valid boss value (0 = unset, 1 = Victorious, 2 = Cowardly, 3 = Deadly) encodes and reads back cleanly.
+        foreach (byte boss in new byte[] { Item.UltimatumBossNone, Item.UltimatumBossVictorious, Item.UltimatumBossCowardly, Item.UltimatumBossDeadly })
+        {
+            var key = Poe2Items.Create(keyType) with { ItemLevel = 75, UltimatumBoss = boss };
+            byte[] payload = key.Payload();
+            Assert.Equal(boss, Item.ReadUltimatumBoss(payload));
+        }
+
+        // An unknown value (>= 4) is refused before it can reach the client.
+        foreach (byte bad in new byte[] { 4, 5, 255 })
+        {
+            var invalid = Poe2Items.Create(keyType) with { ItemLevel = 75, UltimatumBoss = bad };
+            Assert.Throws<ArgumentOutOfRangeException>(() => invalid.Payload());
+        }
+
+        // Saved keys still load: legacy save (no Craft) defaults to 0, saved boss round-trips, and bad saved byte clamps safely to 0.
+        var savedLegacy = new SavedItem(Main, 0, 0, keyType.Hash, 1, ItemLevel: 75);
+        var savedDeadly = new SavedItem(Main, 1, 0, keyType.Hash, 1, ItemLevel: 75, Craft: new SavedCraft(UltimatumBoss: Item.UltimatumBossDeadly));
+        var savedBad = new SavedItem(Main, 2, 0, keyType.Hash, 1, ItemLevel: 75, Craft: new SavedCraft(UltimatumBoss: 99));
+
+        var session = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 58),
+            itemTypes: types, items: [savedLegacy, savedDeadly, savedBad]);
+        session.Handle(AreaGenerated, 0);
+
+        var loaded = session.MainInventory.OrderBy(i => i.X).ToList();
+        Assert.Equal(3, loaded.Count);
+        Assert.Equal(Item.UltimatumBossNone, loaded[0].Item.UltimatumBoss);
+        Assert.Equal(Item.UltimatumBossDeadly, loaded[1].Item.UltimatumBoss);
+        Assert.Equal(Item.UltimatumBossNone, loaded[2].Item.UltimatumBoss);
+        Assert.Equal(Item.UltimatumBossDeadly, Item.ReadUltimatumBoss(loaded[1].Item.Payload()));
+    }
+
+    [Fact]
     public void With_shift_one_of_the_held_stack_is_placed()
     {
         var session = InWorld([Saved(Main, 0, 0, Wisdom, 5)]);

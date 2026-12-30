@@ -262,6 +262,37 @@ public sealed record Item(uint TypeHash, IReadOnlyList<string> Components, ushor
     const uint DjinnBaryaHash = 2476637612;
     private bool OwnLevel => ItemLevel > 0 && (Components.Contains("UltimatumKey") || TypeHash == DjinnBaryaHash);
 
+    /// <summary>Valid boss bytes for <c>UltimatumKey</c> (+0x1d, reader 0x142b6eda0, display 0x142acc2b8, shown on
+    /// ten-trial keys with <c>ItemLevel &gt;= 75</c> per <c>UltimatumTrialLength.datc64</c> row 2): 0 = unset/none,
+    /// 1 = Victorious (TrialmasterKey3), 2 = Cowardly (TrialmasterKey1), 3 = Deadly (TrialmasterKey2). Applies to
+    /// <c>BaseItemTypes</c> inheriting <c>Metadata/Items/Ultimatum/UltimatumKey</c> (<c>UltimatumKey</c>,
+    /// <c>UltimatumKeyNew</c>, <c>UltimatumKeyInProgress</c>, <c>UltimatumKeySpecial</c>, <c>UltimatumKeySpecialNew</c>).</summary>
+    public const byte UltimatumBossNone = 0, UltimatumBossVictorious = 1, UltimatumBossCowardly = 2, UltimatumBossDeadly = 3;
+    public const byte MaxUltimatumBoss = UltimatumBossDeadly;
+
+    /// <summary>Whether <paramref name="boss"/> is a valid <c>UltimatumKey</c> boss byte (0..3).</summary>
+    public static bool IsValidUltimatumBoss(byte boss) => boss <= MaxUltimatumBoss;
+
+    /// <summary>The chosen boss byte on a ten-trial Inscribed Ultimatum (<c>UltimatumKey</c> component, 0..3; 0 when unset).</summary>
+    public byte UltimatumBoss { get; init; }
+
+    /// <summary>Reads the <c>UltimatumKey</c> boss byte back from an encoded <see cref="Payload"/> whose components are
+    /// <c>["Base", "UltimatumKey"]</c> (the inscribed key layout).</summary>
+    public static byte ReadUltimatumBoss(ReadOnlySpan<byte> payload)
+    {
+        if (payload.Length < 14) throw new ArgumentException("payload too short for UltimatumKey", nameof(payload));
+        ushort baseFlags = System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(payload.Slice(10, 2));
+        int at = 13;
+        if ((baseFlags & 1) != 0) at += 1; // OwnLevel u8
+        if ((baseFlags & 0x10) != 0)       // Note wide string
+        {
+            uint chars = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(payload.Slice(at, 4));
+            at += 4 + (int)chars * 2;
+        }
+        if (at >= payload.Length) throw new ArgumentException("payload missing UltimatumKey byte", nameof(payload));
+        return payload[at];
+    }
+
     /// <summary>Components <see cref="Payload"/> can write.</summary>
     public static readonly HashSet<string> Supported = [.. NoData, "Base", "Mods", "Armour", "Quality", "Sockets", "Charges", "Stack", "SkillGem", "Map", "MapKey", "Toggleable", "Transformed", "TamedMonster", "UltimatumKey"];
 
@@ -351,9 +382,14 @@ public sealed record Item(uint TypeHash, IReadOnlyList<string> Components, ushor
                 // tier; 0 sends no overrides.
                 case "MapKey": w.U8(0); break;
                 // An Inscribed Ultimatum (build 27491293: reader 0x142b6eda0): u8, which boss waits at the end of a key of ten trials
-                // (+0x1d; 3 Deadly, 2 Cowardly, else Victorious: 0x142acc2b8, shown at ten only). What follows is read for
-                // UltimatumKeyInProgress alone (type hash 0x5b66fca).
-                case "UltimatumKey": w.U8(0); break;
+                // (+0x1d; 3 Deadly, 2 Cowardly, 1 Victorious, 0 unset: 0x142acc2b8, shown at ten only, UltimatumTrialLength row 2 >= 75).
+                // What follows is read for UltimatumKeyInProgress alone (type hash 0x5b66fca).
+                case "UltimatumKey":
+                    if (!IsValidUltimatumBoss(UltimatumBoss))
+                        throw new ArgumentOutOfRangeException(nameof(UltimatumBoss), UltimatumBoss,
+                            $"Unknown UltimatumKey boss value {UltimatumBoss} (expected 0..{MaxUltimatumBoss})");
+                    w.U8(UltimatumBoss);
+                    break;
                 // PoE2's SkillGem (build 26744644: vtable 0x14352bf60, read 0x1421f7690, write 0x1421f7590): i32 — a
                 // GemType 1 (support) gem's level, otherwise experience the client derives the level from (0x1421f8730,
                 // ItemExperiencePerLevel; -1 = the max level + 1) — i32 the added levels (+0x34, GemLevelBonus), u32 the GemEffects index (+0x30), u8 flags

@@ -8639,8 +8639,8 @@
     "test": "InstanceItemsPoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Verified UltimatumTrialLength (ten trials at MinAreaLevel >= 75) and BaseItemTypes inheriting Metadata/Items/Ultimatum/UltimatumKey (UltimatumKey, UltimatumKeyNew, UltimatumKeyInProgress, UltimatumKeySpecial, UltimatumKeySpecialNew) with boss byte 0=unset, 1=Victorious (TrialmasterKey3), 2=Cowardly (TrialmasterKey1), 3=Deadly (TrialmasterKey2); added Item.UltimatumBoss, validation refusing >3 before serialization, ReadUltimatumBoss, SavedCraft.UltimatumBoss persistence, and tests in InstanceItemsPoe2Tests."
   },
   {
     "id": "COMBAT-50",

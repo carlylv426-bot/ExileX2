@@ -5,7 +5,8 @@ namespace GameServer.Core.Tests;
 
 /// <summary>Flags of the moment, as recorded on the official server (28 Dec, 1.0.1): a new character's first steps, and the exits
 /// that are off during a fight.</summary>
-public class ArrivalAndExitFlagsPoe2Tests
+[Collection(SharedState.Name)]
+public class ArrivalAndExitFlagsPoe2Tests : SharedState
 {
     static readonly byte[] AreaGenerated = Convert.FromHexString("009A003533F5D53A64F181"), WalkEast = Convert.FromHexString("00630080B400000000");
 
@@ -52,16 +53,13 @@ public class ArrivalAndExitFlagsPoe2Tests
         static byte[] Created(InstanceSessionPoe2 s) => s.EnterWorld().First(m => m.Length > 200 && m[0] == 0x02 && m[1] == 0xf7);
         static int Differs(byte[] a, byte[] b) => Assert.Single(Enumerable.Range(0, a.Length), i => a[i] != b[i]);
         var lies = Created(Session("G1_1", []));
-        try
-        {
-            InstanceSessionPoe2.WashedUpArrival = false;
-            var stands = Created(Session("G1_1", []));
-            int at = Differs(stands, lies);
-            Assert.Equal((0, 1), (stands[at], lies[at]));
-        }
-        finally { InstanceSessionPoe2.WashedUpArrival = true; }
+        InstanceSessionPoe2.WashedUpArrival = false;
+        var stands = Created(Session("G1_1", []));
+        InstanceSessionPoe2.WashedUpArrival = true;
+        int at = Differs(stands, lies);
+        Assert.Equal((0, 1), (stands[at], lies[at]));
         var player = new PlayerObjectPoe2(200, 200, 100);
-// The flags, one byte of the client's own, then the input device (as recorded: 01 00 04).
+        // The flags, one byte of the client's own, then the input device (as recorded: 01 00 04).
         Assert.Equal(Differs(player.Blob(), (player with { WashedUp = true }).Blob()) + 2, Differs(player.Blob(), (player with { InputDevice = 4 }).Blob()));
         foreach (var old in new[] { Session("G1_1", ["WashedUp"]), Session("G1_1", ["Visited-G1_2"]), Session("G1_1", [], experience: 10), Session("G1_2", []) })
             Assert.DoesNotContain(old.Handle(WalkEast, 1).Concat(old.Tick(2)), m => Convert.ToHexString(m).Contains("2000B7D9"));

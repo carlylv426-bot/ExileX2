@@ -105,7 +105,8 @@ public sealed class TutorialChestsPoe2Tests(LocalBundles bundles) : IClassFixtur
             for (byte classRow = 0; classRow < 12; classRow++)
             {
                 // Seed by seed another kind of character: a new one, and one that has been here before the chests were served.
-                var save = new Save { Flags = seed % 2 == 0 ? ["SamuelZombieAttackSeen", "SamuelDyingWords"] : [] };
+                // Both have stood up from the shore: until then a click is no more than that (InstanceSessionPoe2.WashedUp.cs).
+                var save = new Save { Flags = seed % 2 == 0 ? ["WashedUp", "SamuelZombieAttackSeen", "SamuelDyingWords"] : ["WashedUp"] };
                 var probe = Enter(save, layout, (start.X, start.Y), classRow, newInstance: true);
                 // The first gems of the Marauder (0) and the Templar (5), two classes 1.0 does not offer, are "[DNT-UNUSED]"
                 // items the item table leaves out.

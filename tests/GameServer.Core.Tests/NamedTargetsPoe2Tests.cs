@@ -102,10 +102,13 @@ public class NamedTargetsPoe2Tests : SharedState
             clock = now + takes;
             var sent = work(now);
             client.Read(doing == "tick" ? [.. sent, .. frames.End(clock)] : frames.Flush(clock, sent));
-            // What waited goes first, with the very next call.
+            // What waited goes with the very next call, whole and before anything new about the same object. It shares the client's frame with what is new there, whose
+            // messages stand as the official server's do: without a place first, then by the objects they wait for (HitPlacesPoe2.AllHits; 15,863 of 15,865 frames).
             // (But for when in the frame it is done, which its object's creation can have put off: InstanceSessionPoe2.NewObjects.cs.)
             static string Said(byte[] m) => m.Length < 13 ? Convert.ToHexString(m) : Convert.ToHexString(m, 0, 6) + Convert.ToHexString(m, 13, m.Length - 13);
-            Assert.Equal(held.Select(Said), sent.Take(held.Count).Select(Said));
+            static uint About(byte[] m) => InstanceSkillsPoe2.TargetOf(m) ?? (m.Length >= 13 && InstanceSessionPoe2.NamesItsObject(BinaryPrimitives.ReadUInt16BigEndian(m))
+                ? BinaryPrimitives.ReadUInt32BigEndian(m.AsSpan(2)) : 0);
+            foreach (var waited in held.GroupBy(About)) Assert.Equal(waited.Select(Said), sent.Where(m => About(m) == waited.Key).Take(waited.Count()).Select(Said));
             if (held.Count > 0) waits++;
             // Her arrows that wait for their release: one that is gone before its time was taken away.
             var there = ((System.Collections.IEnumerable)WornStats.Get(s, "_skillProjectiles")!).Cast<object>().Where(p => (bool)Read(p, "FromPlayer")!).ToHashSet(ReferenceEqualityComparer.Instance);

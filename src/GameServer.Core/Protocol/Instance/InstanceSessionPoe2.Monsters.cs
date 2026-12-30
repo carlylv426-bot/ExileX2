@@ -379,6 +379,7 @@ public sealed partial class InstanceSessionPoe2
             RetimeSwing(i, now);
             if (FrameBegins() < s.FrameFrom) BossBusy(i, now + 1e-6);
             if (StepClipMove(i, now) is { } turned) yield return turned;
+            if (s.ClipMove is { Move: Poe2TableCharge { Ending: true } } && HoldsBoulder(i)) foreach (var m in BoulderGoes(i, now)) yield return m;
             // Frozen (InstanceSessionPoe2.SpellAilments.cs): it stands until it thaws.
             if (IsMonsterFrozen(i, now) || IsTimeStopped(i, now))
             {
@@ -483,7 +484,7 @@ public sealed partial class InstanceSessionPoe2
                 if (acted) continue;
             }
             if (attack is not null && !monster.NoSwing && (s.Barred is not null
-                || MonsterSwingInRange(i, at, foe, s.Target, now) && (s.Target is not null || s.Walk.ByOrder || InReachToo(i, at, foe, MonsterReach(i), now))))
+                || MonsterSwingInRange(i, at, foe, s.Target, now) && (s.Target is not null || s.Walk.ByOrder || InReachToo(i, at, foe, MonsterReach(i), now))) && !HoldsBoulder(i))
             {
                 bool ordered = s.Walk.HoldsOrder && s.OrderMove is null && s.OrderFoe == s.Target && s.Barred is null;
                 foreach (var m in StopsRunning(i, now)) yield return m;
@@ -528,7 +529,7 @@ public sealed partial class InstanceSessionPoe2
                 MonsterClipMoves(i, swingKey, attack.AttackMs / 1000.0, at, foe, s.SwingSequence,
                     t => MonsterActionSpeed(i, t) * s.SwingSpeed, now);
                 TurnsTo(i, foe.X - at.X, foe.Y - at.Y);
-                foreach (var m in LosesRocks(i)) yield return m;
+                foreach (var m in BlowTakesRocks(i)) yield return m;
                 if (!ordered)
                 {
                     byte[] told = InstanceSkillsPoe2.ActionStarted(MonsterId(i), at.X, at.Y, foe.X, foe.Y,
@@ -871,6 +872,7 @@ public sealed partial class InstanceSessionPoe2
         _monsterEvasion.Remove(i);
         _kitStates.Remove(i);
         _hidden.Remove(i);
+        HasItsBoulder(i);
         _running.Remove(i);
         _lastHitSkill.Remove(i);
         if (i < _emerge.Length) (_emerge[i], _aggroStepped[i]) = (EmergePhase.None, false);

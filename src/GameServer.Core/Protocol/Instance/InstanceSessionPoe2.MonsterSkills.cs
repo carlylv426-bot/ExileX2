@@ -90,10 +90,12 @@ public sealed partial class InstanceSessionPoe2
         bool Line((int X, int Y) aimed) => stays || StartLineClear(i, at, aimed, TargetBody(null), named: false);
         bool sees = Line(player);
         // (A shape strikes the player alone here, so a minion still takes the plain swing.)
-        bool shaped = kit.BasicShape && s.Target is null, swings = !kit.BasicShot && !kit.SuppressBasicSwing && !shaped && _monsters[i] is { Attack: not null, NoSwing: false };
+        bool boulder = HoldsBoulder(i);
+        bool shaped = kit.BasicShape && s.Target is null, swings = !kit.BasicShot && !kit.SuppressBasicSwing && !shaped && !boulder && _monsters[i] is { Attack: not null, NoSwing: false };
         bool Usable(MonsterMove m)
         {
             if (m.Generic || k.Ready.TryGetValue(m, out double ready) && now < ready) return false;
+            if (RolledIn(i) && IsRoll(m) != boulder) return false;       // the boulder decides: the roll with it, blows without
             if (HiddenApproach && m.Effect == Submerge) return !_hidden.Contains(i) && toPlayer >= SubmergeCells && OrdersMoves(i, s, now);
             if (HiddenApproach && m.Effect == EmergeReap && !_hidden.Contains(i)) return false;
             // A melee or a slam. All but the melee name no target, so they start from minimum - 1 to maximum - 1 cells of the aimed cell
@@ -105,7 +107,7 @@ public sealed partial class InstanceSessionPoe2
                 case MonsterMoveKind.Projectile: return toPlayer <= (kit.ClosesIn ? Math.Max(m.MaxCells, reach) : m.MaxCells) && clear && sees;      // (also one that needs no line: its shot would stop there)
                 case MonsterMoveKind.Mortar or MonsterMoveKind.Area or MonsterMoveKind.Curse:
                     return toPlayer >= m.MinCells && toPlayer <= KitFarthest(i, m, reach) && Open(m) && KitReaches(i, m, at, player, reach);
-                case MonsterMoveKind.Dash when TableChargeOf(i, m) is { } row: return !immobile && toPlayer >= LeastFrom(row.Near ?? 0)
+                case MonsterMoveKind.Dash when TableChargeOf(i, m) is { } row: return !immobile && (boulder || toPlayer >= LeastFrom(row.Near ?? 0))
                     && toPlayer <= Poe2ClientReach.Reach(row.Far ?? (int)m.MaxCells, MonsterBody(i), Poe2ClientReach.Player) && clear && sees && ChargeHasRoom(i, k, m, at, player, now);
                 case MonsterMoveKind.Dash: return !immobile && toPlayer >= m.MinCells && toPlayer <= m.MaxCells && clear && sees;
                 case MonsterMoveKind.Teleport: return !immobile && toPlayer <= m.MaxCells && (!MonsterStartLine || KitTeleport(i, m, at, player) is not null);
@@ -871,7 +873,9 @@ public sealed partial class InstanceSessionPoe2
         }
         if (move.EndsIt) Schedule(now + (move.EndsAtHit ? delay : seconds * (move.EndsAtShare ?? 1)), t => MonsterEnds(i, t));
         TurnsTo(i, aim.X - at.X, aim.Y - at.Y);
-        if (move.Kind == MonsterMoveKind.Melee) sent.AddRange(LosesRocks(i));
+        if (move.Kind == MonsterMoveKind.Melee) sent.AddRange(BlowTakesRocks(i));
+        // (A roll whose clips are not known: with its action.)
+        if (!charges && IsRoll(move) && HoldsBoulder(i)) Schedule(s.FreeAt, t => MonsterAlive(i) ? BoulderGoes(i, t) : []);
         if (howls)
         {
             sent.AddRange(ToldAsRecorded(i, at, foe, move.SkillId, s.Target ?? PlayerId, s.SwingSequence, HowlOrderFlags));

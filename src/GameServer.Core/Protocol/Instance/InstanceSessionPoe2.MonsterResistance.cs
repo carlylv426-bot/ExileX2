@@ -11,7 +11,7 @@ public sealed partial class InstanceSessionPoe2
     internal int MonsterResistance(int i, Poe2DamageType type, double now, int added = 0) => Poe2MonsterModEffects.Resistance(
         s => ModAndAuraStat(i, s), type,
         (_monsters[i].Variety?.BaseResistance(type, MonsterRarityOf(i), _monsters[i].Level) ?? 0) + CurseLowering(i, type, now) - MonsterExposure(i, type, now)
-            + (double.IsFinite(now) ? NodeResistance(i, type, now) + (type is Poe2DamageType.Fire or Poe2DamageType.Cold or Poe2DamageType.Lightning ? StormResistance(i, now) : 0) : 0) + added);
+            + (double.IsFinite(now) ? NodeResistance(i, type, now) + (type is Poe2DamageType.Fire or Poe2DamageType.Cold or Poe2DamageType.Lightning ? StormResistance(i, now) : 0) : 0) + (type is Poe2DamageType.Fire or Poe2DamageType.Cold && _boulderGone.Contains(i) ? BoulderResistance : 0) + added);
 
     /// <summary>How much of the player's resistance (after its cap, to 0 at most) the i-th monster's hits penetrate, from its modifiers, its
     /// auras and the map's: the stats of the player's own hits, "Damage Penetrates {0}% ... Resistance".</summary>

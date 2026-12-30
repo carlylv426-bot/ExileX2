@@ -137,7 +137,7 @@ public sealed partial class InstanceSessionPoe2
         KitReaches(i, m, (0, 0), (Poe2ClientReach.Reach(MoveBounds(i, m).Max, MonsterBody(i), TargetBody(null)), 0), MonsterReach(i));
 
     private bool SwingsPlainly(int i, MonsterState s, MonsterKit? kit) =>
-        _monsters[i] is { Attack: not null, NoSwing: false } m && (kit is null ? m.Ranged is null
+        !HoldsBoulder(i) && _monsters[i] is { Attack: not null, NoSwing: false } m && (kit is null ? m.Ranged is null
             : !kit.KeepsDistance && !kit.BasicShot && !kit.SuppressBasicSwing && !(kit.BasicShape && s.Target is null) && !KitImmobile(i, kit));
 
     /// <summary>Whether one that has no way, or whose next step is refused, is told its attack again in every frame (env <c>Game_POE2_NO_WAY_EVERY_FRAME</c>, on unless "0": at most

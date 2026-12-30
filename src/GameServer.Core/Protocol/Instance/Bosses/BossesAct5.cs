@@ -16,6 +16,7 @@ public sealed partial class InstanceSessionPoe2
         "HarbourGuardBoss" => Odyg(b, script),
         "MidwifeBoss" => Ursea(b, InStance3(b, script)),
         "RatKing" => VerminLord(b, script),
+        "LumeriusBoss" => Lumerius(b, WithBlows(b, InStance3(b, script))),
         _ => WithBlows(b, InStance3(b, script)),
     };
 
@@ -321,5 +322,206 @@ public sealed partial class InstanceSessionPoe2
                 },
             };
         }
+    }
+
+    // ---- Lumerius, the Saviour (G5_16): Fire Donut of Destruction (BOSS-58) -----------------------------------------
+
+    /// <summary>Whether Lumerius's arena can place <c>LumeriusBossDescryDonutBlocker</c> objects; when false (or when no
+    /// walkable blocker cell exists), <c>CTS4LumeriusBossP2FireDonutOfDestruction</c> is not picked.</summary>
+    public bool LumeriusDonutCoverAvailable { get; init; } = true;
+
+    /// <summary>The active <c>LumeriusBossDescryDonutBlocker</c> cells during Lumerius's Fire Donut stance.</summary>
+    public IReadOnlyList<(int X, int Y)> LumeriusDonutBlockers { get; private set; } = [];
+
+    /// <summary>The active <c>LumeriusBossDescryDonutFire</c> wall piece cells during Lumerius's Fire Donut stance.</summary>
+    public IReadOnlyList<(int X, int Y)> LumeriusDonutFireWalls { get; private set; } = [];
+
+    /// <summary>Whether Lumerius is currently inside his stance-4 Fire Donut of Destruction.</summary>
+    public bool LumeriusInFireDonutStance { get; private set; }
+
+    internal bool TryPlaceLumeriusDonutBlockers((int X, int Y) boss, (int X, int Y) player, out List<(int X, int Y)> cells)
+    {
+        cells = [];
+        if (!LumeriusDonutCoverAvailable) return false;
+        double dx = player.X - boss.X, dy = player.Y - boss.Y;
+        double len = Math.Sqrt(dx * dx + dy * dy);
+        if (len < 1e-6) (dx, dy, len) = (1, 0, 1);
+        double ux = dx / len, uy = dy / len;
+        int dist = Poe2BossesLate.LumeriusDonutBlockerDistance;
+        foreach (int sign in new[] { 1, -1 })
+        {
+            var candidate = (boss.X + (int)Math.Round(sign * ux * dist), boss.Y + (int)Math.Round(sign * uy * dist));
+            if (_walkable is null || _walkable(candidate.Item1, candidate.Item2)) cells.Add(candidate);
+        }
+        return cells.Count > 0;
+    }
+
+    static List<((int X, int Y) Cell, float Rotation)> LumeriusFireRing((int X, int Y) boss)
+    {
+        // Estimate: the client files do not name the exact count or coordinates of LumeriusBossDescryDonutFire wall pieces,
+        // so place an even ring at LumeriusDonutRadius (74 cells) facing inward toward Lumerius.
+        int count = Poe2BossesLate.LumeriusDonutFireWallCount;
+        double radius = Poe2BossesLate.LumeriusDonutRadius;
+        var ring = new List<((int X, int Y), float)>(count);
+        for (int n = 0; n < count; n++)
+        {
+            double angle = n * 2.0 * Math.PI / count;
+            var cell = (boss.X + (int)Math.Round(Math.Cos(angle) * radius), boss.Y + (int)Math.Round(Math.Sin(angle) * radius));
+            float inward = (float)Math.Atan2(boss.Y - cell.Item2, boss.X - cell.Item1);
+            ring.Add((cell, inward));
+        }
+        return ring;
+    }
+
+    static BossScriptPoe2 Lumerius(Poe2BossesLate.Boss b, BossScriptPoe2 script)
+    {
+        var all = Poe2BossesLate.Moves(b);
+        var explosion = all.FirstOrDefault(m => m.Effect == Poe2BossesLate.LumeriusFireDonutExplosion);
+        var clip = b.Skills?.FirstOrDefault(s => s.Effect == Poe2BossesLate.LumeriusFireDonutMove)?.ClipIn("stance3");
+        double spawnAt = (clip?.Events?.GetValueOrDefault("spawn_descry_donut") is [var sp, ..] ? sp : 1558) / 1000.0;
+        double activateAt = (clip?.Events?.GetValueOrDefault("activate_descrys") is [var ac, ..] ? ac : 2198) / 1000.0;
+        double clipSeconds = (clip?.Ms is > 0 ? clip.Ms : 3433) / 1000.0;
+        double exitAt = Math.Max(clipSeconds + 0.5, activateAt + 1.8);
+        double exitSeconds = Poe2BossesLate.LumeriusDonutExitSeconds;
+
+        return EachMove(script, m => m.Effect != Poe2BossesLate.LumeriusFireDonutMove ? m : m with
+        {
+            Shape = BossShape.Custom,
+            Aim = BossAim.Self,
+            MaxCells = Poe2BossesLate.LumeriusDonutRadius,
+            OwnClock = true,
+            ActionSeconds = exitAt + exitSeconds,
+            When = (ctx, now) => !ctx.Session.LumeriusInFireDonutStance
+                && ctx.Session.TryPlaceLumeriusDonutBlockers(ctx.Cell(now), ctx.PlayerCell(now), out _),
+            Use = (ctx, cast) =>
+            {
+                if (!ctx.Session.TryPlaceLumeriusDonutBlockers(cast.From, ctx.PlayerCell(cast.Start), out var blockerCells)) return [];
+                ctx.Session.LumeriusInFireDonutStance = true;
+                var blockerIds = new List<uint>(blockerCells.Count);
+                var wallIds = new List<uint>(Poe2BossesLate.LumeriusDonutFireWallCount);
+                var ring = LumeriusFireRing(cast.From);
+                var damage = explosion is not null && PartHit(ctx, b, explosion) is { } d
+                    ? d : (Math.Max(1, ctx.Hit.Min * 4), Math.Max(1, ctx.Hit.Max * 4));
+                var slamDamage = (Math.Max(1, ctx.Hit.Min * 2), Math.Max(1, ctx.Hit.Max * 2));
+                bool cleaned = false;
+
+                List<byte[]> Cleanup()
+                {
+                    if (cleaned) return [];
+                    cleaned = true;
+                    ctx.Session.LumeriusInFireDonutStance = false;
+                    ctx.Session.LumeriusDonutBlockers = [];
+                    ctx.Session.LumeriusDonutFireWalls = [];
+                    var removed = new List<byte[]>();
+                    foreach (uint id in blockerIds)
+                    {
+                        if (ctx.PropOpens(id) is { } open) removed.Add(open);
+                        if (ctx.PropGone(id) is { } gone) removed.Add(gone);
+                    }
+                    foreach (uint id in wallIds)
+                        if (ctx.PropGone(id) is { } gone) removed.Add(gone);
+                    if (ctx.MonsterAlive(ctx.Index)) removed.AddRange(ctx.SetState("elemental_donut_zoom", 0));
+                    return removed;
+                }
+
+                // Start slam at 1.5 s (32 cells wide), matching phase2_elemental_donut_start_01.
+                ctx.Schedule(cast.Start + Poe2BossesLate.LumeriusDonutStartSlamSeconds, t =>
+                {
+                    if (!ctx.MonsterAlive(ctx.Index)) return Cleanup();
+                    var bossCell = ctx.Cell(t);
+                    double r = Poe2BossesLate.LumeriusDonutStartSlamRadius;
+                    return [.. ctx.HitAs(Poe2BossesLate.LumeriusFireDonutMove, () => ctx.Session.BossHitPlayer(ctx.Index, p =>
+                    {
+                        double dx = p.X - bossCell.X, dy = p.Y - bossCell.Y;
+                        return dx * dx + dy * dy <= r * r;
+                    }, slamDamage, t))];
+                });
+
+                // Spawn blockers (with PropBlocks so client & server agree on collision) and the ring of LumeriusBossDescryDonutFire
+                // wall pieces at spawn_descry_donut (1.558 s).
+                ctx.Schedule(cast.Start + spawnAt, t =>
+                {
+                    if (!ctx.MonsterAlive(ctx.Index)) return Cleanup();
+                    ctx.Session.LumeriusDonutBlockers = blockerCells;
+                    ctx.Session.LumeriusDonutFireWalls = [.. ring.Select(w => w.Cell)];
+                    var created = new List<byte[]>(blockerCells.Count * 2 + ring.Count);
+                    foreach (var (bx, by) in blockerCells)
+                    {
+                        var obj = new ServerObjectPoe2(Poe2BossesLate.LumeriusDonutBlockerType, bx, by,
+                            Poe2BossesLate.LumeriusDonutBlockerComponents, Model: Poe2BossesLate.LumeriusDonutBlockerModel)
+                        {
+                            Shut = true,
+                        };
+                        var (id, make) = ctx.StandProp(obj, t);
+                        blockerIds.Add(id);
+                        created.Add(make);
+                        created.AddRange(ctx.PropBlocks(id, Poe2BossesLate.LumeriusDonutBlockerModel, t));
+                    }
+                    foreach (var (cell, rot) in ring)
+                    {
+                        var wall = new ServerObjectPoe2(Poe2BossesLate.LumeriusDonutFireType, cell.X, cell.Y,
+                            Poe2BossesLate.LumeriusDonutFireComponents, Rotation: rot, Model: Poe2BossesLate.LumeriusDonutFireModel,
+                            SharedStates: [1])
+                        {
+                            StateDefaults = [("has_arena_mid", 0)],
+                        };
+                        var (id, make) = ctx.StandProp(wall, t);
+                        wallIds.Add(id);
+                        created.Add(make);
+                    }
+                    return created;
+                });
+
+                // Inward flame cones (88 cells, 35 degrees) from the ring of LumeriusBossDescryDonutFire wall pieces at activate_descrys.
+                ctx.Schedule(cast.Start + activateAt, t =>
+                {
+                    if (!ctx.MonsterAlive(ctx.Index)) return Cleanup();
+                    var walls = ctx.Session.LumeriusDonutFireWalls;
+                    if (walls.Count == 0) return [];
+                    var bossCell = ctx.Cell(t);
+                    return [.. ctx.HitAs(Poe2BossesLate.LumeriusFireDonutExplosion, () => ctx.Session.BossHitPlayer(ctx.Index, p =>
+                        walls.Any(w => Poe2BossesLate.InDonutFireCone(w, bossCell, p)), damage, t))];
+                });
+
+                // Begin exit clip (phase2_elemental_donut_end_01, 6.4 s): slam at 4.1 s, final 74-cell burst at 5.2 s, cleanup at end.
+                ctx.Schedule(cast.Start + exitAt, t =>
+                {
+                    if (!ctx.MonsterAlive(ctx.Index)) return Cleanup();
+                    ctx.Busy(t + exitSeconds);
+                    var sent = new List<byte[]>();
+                    if (ctx.SkillData(Poe2BossesLate.LumeriusFireDonutExit) is not null)
+                        sent.AddRange(ctx.Action(Poe2BossesLate.LumeriusFireDonutExit, ctx.Cell(t), t, exitSeconds));
+
+                    ctx.Schedule(t + Poe2BossesLate.LumeriusDonutExitSlamSeconds, slamAt =>
+                    {
+                        if (!ctx.MonsterAlive(ctx.Index)) return Cleanup();
+                        var bossCell = ctx.Cell(slamAt);
+                        double r = Poe2BossesLate.LumeriusDonutStartSlamRadius;
+                        return [.. ctx.HitAs(Poe2BossesLate.LumeriusFireDonutExit, () => ctx.Session.BossHitPlayer(ctx.Index, p =>
+                        {
+                            double dx = p.X - bossCell.X, dy = p.Y - bossCell.Y;
+                            return dx * dx + dy * dy <= r * r;
+                        }, slamDamage, slamAt))];
+                    });
+
+                    ctx.Schedule(t + Poe2BossesLate.LumeriusDonutExitBurstSeconds, burstAt =>
+                    {
+                        if (!ctx.MonsterAlive(ctx.Index)) return Cleanup();
+                        var bossCell = ctx.Cell(burstAt);
+                        double r = Poe2BossesLate.LumeriusDonutRadius;
+                        return [.. ctx.HitAs(Poe2BossesLate.LumeriusFireDonutExplosion, () => ctx.Session.BossHitPlayer(ctx.Index, p =>
+                        {
+                            double dx = p.X - bossCell.X, dy = p.Y - bossCell.Y;
+                            return dx * dx + dy * dy <= r * r;
+                        }, damage, burstAt))];
+                    });
+
+                    ctx.Schedule(t + exitSeconds, _ => Cleanup());
+                    return sent;
+                });
+
+                return [.. ctx.SetState("elemental_donut_zoom", 1)];
+            },
+        });
     }
 }

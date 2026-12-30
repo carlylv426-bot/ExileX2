@@ -12,9 +12,9 @@ public static partial class Poe2BossesLate
         // Lumerius: no SpellAreaOfEffect in his .act, and SpellProjectile only in stance3; the cannon and the orbs fire them.
         "EDSLumeriusBossDescryCannonShot", "MPSLumeriusBossAntiGravProj", "MPSLumeriusBossAntiGravSnipeProj",
         "EDSLumeriusBossP2DescryClapImpact", "EDSLumeriusBossP2FireDonutDescryExplosion", "EDSLumeriusBossP2LightningDonutDescryExplosion",
-        // His two donuts are stances with a way out of their own (CTS3LumeriusBossP2Exit...), and the cover from them is arena
-        // objects (LumeriusBossDescryDonutBlocker) that are not served.
-        "CTS4LumeriusBossP2FireDonutOfDestruction", "CTS5LumeriusBossP2LightningDonutOfDestruction",
+        // Lumerius's lightning donut is still left out (CTS5LumeriusBossP2LightningDonutOfDestruction); his fire donut
+        // (CTS4LumeriusBossP2FireDonutOfDestruction) is served with LumeriusBossDescryDonutBlocker cover and its exit skill.
+        "CTS5LumeriusBossP2LightningDonutOfDestruction",
         // Nero: no HeavyStrike and no SpellAreaOfEffect in his .act.
         "GAHighPriestLasersStaffSlam", "GAHighPriestLasersStaffSlamCorrupted", "EDSTwilightOrderHighPriestPizzaStrike",
         // Thrax: the ends of his combo (clips of stance3) and of his channelled smashes.
@@ -53,6 +53,7 @@ public static partial class Poe2BossesLate
     {
         ["EAALumeriusBossInwardsDonutSlam"] = "GALumeriusBossInwardDonut1",
         ["EAALumeriusBossP2HoverSlam"] = "GALumeriusBossP2HoverSlamDescryImpact",
+        ["CTS4LumeriusBossP2FireDonutOfDestruction"] = "",
         // Nero: the words of his name alone would give every action the lasers' impact.
         ["EASTwilightOrderHighPriestLasers"] = "GAHighPriestLasersStaffSlam",
         ["EASTwilightOrderHighPriestDemonLasers"] = "GAHighPriestLasersStaffSlamCorrupted",
@@ -109,4 +110,56 @@ public static partial class Poe2BossesLate
     {
         "GSDwarvenPipeBossSmokeExplosion", "GSDwarvenPipeBossRadialSmokeExplosion",
     };
+
+    // ---- Lumerius's Fire Donut of Destruction (BOSS-58) -----------------------------------------------------------------
+
+    public const string LumeriusFireDonutMove = "CTS4LumeriusBossP2FireDonutOfDestruction",
+        LumeriusFireDonutExit = "CTS3LumeriusBossP2ExitFireDonut",
+        LumeriusFireDonutExplosion = "EDSLumeriusBossP2FireDonutDescryExplosion",
+        LumeriusDonutBlockerType = "Metadata/Monsters/Domerius/Objects/LumeriusBossDescryDonutBlocker",
+        LumeriusDonutBlockerModel = "Metadata/Effects/Spells/monsters_effects/Act5_FOUR/PauliusAndEssie/spell_sheild.ao",
+        LumeriusDonutFireType = "Metadata/Monsters/Domerius/Objects/LumeriusBossDescryDonutFire",
+        LumeriusDonutFireModel = "Metadata/Effects/Spells/monsters_effects/Act5_FOUR/Lumerius/ao/donut_wall_segment.ao";
+
+    /// <summary>LumeriusBossDescryDonutBlocker.ot components in creation order (4 serialized, 0 client-only).</summary>
+    public static readonly IReadOnlyList<string> LumeriusDonutBlockerComponents =
+        ["Positioned", "BaseEvents", "Animated", "TriggerableBlockage"];
+
+    /// <summary>LumeriusBossDescryDonutFire.ot components in creation order (4 serialized + client-only Render).</summary>
+    public static readonly IReadOnlyList<string> LumeriusDonutFireComponents =
+        ["Positioned", "BaseEvents", "Animated", "StateMachine"];
+
+    /// <summary>Client timings and geometry for Lumerius's Fire Donut (phase2_elemental_donut_start_01 and
+    /// phase2_elemental_donut_end_01): start slam at 1.5 s (32 cells wide); exit clip lasts 6.4 s with slam at 4.1 s
+    /// and final burst at 5.2 s (800 units ≈ 74 cells); each LumeriusBossDescryDonutFire wall piece blows an inward flame
+    /// cone of 88 cells and 35 degrees. Wall piece count (8) and ring placement are server-side estimates because the
+    /// client files do not specify the number or coordinates of the wall pieces.</summary>
+    public const double LumeriusDonutStartSlamSeconds = 1.5,
+        LumeriusDonutStartSlamRadius = 32,
+        LumeriusDonutExitSeconds = 6.4,
+        LumeriusDonutExitSlamSeconds = 4.1,
+        LumeriusDonutExitBurstSeconds = 5.2,
+        LumeriusDonutRadius = 74,
+        LumeriusDonutFireConeRange = 88,
+        LumeriusDonutFireConeDegrees = 35;
+
+    public const int LumeriusDonutBlockerDistance = 16,
+        LumeriusDonutFireWallCount = 8;
+
+    /// <summary>Whether <paramref name="player"/> stands inside the inward flame cone blown by a
+    /// <c>LumeriusBossDescryDonutFire</c> wall piece at <paramref name="wall"/> aiming toward <paramref name="boss"/>
+    /// (range <see cref="LumeriusDonutFireConeRange"/> cells, total angle <see cref="LumeriusDonutFireConeDegrees"/>°).</summary>
+    public static bool InDonutFireCone((int X, int Y) wall, (int X, int Y) boss, (int X, int Y) player)
+    {
+        double ax = boss.X - wall.X, ay = boss.Y - wall.Y;
+        double alen = Math.Sqrt(ax * ax + ay * ay);
+        if (alen < 1e-6) return false;
+        double px = player.X - wall.X, py = player.Y - wall.Y;
+        double plen = Math.Sqrt(px * px + py * py);
+        if (plen > LumeriusDonutFireConeRange) return false;
+        if (plen < 1e-6) return true;
+        double cosHalf = Math.Cos((LumeriusDonutFireConeDegrees * 0.5) * Math.PI / 180.0);
+        double dot = (px * ax + py * ay) / (plen * alen);
+        return dot >= cosHalf;
+    }
 }

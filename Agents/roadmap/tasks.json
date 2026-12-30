@@ -8510,13 +8510,15 @@
     "verify": "A player behind cover takes no damage from it and one in the open does. The stance ends by itself, and his next move comes from the stance before it.",
     "files": [
       "src/GameServer.Core/World/Poe2BossesLateAct5.cs",
-      "src/GameServer.Core/Protocol/Instance/Bosses/BossesAct5.cs"
+      "src/GameServer.Core/Protocol/Instance/Bosses/BossesAct5.cs",
+      "tests/GameServer.Core.Tests/BossesAct5FightsPoe2Tests.cs",
+      "tests/GameServer.Core.Tests/BossesAct5Poe2Tests.cs"
     ],
     "test": "BossesAct5FightsPoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Enabled Lumerius's Fire Donut of Destruction (CTS4LumeriusBossP2FireDonutOfDestruction) in Phase 2 matching 1.0.1 client timings and geometry: 32-cell start slam at 1.5 s, LumeriusBossDescryDonutBlocker props backed by PropBlocks/PropOpens, an estimated 8-piece ring of LumeriusBossDescryDonutFire wall segments blowing 88-cell 35-degree inward flame cones, and a 6.4 s exit clip (phase2_elemental_donut_end_01) with slam at 4.1 s and 74-cell (800-unit) final burst at 5.2 s before resuming stance 3 moves; verified in BossesAct5FightsPoe2Tests and BossesAct5Poe2Tests."
   },
   {
     "id": "BOSS-59",

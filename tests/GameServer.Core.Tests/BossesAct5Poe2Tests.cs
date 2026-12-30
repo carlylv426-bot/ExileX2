@@ -51,7 +51,8 @@ public class BossesAct5Poe2Tests
         Assert.Equal(["MeleeAtAnimationSpeedBoss", "MAASLumeriusBossBackSwingLeft", "EAALumeriusBossInwardsDonutSlam",
             "EASLumeriusBossDescryCannonLaunch", "EAALumeriusBossHolyBoltCascade", "EAALumeriusBossDunkSlam",
             "EAALumeriusBossAntiGravProjLaunch", "EASLumeriusBossCommandArtillery"], Picks(LumeriusRecord, 0));
-        Assert.Equal(["MeleeAtAnimationSpeedBoss", "MAASLumeriusBossP2", "EAALumeriusBossP2HoverSlam"], Picks(LumeriusRecord, 1));
+        Assert.Equal(["MeleeAtAnimationSpeedBoss", "MAASLumeriusBossP2", "EAALumeriusBossP2HoverSlam",
+            "CTS4LumeriusBossP2FireDonutOfDestruction"], Picks(LumeriusRecord, 1));
         var moves = Poe2BossesLate.Moves(LumeriusRecord);
         Assert.Equal("GALumeriusBossInwardDonut1",
             Poe2BossesLate.TriggeredBy(moves.Single(m => m.Effect == "EAALumeriusBossInwardsDonutSlam"), moves)?.Effect);

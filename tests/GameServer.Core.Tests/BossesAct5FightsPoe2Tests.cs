@@ -449,4 +449,176 @@ public class BossesAct5FightsPoe2Tests
         Assert.True(most >= 2, $"{most} grounds from {from} to {s.MonsterCell(0, start + 4)}");
         Assert.All(s.GroundEffectsNow, g => Assert.Equal("IgnitedGround", g.Type));
     }
+
+    // ---- Lumerius Fire Donut of Destruction (BOSS-58) -------------------------------------------------------------------
+
+    const string Lumerius = "Metadata/Monsters/Domerius/LumeriusBoss";
+
+    static InstanceSessionPoe2 LumeriusDonutFight(int playerOffsetX, int playerOffsetY, bool coverAvailable = true)
+    {
+        var startClip = new Poe2AnimationClips.Clip(3433, new() { ["spawn_descry_donut"] = [1558], ["activate_descrys"] = [2198] });
+        var exitClip = new Poe2AnimationClips.Clip(16833, new() { ["recover"] = [1500] });
+        var hoverClip = new Poe2AnimationClips.Clip(1800, new() { ["stomp_impact"] = [900] });
+        Skill[] skills =
+        [
+            new("CTS3LumeriusBossSwapToPhase2", "change_to_stance3", "ChangeToStance3", 0,
+                new("transform_01", 1000, null, new() { ["recover"] = [500] })),
+            new("CTS4LumeriusBossP2FireDonutOfDestruction", "change_to_stance4", "ChangeToStance4", 45000,
+                new("phase2_elemental_donut_start_01", 3433, "stance3", new() { ["spawn_descry_donut"] = [1558], ["activate_descrys"] = [2198] })),
+            new("CTS3LumeriusBossP2ExitFireDonut", "change_to_stance3", "ChangeToStance3", 0,
+                new("transform_01", 1500, null, new() { ["recover"] = [1500] })),
+            new("EDSLumeriusBossP2FireDonutDescryExplosion", "effect_driven_spell", "SpellAreaOfEffect"),
+            new("EAALumeriusBossP2HoverSlam", "empty_action_attack", "BossAttack2", 9000,
+                new("hover_slam", 1800, "stance3", new() { ["stomp_impact"] = [900] })),
+            new("GALumeriusBossP2HoverSlamStompImpact", "geometry_attack", Geometry: Shape(1, 4, 13, 13, 0, 30, 0)),
+        ];
+        string Row(Skill s, int n) => $$"""{"effect":{{100 + n}},"id":"{{s.Id}}","active":"{{s.Active}}","castMs":1000,"levels":[[1,{{500 + n}},{{600 + n}}]],"cooldownMs":{{s.Cooldown}}"""
+            + (s.Key is null ? "" : $$""","animation":"{{s.Key}}" """) + (s.Geometry is null ? "" : $$""","geometry":{{s.Geometry}}""") + "}";
+        var table = Poe2Bosses.Parse($$"""{"bosses":[{"id":"{{Lumerius}}","row":2831,"name":"Lumerius, the Saviour","areas":[{"area":"G5_16","level":60}],"bar":true,"lifeMultiplier":100,"damageMultiplier":100,"skills":[{{string.Join(",", skills.Select(Row))}}]}]}""");
+        var record = new Poe2BossesLate.Boss(Lumerius, 2831, "Lumerius, the Saviour", [new("G5_16", "Act 5", 60, "act5")],
+            AttackDistance: [0, 42],
+            Skills: [.. skills.Select(s => new Poe2BossesLate.Skill(s.Id, 1, s.Active, s.Key, s.Clip?.Clip, s.Clip?.Ms, null, s.Cooldown, s.Cooldown > 0 ? 1 : 0,
+                [new(s.Id, s.Id == Poe2BossesLate.LumeriusFireDonutExplosion ? 40 : 1, 0,
+                    s.Id == Poe2BossesLate.LumeriusFireDonutExplosion ? new() { ["fire"] = [0.8, 1.2] } : null)],
+                s.Clip is { } c ? [c] : null))]);
+        var full = InstanceSessionPoe2.Act5(record, InstanceSessionPoe2.LateScript(record, [Level2, Level2]));
+        // Start directly in Phase 2 (winged / stance3) with Fire Donut strongly preferred first, followed by HoverSlam (stance3).
+        var p2 = full.Phases[1];
+        var p2Moves = p2.Moves.Select(m => m.Effect == Poe2BossesLate.LumeriusFireDonutMove ? m with { Weight = 1000 } : m).ToList();
+        var p2Only = full with { Phases = [p2 with { EnterBelow = 1, OnEnter = null, Moves = p2Moves }] };
+
+        string[] states = ["boss_life_bar", "first_aggro", "dead", "second_phase_epk", "elemental_donut_zoom"];
+        var variety = new Poe2Monsters.Variety(Lumerius, 2831, [.. MonsterObjectPoe2.BaseComponents, "StateMachine"], SharedStates: states,
+            Name: "Lumerius, the Saviour", AttackSpeed: 1500, MaximumAttackDistance: 42, MovementSpeed: 0, ObjectSize: 3, MaxAgroRange: 90,
+            AttackEffect: 100, AttackLevels: [[1, 500, 600]]);
+        var attack = Poe2Monsters.AttackOf(variety, Level2)!;
+        var bossMonster = new Poe2Monster(Lumerius, 2831, 2, new MonsterObjectPoe2(200, 200, 50000, variety.Components, SharedStates: states,
+            Skills: Poe2Bosses.SkillsFor(table.Find(Lumerius)!, 2, attack)), variety, Level2, attack);
+        var session = new InstanceSessionPoe2(
+            new PlayerObjectPoe2(GridX: 200 + playerOffsetX, GridY: 200 + playerOffsetY, Life: 5_000_000,
+                Skills: Poe2StartingSkills.For(Poe2Classes.Of(CharacterClass.Warrior))),
+            monsters: [bossMonster], random: new Random(1))
+        {
+            BossTapers = false,
+            BossTable = table,
+            GroundEffectsEnabled = true,
+            AllClipMoves = true,
+            LumeriusDonutCoverAvailable = coverAvailable,
+            AnimationClips = new(
+                new Dictionary<string, Poe2AnimationClips.Variety>
+                {
+                    [Lumerius] = new([Ao], false, true, new Dictionary<string, Poe2AnimationClips.Key>
+                    {
+                        ["ChangeToStance4"] = new([new Poe2AnimationClips.Entry("phase2_elemental_donut_start_01")]),
+                        ["ChangeToStance3"] = new([new Poe2AnimationClips.Entry("transform_01")]),
+                        ["BossAttack2"] = new([new Poe2AnimationClips.Entry("hover_slam")]),
+                    }),
+                },
+                new Dictionary<string, Poe2AnimationClips.Rig>
+                {
+                    [Ao] = new(null, new Dictionary<string, Poe2AnimationClips.Clip>
+                    {
+                        ["phase2_elemental_donut_start_01"] = startClip,
+                        ["transform_01"] = exitClip,
+                        ["hover_slam"] = hoverClip,
+                    }),
+                }, []),
+        };
+        session.OverrideBoss(Lumerius, p2Only);
+        session.Handle(Convert.FromHexString("009A003533F5D53A64F181"), -InstanceSessionPoe2.ArrivalSeconds);
+        return session;
+    }
+
+    [Fact]
+    public void Lumerius_fire_donut_spawns_fire_ring_and_blocking_props_hits_on_client_schedule_and_exits_to_stance3()
+    {
+        uint blockerTypeHash = InstanceEntities.ObjectTypeHash(Poe2BossesLate.LumeriusDonutBlockerType);
+        uint fireTypeHash = InstanceEntities.ObjectTypeHash(Poe2BossesLate.LumeriusDonutFireType);
+
+        // 1. Player inside the 32-cell start slam & 74-cell exit burst takes hits on the client schedule
+        //    (start slam at +1.5 s, exit slam at exit + 4.1 s, final 74-cell burst at exit + 5.2 s, exit clip 6.4 s).
+        var inside = LumeriusDonutFight(playerOffsetX: 10, playerOffsetY: 0);
+        int startLife = inside.PlayerLife;
+        uint bossId = inside.MonsterId(0);
+        var skills = new List<int>();
+        var hitTimes = new List<double>();
+        int fireWallsCreated = 0;
+        bool sawBlockerCreate = false, sawBlockerRemove = false, sawStanceActive = false;
+        uint? blockerId = null;
+
+        int prevLife = startLife;
+        for (double t = 0; t <= 16.0; t += 0.05)
+        {
+            if (inside.LumeriusInFireDonutStance) sawStanceActive = true;
+            foreach (var m in inside.Tick(t))
+            {
+                ushort id = (ushort)(m[0] << 8 | m[1]);
+                if (id == InstanceProtocolPoe2.CreateObjectId && m.Length >= 17)
+                {
+                    uint hash = BinaryPrimitives.ReadUInt32BigEndian(m.AsSpan(13));
+                    if (hash == blockerTypeHash)
+                    {
+                        sawBlockerCreate = true;
+                        blockerId ??= BinaryPrimitives.ReadUInt32BigEndian(m.AsSpan(2));
+                    }
+                    else if (hash == fireTypeHash)
+                    {
+                        fireWallsCreated++;
+                    }
+                }
+                if (id == InstanceProtocolPoe2.RemoveObjectId && blockerId is { } bid && m.Length >= 6
+                    && BinaryPrimitives.ReadUInt32BigEndian(m.AsSpan(2)) == bid)
+                    sawBlockerRemove = true;
+                if (id == InstanceSkillsPoe2.ActionStartedId && m.Length > 12
+                    && BinaryPrimitives.ReadUInt32BigEndian(m.AsSpan(2)) == bossId)
+                    skills.Add((int)(BinaryPrimitives.ReadUInt32BigEndian(m.AsSpan(m.Length - 7)) - ActorSkillsPoe2.FirstSkillId));
+            }
+            if (inside.PlayerLife < prevLife)
+            {
+                hitTimes.Add(t);
+                prevLife = inside.PlayerLife;
+            }
+        }
+
+        Assert.True(sawStanceActive);
+        Assert.True(sawBlockerCreate, "LumeriusBossDescryDonutBlocker should spawn");
+        Assert.Equal(Poe2BossesLate.LumeriusDonutFireWallCount, fireWallsCreated);
+        Assert.True(sawBlockerRemove, "LumeriusBossDescryDonutBlocker should be removed when the exit clip ends");
+        Assert.False(inside.LumeriusInFireDonutStance, "Fire Donut stance should end after the 6.4 s exit clip");
+        Assert.Empty(inside.LumeriusDonutBlockers);
+        Assert.Empty(inside.LumeriusDonutFireWalls);
+        Assert.True(inside.PlayerLife < startLife);
+        // Must have hits during start (~1.5 s) and exit (~4.1 s + ~5.2 s after exit starts).
+        Assert.True(hitTimes.Count >= 3, $"Expected start slam + fire/exit slam + exit burst hits, got {hitTimes.Count} at [{string.Join(", ", hitTimes.Select(x => x.ToString("F2")))}]");
+        // Sequence: Fire Donut start (skill 1) -> Exit Fire Donut (skill 2) -> next Phase 2 / stance3 move (HoverSlam, skill 4).
+        int startIdx = skills.IndexOf(1);
+        int exitIdx = skills.IndexOf(2, startIdx + 1);
+        int nextIdx = skills.IndexOf(4, exitIdx + 1);
+        Assert.True(startIdx >= 0 && exitIdx > startIdx && nextIdx > exitIdx,
+            $"Expected FireDonut(1) -> ExitFireDonut(2) -> stance3 move(4), got [{string.Join(", ", skills)}]");
+
+        // 2. Player beyond the 74-cell final burst radius (e.g. 82 cells east, outside the ring) is spared by the 74-cell burst.
+        var outside = LumeriusDonutFight(playerOffsetX: 82, playerOffsetY: 0);
+        int outsideStartLife = outside.PlayerLife;
+        Watch(outside, 0, 14.0);
+        Assert.Equal(outsideStartLife, outside.PlayerLife);
+
+        // 3. When blockers cannot be placed, Fire Donut is not picked and Lumerius uses his other Phase 2 moves instead.
+        var noCover = LumeriusDonutFight(playerOffsetX: 10, playerOffsetY: 0, coverAvailable: false);
+        var noCoverSkills = Watch(noCover, 0, 8).Select(d => d.Skill).ToList();
+        Assert.DoesNotContain(1, noCoverSkills);
+        Assert.Contains(4, noCoverSkills);
+    }
+
+    [Fact]
+    public void Lumerius_donut_fire_wall_cone_is_88_cells_and_35_degrees_inward()
+    {
+        var boss = (200, 200);
+        var wall = (274, 200); // east wall piece facing west toward boss
+        Assert.True(Poe2BossesLate.InDonutFireCone(wall, boss, (240, 200)));   // straight inward, 34 cells
+        Assert.True(Poe2BossesLate.InDonutFireCone(wall, boss, (200, 200)));   // at boss, 74 cells <= 88
+        Assert.False(Poe2BossesLate.InDonutFireCone(wall, boss, (180, 200)));  // 94 cells > 88
+        Assert.False(Poe2BossesLate.InDonutFireCone(wall, boss, (274, 220)));  // 90° off axis > 17.5° half-angle
+        Assert.False(Poe2BossesLate.InDonutFireCone(wall, boss, (290, 200)));  // behind wall (outward)
+    }
 }

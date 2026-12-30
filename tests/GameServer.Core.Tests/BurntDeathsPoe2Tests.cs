@@ -79,7 +79,7 @@ public class BurntDeathsPoe2Tests : SharedState
     public void A_blow_that_does_not_ignite_leaves_an_ordinary_death_and_so_does_the_switch()
     {
         if (!PresetWorldPoe2.Ready) return;
-        var s = World(1, 1);
+        var s = World(1, 1000);      // against one point of life the chance is far above 100 %: only a roll above every chance fails
         Assert.DoesNotContain(Killed(s), m => Adds(m, s.MonsterId(0), Burnt) || Adds(m, s.MonsterId(0), Ignited));
         bool was = InstanceSessionPoe2.BurntDeaths;
         InstanceSessionPoe2.BurntDeaths = false;

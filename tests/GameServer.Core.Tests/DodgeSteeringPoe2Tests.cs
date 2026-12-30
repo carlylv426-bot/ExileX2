@@ -5,8 +5,17 @@ using GameServer.Core.Protocol.Login;
 
 namespace GameServer.Core.Tests;
 
-public class DodgeSteeringPoe2Tests
+[Collection(SharedState.Name)]
+public class DodgeSteeringPoe2Tests : SharedState
 {
+    static InstanceSessionPoe2 InWorldStanding(bool wasd)
+    {
+        var session = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 100, Skills: Poe2StartingSkills.For(Poe2Classes.Of(CharacterClass.Warrior))));
+        session.Handle(Convert.FromHexString("009A003533F5D53A64F181"), 0);
+        if (wasd) session.Handle([0, 0x62, 0, 1], 0);
+        return session;
+    }
+
     static InstanceSessionPoe2 RollEast(Func<int, int, bool>? walkable = null, bool moving = true,
         IReadOnlyList<ServerObjectPoe2>? objects = null, bool wasd = false)
     {
@@ -61,6 +70,65 @@ public class DodgeSteeringPoe2Tests
         session.Tick(1);
         Assert.False(session.Rolling(1));
         Assert.Equal((x, y), session.Walk.Cell(1));
+    }
+
+    static byte[] Aim(int x, int y)
+    {
+        var w = new LoginWriter().U16(InstanceSkillsPoe2.AimId).U8(1);
+        foreach (int v in new[] { x, y, (int)Poe2StartingSkills.DodgeRollId }) w.U32((uint)v);
+        return w.ToArray();
+    }
+
+    // With no key held in the roll the client goes towards the cell it is told of its cursor (0x1af), from where it is.
+    [Fact]
+    public void With_wasd_and_no_key_a_roll_turns_to_the_cursor()
+    {
+        var session = RollEast(moving: false, wasd: true);
+        session.Answer(Aim(0, 30), 0.5);
+        Assert.True(session.RollEnd is (>= 234 and <= 236, >= 210 and <= 212), $"{session.RollEnd}");
+        session.Answer(Aim(-30, 0), 0.99);
+        Assert.True(session.RollEnd is (>= 233 and <= 235, >= 209 and <= 212), $"{session.RollEnd}");
+    }
+
+    [Theory]
+    [InlineData(true, true, true)]       // a key held as it began
+    [InlineData(false, false, true)]     // no WASD: its record does not say so
+    [InlineData(false, true, false)]     // switched off
+    public void Else_the_cursor_does_not_turn_it(bool moving, bool wasd, bool on)
+    {
+        InstanceSessionPoe2.RollsToCursor = on;
+        try
+        {
+            var session = RollEast(moving: moving, wasd: wasd);
+            session.Answer(Aim(0, 30), 0.5);
+            Assert.Equal((246, 200), session.RollEnd);
+        }
+        finally { InstanceSessionPoe2.RollsToCursor = true; }
+    }
+
+    // Recorded on the official server (28 and 29 Dec, 1.0.1): 169 rolls with a key held all through while the cursor went 30 degrees and more off it end 0.4 cells
+    // from the key's way in the median, and 13.8 from the cursor's.
+    [Theory]
+    [InlineData(0, 180, 200, 246)]
+    [InlineData(-180, 0, 154, 200)]
+    public void With_a_key_held_all_through_the_mouse_does_not_steer_the_roll(int dx, int dy, int x, int y)
+    {
+        var session = InWorldStanding(wasd: true);
+        session.Handle(Move(dx, dy), 0);
+        session.Answer(Convert.FromHexString("01A500000001030400FF000000001000000000"), 0);
+        for (double t = 0.075; t < 0.95; t += 0.075) session.Answer(Aim(30, -30), t);
+        Assert.Equal((x, y), session.RollEnd);
+    }
+
+    // Once a key was held the last key's way counts, also when it is let go.
+    [Fact]
+    public void A_key_let_go_in_the_roll_does_not_give_it_back_to_the_cursor()
+    {
+        var session = RollEast(moving: false, wasd: true);
+        session.Handle(Move(0, 180), 0.5);
+        session.Handle(Move(0, 0), 0.6);
+        session.Answer(Aim(-30, 0), 0.7);
+        Assert.Equal((235, 211), session.RollEnd);
     }
 
     // The stick turns it likewise.

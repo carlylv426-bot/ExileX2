@@ -544,6 +544,8 @@ public sealed class ObjectLayoutsPoe2Tests(ITestOutputHelper output, LocalBundle
         yield return new("code", GroundEffectObjectPoe2.TypePath, null, new GroundEffectObjectPoe2(100, 100, 1, 10, float.PositiveInfinity).Blob());
         foreach (byte look in new[] { PortalObjectPoe2.Opening, PortalObjectPoe2.Standing })
             yield return new("code", PortalObjectPoe2.MetadataPath, null, new PortalObjectPoe2(100, 100, PortalObjectPoe2.TownPortal, Look: look).Blob());
+        foreach (string? owner in new[] { null, "Abc" })
+            yield return new("code", PortalObjectPoe2.MetadataPath, null, new PortalObjectPoe2(100, 100, PortalObjectPoe2.CampTeleport) { Partner = 0x819, InCamp = owner is not null, Owner = owner }.Blob());
         yield return new("code", AreaTransitionObjectPoe2.MetadataPath, null, new AreaTransitionObjectPoe2(100, 100, 0x1234, Model: "a.ao").Blob());
         yield return new("exits", AreaTransitionObjectPoe2.AnimatePath, null, new AreaTransitionObjectPoe2(100, 100, 0x1234, Model: "a.ao") { Type = AreaTransitionObjectPoe2.AnimatePath }.Blob());
         foreach (int index in new[] { 0, 5, 200 })

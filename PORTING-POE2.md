@@ -12419,10 +12419,15 @@ Gateway `Program.Poe2TownPortal.cs` (switches, the arrival), with hooks in `Inst
   The Riverbank (as the portal was made, and on coming back to it) and G2_1, 30 Dec 2026; in G1_2, G1_3, G1_4 and G1_5 the same portal works. `ParentTown` is empty for the first area of
   each act (G1_1, G2_1, G3_1, G4_ship, G5_1, G6_7), 98 of 111 hideouts, Abyss_Depths1 to 3, Abyss_Boss1 and 2, IncursionTemple, IncursionTemplePresent and IncursionHub; all 254 maps,
   the Sanctum, the citadels and the league bosses have one, so nobody is shut in there. A portal that was opened in such an area before is closed on entering it. That the others end the client too is inferred from the
-  same code. The button does nothing there on our server.
-- Recorded on the official server (28 and 29 Dec 2026): a field portal has type 1, the portal back in the town type 2 (ours sends 1 for both). In G2_1 the button works too, with type 5
-  (Camp Teleport): the portal opens beside the player at the usual time, taking it moves the player inside the same area (`0x1dd`, no area change) to the caravan's camp, where a second type 5
-  portal with the owner's name stands, and that one leads back the same way. Not built. In The Riverbank and the other areas without a parent town the button was not pressed in the recordings.
+  same code. Where the level has no camp either, the button does nothing on our server.
+- Recorded on the official server (28 and 29 Dec 2026): a field portal has type 1, the portal back in the town type 2, in ten of ten arrivals (ours sends 1 for both).
+- **The camp portal** (`InstanceSessionPoe2.CampPortal.cs`, `Game_POE2_CAMP_PORTAL`). In G2_1 the official button works although the area has no parent town (two uses, 29 Dec 2026): at the
+  cast's contact a portal of type 5 (Camp Teleport) opens beside the player, without `0xb2`. 0.2 s after it is taken comes `0x1dd` to the first TownPortal marker of the caravan's camp (the
+  level tool places it at (1484, 629) for the recorded seed, the cell of the message) and in the same frame the camp's own portal, type 5. The two name each other in their base data
+  (`camp_portal`, `0x8df1aebf`, and `0x60c7f698`, whose name was not found), the camp's also `portal_owner` (`0x94f4f743`, a string: type `0x0e`), which the label shows. Taking the camp's
+  closes it (`0x2f9`: is_interactable 0 and portal_state 3, Transitionable 1, InteractionAction 0) and leads back to the first cell; the first portal closes 0.43 s after the arrival. Each is
+  removed about 0.9 s after it began to close. The rooms of G3_1 and G5_1 have such markers too, and the same is served there (inferred); G1_1, G4_ship and G6_7 have none.
+  Each move also carries the count of ways taken (stat 4293), and in the camp stands the buff player_low_aggro (row 2345, stat 11356 = 75). Not sent: `0xeb`, `0x2fe`, `0x1fc`. The pair is lost when the player leaves the area.
 - Switches: `Game_POE2_PORTAL_CAST=0` (no cast, the portal at once), `Game_POE2_PORTAL_TYPE=1..7` (default 1), `Game_POE2_PORTAL_PARENT_TOWN=0` (portals everywhere).
 
 **Not settled statically.** Which portal type the official server creates (1 Player as PoE1's scroll portal, or 5

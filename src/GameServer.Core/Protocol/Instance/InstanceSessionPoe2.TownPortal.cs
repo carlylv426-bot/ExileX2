@@ -87,7 +87,7 @@ public sealed partial class InstanceSessionPoe2
             && _mainInventory.Find(use.ItemId) is { } item
             && _itemTypesByHash.GetValueOrDefault(item.Item.TypeHash)?.Id == TownPortalPoe2.PortalScrollType)
             return BeginTownPortal(now, scroll: item.Id);
-        if (InstanceSkillsPoe2.ReadUseSkill(message, out _) is { TargetId: { } target } click && _portal is { } p && target == p.Id)
+        if (InstanceSkillsPoe2.ReadUseSkill(message, out _) is { TargetId: { } target } click && PortalOf(target) is { } p)
             return BeginPortalWalk(p, click, now);
         return null;
     }
@@ -102,7 +102,8 @@ public sealed partial class InstanceSessionPoe2
             PortalLog?.Invoke($"{how}: ignored, the cast is still locked ({left:0.00} s left)");
             return [];
         }
-        if (Poe2TownPortals.TownFor(_area, _waypoints) is not { } town)
+        string? leadsTo = CampSpot is not null ? "the camp" : Poe2TownPortals.TownFor(_area, _waypoints)?.Id;
+        if (leadsTo is null)
         {
             PortalLog?.Invoke($"{how}: no portal from {_area?.Id ?? "this area"} (a town, an area without a parent town in the client, or no town of its act is served)");
             return [];
@@ -119,7 +120,7 @@ public sealed partial class InstanceSessionPoe2
         var (x, y) = Walk.Cell(now);
         Walk.Place(x, y, now);
         _portalContactAt = now + (TownPortalCast ? TownPortalPoe2.ContactSeconds : 0);
-        PortalLog?.Invoke($"{how}: casting a portal to {town.Id} at ({x}, {y})");
+        PortalLog?.Invoke($"{how}: casting a portal to {leadsTo} at ({x}, {y})");
         if (TownPortalCast)
         {
             // An action like any other to the queue (ActionLocks): what is pressed during it waits, and the player stands.
@@ -178,8 +179,14 @@ public sealed partial class InstanceSessionPoe2
         if (now >= w.Way.Arrive)
         {
             _portalWalk = null;
-            if (_playerLife > 0 && _portal is { } p && p.Id == w.Id)
+            if (_playerLife > 0 && PortalOf(w.Id) is { } p)
             {
+                if (_campPair is { } pair && (p == pair.Field || p == pair.Camp))
+                {
+                    if (LeavingTo is null && Reached(w.Way, (p.X, p.Y), PortalObjectSize, PortalInteractionDistance))
+                        foreach (var m in TakeCampPortal(pair, p, now)) yield return m;
+                    yield break;
+                }
                 if (Reached(w.Way, (p.X, p.Y), PortalObjectSize, PortalInteractionDistance) && TakePortal(p) is { } change) yield return change;
             }
         }
@@ -212,9 +219,20 @@ public sealed partial class InstanceSessionPoe2
         ScheduleBehindThis(() => _portal == p ? [ListPortal(p)] : []);
     }
 
+    private (int X, int Y) BesideHer(double now)
+    {
+        var (px, py) = Walk.Cell(now);
+        return _walkable is { } walkable && !walkable(px + 3, py) ? (px, py) : (px + 3, py);
+    }
+
     // The cast's contact: the portal beside the player (3 cells east when walkable, as PoE1's), the old one closed.
     private IEnumerable<byte[]> OpenTownPortal(double now)
     {
+        if (LeavingTo is null && _playerLife > 0 && CampSpot is { } camp)
+        {
+            foreach (var m in OpenCampPortal(BesideHer(now), camp)) yield return m;
+            yield break;
+        }
         if (LeavingTo is not null || _playerLife <= 0 || _area is null || PortalKey is not { } key
             || Poe2TownPortals.TownFor(_area, _waypoints) is not { } town) yield break;
         if (_portal is { } old)
@@ -223,8 +241,7 @@ public sealed partial class InstanceSessionPoe2
             yield return InstanceProtocolPoe2.RemoveObject(old.Id);
             _portal = null;
         }
-        var (px, py) = Walk.Cell(now);
-        var (x, y) = _walkable is { } walkable && !walkable(px + 3, py) ? (px, py) : (px + 3, py);
+        var (x, y) = BesideHer(now);
         var p = new StandingPortal(NewObjectId(), x, y, town.Hash, Back: false);
         _portal = p;
         Poe2TownPortals.Set(key, new(_area.Hash, PortalInstance, x, y, town.Hash)

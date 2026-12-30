@@ -71,15 +71,20 @@ sealed class ClientObjectReader(ClientObjectTypes.ClientType type, byte[] data, 
         return _at == data.Length ? null : $"{data.Length - _at} bytes left after the tasks";
     }
 
-    // Only the owner of what a skill or a monster leaves in the world (value: one u32, kind 1).
+    // An object (one u32, kind 1): the owner of what a skill or a monster leaves in the world, and a camp portal's other one. A string (u32 length, UTF-16, kind 0e): the
+    // camp portal's owner. The portals' as recorded in the official creations of 29 Dec 2026.
     void BaseData()
     {
         for (int n = U8(); n > 0; n--)
         {
-            if (U32() is not MonsterObjectPoe2.OwnerKey and var key) throw new InvalidDataException($"base data 0x{key:x8} is not described");
+            uint key = U32();
+            bool text = key == 0x94f4f743 && type.Components.Contains("Portal");
+            if (!text && key != MonsterObjectPoe2.OwnerKey && !(key is 0x8df1aebf or 0x60c7f698 && type.Components.Contains("Portal")))
+                throw new InvalidDataException($"base data 0x{key:x8} is not described");
             U8();
-            if ((U8(), U8()) is not (1, 1) and var form) throw new InvalidDataException($"the owner's value has the form {form}");
-            U32();
+            if ((U8(), U8()) is var form && form != (1, text ? 0x0e : 1)) throw new InvalidDataException($"the value of base data 0x{key:x8} has the form {form}");
+            uint length = U32();
+            for (uint k = 0; text && k < length; k++) U16();
         }
     }
 

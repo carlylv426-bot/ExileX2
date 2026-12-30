@@ -116,11 +116,32 @@ public sealed record PortalObjectPoe2(int GridX, int GridY, byte PortalType = Po
     public const byte Opening = 1, Standing = 2;
     public const byte PlayerPortal = 1, TownPortal = 2, CampTeleport = 5;
 
+    // Base data keys: MurmurHash2 of camp_portal, of the name of its counterpart (not found), and of portal_owner.
+    private const uint CampPortalKey = 0x8df1aebf, FieldPortalKey = 0x60c7f698, PortalOwnerKey = 0x94f4f743;
+
+    /// <summary>A camp portal's other one (its object id), which <see cref="InCamp"/> of the two this is, and the name in the label of the one in the camp ("Portal to {area}", MultiplexPortal.ot).</summary>
+    public uint? Partner { get; init; }
+    public bool InCamp { get; init; }
+    public string? Owner { get; init; }
+
+    private const byte StateMachineIndex = 3, TransitionableIndex = 6, InteractionIndex = 8;
+
+    /// <summary>A camp portal closes, as recorded (three 0x2f9): no longer clickable and portal_state 3, untransitioned, no interaction.</summary>
+    public static IEnumerable<byte[]> Closes(uint id)
+    {
+        var w = new BlobWriter().U8(6).U8(0);
+        foreach (int v in (int[])[CampTeleport, -1, 0, 0, 3, 0]) w.CompactI(v).U8(ServerObjectPoe2.StateFlag);
+        return [InstanceProgressionPoe2.ComponentUpdate(id, StateMachineIndex, w.ToArray()), InstanceProgressionPoe2.ComponentUpdate(id, TransitionableIndex, [1]),
+            InstanceProgressionPoe2.ComponentUpdate(id, InteractionIndex, [0])];
+    }
+
     public byte[] Blob()
     {
         var w = new BlobWriter();
         w.U8(0x02);         // object flags: in the wake zone
-        w.U8(0);            // base data entry count
+        w.U8((byte)((Partner is null ? 0 : 1) + (Owner is null ? 0 : 1)));            // base data entry count (MonsterObjectPoe2.Blob: key, u8, count, type, value)
+        if (Partner is uint partner) w.U32(InCamp ? FieldPortalKey : CampPortalKey).U8(0).U8(1).U8(1).U32(partner);
+        if (Owner is { } owner) w.U32(PortalOwnerKey).U8(1).U8(1).U8(0x0e).WStr32(owner);
         w.I32(GridX).I32(GridY).F32(Rotation).U16(0).U8(0).U8(0).U8(0);       // Positioned (the PoE2 17 bytes)
         // BaseEvents and Functions: no data. StateMachine: the shared states, no timers, each a compact value and u8 0x02
         // (kept).
@@ -129,8 +150,9 @@ public sealed record PortalObjectPoe2(int GridX, int GridY, byte PortalType = Po
         w.U8((byte)states.Length).U8(0);
         foreach (int v in states) w.CompactI(v).U8(ServerObjectPoe2.StateFlag);
         w.U8(PortalType);   // Portal
-        w.U8((byte)(Transition & 0x7f));   // Transitionable
-        w.U8(0x02);         // MinimapIcon: shown
+        // Transitionable, and MinimapIcon: shown. A camp portal's are as recorded: 82 (transitioned, just now) and 00.
+        w.U8(Partner is null ? (byte)(Transition & 0x7f) : (byte)0x82);
+        w.U8(Partner is null ? (byte)0x02 : (byte)0);
         w.U8(Poe2Build.CanInteract);    // InteractionAction
         w.U8(0);            // tasks
         return w.ToArray();

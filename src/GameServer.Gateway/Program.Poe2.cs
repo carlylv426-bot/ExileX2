@@ -1553,12 +1553,13 @@ partial class Program
 
     // The monsters the area's capture (or generation) places, and the packs the server spreads over its walk map (data/poe2/monster-packs.json),
     // of the varieties in data/poe2/monster-varieties.json.
-    static IReadOnlyList<Poe2Monster> Poe2AreaMonsters(string remote, ushort hash, uint seed, IReadOnlyList<Poe2Areas.PlacedObject> objects,
+    internal static IReadOnlyList<Poe2Monster> Poe2AreaMonsters(string remote, ushort hash, uint seed, IReadOnlyList<Poe2Areas.PlacedObject> objects,
         ServerLevelsPoe2.AreaData layout, (int X, int Y) spawn, IReadOnlyList<AreaTransitionObjectPoe2> exits, string? instanceKey = null,
         Poe2Waystones.MapRun? run = null, byte? areaLevel = null, CharacterClass? @class = null, IReadOnlyList<ServerObjectPoe2>? sent = null,
         string? populationKey = null)
     {
         populationKey ??= instanceKey;
+        var ofLevel = objects.Select(o => (o.Type, o.X, o.Y)).ToHashSet();   // before the packs and bosses are added
         string id = Poe2AreaId(hash);
         if (Poe2Varieties.Value.Count == 0)
         {
@@ -1638,7 +1639,7 @@ partial class Program
         if (Poe2RoomMonsters.Enabled)
             monsters = Poe2WithRoomMonsters(remote, id, monsters, [.. layout.Points.Select(p => new Poe2Bosses.RoomPoint(p.Name, p.X, p.Y, p.Angle, p.Room)), .. waiting.Select(o => new Poe2Bosses.RoomPoint(o.Type, o.X, o.Y, o.Rotation, o.Room ?? ""))],
                 level, Poe2MonsterEmerge.Enabled ? Poe2RoomMonsters.Sleepers : Poe2RoomMonsters.Sleeping.None);
-        if (populationKey != instanceKey) monsters = Poe2DeadNearWaking(monsters, beforeRooms, spawn);
+        if (populationKey != instanceKey) monsters = Poe2DeadNearWaking(monsters, i => i >= beforeRooms || ofLevel.Contains((monsters[i].VarietyId, monsters[i].Object.GridX, monsters[i].Object.GridY)), spawn);
         if (Poe2RoomSpawners.Enabled && Poe2MonsterEmerge.Enabled) monsters = Poe2WithSpawned(remote, id, monsters, [.. layout.Objects ?? [], .. layout.TileSpawners], level);
         monsters = Poe2WithPigs(remote, id, monsters, [.. layout.Objects ?? [], .. layout.TileSpawners], level);
         foreach (var note in notes) Console.WriteLine($"[gateway] {remote} {id}: {note}");

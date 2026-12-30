@@ -12,6 +12,8 @@ public sealed class PacksAfterDeathPoe2Tests(ITestOutputHelper output, LocalBund
 {
     sealed class LocalWorldTheoryAttribute : TheoryAttribute { public LocalWorldTheoryAttribute() => Skip = RealWorldPoe2Tests.SkipReason; }
 
+    sealed class LocalWorldFactAttribute : FactAttribute { public LocalWorldFactAttribute() => Skip = RealWorldPoe2Tests.SkipReason; }
+
     static readonly byte[] Resurrect = Convert.FromHexString("006C0000");
 
     static InstanceSessionPoe2 Session(Poe2Areas.Area area, (int X, int Y) at, IReadOnlyList<Poe2Monster> monsters, bool dies)
@@ -168,13 +170,34 @@ public sealed class PacksAfterDeathPoe2Tests(ITestOutputHelper output, LocalBund
         finally { Poe2ProgressionRules.AllStaysAfterDeath = was; }
     }
 
-    /// <summary>A room's own pack beside the waking place lies dead; one farther off, a rare, a sleeper and the packs before it live.</summary>
+    /// <summary>A group of the level's own monsters lies dead whole when its nearest member is beside the waking place; the drawn packs, a group farther
+    /// off, one with a rare and a sleeper live. Those that only change their stance on aggro are no sleepers.</summary>
     [Fact]
-    public void A_rooms_own_pack_beside_her_is_dead_at_first_sight()
+    public void A_levels_own_group_beside_her_is_dead_at_first_sight()
     {
-        static Poe2Monster At(int x, MonsterRarity rarity = MonsterRarity.Magic) => new("Metadata/Monsters/Gargoyle/GargoyleGolemRed", 1736, 2,
-            new MonsterObjectPoe2(x, 200, 20, MonsterObjectPoe2.BaseComponents) { Rarity = rarity }, null, null, null);
-        var made = Program.Poe2DeadNearWaking([At(230), At(237), At(280), At(308), At(240, MonsterRarity.Rare)], 1, (200, 200));
-        Assert.Equal([false, true, true, false, false], made.Select(m => m.Object.Dead));
+        static Poe2Monster At(int x, int y = 200, MonsterRarity rarity = MonsterRarity.Normal, string? via = null) => new("Metadata/Monsters/Zombies/CourtGuardZombieAxe", 1736, 2,
+            new MonsterObjectPoe2(x, y, 20, MonsterObjectPoe2.BaseComponents) { Rarity = rarity }, null, null, null) { Emerge = via is null ? null : new("Emerge", 1, 1, false, via) };
+        var made = Program.Poe2DeadNearWaking([At(230),   // drawn
+            At(252, via: Poe2MonsterEmerge.ViaAggro), At(290, via: Poe2MonsterEmerge.ViaAggro), At(298, 215),   // 52 to 99 cells: the lab's three guards
+            At(93), At(60),   // the nearest at 107
+            At(200, 250), At(200, 260, MonsterRarity.Rare),
+            At(200, 140, via: Poe2MonsterEmerge.ViaTransitionable)], i => i > 0, (200, 200));
+        Assert.Equal([false, true, true, true, false, false, false, false, false], made.Select(m => m.Object.Dead));
+    }
+
+    /// <summary>Clearfell's three court guard zombies stand 52 to 98 cells from a checkpoint in this level (seen in the lab).</summary>
+    [LocalWorldFact]
+    public void The_three_guards_by_Clearfells_checkpoint_are_dead_after_a_death_only()
+    {
+        var area = Poe2Areas.ById("G1_2")!;
+        var layout = ServerLevelsPoe2.From(bundles.Generate("G1_2", 9406));
+        var (exits, objects) = Program.Poe2Layout("local-test", area.Hash, 9406, layout);
+        var wakes = (X: 1166, Y: 1296);
+        string key = Guid.NewGuid().ToString();
+        IReadOnlyList<Poe2Monster> Guards(string population) => [.. Program.Poe2AreaMonsters("local-test", area.Hash, 9406, objects, layout, wakes, exits, key, populationKey: population)
+            .Where(m => m.VarietyId.Contains("/CourtGuardZombie") && Far(wakes, m) < 124)];
+        foreach (var m in Guards(key + "|1")) output.WriteLine($"{m.VarietyId} {m.Object.GridX},{m.Object.GridY} {Far(wakes, m):0} dead {m.Object.Dead}");
+        Assert.Equal([false, false, false], Guards(key).Select(m => m.Object.Dead));
+        Assert.Equal([true, true, true], Guards(key + "|1").Select(m => m.Object.Dead));
     }
 }

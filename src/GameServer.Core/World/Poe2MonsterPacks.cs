@@ -63,8 +63,11 @@ public static class Poe2MonsterPacks
 
     /// <summary>A room's own pack this near to where she wakes after a death is dead at first sight (cells). Recorded in 11 instances of the Manor
     /// Ramparts: 2 to 5 magic monsters at 37 to 80 cells, life 0 in their creation, where three lived on the first entry far away. Clearfell's court
-    /// guards at 108 cells lived.</summary>
+    /// guards on the bridge, the nearest at 107 cells, lived.</summary>
     public const int DeadNearWaking = 80;
+
+    /// <summary>The widest gap between neighbours of one recorded group (Clearfell's court guards on the bridge: 42 cells), rounded up.</summary>
+    public const int GroupGap = 45;
 
     /// <summary>Whether the packs lie as the official server's do (env <c>Game_POE2_PACK_SPREAD</c>, on unless "0": within <see cref="PackRadius"/>
     /// cells to each side, <see cref="ClearOfPacks"/> from each other).</summary>

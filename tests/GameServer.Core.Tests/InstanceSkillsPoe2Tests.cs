@@ -57,7 +57,7 @@ public class InstanceSkillsPoe2Tests
         byte[] started = InstanceSkillsPoe2.ActionStarted(0x1000, 200, 200, 1158, 1326, 0x102, 0x0400, 0x1006);
 
         Assert.Equal("01C8" + "00001000" + "00000000" + "00" + "0000" + "0480" + "00001006" + "80C880C88486852E"
-            + "00000102" + "FFFF" + "00", Convert.ToHexString(started));
+            + "00000102" + "FFFF" + "FF", Convert.ToHexString(started));
         Assert.Equal("0400", Convert.ToHexString(InstanceSkillsPoe2.ActionStarted(1, 0, 0, 0, 0, 0x103, 0x0480), 13, 2));
     }
 

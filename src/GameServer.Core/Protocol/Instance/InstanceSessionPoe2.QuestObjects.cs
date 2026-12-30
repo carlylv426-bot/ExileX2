@@ -555,8 +555,13 @@ public sealed partial class InstanceSessionPoe2
         if (!TalkGoesOn) sent.AddRange(EndDialogue());
         else
         {
-            sent.AddRange(NextTalk(observationTime));
-            sent.Add(InstanceInventoriesPoe2.RemoveInventory(InstanceNpcsPoe2.RewardInventoryId, InstanceNpcsPoe2.ShopManager));
+            // What follows, then the picked window's inventory goes, as recorded. What follows can be the next reward's window (Oswald's
+            // two for Treasures of Utzaal), whose inventory has the same id: there the old one goes first. After it, the message took the
+            // new one, and the next removal, at the end of that window, closed the client: "Got an inventory set remove for an inventory
+            // that isn't in the set" (live 2026-12-29).
+            var next = NextTalk(observationTime);
+            byte[] gone = InstanceInventoriesPoe2.RemoveInventory(InstanceNpcsPoe2.RewardInventoryId, InstanceNpcsPoe2.ShopManager);
+            sent.AddRange(_rewardOffer is null ? [.. next, gone] : [gone, .. next]);
         }
         return sent;
     }

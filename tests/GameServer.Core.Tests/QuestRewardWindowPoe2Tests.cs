@@ -331,6 +331,47 @@ public class QuestRewardWindowPoe2Tests
         Assert.Equal(0u, session.TalkingTo);
     }
 
+    // The reward inventories the client has after these messages. It closes on one added twice or removed when it is not there
+    // ("Got an inventory set remove for an inventory that isn't in the set", 1.0.1: 0x142145b54).
+    static void Inventories(HashSet<uint> open, IEnumerable<byte[]> sent)
+    {
+        foreach (var m in sent.Where(m => m[0] == 0 && m[3] == InstanceNpcsPoe2.ShopManager))
+        {
+            uint id = System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(m.AsSpan(4));
+            if (m[1] == InstanceInventoriesPoe2.AddInventoryId) Assert.True(open.Add(id), "added twice");
+            else if (m[1] == InstanceInventoriesPoe2.InventoryChangeId) Assert.Contains(id, open);
+            else if (m[1] == InstanceInventoriesPoe2.RemoveInventoryId) Assert.True(open.Remove(id), "removed, not there");
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Two_rewards_in_a_row_each_have_their_inventory(bool leaveTheSecond)
+    {
+        // Oswald's two "Treasures of Utzaal Reward" options: a gem with gold, then an orb (live 2026-12-29).
+        Poe2ServerObjects.ObjectType oswald = new("Metadata/NPC/Four_Act3/OswaldZigguratEncampment", NpcComponents,
+            Talk:
+            [
+                new(1, "QuestReward", Requires: ["MillerDefeated"], Excludes: ["MillerRewardTaken"], Start: ["MillerRewardSeen"], Offer: "TheMiller"),
+                new(2, "QuestReward", Requires: ["MillerDefeated"], Excludes: ["UnaLuteQuestRewardTaken"], Start: ["UnasLuteRewardSeen"], Offer: "UnaLute"),
+            ], NpcRow: 275);
+        var open = new HashSet<uint>();
+        var session = Session(["MillerDefeated"], oswald);
+        var first = session.RewardChoices.Count > 0 ? [] : session.Handle(Option(1), 4);
+        if (first.Count > 0) Inventories(open, first); else open.Add(InstanceNpcsPoe2.RewardInventoryId);   // opened by the click
+
+        var picked = session.Handle(Buy(Assert.Single(session.RewardChoices), MainInventoryId, 0, 0), 5);
+
+        Inventories(open, picked);
+        Assert.True(OpensWindow(picked));
+        Assert.Equal([InstanceNpcsPoe2.RewardInventoryId], open);      // the second window has its choices
+        uint second = Assert.Single(session.RewardChoices);
+        Inventories(open, session.Handle(leaveTheSecond ? Goodbye : Buy(second, MainInventoryId, 1, 0), 6));
+        Assert.Empty(open);
+        Assert.Equal(leaveTheSecond ? 1 : 2, session.MainInventory.Count);
+    }
+
     [Fact]
     public void A_reward_taken_already_or_without_an_offer_is_not_offered()
     {

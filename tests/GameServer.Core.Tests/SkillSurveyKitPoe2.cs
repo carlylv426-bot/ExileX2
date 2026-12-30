@@ -448,7 +448,8 @@ public abstract class SkillSurveyKitPoe2
         double from = s.Walk.PeekPosition(at).Position.X, t = at;
         // She walks on for a beat after the key is let go (DirectionWalk.StopOnTheBeat), and that way counts: so it is let go a beat before the last cell.
         double after = InstanceSessionPoe2.StopWalksOn ? s.Walk.Speed * InstanceSessionPoe2.FrameMs / 1000.0 : 0;
-        while (Math.Abs(s.Walk.PeekPosition(t).Position.X - from) + after < Math.Abs(cells)) { t += 0.01; s.Tick(t); }
+        // At least for a moment: a key pressed and let go at once moves nobody.
+        do { t += 0.01; s.Tick(t); } while (Math.Abs(s.Walk.PeekPosition(t).Position.X - from) + after < Math.Abs(cells));
         s.Handle(HeldSkillsPoe2Tests.Move(0, 0), t);
         return t + 0.05;
     }

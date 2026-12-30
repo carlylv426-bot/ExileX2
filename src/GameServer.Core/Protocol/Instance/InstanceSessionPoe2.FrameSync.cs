@@ -43,12 +43,36 @@ public sealed partial class InstanceSessionPoe2
     /// changes them 8 ms apart. Of a walk and the stop behind it in one frame ours kept the walk once: 0.44 s, 15 cells (29 Dec).</summary>
     public static bool OneOrderABeat { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_ONE_ORDER_A_BEAT") != "0";
 
+    /// <summary>Whether the player's order to walk goes behind the dodge roll of the same beat (env <c>Game_POE2_ROLL_BEFORE_TURN</c>, on unless "0": in
+    /// the order made, a turn first). The official server never sent it before one (0 of 764 rolls, 35 behind; 28 and 29 Dec, 1.0.1); all five rolls
+    /// of ours out of an attack that had it before went 12 to 25 cells instead of 41, evenly slow, and none of the 118 without it.</summary>
+    public static bool RollBeforeTurn { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_ROLL_BEFORE_TURN") != "0";
+
+    // The player's dodge roll in a beat's messages (0x1c8 ends with the skill, the sequence and a byte), -1 without one.
+    private int RollIn(List<byte[]> beat) => beat.FindIndex(m => m.Length > 13 && (m[0] << 8 | m[1]) == InstanceSkillsPoe2.ActionStartedId
+        && System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(m.AsSpan(2)) == PlayerId
+        && System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(m.AsSpan(m.Length - 7)) == Poe2StartingSkills.DodgeRollId);
+
+    private void TurnBehindRoll(List<byte[]> beat, Func<byte[], int, bool> ofPlayer)
+    {
+        if (!RollBeforeTurn || RollIn(beat) is not (> 0 and var roll)) return;
+        for (int i = roll - 1; i >= 0; i--)
+        {
+            if (ofPlayer(beat[i], InstanceMovementPoe2.TeleportId)) return;
+            if (!ofPlayer(beat[i], InstanceMovementPoe2.DirectionMoveEchoId)) continue;
+            var order = beat[i];
+            beat.RemoveAt(i);
+            beat.Insert(roll--, order);
+        }
+    }
+
     /// <summary>Takes from a beat's messages the player's orders that a newer one in the same beat replaces. One before a teleport of hers
     /// stays: it ends her walk at the old place (EndActionsForTeleport).</summary>
     public void KeepNewestOrder(List<byte[]> beat)
     {
-        if (!OneOrderABeat) return;
         bool OfPlayer(byte[] m, int id) => m.Length > 6 && (m[0] << 8 | m[1]) == id && System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(m.AsSpan(2)) == PlayerId;
+        TurnBehindRoll(beat, OfPlayer);
+        if (!OneOrderABeat) return;
         bool newer = false;
         for (int i = beat.Count - 1; i >= 0; i--)
         {

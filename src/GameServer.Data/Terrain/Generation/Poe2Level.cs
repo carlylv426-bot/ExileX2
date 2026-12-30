@@ -168,13 +168,13 @@ public sealed record Poe2Level(string Area, uint Seed, int Width, int Height, by
         { Milliseconds = clock.ElapsedMilliseconds, Projectile = walk.Projectile, ShotShapes = walk.OwnShapes, Hulls = stage.HullsOf(objects), Heights = ground, Points = AreaObjects.RoomPoints(result), QuietRooms = QuietOf(result), Telepads = Poe2Transitions.Telepads(result), Bosses = BossesOf(read, areaId), RoomTags = Poe2InAreaTransitions.RoomTags(result),
           EntranceSets = Poe2Exits.Sets(result), Teleports = Poe2Teleports.Of(result, files.Text, ClientString, notes),
           QuestTiles = [.. AreaObjects.Poe2QuestTiles(files, result).Select(o => new Poe2PlacedObject(o.Type, o.Model, null, o.X, o.Y, o.Rotation,
-              Poe2SwitchDoors.IsPart(o.Type) || o.Type == Poe2CrowbellArena.RootDoor ? HeightOf(o, ground, result) : null) { Pose = o.Pose })],
+              HeightOf(o, ground, result)) { Pose = o.Pose })],
           // The model the client built for the record when it loaded the tile (TileObject.ClientModel): a story glyph's
           // type (StoryGlyphBase) has none of its own, so without it the glyph is clickable but not drawn (live
           // 2026-12-01), and the record's .ao alone is no file (the client stops: "… is non-virtual and does not have a
           // physical file").
           TileNpcs = [.. AreaObjects.Poe2TileNpcs(files, result).Select(o => new Poe2PlacedObject(o.Type, o.Model, null, o.X, o.Y, o.Rotation, HeightOf(o, ground, result)) { Pose = o.Pose })],
-          TileChests = [.. AreaObjects.Poe2TileChests(files, result).Select(o => new Poe2PlacedObject(o.Type, o.Model, null, o.X, o.Y, o.Rotation) { Pose = o.Pose })],
+          TileChests = [.. AreaObjects.Poe2TileChests(files, result).Select(o => new Poe2PlacedObject(o.Type, o.Model, null, o.X, o.Y, o.Rotation, HeightOf(o, ground, result)) { Pose = o.Pose })],
           TileSpawners = [.. AreaObjects.Poe2TileSpawners(files, result).Select(o => new Poe2PlacedObject(o.Type, o.Model, null, o.X, o.Y, o.Rotation))],
           Camps = AreaObjects.Poe2Camps(files, result),
           TileSetNpcTypes = tileSetNpcs ? AreaObjects.Poe2TileSetNpcTypes(files, result) : [] };

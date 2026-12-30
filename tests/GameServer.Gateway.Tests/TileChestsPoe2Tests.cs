@@ -94,4 +94,61 @@ public sealed class TileChestsPoe2Tests(LocalBundles bundles, Xunit.Abstractions
         for (uint seed = 1; seed <= 3; seed++)
             Assert.Single(Program.Poe2RollChests("G1_3", [], ServerLevelsPoe2.From(bundles.Generate("G1_3", seed)), table, [], new Random(5), null, [], null, true));
     }
+
+    [LocalWorldFact]
+    public void G5_14_coffins_carry_their_records_height_and_terrain_chests_keep_null()
+    {
+        var table = Poe2Chests.Load(LocalStage.Of(Poe2Chests.DefaultPath));
+        var layout = ServerLevelsPoe2.From(bundles.Generate("G5_14", 1));
+        var coffins = layout.TileChests.Where(c => c.Type.Contains("ProcessionChest", StringComparison.OrdinalIgnoreCase)).ToList();
+        Assert.NotEmpty(coffins);
+        Assert.All(coffins, c => Assert.NotNull(c.Height));
+
+        var made = Poe2Chests.FromLevel(coffins, table, new Random(1));
+        Assert.Equal(coffins.Count, made.Count);
+        for (int i = 0; i < coffins.Count; i++)
+        {
+            Assert.Equal(coffins[i].Height, made[i].Height);
+            // Blob encodes the Positioned height flag (bit 0x40 in the trailing Positioned flags byte).
+            Assert.NotEqual(made[i].Blob(), (made[i] with { Height = null }).Blob());
+        }
+    }
+
+    [Fact]
+    public void Raised_tile_chest_keeps_height_unraised_keeps_terrain_and_click_opens_it()
+    {
+        const string typeId = "Metadata/Chests/ProcessionChest";
+        var chestType = new Poe2Chests.ChestType(typeId,
+            ["Positioned", "BaseEvents", "Animated", "Chest", "Stats", "ObjectMagicProperties", "InteractionAction"],
+            Model: "Metadata/Chests/ProcessionChest.ao");
+        var table = new Poe2Chests.Table(
+            new Dictionary<string, Poe2Chests.ChestType>(StringComparer.OrdinalIgnoreCase) { [typeId] = chestType },
+            new Dictionary<string, Poe2Chests.Cluster>());
+
+        var raisedPlace = new Poe2Areas.PlacedObject(typeId, chestType.Model, null, 110, 100, 0f, Height: 95f);
+        var terrainPlace = new Poe2Areas.PlacedObject(typeId, chestType.Model, null, 120, 100, 0f, Height: null);
+        var chests = Poe2Chests.FromLevel([raisedPlace, terrainPlace], table, new Random(1));
+        Assert.Equal(2, chests.Count);
+        Assert.Equal(95f, chests[0].Height);
+        Assert.Null(chests[1].Height);
+        Assert.NotEqual(chests[0].Blob(), (chests[0] with { Height = null }).Blob());
+
+        // Clicking a raised chest still opens it and emits S->C 0x1e4 (OpenedMessage).
+        IReadOnlyList<int>? opened = null;
+        var session = new GameServer.Core.Protocol.Instance.InstanceSessionPoe2(
+            new GameServer.Core.Protocol.Instance.PlayerObjectPoe2(GridX: 108, GridY: 100, Life: 100, Mana: 30),
+            chests: chests, onChests: list => opened = list);
+        session.Handle(Convert.FromHexString("009A003533F5D53A64F181"), 0);
+        session.Tick(0);
+
+        byte[] click = Convert.FromHexString("01A5" + "00" + "2000C266" + "0400" + "FF" + "08" + session.ChestId(0).ToString("X8") + "0000006E" + "00000064");
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt16BigEndian(click, GameServer.Core.Protocol.Instance.InstanceSkillsPoe2.UseSkillId);
+        var sent = new List<byte[]>(session.Handle(click, 0.1));
+        for (double t = 0.15; t <= 1.0; t += 0.05) sent.AddRange(session.Tick(t));
+        Assert.Equal([0], opened);
+        byte[] expectedOpen = GameServer.Core.Protocol.Instance.ChestObjectPoe2.OpenedMessage(session.ChestId(0), session.PlayerId);
+        Assert.Contains(sent, m => m.Length == expectedOpen.Length
+            && m.AsSpan(0, 6).SequenceEqual(expectedOpen.AsSpan(0, 6))
+            && m.AsSpan(13).SequenceEqual(expectedOpen.AsSpan(13)));
+    }
 }

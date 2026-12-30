@@ -34,7 +34,7 @@ partial class Program
         ServerLevelsPoe2.AreaData layout)
     {
         if (!Poe2QuestObjectsOn) return objects;
-        var added = new List<Poe2Areas.PlacedObject>(layout.QuestTiles);
+        var added = new List<Poe2Areas.PlacedObject>(Poe2AtTheirHeights(layout.QuestTiles));
         added.AddRange(Poe2QuestObjects.SummonedAllies(objects));
         added.AddRange(Poe2QuestObjects.CampHunters(layout.Points.Select(p => new Poe2Areas.PlacedObject(p.Name, null, p.Room, p.X, p.Y, p.Angle))));
         if (added.Count > 0)
@@ -115,7 +115,7 @@ partial class Program
 
     /// <summary>All a level places that can be a quest chest: its points, its objects and its tiles' chests.</summary>
     internal static IEnumerable<Poe2Areas.PlacedObject> Poe2QuestChestPlaces(ServerLevelsPoe2.AreaData layout) =>
-        [.. layout.Points.Select(p => new Poe2Areas.PlacedObject(p.Name, null, null, p.X, p.Y, p.Angle)), .. layout.Objects ?? [], .. layout.TileChests];
+        [.. layout.Points.Select(p => new Poe2Areas.PlacedObject(p.Name, null, null, p.X, p.Y, p.Angle)), .. layout.Objects ?? [], .. Poe2AtTheirHeights(layout.TileChests)];
 
     /// <summary>The area's proximity triggers: the memorial gate (quest objects on), the quest markers (on by default),
     /// and without the boss framework

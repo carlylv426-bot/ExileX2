@@ -42,7 +42,7 @@ partial class Program
     /// <summary>Everything of a level that can be a chest: its objects, its tiles' chests and its rooms' named points (most landmark
     /// chests are such a point, often with a rarity before it).</summary>
     internal static IReadOnlyList<Poe2Areas.PlacedObject> Poe2ChestPlaces(IReadOnlyList<Poe2Areas.PlacedObject> objects, ServerLevelsPoe2.AreaData layout) =>
-        [.. Poe2Areas.WithTileNpcs(objects, layout.TileChests),
+        [.. Poe2Areas.WithTileNpcs(objects, Poe2AtTheirHeights(layout.TileChests)),
             .. layout.Points.Select(p => new Poe2Areas.PlacedObject(p.Name, null, p.Room, p.X, p.Y, p.Angle))];
 
     /// <summary>The area instance's chests: none unless Game_POE2_CHESTS=1. The server scatters its own over the level it serves.</summary>

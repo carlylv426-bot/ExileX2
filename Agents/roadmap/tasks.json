@@ -8312,8 +8312,8 @@
     "test": "TileChestsPoe2Tests",
     "suite": "Gateway",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Passed HeightOf(o, ground, result) for Poe2Level.QuestTiles and Poe2Level.TileChests (matching TileNpcs) and gated both through Program.Poe2AtTheirHeights (Game_POE2_TILE_HEIGHTS); updated Agents/docs/poe2-tile-objects.md and verified in TileChestsPoe2Tests (G5_14 ProcessionChest coffins, terrain chest keeping null height, and clicking a raised chest opening it via 0x1e4)."
   },
   {
     "id": "WORLD-50",

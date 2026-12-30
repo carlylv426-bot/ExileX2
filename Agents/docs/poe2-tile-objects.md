@@ -137,9 +137,11 @@ generated levels of every served area (`TileNpcHeightsPoe2Tests.OffTheGround`, c
 The Water Goddess had no body in the client (lab 2026-12-27) because of it: `WaterGoddess.sm`'s box reaches 36.9 over her own
 place, her `.ao` scales it by 2.01, so on the terrain she ends 74 units up, inside an altar 95 high. No state of hers hides her.
 
-Open: chests and quest objects of tiles are still sent on the terrain. Off it by their records are, among others, the coffins of
-G5_14 and MapMezzanine (ProcessionChest, 50 to 120), TombWallChest_01 (G1_9, 83), T2_WeaponDrop (G1_5, 100), CisternBlockedGrate01
-(-180) and LandmarkSwordChest (G2_7, 1555: the sword a titan holds).
+Chests and quest objects of tiles are also served at their record's height when more than 20 world units off the terrain
+(`Poe2Level.QuestTiles`, `Poe2Level.TileChests`, gated by `Game_POE2_TILE_HEIGHTS`, on by default; WORLD-49), leaving objects
+without a height in their record on the terrain. Off it by their records are, among others, the coffins of G5_14 and
+MapMezzanine (`ProcessionChest`, 50 to 120), `TombWallChest_01` (G1_9, 83), `T2_WeaponDrop` (G1_5, 100), `CisternBlockedGrate01`
+(-180) and `LandmarkSwordChest` (G2_7, 1555: the sword a titan holds).
 
 ## Act 1 (seeds 1 to 3)
 

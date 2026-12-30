@@ -1751,6 +1751,7 @@ public sealed partial class InstanceSessionPoe2
     // that turned into its next form is the start of that fight).
     private IEnumerable<byte[]> ResetBosses(double now)
     {
+        ResetTorvian();
         foreach (var (i, b) in _bosses.ToList())
             if (!b.Dead && b.Fighting && (b.Away || !_dormant[i])) foreach (var m in ResetBoss(i, b, now)) yield return m;
     }

@@ -32,6 +32,95 @@ public sealed partial class InstanceSessionPoe2
     public const string HeartOfTheBlight = "Metadata/Monsters/PrimordialBlightedCore/PrimordialBlightedCore",
         BlightedRevulsion = "Metadata/Monsters/PrimordialBlightBoss/PrimordialBlightBoss";
 
+    // ---- Torvian's mages charging his holy beam (BOSS-53) -----------------------------------------------------------
+
+    private sealed class TorvianBeamState(int bossIndex, int[] mageIndices, double chargeAt)
+    {
+        public readonly int BossIndex = bossIndex;
+        public readonly int[] MageIndices = mageIndices;
+        public readonly double ChargeAt = chargeAt;
+        public readonly HashSet<int> ChargedMages = [];
+        public bool BeamStarted;
+        public int BeamStarts;
+    }
+
+    private TorvianBeamState? _torvian;
+
+    /// <summary>Number of currently living Torvian mages whose charge buff is active.</summary>
+    public int TorvianMagesCharged { get { lock (_lock) return _torvian?.ChargedMages.Count ?? 0; } }
+
+    /// <summary>Whether Torvian's holy beam phase has started (via all 3 living mages or the 25% life threshold).</summary>
+    public bool TorvianBeamStarted { get { lock (_lock) return _torvian?.BeamStarted == true; } }
+
+    /// <summary>How many times Torvian's holy beam phase has triggered (at most 1 per attempt).</summary>
+    public int TorvianBeamStarts { get { lock (_lock) return _torvian?.BeamStarts ?? 0; } }
+
+    /// <summary>Starts tracking Torvian and any of his three arena mages present in the session.</summary>
+    internal void StartTorvianEncounter(int bossIndex, double now)
+    {
+        var mages = new List<int>();
+        for (int i = 0; i < _monsters.Count; i++)
+        {
+            if (i == bossIndex) continue;
+            if (Poe2BossesLate.TorvianMages.Any(m => string.Equals(m, _monsters[i].VarietyId, StringComparison.OrdinalIgnoreCase)))
+                mages.Add(i);
+        }
+        _torvian = new TorvianBeamState(bossIndex, [.. mages], now + Poe2BossesLate.TorvianChargeSeconds);
+    }
+
+    private void ResetTorvian() => _torvian = null;
+
+    private IReadOnlyList<byte[]> TorvianTick(double now)
+    {
+        if (_torvian is null)
+        {
+            for (int i = 0; i < _monsters.Count; i++)
+            {
+                if (MonsterAlive(i) && string.Equals(_monsters[i].VarietyId, Poe2BossesLate.TorvianId, StringComparison.OrdinalIgnoreCase))
+                {
+                    StartTorvianEncounter(i, now);
+                    break;
+                }
+            }
+            if (_torvian is null) return [];
+        }
+
+        var st = _torvian;
+        if (st.BossIndex < 0 || st.BossIndex >= _monsters.Count || !MonsterAlive(st.BossIndex))
+        {
+            st.ChargedMages.Clear();
+            return [];
+        }
+
+        var sent = new List<byte[]>();
+        foreach (int mi in st.MageIndices)
+        {
+            if (!MonsterAlive(mi))
+            {
+                if (st.ChargedMages.Remove(mi))
+                    sent.AddRange(RemoveBuff(MonsterId(mi), Poe2BossesLate.TorvianMageBuff));
+            }
+            else if (now >= st.ChargeAt && st.ChargedMages.Add(mi))
+            {
+                sent.AddRange(ApplyBuff(MonsterId(mi), Poe2BossesLate.TorvianMageBuff, double.PositiveInfinity, now));
+            }
+        }
+
+        if (!st.BeamStarted)
+        {
+            uint maxLife = Math.Max(1u, _monsters[st.BossIndex].Object.Life);
+            double lifeFraction = (double)MonsterLife(st.BossIndex) / maxLife;
+            bool allThreeCharged = st.ChargedMages.Count >= Poe2BossesLate.TorvianMages.Length;
+            bool atThreshold = lifeFraction <= Poe2BossesLate.TorvianBeamLifeFraction;
+            if (allThreeCharged || atThreshold)
+            {
+                st.BeamStarted = true;
+                st.BeamStarts++;
+            }
+        }
+        return sent;
+    }
+
     /// <summary>The swarm of the Blighted Crypt: the area's own four packs, each with its MinCount (MonsterPacks 532 to 535).</summary>
     public static readonly IReadOnlyList<(string Variety, int Count)> BlightedSwarm =
     [

@@ -8421,8 +8421,8 @@
     "test": "BossesLateScriptsPoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Added Torvian's three arena mages (TwilightOrderSorcererGuardBossAttack/Defence_/Utility, MonsterVarieties 1661-1663) and twilight_order_holy_fire charge buff in Poe2BossesLate and BossesLate.TorvianTick; verified in BossesLateScriptsPoe2Tests that all 3 living mages start the holy beam early, 2 living mages do not, and with all 3 dead it starts once at 25% boss life."
   },
   {
     "id": "BOSS-54",

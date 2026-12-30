@@ -1446,6 +1446,7 @@ public sealed partial class InstanceSessionPoe2
         RollTick(now);
         ApproachTick(now);
         var sent = LandAndRunQueue(now);
+        sent.AddRange(TorvianTick(now));
         HolyTick(now, sent);
         MistTick(now, sent);
         VesselTick(now);

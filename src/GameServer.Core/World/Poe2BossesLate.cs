@@ -699,4 +699,26 @@ public static partial class Poe2BossesLate
         return (life, damage) == (1, 1) ? m
             : m with { Object = m.Object with { Life = (uint)Math.Max(1, Math.Round(m.Object.Life * life)) }, Attack = More(m.Attack), Ranged = More(m.Ranged) };
     }
+
+    // ---- Torvian's three mages and holy beam (BOSS-53) --------------------------------------------------------------
+
+    public const string TorvianId = "Metadata/Monsters/TwilightOrderSoldiers/TwilightOrderGuardBoss";
+
+    /// <summary>The three Twilight Order mages in Torvian's arena (MonsterVarieties 1661, 1662, 1663 on build 27643583):
+    /// Cnaeus (Attack), Oathsworn (Defence), Vel Anxa (Utility).</summary>
+    public static readonly string[] TorvianMages =
+    [
+        "Metadata/Monsters/TwilightOrderSorceror/TwilightOrderSorcererGuardBossAttack",
+        "Metadata/Monsters/TwilightOrderSorceror/TwilightOrderSorcererGuardBossDefence_",
+        "Metadata/Monsters/TwilightOrderSorceror/TwilightOrderSorcererGuardBossUtility",
+    ];
+
+    /// <summary>Buff each living mage channels onto Torvian (BuffDefinitions 2820).</summary>
+    public const string TorvianMageBuff = "twilight_order_holy_fire";
+
+    /// <summary>Life fraction threshold for Torvian's holy beam phase when fewer than three mages charge it.</summary>
+    public const double TorvianBeamLifeFraction = 0.25;
+
+    /// <summary>Seconds a living mage channels before its charge buff is up.</summary>
+    public const double TorvianChargeSeconds = 6.0;
 }

@@ -271,4 +271,79 @@ public class BossesLateScriptsPoe2Tests
         Assert.Equal(3, hurt.Count);
         Assert.All(actions.Zip(hurt), p => Assert.InRange(p.Second - p.First, 0.45, 0.6));
     }
+
+    [Fact]
+    public void Torvian_mages_start_holy_beam_early_with_three_not_with_two_and_fallback_to_life_threshold_once()
+    {
+        var buffs = new Poe2Buffs([new(Poe2BossesLate.TorvianMageBuff, 2820, true, 0, 0, false, [], "")]);
+
+        InstanceSessionPoe2 MakeArena()
+        {
+            var torvian = new Poe2Monster(Poe2BossesLate.TorvianId, 1665, 50,
+                new MonsterObjectPoe2(220, 200, 1000, MonsterObjectPoe2.BaseComponents));
+            var mages = Poe2BossesLate.TorvianMages.Select((id, idx) =>
+                new Poe2Monster(id, (ushort)(1661 + idx), 50,
+                    new MonsterObjectPoe2(215 + idx * 5, 215, 100, MonsterObjectPoe2.BaseComponents))).ToArray();
+            var s = new InstanceSessionPoe2(
+                new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 5000, Skills: Poe2StartingSkills.For(Poe2Classes.Of(CharacterClass.Warrior))),
+                monsters: [torvian, .. mages], random: new Random(1))
+            {
+                Buffs = buffs,
+            };
+            s.Handle(Convert.FromHexString("009A003533F5D53A64F181"), -InstanceSessionPoe2.ArrivalSeconds);
+            return s;
+        }
+
+        static void Hurt(InstanceSessionPoe2 s, int idx, int damage, double now) =>
+            ((IEnumerable<byte[]>)typeof(InstanceSessionPoe2).GetMethod("DamageMonsterQuietly",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(s, [idx, damage, now])!).ToList();
+
+        static void Advance(InstanceSessionPoe2 s, double from, double to)
+        {
+            for (double t = from; t <= to + 1e-9; t += 0.1) s.Tick(t);
+        }
+
+        // 1. All 3 mages alive: beam starts early (at 100% boss life) once all 3 buffs are up.
+        var three = MakeArena();
+        three.Tick(0.0);
+        Assert.False(three.TorvianBeamStarted);
+        Advance(three, 0.1, Poe2BossesLate.TorvianChargeSeconds - 0.2);
+        Assert.False(three.TorvianBeamStarted);
+        Advance(three, Poe2BossesLate.TorvianChargeSeconds - 0.1, Poe2BossesLate.TorvianChargeSeconds + 0.2);
+        Assert.Equal(3, three.TorvianMagesCharged);
+        Assert.True(three.TorvianBeamStarted);
+        Assert.Equal(1, three.TorvianBeamStarts);
+
+        // 2. Kill 1 mage before charge completes: 2 living mages cannot start the beam early.
+        var two = MakeArena();
+        two.Tick(0.0);
+        Hurt(two, 1, 500, 1.0); // kill first mage
+        Advance(two, 0.1, Poe2BossesLate.TorvianChargeSeconds + 1.0);
+        Assert.Equal(2, two.TorvianMagesCharged);
+        Assert.False(two.TorvianBeamStarted);
+
+        // 3. Kill all 3 mages: beam stays off above 25% life and starts once at the 25% life threshold.
+        var none = MakeArena();
+        none.Tick(0.0);
+        Hurt(none, 1, 500, 0.5);
+        Hurt(none, 2, 500, 0.5);
+        Hurt(none, 3, 500, 0.5);
+        Advance(none, 0.1, Poe2BossesLate.TorvianChargeSeconds + 1.0);
+        Assert.Equal(0, none.TorvianMagesCharged);
+        Assert.False(none.TorvianBeamStarted);
+
+        // Drop boss to 50% life: still above 25%, beam not started.
+        Hurt(none, 0, 500, 8.0);
+        none.Tick(8.1);
+        Assert.False(none.TorvianBeamStarted);
+
+        // Drop boss to 25% life: beam starts once and does not re-trigger on further damage/ticks.
+        Hurt(none, 0, 250, 8.2);
+        none.Tick(8.3);
+        Assert.True(none.TorvianBeamStarted);
+        Assert.Equal(1, none.TorvianBeamStarts);
+        Hurt(none, 0, 100, 8.4);
+        none.Tick(8.5);
+        Assert.Equal(1, none.TorvianBeamStarts);
+    }
 }

@@ -498,6 +498,20 @@ and G3_1 seed 1 agree in every draw of the generator and in the tile hash):
 - *A room tagged "special…"* has no tag once its number is read (`0x142da7a41`), so it does not close its cells to overlays
   (G1_11's DeadBull, Barrow and Landmark rooms). 26744644 does the same.
 
+### Conquerors supply site contents (`LEAGUE-02`)
+
+`ConquerorsSuppliesNoMonsters` (`Supplies_NoMonsters_01.arm`) and `ConquerorsSuppliesEzomyte` (`Act1_Supplies_01.arm`,
+`Act1_Supplies_02.arm`, `Act1_Supplies_03.arm`) place the exact same three room-line types across every room variant and
+across seeds 1, 2, and 3 on Steam build `27643583`:
+
+| Room-line type | Count / room | Role | Model / links | Monster / chest data |
+|---|---|---|---|---|
+| `Metadata/MiscellaneousObjects/Doodad` | 3–7 | **drawn** (client-only scenery) | `Supplies_01.ao`, `Felling_Torch.ao`, `RockBucket.ao`, wagons, crates, corpses | None |
+| `Metadata/Terrain/Leagues/Conquerors/Encounters/Supplies/GenericGuardWerewolfSpawner` | 1 | **server-only** (spawner marker, extends `SupplyEncounterBase`) | `Marker_Pin_Monster_01.ao`; linked to 1 `"main_chest"` and 2 `"small_chest"` | `data/poe2/supply-camps.json`: guards `conq-werewolfguardencounter-guards` (`Metadata/Monsters/Conquerors/Encounters/CourtGuards`) + area natives (`RetchSkeleton*`, `WerewolfPack1`, `RustedSoldier*`); **all present** in `data/poe2/monster-varieties*.json` |
+| `Metadata/MiscellaneousObjects/ServerDoodadNoBlocking` | 3 | **server-only / opened** (chest placeholders) | 1× `Metadata/Chests/Conquerors/StandardCrate.ao` (`main_chest`), 2× `Metadata/Chests/Conquerors/SmallerPersonalChest.ao` (`small_chest`) | Opened as Conquerors supply chests after the camp guards are cleared |
+
+Verified by `Poe2LeagueFeatureTests.Conquerors_supply_features_roll_consistently_across_three_seeds`.
+
 New in this build, the placer also clears the height of the vertices inside the spot (`0x1423ff8e0`).
 
 For implementation history of the shared terrain algorithms, consult the [archived generator notes](https://github.com/Ehco/ExileX2/blob/965c2b49796275cbb06e1e192415cb5a9aea9ae3/Agents/docs/re/011-level-generation.md). The active generator reads PoE2 files only.

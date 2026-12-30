@@ -88,6 +88,30 @@ public class Poe2LeagueFeatureTests
         Assert.Empty(Rolled(map with { IsTown = true, Conquerors = "ConquerorsSuppliesNoMonsters" }, 1).Features);
     }
 
+    // LEAGUE-02: both ConquerorsSuppliesNoMonsters and ConquerorsSuppliesEzomyte roll consistently across three seeds.
+    [Fact]
+    public void Conquerors_supply_features_roll_consistently_across_three_seeds()
+    {
+        var leagues = new byte[4 + 14 * 254 + 8];
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(leagues, 14);
+        for (int row = 0; row < 14; row++) System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(leagues.AsSpan(4 + row * 254 + 0x8a), 1);
+        leagues.AsSpan(4 + 14 * 254).Fill(0xbb);
+        byte[]? Read(string path) => path == "Data/Balance/CoreLeagues.datc64" ? leagues : null;
+        var map = new AreaInfo("G1_5", false, [], LeagueChance: at => at == 0x74 ? 100 : 0);
+
+        foreach (string feature in new[] { "ConquerorsSuppliesNoMonsters", "ConquerorsSuppliesEzomyte" })
+        {
+            foreach (uint seed in new uint[] { 1, 2, 3 })
+            {
+                var rng = new LevelRandom(seed);
+                var rolled = Poe2LeagueFeatures.Roll(map with { Conquerors = feature }, rng, Read);
+                var only = Assert.Single(rolled);
+                Assert.Equal((feature, 1), (only.Name, only.Count));
+                Assert.Equal(0L, rng.Draws);
+            }
+        }
+    }
+
     [Fact]
     public void The_extra_chance_rolls_last_and_the_base_adds()
     {

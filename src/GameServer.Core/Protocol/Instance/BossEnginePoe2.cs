@@ -176,6 +176,9 @@ public sealed record BossMovePoe2(string Name)
     /// <summary>He blocks nobody's way from his clip's <c>stop_collidable</c> to its <c>start_collidable</c>; a burrow, from its dive until he is up.</summary>
     public bool Submerges { get; init; }
 
+    /// <summary>No action is sent as it begins, nor a stance noted: its <see cref="Use"/> tells the client all he does.</summary>
+    public bool Unsent { get; init; }
+
     /// <summary>A trigger whose part strikes her at each of its points, not once in all.</summary>
     public bool EachPointStrikes { get; init; }
 

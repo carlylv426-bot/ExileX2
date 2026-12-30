@@ -159,7 +159,7 @@ public sealed partial class InstanceSessionPoe2
             OnAggro = later ? LaterFormArrives : b.Id == Connal ? (ctx, now) => ctx.SetState("fight", 1) : null,
             Phases = phases,
         };
-        return b.Id == BeastTwo ? WithCocoon(script, b, all, table) : script;
+        return b.Id == BeastTwo ? WithCocoon(script, b, all, table) : b.Id.StartsWith(Siren, StringComparison.Ordinal) ? WithShore(script) : script;
     }
 
     // A stage begins: the boss is busy for the clip of its change, whose events set the states and give its life back. A stance

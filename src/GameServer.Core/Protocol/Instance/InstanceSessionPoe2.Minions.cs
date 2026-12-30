@@ -831,8 +831,10 @@ public sealed partial class InstanceSessionPoe2
         // (KeywordPopups Totem: "Totems are not Minions").
         // "Companions gain your Strength" (virtual_companion_additional_strength, 0x142782f10: all of it). What it gives them is not in the
         // client: Path of Building (PoE2, CalcPerform.lua, StrengthAddedToCompanions) counts the player's own 2 life a point, before the increases.
-        if (!totem && Poe2PassiveStats.Enabled && PassiveStat("companions_gain_your_strength") != 0 && GemOf(skillId)?.Gem.Effect.Is(CreatesCompanion) == true)
-            type = type with { Object = type.Object with { Life = type.Object.Life + 2 * (uint)Math.Max(0, CurrentSheet().Strength) } };
+        // The Squire's is the one he was made with, which SquireTick follows from then on.
+        if (!totem && GemOf(skillId)?.Gem.Effect.Is(CreatesCompanion) == true
+            && (type.VarietyId == Poe2Squire.Variety && SquireNow() is { } squire ? squire.Lent : StrengthForCompanions()) is > 0 and var gained)
+            type = type with { Object = type.Object with { Life = type.Object.Life + (uint)(LifePerStrengthGained * gained) } };
         double lifeMore = (supports?.MinionLifeMore ?? 1) * GiganticFactor(supports, totem, skillId) * (1 + MinionGemStat(skillId, "active_skill_minion_life_+%_final") / 100.0) * (type.VarietyId == Poe2Squire.Variety ? 1 : MinionIncrease(totem ? "totem_life_+%" : "minion_maximum_life_+%",
             (!totem && Poe2PassiveStats.Enabled && GemOf(skillId)?.Gem.Effect.Is(CreatesCompanion) == true ? PassiveStatBag().GetValueOrDefault("companion_maximum_life_+%") / 100.0 : 0)
                 + (IsSpike(type.VarietyId) ? PassiveStat("offering_life_+%") / 100.0 : 0)));   // the Squire's are Toughness (SquireTaken)

@@ -80,11 +80,17 @@ public sealed partial class InstanceSessionPoe2
 
         public int Of(string stat) => Gear.GetValueOrDefault(stat);
 
+        // The player's Strength he has gained (StrengthForCompanions): in Strength already.
+        public int Lent { get; init; }
+
+        // What a unique weapon of his triggers (InstanceSessionPoe2.SquireItems.cs), by its row; made with his skills.
+        public Dictionary<byte, SquireSkill> Showers { get; } = [];
+
         // His skills, made when first asked for; From: the worn items, the gems in his sockets and his gem's level.
         public IReadOnlyList<SquireSkill>? Skills { get; set; }
         public required IReadOnlyList<object> From { get; init; }
 
-        public bool Same(Squire o) => (Level, Strength, Dexterity, Intelligence, Armour, Evasion, EnergyShield) == (o.Level, o.Strength, o.Dexterity, o.Intelligence, o.Armour, o.Evasion, o.EnergyShield)
+        public bool Same(Squire o) => Lent == o.Lent && (Level, Strength, Dexterity, Intelligence, Armour, Evasion, EnergyShield) == (o.Level, o.Strength, o.Dexterity, o.Intelligence, o.Armour, o.Evasion, o.EnergyShield)
             && From.SequenceEqual(o.From) && Gear.Count == o.Gear.Count && Gear.All(e => o.Gear.TryGetValue(e.Key, out int v) && v == e.Value);
     }
 
@@ -127,7 +133,8 @@ public sealed partial class InstanceSessionPoe2
         var (gem, own) = _gems[slot];
         var level = gem.At(EquippedLevel(gem, own, slot))?.Combat;
         int all = gem.Effect.Stat(level, 0, "additional_all_attributes"), each = gem.Effect.Stat(level, 0, "mercenary_companion_attributes_per_socketed_gem_of_attribute");
-        var (strength, dexterity, intelligence) = (all, all, all);
+        int lent = StrengthForCompanions();
+        var (strength, dexterity, intelligence) = (all + lent, all, all);
         foreach (var socketed in SupportsOf(slot).Select(s => s.Gem).Concat(also is null ? [] : [also]))
         {
             int kinds = (socketed.Strength > 0 ? 1 : 0) + (socketed.Dexterity > 0 ? 1 : 0) + (socketed.Intelligence > 0 ? 1 : 0), adds = kinds == 1 ? each * 2 : each;
@@ -149,8 +156,10 @@ public sealed partial class InstanceSessionPoe2
                 (armour, evasion, shield) = (armour + a, evasion + e, shield + es);
             }
             var (s, d, i) = Poe2CharacterStats.AttributesOf(gear, strength, dexterity, intelligence);
+            AddByAttributes(gear, s, d, i);
             var made = new Squire(Poe2Squire.LevelAt(_level), s, d, i, gear, armour, evasion, shield)
             {
+                Lent = lent,
                 From = [.. Poe2Squire.Rows.SelectMany(row => _squireGear[row].Items.Select(e => (object)e.Item)), .. SupportsOf(slot).Select(g => (object)(g.Gem, g.Level)), EquippedLevel(gem, own, slot)],
             };
             if (worn.RemoveWhere(row => !made.Meets(_squireGear[row].Items[0].Item, SquireWears(row)!, _modTable)) == 0) return made;
@@ -242,7 +251,7 @@ public sealed partial class InstanceSessionPoe2
     {
         if (!Poe2Squire.Enabled || !IsSquire(skill.Id) || SquireNow() is not { } squire
             || SkillKind(skill.Id) is not { Info.Variety: { } variety } kind || SkillMinionType(variety, kind.Combat) is not { } type) return skill;
-        int life = _minions.Find(m => m.SkillId == skill.Id)?.MaximumLife ?? (int)SquireType(type).Object.Life;
+        int life = _minions.Find(m => m.SkillId == skill.Id)?.MaximumLife ?? (int)SquireType(type).Object.Life + LifePerStrengthGained * squire.Lent;
         return skill with
         {
             Minions = [[(Poe2CharacterStats.MaximumLife, life), (Poe2CharacterStats.Strength, squire.Strength),
@@ -267,7 +276,7 @@ public sealed partial class InstanceSessionPoe2
         _nextSquire = now + SquireStepSeconds;
         if (SquireSlot() is not byte slot) { (_squire, _squireEntry, _squireTold) = (null, [], 0); yield break; }
         var before = _squire;
-        double had = before?.Of("base_maximum_life") ?? 0;
+        int had = before is null ? 0 : SquireFlatLife(before);
         var squire = MakeSquire(slot);
         bool same = before is not null && squire.Same(before);
         if (same) squire = before!;
@@ -277,7 +286,7 @@ public sealed partial class InstanceSessionPoe2
         {
             if (out_.Monster.Level != squire.Level)
                 foreach (var m in SquireGrows(out_, now)) yield return m;
-            else if (squire.Of("base_maximum_life") - had is not 0 and var change)
+            else if (SquireFlatLife(squire) - had is not 0 and var change)
                 foreach (var m in SquireLife(out_, change)) yield return m;
             if (!same && _minions.Find(m => m.SkillId == skillId) is { } armed)
             {

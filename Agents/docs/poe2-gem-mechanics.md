@@ -755,9 +755,14 @@ The rules below are the 1.0 client's (27491293), in `InstanceSessionPoe2.Minions
       `level` less one, or 0 without `mercenary_companion_level_equals_player_level_minus_1` (`0x140549ec0`, `0x14211bb20`). Seen live on
       2026-12-29 without them: all zeros in the panel and every item refused. With them: not seen yet.
   - Not built: riding the Rhoa, the mercenary, native Spirit Vessel sockets and actor, Demon
-    Magus, Keeper of the Flame, Dead Ringer; Lunar Blessing,
-    Strength of companions (`companions_gain_your_strength`: the +2 life for each is only told of the player).
+    Magus, Keeper of the Flame, Dead Ringer; Lunar Blessing.
   - Companions with the player's Strength (`companions_gain_your_strength`): it gives 2 life a point, as Path of Building has it; the client only sums it.
+    The Squire, the only one with attributes of his own, also has it as Strength: for his items and gems and for the lines that count by it. While he is
+    out it follows the player's.
+  - The special lines of the Squire's items (`InstanceSessionPoe2.SquireItems.cs`), with his own attributes: Iron Will and Iron Grip, Crown of Eyes, added fire
+    damage per 25 Strength, movement speed, life by the second, by the hit, by the kill and leeched, stun build-up, Overkill damage spread, Sundered Armour
+    and Molten Shower (its damage only: his Actor has no record of the skill, so the client does not draw it). The other lines a weapon has for its own
+    hits do nothing for him yet.
 - **Totems with socketed skills** (`InstanceSessionPoe2.MetaTotems.cs`; varieties by SkillTotemVariations, the socketed skills' rules by the
   hidden support's constants, `Gem.MetaStats`). The player pays each use (`parent_pays_for_me`) and the hits take the player's stats.
   Spell Totem: 3 Power or Endurance Charges; 20 % more damage per Power, 20 % more life and duration per Endurance Charge; spells of the

@@ -349,6 +349,8 @@ public sealed class AccountService(IAccountStore store, TimeProvider? clock = nu
         {
             var c = store.FindCharacter(characterName);
             if (c is null) return Result<Character>.Fail(AuthError.NotFound);
+            // The waystone and its map are one write: with another layout's Atlas neither is taken.
+            if (atlas is not null && !OfSavedLayout(c.Poe2Atlas, atlas)) return Result<Character>.Fail(AuthError.SessionInvalid);
             var u = c with { Items = [.. items] };
             if (progress is not null) u = u with { Experience = progress.Experience, Gold = progress.Gold };
             if (gems is not null) u = u with { SkillGems = [.. gems] };
@@ -464,6 +466,10 @@ public sealed class AccountService(IAccountStore store, TimeProvider? clock = nu
         }
     }
 
+    // An Atlas names its layout, and once one is saved it is that one.
+    private static bool OfSavedLayout(SavedAtlasPoe2? kept, SavedAtlasPoe2 atlas) =>
+        atlas.Seed != 0 && (kept is not { Seed: not 0 } || kept.Seed == atlas.Seed);
+
     // A completed node stays completed in the same layout, also when an older write arrives late; the open map is the new one's.
     private static SavedAtlasPoe2 Merged(SavedAtlasPoe2? kept, SavedAtlasPoe2 atlas) =>
         atlas with { Completed = [.. atlas.Completed.Union(kept?.Seed == atlas.Seed ? kept.Completed : []).Order()] };
@@ -478,7 +484,7 @@ public sealed class AccountService(IAccountStore store, TimeProvider? clock = nu
             var c = store.FindCharacter(characterName);
             if (c is null) return Result<Character>.Fail(AuthError.NotFound);
             var kept = c.Poe2Atlas;
-            if (c.Id != characterId || atlas.Seed == 0 || kept is { Seed: not 0 } old && old.Seed != atlas.Seed)
+            if (c.Id != characterId || !OfSavedLayout(kept, atlas))
                 return Result<Character>.Fail(AuthError.SessionInvalid);
             var merged = Merged(kept, atlas);
             var open = atlas.Open ?? kept?.Open;

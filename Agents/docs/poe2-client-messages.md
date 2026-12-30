@@ -662,8 +662,8 @@ portal in the field has 7/4 pi in every area (15 of 15); the one back in town ha
 `in_grace_period` (key 7579) and `cannot_be_damaged`. It has no length: it goes (`0x1ec`, and `0x1d3` with fourteen stats at 0) about 0.05 s after her first act (a movement key, a
 click to walk, a skill) once the client has said `0x221`; what she does while it still loads does not count. 25 of 25 arrivals, 0.3 to 48.9 s, no hit on her before; the other 13, in
 areas without a monster, show no end. A move inside an area (`0x1dd`) gives it again (15 recorded; the buff names 5 or 10 s, yet one lasted 27.8 s, until her act).
-On the server the monsters rest that long instead (`InstanceSessionPoe2.HoldMonsters`, `Game_POE2_ARRIVAL_REST`); the buff and its stats are not sent, and a move inside an area
-does not protect. After a resurrection nothing is recorded: there they wait at most 3 s, as before.
+On the server the monsters rest that long instead (`InstanceSessionPoe2.HoldMonsters`, `Game_POE2_ARRIVAL_REST`); the buff and its stats are not sent on an arrival.
+After a resurrection nothing is recorded: there they wait at most 3 s, as before.
 
 **Protected after a move** (1.0.1, recorded 2026-12-29: 15 of 16 moves inside an area). In the frame of the `0x1dd`, all with the cause `0xfffffffe`: `0x1fc`, `0x1df` (angle 0, not
 locked), `0x1dd` (`0x7fffffff`, `0x7f7fffff`), `0x1eb` of `grace_period` (row 6, no source, flag 2, 10, 5 or 1 s) and `0x1d3` with fourteen stats at 1, among them `in_grace_period`

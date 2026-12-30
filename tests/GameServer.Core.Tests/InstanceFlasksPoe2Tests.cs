@@ -123,7 +123,9 @@ public class InstanceFlasksPoe2Tests
         session.Tick(1);
         var inSlot0 = session.Flasks.Single(f => f.X == 0);
 
-        Assert.Equal(["00DE"], Ids(session.Handle(Convert.FromHexString("008C0000000000"), 1)));
+        var drunk = session.Handle(Convert.FromHexString("008C0000000000"), 1);
+        Assert.Equal(["0297", "00DE"], Ids(drunk));
+        Assert.Equal("0297" + "00" + LifeFlask.Hash.ToString("X8") + "000000000000000000000000", Convert.ToHexString(drunk[0]));   // its sound
         Assert.True(session.Flasks.Single(f => f.X == 0).Item.Charges < inSlot0.Item.Charges);
         Assert.Empty(session.Handle(Convert.FromHexString("008C0000000009"), 1));   // an empty slot
     }
@@ -139,7 +141,7 @@ public class InstanceFlasksPoe2Tests
 
         var reply = session.Handle(Use(FlaskBar, life), 1);
 
-        Assert.Equal(["00DE"], Ids(reply));
+        Assert.Equal(["0297", "00DE"], Ids(reply));
         Assert.Equal(50, session.Flasks.Single(f => f.Item.TypeHash == LifeFlask.Hash).Item.Charges);
         // 50 life over 3 seconds: 16 after one second, 31 after 1.9 (before the zombie's next hit at 3).
         Assert.Contains(InstanceCombatPoe2.LifeUpdate(Player, 34), session.Tick(2));
@@ -154,7 +156,7 @@ public class InstanceFlasksPoe2Tests
         var session = InWorld(damage: 0);
         uint mana = session.Flasks[1].Id;
         // No mana is spent yet: a use at full mana spends charges and moves nothing.
-        Assert.Equal(["00DE"], Ids(session.Handle(Use(FlaskBar, mana), 0)));
+        Assert.Equal(["0297", "00DE"], Ids(session.Handle(Use(FlaskBar, mana), 0)));
         Assert.DoesNotContain("01CF", Ids(session.Tick(3)));
         Assert.Equal(48, session.PlayerMana);
     }
@@ -167,7 +169,7 @@ public class InstanceFlasksPoe2Tests
 
         for (int use = 0; use < 6; use++)
         {
-            Assert.Single(session.Handle(Use(FlaskBar, session.Flasks[0].Id), use));
+            Assert.Equal(["0297", "00DE"], Ids(session.Handle(Use(FlaskBar, session.Flasks[0].Id), use)));
         }
 
         Assert.Equal(0, session.Flasks[0].Item.Charges);

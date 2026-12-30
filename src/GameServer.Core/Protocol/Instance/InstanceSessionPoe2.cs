@@ -598,8 +598,9 @@ public sealed partial class InstanceSessionPoe2
         if (InWorld && InstanceItemsPoe2.ReadGridPlace(message) is { } gridPlace)
             return gridPlace.InventoryId == _saleMine?.InventoryId ? [.. PlaceItem(gridPlace), .. Quote()] : PlaceItem(gridPlace);
         if (InWorld && InstanceItemsPoe2.ReadPlace(message) is { } place) return PlaceItem(place);
-        if (InWorld && InstanceItemsPoe2.ReadUseOn(message) is { } useOn) return UseItemOn(useOn);
-        if (InWorld && InstanceItemsPoe2.ReadUseTypeOn(message) is { } useTypeOn) return UseItemOn(useTypeOn);
+        if (InWorld && InstanceItemsPoe2.ReadUseOn(message) is { } useOn)
+            return Used(CraftingInventoryOf(useOn.InventoryId)?.Find(useOn.ItemId)?.Item.TypeHash, () => UseItemOn(useOn));
+        if (InWorld && InstanceItemsPoe2.ReadUseTypeOn(message) is { } useTypeOn) return Used(useTypeOn.TypeHash, () => UseItemOn(useTypeOn));
         if (InWorld && InstanceItemsPoe2.ReadUseOnObject(message) is { } useOnObject) return UseItemOnObject(useOnObject, now);
         if (InWorld && InstanceForesightPoe2.Read(message) is { } foresee) return Foresee(foresee);
         if (InWorld && InstanceItemsPoe2.ReadQuickEquip(message) is { } quickEquip) return QuickEquipItem(quickEquip);
@@ -627,11 +628,12 @@ public sealed partial class InstanceSessionPoe2
         if (InWorld && InstanceEquipmentPoe2.ReadSwapWeaponSet(message) is byte weaponSet) return SwapWeaponSet(weaponSet);
         // 0x70 names the inventory: a right-click in the main inventory uses the item there (a quest item, wave 50).
         if (InWorld && InstanceFlasksPoe2.ReadUseFlask(message) is { } flask)
-            return IsBag(flask.InventoryId) ? UseItem(flask.ItemId) : UseFlask(flask, now);
+            return Used((IsBag(flask.InventoryId) ? _mainInventory : _flasks).Find(flask.ItemId)?.Item.TypeHash,
+                () => IsBag(flask.InventoryId) ? UseItem(flask.ItemId) : UseFlask(flask, now));
         // The flask bar's slot (build 26744644): the flask whose cell is that slot.
         if (InWorld && InstanceFlasksPoe2.ReadUseFlaskSlot(message) is uint slot)
             return _flasks.Items.FirstOrDefault(e => e.X == slot) is { } inSlot
-                ? UseFlask(new(_flasks.InventoryId, inSlot.Id), now) : [];
+                ? Used(inSlot.Item.TypeHash, () => UseFlask(new(_flasks.InventoryId, inSlot.Id), now)) : [];
         // Before all that answers with the used skill's action, also on a chest, an item or a person.
         if (InWorld && InstanceSkillsPoe2.ReadUseSkill(message, out _) is { } ender && ClientEnderRefused(ender.SkillId))
         {

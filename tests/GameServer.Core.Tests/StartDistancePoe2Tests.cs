@@ -129,8 +129,8 @@ public partial class StartDistancePoe2Tests
         for (double t = 0; t < (starts ? 12 : a.Boss ? 6 : 0.2); t += 0.05)       // (its first decision: a walk into its distance is not a start; a boss, which cannot walk here, comes on first)
         {
             var sent = s.Tick(t);
-            // (An attack order it still walks for is no start: it begins with its 0x1ca.)
-            if (sent.FirstOrDefault(m => Starts(m, a.SkillId) && ((m[14] & 0x80) == 0 || m[^1] != InstanceSessionPoe2.OrderLast || sent.Any(b => b[0] == 1 && b[1] == InstanceSkillsPoe2.ActionBeginsId - 0x100))) is { } action && !starts)
+            // (An attack order it still walks for is no start: it begins with its 0x1ca. An action that begins at once says so, flag 0x400.)
+            if (sent.FirstOrDefault(m => Starts(m, a.SkillId) && ((m[14] & 0x80) == 0 || (m[13] & 0x04) != 0 || sent.Any(b => b[0] == 1 && b[1] == InstanceSkillsPoe2.ActionBeginsId - 0x100))) is { } action && !starts)
             {
                 int at = 15 + ((action[14] & 0x80) != 0 ? 4 : 0);       // id, u32, u32, u8, u16, u16 flags, the target's id with bit 0x80
                 foreach (ref int part in cell) Assert.True(InstanceMovementPoe2.TryReadCompactInt(action, ref at, out part));

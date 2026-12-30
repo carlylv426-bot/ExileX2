@@ -89,7 +89,6 @@ public class SinkingBodiesPoe2Tests
         _ = s.DamageMonsterQuietly(1, 1000, 1).ToList();
         Assert.Equal(2, s.CallsAtMost(Hyena, 4));
         Assert.Equal(41, InstanceSessionPoe2.HyenasKept);
-        // The table of bosses is made once a process, with the switch as it stands then (another test may have it off at that moment).
-        Assert.Contains(InstanceSessionPoe2.BossScripts.Find(Rathbreaker)!.Adds, a => a.Item1 == Hyena && (a.Item2 == InstanceSessionPoe2.HyenasKept || a.Item2 == InstanceSessionPoe2.HyenasAtOnce));
+        Assert.Contains((Hyena, 41), InstanceSessionPoe2.BossScripts.Find(Rathbreaker)!.Adds);
     }
 }

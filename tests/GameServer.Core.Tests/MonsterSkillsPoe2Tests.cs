@@ -175,7 +175,8 @@ public partial class MonsterSkillsPoe2Tests
             Assert.Equal(flags, order[13] << 8 | order[14]);
             uint named = System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(order.AsSpan(15));
             Assert.Equal(on, named == (atItself ? s.MonsterId(0) : s.PlayerId));
-            Assert.Equal(on ? 0xff : 0, order[^1]);
+            // Expectation changed for the plain action (0 before): no slot of the bar, as in all 38,376 recorded.
+            Assert.Equal(0xff, order[^1]);
             Assert.Equal(on, at + 1 < sent.Count && sent[at + 1].Message is [0x01, 0xca, ..] && sent[at + 1].At == sent[at].At);
         }
         finally { (InstanceSessionPoe2.HowlsAsRecorded, InstanceSessionPoe2.OrdersAsRecorded) = (was, others); }

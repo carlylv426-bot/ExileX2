@@ -25,7 +25,7 @@ public sealed partial class InstanceSessionPoe2
     public Poe2MonsterCries MonsterCries { get; set; } = Poe2MonsterCries.Default;
 
     // Its own, so that the fight's draws stay as they are.
-    internal Random CryRandom { get; set; } = new();
+    internal Random CryRandom { get; set; }
 
     // Who went for her already, and who was hurt already.
     private readonly HashSet<int> _wentForHer = [], _hurtOnce = [];

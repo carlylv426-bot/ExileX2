@@ -191,6 +191,7 @@ public sealed partial class InstanceSessionPoe2
         ChargeRandom = SessionRolls(95);
         SalvageRandom = SessionRolls(106);
         TriggerRandom = SessionRolls(1012);
+        CryRandom = SessionRolls(862);
         InitExperience(levelStarts, onLevel);
         InitChests(chests, openedChests, onChests);   // before the loot: dropped items' ids follow the chests'
         InitLoot(itemTypes, weapon);

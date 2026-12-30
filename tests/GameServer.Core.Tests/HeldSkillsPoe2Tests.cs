@@ -544,7 +544,8 @@ public class HeldSkillsPoe2Tests
         Assert.Equal(2, uses());
         Assert.InRange(session.PlayerMana, mana - 5, mana - 2);           // 5 paid, a little regenerated
         // Compact cells: the player (200, 200) twice, then the aim (200, 210).
-        Assert.EndsWith("80C880C880C880D2" + spark.ToString("X8") + "800200",
+        // Expectation changed: the last byte was 00; recorded 0xff, no slot of the bar.
+        Assert.EndsWith("80C880C880C880D2" + spark.ToString("X8") + "8002FF",
             Convert.ToHexString(next));
         session.Handle(Release, 0.8);
         Assert.Empty(Starts(session.Tick(2)));

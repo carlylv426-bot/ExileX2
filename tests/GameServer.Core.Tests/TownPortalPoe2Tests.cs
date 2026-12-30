@@ -71,10 +71,11 @@ public class TownPortalPoe2Tests
     {
         var session = Session("PortalBytes" + Guid.NewGuid());
         var action = Assert.Single(session.Handle(Create, 1));
-        // 0x1c8, the player, header, flags 0x8408, from (200, 200), target (200, 200), skill 0x20009759, sequence 0x8001, 00.
+        // 0x1c8, the player, header, flags 0x8408, from (200, 200), target (200, 200), skill 0x20009759, sequence 0x8001, ff.
+        // (Expectation changed: 00 before; recorded 0xff, no slot of the bar.)
         string cell = Convert.ToHexString(Compact(200));
         Assert.Equal("01C8" + session.PlayerId.ToString("X8") + "00000000" + "00" + "0000" + "8408"
-            + cell + cell + cell + cell + "20009759" + "8001" + "00", Convert.ToHexString(action));
+            + cell + cell + cell + cell + "20009759" + "8001" + "FF", Convert.ToHexString(action));
     }
 
     [Fact]

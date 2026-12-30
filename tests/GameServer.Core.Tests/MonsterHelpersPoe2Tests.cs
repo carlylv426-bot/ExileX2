@@ -389,7 +389,9 @@ public sealed class MonsterHelpersPoe2Tests : IDisposable
         }
         int[] gained = [.. Enumerable.Range(0, 5).Select(k => s.MonsterLife(k) - low[k])];
         if (!on) { Assert.Equal((-1.0, -1.0, 0), (near, slowed, gained.Sum())); return; }
-        Assert.Equal((219, 200), s.MonsterCell(0, near));       // it stood, so the ways below hold
+        // It stood, so the ways below hold: at most a cell nearer to her (its swings are timed by their pattern since 30 Dec 2026, no longer by the clip's event).
+        Assert.Equal(200, s.MonsterCell(0, near).Y);
+        Assert.InRange(s.MonsterCell(0, near).X, 219, 220);
         Assert.InRange(near, 8, 9.5);
         Assert.InRange(far - near, 0.3, 0.45);                  // 35 cells at 91 a second
         Assert.InRange(slowed - near, 0, 0.1);                 // 3 cells further than the near ally

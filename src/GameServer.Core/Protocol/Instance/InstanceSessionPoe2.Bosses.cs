@@ -1007,7 +1007,7 @@ public sealed partial class InstanceSessionPoe2
         bool scripted = move.DelaySeconds is > 0, needsLater = scripted || NotAtTheStart.Contains(skill?.Id ?? "");
         if (!move.OwnClock && (!scripted || BossClipTimes && body is null) && skill is not null && (BossClipTimes || skill.Played is not null ? clipKey : null) is { } key
             && ClockedSwing(_monsters[i], key, at, aim, (int)Math.Round(seconds * slow * 1000), move.Shape == BossShape.Melee,
-                s.SwingSequence, near: !scripted) is { } clocked && (!needsLater || clocked is { Source: "contact" or "sweep", ContactSeconds: > 0 }))
+                s.SwingSequence, near: !scripted, sweeps: skill.Active == "melee" && !move.HitPerContact) is { } clocked && (!needsLater || clocked is { Source: "contact" or "sweep", ContactSeconds: > 0 }))
         {
             if (scripted && move.Shape != BossShape.Melee)
             {

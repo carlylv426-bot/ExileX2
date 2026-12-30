@@ -136,7 +136,7 @@ public sealed partial class InstanceSessionPoe2
     // and, for one timed by its damage pattern, its sweep.
     private (double Contact, double Duration, bool Queueable, SweptSwing? Sweep)? ClockedHit(Poe2Monster monster, string? key, (int X, int Y) at,
         (int X, int Y) target, int attackMs, bool melee, ushort sequence, bool meleeAction = true) =>
-        ClockedSwing(monster, key, at, target, attackMs, melee, sequence, near: true) is { } t
+        ClockedSwing(monster, key, at, target, attackMs, melee, sequence, near: true, sweeps: meleeAction) is { } t
             ? (t.ContactSeconds, t.DurationSeconds, ClientPlaysQueued(t.Source, meleeAction),
                 SweepOf(t, key, at, target, attackMs, sequence, AnimationClips.StrikeShares(monster.Variety?.AttackEffect ?? -1, t.SweepSets))) : null;
 
@@ -288,7 +288,7 @@ public sealed partial class InstanceSessionPoe2
     {
         if (Distance(swing.From, cell) > reach) return [];
         if (_monsters[i].Variety is not { } v) return swing.Sweeps;
-        var (t, gap) = TimedSwing(_monsters[i], v, swing.Key, swing.From, swing.Aim, cell, swing.AttackMs, true, swing.Sequence);
+        var (t, gap) = TimedSwing(_monsters[i], v, swing.Key, swing.From, swing.Aim, cell, swing.AttackMs, true, swing.Sequence, sweeps: true);
         return t is not null ? t.SweepsSeconds : gap!.EndsWith(Poe2AnimationClips.NotCovered, StringComparison.Ordinal) ? [] : swing.Sweeps;
     }
 
@@ -385,7 +385,7 @@ public sealed partial class InstanceSessionPoe2
 
     // The same with the clip's whole timing (every contact event: a boss barrage's releases).
     private Poe2AnimationClips.SwingTiming? ClockedSwing(Poe2Monster monster, string? key, (int X, int Y) at,
-        (int X, int Y) target, int attackMs, bool melee, ushort sequence, bool near = false)
+        (int X, int Y) target, int attackMs, bool melee, ushort sequence, bool near = false, bool sweeps = false)
     {
         if (!Poe2AnimationClips.Enabled || monster.Variety is not { } v) return null;
         if (key is null)
@@ -393,7 +393,7 @@ public sealed partial class InstanceSessionPoe2
             Poe2AnimationClips.NoteGap($"{v.Id}", "the skill names no Animation key in the clips file");
             return null;
         }
-        var (t, gap) = TimedSwing(monster, v, key, at, target, target, attackMs, melee, sequence, near);
+        var (t, gap) = TimedSwing(monster, v, key, at, target, target, attackMs, melee, sequence, near, sweeps);
         if (t is null)
         {
             Poe2AnimationClips.NoteGap($"{v.Id} {key}", gap!);
@@ -404,14 +404,14 @@ public sealed partial class InstanceSessionPoe2
 
     // The timing of a swing from `at` aimed at `aim`, on a target at `struck`.
     private (Poe2AnimationClips.SwingTiming? Timing, string? Gap) TimedSwing(Poe2Monster monster, Poe2Monsters.Variety v, string key,
-        (int X, int Y) at, (int X, int Y) aim, (int X, int Y) struck, int attackMs, bool melee, ushort sequence, bool near = false)
+        (int X, int Y) at, (int X, int Y) aim, (int X, int Y) struck, int attackMs, bool melee, ushort sequence, bool near = false, bool sweeps = false)
     {
         // The sweep turns from the client's own facing (Poe2AnimationClock.SwingFacing: the 0x1c8's target cell less the
         // monster's, scaled to its attack distance and rounded) and reaches by its melee range (MeleeRange: the actor's
         // scale, its size and the player's body).
         var facing = Poe2AnimationClock.SwingFacing((aim.X - at.X, aim.Y - at.Y), v.MaximumAttackDistance);
         return AnimationClips.Swing(Stanced(monster, v.Id, key), key, sequence, monster.Object.Model, facing, (struck.X - at.X, struck.Y - at.Y),
-            attackMs / 1000.0, melee, SweepReach(v), near);
+            attackMs / 1000.0, melee, SweepReach(v), near, sweeps);
     }
 
     private static Poe2AnimationClock.Reach SweepReach(Poe2Monsters.Variety v) => new(v.ModelSizeMultiplier / 100.0, v.Body.Size, Poe2ClientReach.Player);

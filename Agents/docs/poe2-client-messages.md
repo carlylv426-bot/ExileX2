@@ -726,6 +726,21 @@ their chances, `0x1426508c7` and `0x142758170`), and a blocked blow pushes as an
 which the client knows nothing: such a blow deals its damage, but its swing takes her along only when the client's count lets it land
 (`Game_POE2_SURE_HITS_PUSH_AS_CLIENT`; three sweeps in our own game, 29 Dec, had put her up to 9 cells off). The player's attacks on monsters still start at random here.
 
+**When a monster's swing hits** (recorded on the official server, 28 and 29 Dec 2026, 1.0.1; from the action's begin, `0x1ca`, to the `0x1cd`, times the
+speed the clip plays at). A swing of the Melee class lands as its clip's damage pattern passes over the target, also when the clip has a `contact` event:
+
+| clip | contact event | pattern | recorded (10 %, middle, 90 %) |
+|---|---|---|---|
+| Blood Cretin attack_02 | 364 | 542 to 642 | 561, 591, 599 (31 hits) |
+| Blood Cretin attack_01 | 340 | 481 to 605 | 458, 469, 499 (19) |
+| Crag Leaper attack1 | 566 | 405 to 462 | 400, 432, 458 (18) |
+| Balbala attack_02 | 229 | 516 to 656, 729 to 820 | 529, 633, 793 (7) |
+| Werewolf Prowler attack_02 | 758 | 788 to 824, 832 to 894 | 788, 793, 820 (4) |
+
+The hit is told in the frame of the sweep or the one before it. The server tells it up to two frames before (`QueuedHitLeadSeconds`). The order
+(`0x1c8`) is no start of the swing: the monster may still have to walk (`0x1ca` begins it). `Poe2AnimationClips.SweepBeforeContact`; 116 plain swings of 85
+varieties have their event more than a frame outside every pattern.
+
 **Which action a `0x1cd` plays with** (projectile hits, 2026-12-01). The kind byte (reader `0x1419a3de0`): bit 0 apply
 now (`+0x98`), `0x10` u16 sequence (`+0x90`), `0x20` u8 detach index (`+0x92`), `0x40` u8 (`+0x93`, its top 3 bits the
 skill part `0x141980eb0` reads stats for), `0x80` u32 (`+0x9c`), `0x02` u8 miss (`+0x58`), then the target. The handler

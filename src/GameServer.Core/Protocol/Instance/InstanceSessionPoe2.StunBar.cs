@@ -161,7 +161,8 @@ public sealed partial class InstanceSessionPoe2
     {
         if (_hitToPicture is not { } made || made.Monster != i || made.At != now) return;
         _hitToPicture = null;
-        HitPicturePoe2.Stamp(made.Hit, dealt, HitTypes.AilmentThreshold(_monsters[i].Level) is > 0 and var level ? level : SpellMaximumLife(i), SpellMaximumLife(i));
+        HitPicturePoe2.Stamp(made.Hit, dealt, HitTypes.AilmentThreshold(_monsters[i].Level) is > 0 and var level ? level : SpellMaximumLife(i), SpellMaximumLife(i),
+            critical: _allyCritical ?? _criticalOn.Contains(i));
     }
 
     // Adds a share to one of the bytes of this frame's action hit on the i-th monster (none sent: nothing).

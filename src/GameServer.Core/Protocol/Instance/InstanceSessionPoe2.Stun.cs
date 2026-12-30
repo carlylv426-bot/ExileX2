@@ -501,12 +501,15 @@ public sealed partial class InstanceSessionPoe2
             ? dealt : [.. CarryPlayerStun(ToldAsBlocked(hit)), .. dealt, .. JoinsFight(hit) is { } joins ? [joins] : Array.Empty<byte[]>()];
     }
 
+    // Whether the hit the player took last was a critical one.
+    private bool _playerHitCritical;
+
     // The types and the strength of a hit the player took (HitPicturePoe2).
     private void StampPlayerPicture(byte[] hit)
     {
         if (hit.Length <= HitBuildupPoe2.KindAt || (hit[0] << 8 | hit[1]) != InstanceSkillsPoe2.ActionHitId) return;
         HitPicturePoe2.Stamp(hit, DamagePoe2.From(t => _playerHitParts.Where(p => TypeOf(p.Type) == t).Sum(p => (double)p.Amount)),
-            PlayerAilmentThreshold(observationTime), _maximumLife);
+            PlayerAilmentThreshold(observationTime), _maximumLife, _playerHitCritical);
     }
 
     // When the last blow of a monster reached the player.
@@ -521,6 +524,7 @@ public sealed partial class InstanceSessionPoe2
         _playerBlock = default;
         double hitBefore = _lastBlow;
         var dealt = damage.ToList();
+        (_playerHitCritical, _criticalOnPlayer) = (_criticalOnPlayer, false);     // of this hit alone: not every one rolls
         if (dealt.Count > 0 && LastDefence == DefenceOutcome.Hit) dealt.AddRange(SprintFall(hitBefore, _lastBlow));
         return dealt;
     }

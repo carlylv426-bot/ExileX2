@@ -6,7 +6,7 @@ namespace GameServer.Core.Protocol.Instance;
 /// What an action hit (0x1cd, <see cref="InstanceSkillsPoe2.ActionHit"/>) tells the client to show and to play: the types it dealt, how strong it was and the
 /// skill it came from.
 /// <list type="bullet">
-/// <item>flags, bits 0 to 4: the types that dealt damage (physical, fire, cold, lightning, chaos);</item>
+/// <item>flags, bits 0 to 4: the types that dealt damage (physical, cold, fire, lightning, chaos), 0x20: a critical hit;</item>
 /// <item>the u16 behind the target: bits 0-2 the type that dealt most, bits 3-5 how strong that type's part was, bits 6-8 how strong the physical part was,
 /// bits 9-13 which further types were strong enough for an effect of their own;</item>
 /// <item>kind bit 0x80, a u32: the skill. The client (1.0.1: 0x1418d5090) takes the skill of the hit's action, and this one when the action has ended; with
@@ -21,6 +21,17 @@ public static class HitPicturePoe2
 {
     /// <summary>Whether a hit tells its types, its strength and its skill (env <c>Game_POE2_HIT_PICTURE</c>, on unless "0": strength 0, the caller's types, no skill).</summary>
     public static bool Enabled { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_HIT_PICTURE") != "0";
+
+    /// <summary>Whether cold is told as type 1 and fire as type 2 (env <c>Game_POE2_COLD_BEFORE_FIRE</c>, on unless "0": the other way round, in the order of the
+    /// names, as was guessed). Recorded (29 Dec, 1.0.1): all 3077 hits that build up freeze have the bit 0x02; a hit with that bit alone names type 1, one with
+    /// 0x04 alone type 2 and never builds up freeze (222); the further types agree with the bits in every hit. The skeletons' fire casters deal 0x04 alone.</summary>
+    public static bool ColdBeforeFire { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_COLD_BEFORE_FIRE") != "0";
+
+    /// <summary>Whether a critical hit is told (env <c>Game_POE2_CRITICALS_TOLD</c>, on unless "0"). The client rolls none and shows and plays only what the flag
+    /// says. Recorded (28 Dec, 1.0.1): the player's hits with it deal 2.1 times as much as those without (111 and 1855), and 22 of 420 on her have it.</summary>
+    public static bool CriticalsTold { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_CRITICALS_TOLD") != "0";
+
+    public const byte CriticalFlag = 0x20;
 
     /// <summary>The strength from 0 to 7 of a part of a hit against what it is measured by.</summary>
     public static int Strength(double part, double measure) => part <= 0 || measure <= 0 ? 0 : (int)Math.Clamp(Math.Floor(14 * part / measure + 1e-9), 0, 7);
@@ -44,14 +55,16 @@ public static class HitPicturePoe2
         return (byte)bits;
     }
 
-    private static int Bit(DamageType type) => type switch
+    /// <summary>The number of a type in a hit: its bit in the flags and among the further types, and the main type.</summary>
+    internal static int Bit(DamageType type) => type switch
     {
-        DamageType.Physical => 0, DamageType.Fire => 1, DamageType.Cold => 2, DamageType.Lightning => 3, _ => 4,
+        DamageType.Physical => 0, DamageType.Cold => ColdBeforeFire ? 1 : 2, DamageType.Fire => ColdBeforeFire ? 2 : 1, DamageType.Lightning => 3, _ => 4,
     };
 
-    /// <summary>Writes the types and the strength into an action hit, in place.</summary>
-    internal static void Stamp(byte[] hit, DamagePoe2 dealt, double ailmentThreshold, double maximumLife)
+    /// <summary>Writes the types, the strength and whether it was critical into an action hit, in place.</summary>
+    internal static void Stamp(byte[] hit, DamagePoe2 dealt, double ailmentThreshold, double maximumLife, bool critical = false)
     {
+        if (critical && CriticalsTold && dealt.Total > 0) hit[StunPoe2.ActionHitFlagsAt + 1] |= CriticalFlag;
         if (!Enabled || dealt.Total <= 0) return;
         ref byte types = ref hit[StunPoe2.ActionHitFlagsAt + 1];
         types = (byte)(types & 0xe0 | TypeBits(dealt));

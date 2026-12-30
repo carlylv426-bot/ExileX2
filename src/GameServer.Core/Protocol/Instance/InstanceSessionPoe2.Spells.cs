@@ -2344,10 +2344,9 @@ public sealed partial class InstanceSessionPoe2
     // ---- the hit ----
 
     /// <summary>The action hit flags of a spell hit: damage dealt (0x4000), a spell (0x0080) and bit 1 &lt;&lt; type per
-    /// damage type (physical 0x01, fire 0x02, cold 0x04, lightning 0x08, chaos 0x10: Chaos Bolt's 0x4090 of wave 26 and
-    /// the melee hits' physical bit 0x01 fit it; not seen live for the others).</summary>
+    /// damage type (physical 0x01, cold 0x02, fire 0x04, lightning 0x08, chaos 0x10: <see cref="HitPicturePoe2"/>).</summary>
     public static ushort SpellHitFlags(IEnumerable<Poe2DamageType> types) =>
-        (ushort)(0x4080 | types.Aggregate(0, (f, t) => f | 1 << (int)t));
+        (ushort)(0x4080 | types.Aggregate(0, (f, t) => f | 1 << HitPicturePoe2.Bit(TypeOf(t))));
 
     // The factor of a spell's own damage over time of a type.
     // `ms`: how long it lasts, as far as it has a duration. Acute Affliction: "{0}% more non-Ailment damage over time if their duration is

@@ -9,8 +9,8 @@ namespace GameServer.Core.Tests;
 [Collection(SharedState.Name)]
 public sealed class HitPicturePoe2Tests : IDisposable
 {
-    readonly bool _on = HitPicturePoe2.Enabled;
-    public void Dispose() => HitPicturePoe2.Enabled = _on;
+    readonly (bool, bool, bool) _on = (HitPicturePoe2.Enabled, HitPicturePoe2.ColdBeforeFire, HitPicturePoe2.CriticalsTold);
+    public void Dispose() => (HitPicturePoe2.Enabled, HitPicturePoe2.ColdBeforeFire, HitPicturePoe2.CriticalsTold) = _on;
 
     static ushort U16(byte[] m, int at) => BinaryPrimitives.ReadUInt16BigEndian(m.AsSpan(at));
 
@@ -35,12 +35,45 @@ public sealed class HitPicturePoe2Tests : IDisposable
     [Fact]
     public void The_picture_names_the_greatest_part_its_strength_and_the_further_types_that_are_felt()
     {
-        // Recorded: 0x083b, lightning at full strength with a layer of cold.
-        Assert.Equal(0x083b, HitPicturePoe2.Picture(new(0, 0, 20, 100, 0), 144, 5000));
+        // Recorded: 0x083b, lightning at full strength with a layer of fire.
+        Assert.Equal(0x083b, HitPicturePoe2.Picture(new(0, 20, 0, 100, 0), 144, 5000));
+        Assert.Equal(0x043b, HitPicturePoe2.Picture(new(0, 0, 20, 100, 0), 144, 5000));
         Assert.Equal(3 | 7 << 3, HitPicturePoe2.Picture(new(0, 0, 5, 100, 0), 144, 5000));     // too little cold to be felt
         Assert.Equal(7 << 3 | 7 << 6, HitPicturePoe2.Picture(new(100, 0, 0, 0, 0), 144, 150));  // physical, of the maximum life too
         Assert.Equal(0, HitPicturePoe2.Picture(new(0, 0, 0, 0, 0), 144, 150));
         Assert.Equal(0x0f, HitPicturePoe2.TypeBits(new(1, 1, 1, 1, 0)));
+    }
+
+    // Recorded: a hit of cold alone has the bit 0x02 and names type 1 (57 of 57), one of fire alone 0x04 and type 2 (221 of 222).
+    [Fact]
+    public void Cold_is_told_as_the_first_element_and_fire_as_the_second()
+    {
+        DamagePoe2 cold = new(0, 0, 100, 0, 0), fire = new(0, 100, 0, 0, 0);
+        HitPicturePoe2.ColdBeforeFire = true;
+        Assert.Equal((0x02, 1), (HitPicturePoe2.TypeBits(cold), HitPicturePoe2.Picture(cold, 144, 5000) & 7));
+        Assert.Equal((0x04, 2), (HitPicturePoe2.TypeBits(fire), HitPicturePoe2.Picture(fire, 144, 5000) & 7));
+        Assert.Equal((0x4082, 0x4084), (InstanceSessionPoe2.SpellHitFlags([Poe2DamageType.Cold]), InstanceSessionPoe2.SpellHitFlags([Poe2DamageType.Fire])));
+        HitPicturePoe2.ColdBeforeFire = false;
+        Assert.Equal((0x04, 0x02), (HitPicturePoe2.TypeBits(cold), HitPicturePoe2.TypeBits(fire)));
+    }
+
+    sealed class Always(double roll) : Random(1)
+    {
+        public override double NextDouble() => roll;
+    }
+
+    // The flag 0x20 stands on the player's hits exactly when the server rolled a critical one.
+    [Theory]
+    [InlineData("MeleeBowPlayer", 0.0, true, true)]
+    [InlineData("MeleeBowPlayer", 0.9999, true, false)]
+    [InlineData("MeleeBowPlayer", 0.0, false, false)]
+    [InlineData("FireballPlayer", 0.0, true, true)]
+    [InlineData("FireballPlayer", 0.9999, true, false)]
+    public void A_critical_hit_of_the_player_is_told(string skill, double roll, bool told, bool flag)
+    {
+        if (!PresetWorldPoe2.Ready || PresetWorldPoe2.Gems.Gems.FirstOrDefault(g => g.Kind == Poe2Gems.SkillKind && g.Effect.Id == skill) is not { } gem) return;
+        (HitPicturePoe2.Enabled, HitPicturePoe2.CriticalsTold) = (true, told);
+        Assert.Equal(flag, (U16(FirstHit(gem, new Always(roll)), StunPoe2.ActionHitFlagsAt) & HitPicturePoe2.CriticalFlag) != 0);
     }
 
     // The order the client reads (1.0.1: 0x141c4b0f0): kind, sequence, clone, part, skill, target, picture, angle, four build-ups, knockback.
@@ -79,13 +112,14 @@ public sealed class HitPicturePoe2Tests : IDisposable
         Assert.Equal(0, hit[HitBuildupPoe2.KindAt] & 0x80);
     }
 
-    private static byte[] FirstHit(Poe2Gems.Gem gem)
+    private static byte[] FirstHit(Poe2Gems.Gem gem, Random? rolls = null)
     {
         Poe2Monster[] monsters = [new("Metadata/Monsters/Zombies/CourtGuardZombieUnarmed", 1736, 1,
             new MonsterObjectPoe2(230, 200, 1, MonsterObjectPoe2.BaseComponents) { Rarity = MonsterRarity.Normal })];
         var s = PresetWorldPoe2.WithTree(CharacterClass.Ranger, [], 90, [new SavedGem(gem.Hash, 1, 0)], monsters);
         s.PlayerClips = PresetWorldPoe2.Clips;
-        s.CombatRandom = new Random(1);
+        s.CombatRandom = rolls ?? new Random(1);
+        if (rolls is not null) s.CombatRules = true;      // else no hit rolls whether it is critical
         s.Arrange("wear", 0.01, "Metadata/Items/Weapons/TwoHandWeapons/Bows/FourBow1");
         s.Arrange("mana", 0.01, "on");
         s.Tick(0.999);

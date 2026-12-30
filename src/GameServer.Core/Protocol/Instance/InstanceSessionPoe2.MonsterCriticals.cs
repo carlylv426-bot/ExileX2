@@ -55,10 +55,13 @@ public sealed partial class InstanceSessionPoe2
             + (_minions.Any(m => m.IsTotem && m.Life > 0) ? S(s, "extra_damage_taken_from_crit_+%_while_totem_active") : 0);
     }
 
+    // The hit on its way to the player is a critical one: told with it (HitPicturePoe2).
+    private bool _criticalOnPlayer;
+
     // A monster's landed or blocked hit, before its mitigation: the critical hit, rolled and in the damage.
     private int MonsterCritical(int monster, Poe2Monsters.Attack attack, int damage, double now)
     {
-        LastMonsterCritical = false;
+        LastMonsterCritical = _criticalOnPlayer = false;
         if (!CombatRules || !MonsterCriticals || monster < 0 || monster >= _monsters.Count) return damage;
         int chance = Parrying && S(CombatStatsLocked(now), "parry_cannot_be_critically_hit_during_parry") != 0 ? 0 : MonsterCriticalChance(monster, attack, now);
         if (chance <= 0) return damage;
@@ -68,6 +71,7 @@ public sealed partial class InstanceSessionPoe2
             LastMonsterCritical = CombatRandom.NextDouble() * Poe2OffenceCalc.MaxCriticalChance < chance;
         int bonus = NoCriticalBonusAgainstPlayer(now) || NoCriticalBonusAgainstYou(monster, now) ? 0
             : Poe2OffenceCalc.CriticalBonus(Poe2CombatRules.MonsterCriticalBonus, 0, CriticalBonusAgainstPlayer(now), 0);
+        _criticalOnPlayer = LastMonsterCritical;
         if (LastMonsterCritical) _criticallyHitAt = now;
         measure?.Emit("monster_critical", now, MonsterId(monster), PlayerId, new { chance_percent = chance / 100.0, bonus, critical = LastMonsterCritical }, attack.SkillId);
         return LastMonsterCritical ? (int)Math.Round(damage * (1 + bonus / 100.0), MidpointRounding.AwayFromZero) : damage;

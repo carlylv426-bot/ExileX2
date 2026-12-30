@@ -98,11 +98,15 @@ public sealed partial class InstanceSessionPoe2
         List<byte[]> sent = m.Contagion is null ? [] : [.. CorpseContagion(m.Contagion, i, now)];
         int before = _monsterLife[i];
         _minionTook = null;
-        sent.AddRange(MinionImpact(m, i, damage, now, projectileIncrease));
+        try { sent.AddRange(MinionImpact(m, i, damage, now, projectileIncrease)); }
+        finally { _allyCritical = null; }
         if (before > 0 && _minionTook is { } took) TraceParts(i, took.Parts, took.Critical);
         TraceMinionHit(m, i, before, now);
         return sent;
     }
+
+    // Whether the hit a minion deals now is a critical one; null while none does.
+    private bool? _allyCritical;
 
     // Lab only: what the last hit of a minion took of each type.
     private (DamagePoe2 Parts, bool Critical)? _minionTook;
@@ -111,6 +115,7 @@ public sealed partial class InstanceSessionPoe2
     {
         if (DealsNoDamage(m)) return [];
         double critical = AllyCritical(m, i, now);
+        _allyCritical = critical > 1;
         var added = PresenceAttackParts(m, now) + HolyAttack(m, now);
         double scale = MinionBeforeGains(m, i, now, projectileIncrease) * critical;
         double addedScale = scale * (IsSquire(m) ? MinionDamageIncreaseOn(m, i, now) : 1);

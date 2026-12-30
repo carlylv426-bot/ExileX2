@@ -795,9 +795,11 @@ skill (kind `0x80`) is there with every hit of an action, a monster's and a mini
 (`Game_POE2_ALL_HITS_PLACED`, on). The steps differ with what the hit does on its way (3 to 25); only the commonest is written. Not seen in the client yet.
 
 **What a hit looks and sounds like, on `0x1cd`** (75 recorded hits of one damage type, levels 1 to 15, official server, 28 and 29 Dec, 1.0.1; reader `0x141c4b0f0`): the u16 behind the target
-is the hit's picture. Bits 0-2 are its main type (0 physical, 1 fire, 2 cold, 3 lightning, 4 chaos), bits 3-5 its strength, bits 6-8 the strength of its physical part, bits 9-13 the further
+is the hit's picture. Bits 0-2 are its main type (0 physical, 1 cold, 2 fire, 3 lightning, 4 chaos), bits 3-5 its strength, bits 6-8 the strength of its physical part, bits 9-13 the further
 types whose own strength is at least 1. A strength is floor(14 × the part / a measure), at most 7: the measure is the ailment threshold of the monster's level for the main type (144 at level 15)
-and the most life for the physical part; the recorded hits fit but for one or two at the edge of a step. The flags' bits 0-4 name the types that did damage. The client takes from it the
+and the most life for the physical part; the recorded hits fit but for one or two at the edge of a step. The flags' bits 0-4 name the types that did damage, in the same order (`0x02` cold, `0x04` fire: all 3,077
+recorded hits that build up freeze have `0x02`, none of the 222 with `0x04` alone does; `Game_POE2_COLD_BEFORE_FIRE`), and `0x20` a critical hit: the client rolls none and shows only what the
+flag says (the player's hits with it deal 2.1 times as much, 111 against 1,855; 22 of 420 on her; `Game_POE2_CRITICALS_TOLD`). The client takes from it the
 effect with its sound (`0x1419c9b20`), and the flinch's weight, max(0.35, strength / 7 × 10), at most 1. `HitPicturePoe2` writes it when the damage is known; `Game_POE2_HIT_PICTURE=0` leaves type
 and strength at 0, as before. The kind's bit `0x80` names the skill. On film (29 Dec, single arrows at 20 to 50 cells) the flash came 1 to 2 pictures after the arrow
 in both games, but the official one was three times as large and stayed twice as long, with other picture settings. Open: the skill part (kind `0x40`), a film with it.

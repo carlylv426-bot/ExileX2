@@ -137,14 +137,18 @@ public sealed partial class InstanceSessionPoe2
     /// <summary>Seconds after the player enters the area before the monsters act, without <see cref="WaitForClient"/> (the client is still loading).</summary>
     public const double ArrivalSeconds = 2;
 
-    /// <summary>The monsters rest until the player's first step or use in the area. Officially she is protected so long (recorded twice, 27 Dec, 1.0.1:
-    /// in_grace_period and cannot_be_damaged, gone as she set off 1.65 and 0.80 s after her arrival).</summary>
+    /// <summary>The monsters rest until the player's first step or use in the area. Officially she is protected so long (29 Dec, 1.0.1: in_grace_period and
+    /// cannot_be_damaged, in all 25 arrivals that show its end gone right after her first act, 0.3 to 48.9 s after the arrival; no hit on her before).</summary>
     public bool WaitForClient { get; set; }
 
     // Sent once, in the frame in which the client takes its loading screen's state off and shows the area (1.0.1: 0x1411ea420).
     private const ushort LoadedId = 0x221;
-    // For one who only stands there. How long the official protection lasts then is not recorded.
+    // For one who only stands there after a resurrection: how long the official protection lasts then is not recorded. (With RestsUntilHerAct off, after an arrival too.)
     private const double ArrivalGraceSeconds = 3;
+
+    /// <summary>One who only stands there after an arrival is left alone for as long as that (env <c>Game_POE2_ARRIVAL_REST</c>, on unless "0": 3 s).</summary>
+    public static bool RestsUntilHerAct { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_ARRIVAL_REST") != "0";
+    private bool _resurrected;
     private bool _firstAct;
     private double _clientReadyAt = double.PositiveInfinity, _enteredAt = double.NaN;
 
@@ -163,6 +167,7 @@ public sealed partial class InstanceSessionPoe2
     private bool HoldMonsters(double now)
     {
         if (!WaitForClient || (_firstAct |= Walk.Walking)) return false;
+        if (RestsUntilHerAct && !_resurrected) return true;
         if (double.IsNaN(_enteredAt)) _enteredAt = now;
         // A missing notification must not freeze the encounter indefinitely.
         if (now - _enteredAt > 90) NoteClientReady(now);
@@ -776,7 +781,7 @@ public sealed partial class InstanceSessionPoe2
 
         _monsterShots.Clear();
         // Peace as on entering an area: the pack that killed the player is still round the checkpoint.
-        if (WaitForClient) (_clientReadyAt, _firstAct) = (now + 1, false);
+        if (WaitForClient) (_clientReadyAt, _firstAct, _resurrected) = (now + 1, false, true);
         // The bosses' fights start again (back to their spawn, the bar hidden: InstanceSessionPoe2.Bosses.cs).
         sent.AddRange(ResetBosses(now));
         sent.AddRange(ClearQuestFlags(ExitsOff));

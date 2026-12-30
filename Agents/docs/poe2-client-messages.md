@@ -658,6 +658,13 @@ the facing from where its arrow was shot to where it stands (345 rods, none 0; i
 to 0.01 cells). A rod's burst (1,460) and a thunder bolt of the Herald (1,010) are turned at random, the Herald's sounds are not (0). A player's
 portal in the field has 7/4 pi in every area (15 of 15); the one back in town has its place's own. `Game_POE2_OBJECT_TURNS=0`: 0 for all.
 
+**Protected on arrival** (1.0.1, recorded 2026-12-29). In an area with a fight the player arrives with the buff `grace_period` (BuffDefinitions 6, no picture) and the stats
+`in_grace_period` (key 7579) and `cannot_be_damaged`. It has no length: it goes (`0x1ec`, and `0x1d3` with fourteen stats at 0) about 0.05 s after her first act (a movement key, a
+click to walk, a skill) once the client has said `0x221`; what she does while it still loads does not count. 25 of 25 arrivals, 0.3 to 48.9 s, no hit on her before; the other 13, in
+areas without a monster, show no end. A move inside an area (`0x1dd`) gives it again (15 recorded; the buff names 5 or 10 s, yet one lasted 27.8 s, until her act).
+On the server the monsters rest that long instead (`InstanceSessionPoe2.HoldMonsters`, `Game_POE2_ARRIVAL_REST`); the buff and its stats are not sent, and a move inside an area
+does not protect. After a resurrection nothing is recorded: there they wait at most 3 s, as before.
+
 **The globes** (1.0.1, build 27643583; recorded on the official server on 28 and 29 Dec 2026). The client draws the player's pool with
 its part of a point (the float at `+0x30`) at every world beat and does not ease. It fills by itself: the life pool's frame
 (`0x1421f85a0`) and the mana pool's (`0x1421fc6f0`) add rate x time / 60 of the stats it was told:

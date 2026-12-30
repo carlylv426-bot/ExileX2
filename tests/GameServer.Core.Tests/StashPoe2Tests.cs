@@ -400,11 +400,12 @@ public class StashPoe2Tests
         public void UpdateCharacter(Character character) => _characters[_characters.FindIndex(c => c.Id == character.Id)] = character;
         public void DeleteCharacter(Guid id) => _characters.RemoveAll(c => c.Id == id);
 
-        public void UpdateCharacterAndAccount(Character character, Account account)
+        public bool UpdateCharacterAndAccount(Character character, Account account)
         {
             Together++;
             UpdateCharacter(character);
             UpdateAccount(account);
+            return true;
         }
     }
 

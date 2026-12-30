@@ -364,8 +364,7 @@ public sealed class AccountService(IAccountStore store, TimeProvider? clock = nu
             if (stash is not null) account = account with { Poe2Stash = [.. stash] };
             if (guildStash is not null) account = account with { Poe2GuildStash = [.. guildStash] };
             if (merchant is not null) account = account with { Poe2Merchant = merchant };
-            store.UpdateCharacterAndAccount(u, account);
-            return Result<Character>.Success(u);
+            return store.UpdateCharacterAndAccount(u, account) ? Result<Character>.Success(u) : Result<Character>.Fail(AuthError.NotFound);
         }
     }
 

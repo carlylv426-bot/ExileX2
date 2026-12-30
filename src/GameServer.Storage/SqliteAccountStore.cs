@@ -45,11 +45,14 @@ public sealed class SqliteAccountStore(SaveDatabase db) : IAccountStore
     public void UpdateCharacter(Character c) => Upsert(c, onlyIfThere: true);
 
     /// <summary>Both rows in one transaction: a PoE2 item moved between a character and its account's stash is saved in
-    /// one of them, never in both or neither.</summary>
-    public void UpdateCharacterAndAccount(Character c, Account a) => db.Atomically(() =>
+    /// one of them, never in both or neither. False, with neither row written, when one of them is gone (another process
+    /// deleted the character after the caller read it): the item would leave the one and never reach the other.</summary>
+    public bool UpdateCharacterAndAccount(Character c, Account a) => db.Atomically(() =>
     {
+        if (!Has("account_characters", c.Id) || !Has("accounts", a.Id)) return false;
         Upsert(c, onlyIfThere: true);
         Upsert(a, onlyIfThere: true);
+        return true;
     });
 
     /// <summary>The record under its new name and the Gateway's save of that character (the characters table, keyed by
@@ -93,6 +96,12 @@ public sealed class SqliteAccountStore(SaveDatabase db) : IAccountStore
             ("$created", ch.CreatedUtc.UtcDateTime.ToString("O")), ("$json", JsonSerializer.Serialize(ch, Opts)));
         c.ExecuteNonQuery();
     });
+
+    bool Has(string table, Guid id)
+    {
+        using var row = db.Command($"SELECT 1 FROM {table} WHERE id = $v", ("$v", id.ToString()));
+        return row.ExecuteScalar() is not null;
+    }
 
     T? One<T>(string sql, string value) where T : class => db.Read(() =>
     {

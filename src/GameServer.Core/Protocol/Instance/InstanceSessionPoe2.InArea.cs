@@ -69,7 +69,7 @@ public sealed partial class InstanceSessionPoe2
         PlaceFar(x, y, now);
         _minionsLeftBehind = true;
         _inAreaTaken.Add((from, (x, y)));
-        return [.. stop, InstanceMovementPoe2.Teleport(PlayerId, x, y)];
+        return [.. stop, InstanceMovementPoe2.Teleport(PlayerId, x, y), .. ProtectMoved(now)];
     }
 
     // The player's actions end before the server puts it elsewhere in the area (0x1dd): what it was walking to, its hold,

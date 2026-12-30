@@ -637,6 +637,12 @@ build's; 1.0 (handler `0x1421f11f0`, a jump table) has 3 rage `+0x298`, **4 Runi
 6 `+0x2e0`. In the entity record the Life component's pools come in the order life, mana, energy shield, rage, `+0x2e0`, Runic
 Ward, divinity (reader `0x1421edba0`; rage and `+0x2e0` 14 bytes, the others 18).
 
+**Protected after a move** (1.0.1, recorded 2026-12-29: 15 of 16 moves inside an area). In the frame of the `0x1dd`, all with the cause `0xfffffffe`: `0x1fc`, `0x1df` (angle 0, not
+locked), `0x1dd` (`0x7fffffff`, `0x7f7fffff`), `0x1eb` of `grace_period` (row 6, no source, flag 2, 10, 5 or 1 s) and `0x1d3` with fourteen stats at 1, among them `in_grace_period`
+(key 7579). Her first act (a movement key, a click to walk, a skill) ends it about 0.05 s later: `0x1ec` and the fourteen at 0. The seconds do not: a buff of 5 s stayed for 27.8 s.
+On the server: `InstanceSessionPoe2.MoveProtection.cs`, `ProtectMoved` behind every exit and checkpoint inside an area, `Game_POE2_MOVE_PROTECTION`. Not told so far: the `0x1fc`
+and the `0x1df`. After a resurrection nothing is recorded, so it does not protect.
+
 **The globes** (1.0.1, build 27643583; recorded on the official server on 28 and 29 Dec 2026). The client draws the player's pool with
 its part of a point (the float at `+0x30`) at every world beat and does not ease. It fills by itself: the life pool's frame
 (`0x1421f85a0`) and the mana pool's (`0x1421fc6f0`) add rate x time / 60 of the stats it was told:

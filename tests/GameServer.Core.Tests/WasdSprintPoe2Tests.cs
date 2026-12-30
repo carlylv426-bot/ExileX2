@@ -20,10 +20,10 @@ public class WasdSprintPoe2Tests
     }
 
     // Not with WASD: a client that has named no input mode. Click-to-move is in ClickSprintPoe2Tests.
-    static InstanceSessionPoe2 InWorld(bool wasd = true)
+    static InstanceSessionPoe2 InWorld(bool wasd = true, (uint Key, int Value)[]? stats = null)
     {
         var session = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 100,
-            Skills: Poe2StartingSkills.For(Poe2Classes.Of(CharacterClass.Warrior))));
+            Skills: Poe2StartingSkills.For(Poe2Classes.Of(CharacterClass.Warrior)), Stats: stats));
         session.Handle(Convert.FromHexString("009A003533F5D53A64F181"), 0);
         if (wasd) session.Handle([0, 0x62, 0, 1], 0);
         session.Tick(0);
@@ -81,13 +81,15 @@ public class WasdSprintPoe2Tests
         Assert.InRange(speed!.Value, 1.0, 1.02);
     }
 
-    // On recordings the client turned a WASD sprint at half the rate it was sent; the real game's turns at 150 degrees a second.
+    // The real game's turns at 150 degrees a second. Without an order in every frame the client turned a WASD sprint at half the rate it was sent.
     [Theory]
-    [InlineData(true, 300)]
-    [InlineData(false, 150)]
-    public void The_client_is_sent_twice_the_turn_rate_with_wasd_and_the_server_turns_by_the_games(bool wasd, int sent)
+    [InlineData(true, true, 150)]
+    [InlineData(true, false, 300)]
+    [InlineData(false, true, 150)]
+    public void The_client_is_sent_the_games_turn_rate_and_twice_it_with_wasd_without_the_orders(bool wasd, bool orders, int sent)
     {
         var session = InWorld(wasd);
+        session.SprintOrders = orders;
         session.Handle(Move(180, 0), 0);
         session.Handle(KeyDown, 0);
         session.Handle(Roll, 0);
@@ -119,9 +121,77 @@ public class WasdSprintPoe2Tests
         for (int i = 131; i <= 180; i++)
             Assert.Equal([Order(i / 100.0)], session.Tick(i / 100.0).Where(m => Is(m, InstanceMovementPoe2.DirectionMoveEchoId)));
 
-        session.Handle(KeyUp, 1.81);
+        // The last one stands in the end's frame, before the stats.
+        var ended = session.Handle(KeyUp, 1.81).ToList();
         Assert.False(session.Sprinting);
+        Assert.Equal(Order(1.81), Assert.Single(ended, m => Is(m, InstanceMovementPoe2.DirectionMoveEchoId)));
+        Assert.InRange(ended.FindIndex(m => Is(m, InstanceMovementPoe2.DirectionMoveEchoId)), ended.FindIndex(m => Is(m, InstanceSessionPoe2.SprintStateId)) + 1,
+            ended.FindIndex(m => Is(m, 0x1d3) && Has(m, InstanceSessionPoe2.IsSprintingStat, 0)) - 1);
         Assert.DoesNotContain(Run(session, 1.81, 3.5), m => Is(m.Message, InstanceMovementPoe2.DirectionMoveEchoId));
+    }
+
+    // Recorded on the official server, 29 Dec 2026: a direction sent between the key's release and the end's frame is answered in the frame after.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_direction_pressed_as_the_sprint_ends_is_answered_one_frame_after_its_end(bool on)
+    {
+        bool before = InstanceSessionPoe2.RunoutAnsweredAfter;
+        InstanceSessionPoe2.RunoutAnsweredAfter = on;
+        try
+        {
+            var session = InWorld();
+            session.Handle(Move(180, 0), 0);
+            session.Handle(KeyDown, 0);
+            session.Handle(Roll, 0);
+            Run(session, 0, 1.8);
+            static int Echoes(IEnumerable<byte[]> sent) => sent.Count(m => Is(m, InstanceMovementPoe2.DirectionMoveEchoId));
+
+            session.Handle(KeyUp, 1.81);
+            Assert.False(session.Sprinting);
+            Assert.Equal(on ? 0 : 1, Echoes([.. session.Handle(Move(0, 180), 1.815), .. session.Tick(1.82)]));
+            Assert.Equal(on ? 1 : 0, Echoes(session.Tick(1.853)));
+            Assert.Equal(0, Echoes(session.Tick(1.886)));
+            Assert.Equal(1, Echoes(session.Handle(Move(-180, 0), 1.9)));     // later in the run-out at once
+            Assert.Equal(0, Echoes(session.Tick(1.92)));
+
+            // An action in the end's frame does not lose the direction.
+            session = InWorld();
+            session.Handle(Move(180, 0), 0);
+            session.Handle(KeyDown, 0);
+            session.Handle(Roll, 0);
+            Run(session, 0, 1.8);
+            session.Handle(KeyUp, 1.81);
+            Assert.Equal(1, Echoes([.. session.Handle(Move(0, 180), 1.815), .. session.Handle(KeyDown, 1.816), .. session.Handle(Roll, 1.816)]));
+        }
+        finally { InstanceSessionPoe2.RunoutAnsweredAfter = before; }
+    }
+
+    // SprintEnd's drawn time on the official server, 28 and 29 Dec 2026: 1.02 s at 0 percent movement speed, 0.97 at 6, 0.95 at 7; 19 to 20 cells each time.
+    [Theory]
+    [InlineData(0, 1.02)]
+    [InlineData(600, 0.97)]
+    [InlineData(700, 0.95)]
+    [InlineData(3000, 0.787)]       // ours: the same rule for faster boots
+    public void The_run_out_is_shorter_for_a_faster_player_over_the_same_cells(int permyriad, double seconds)
+    {
+        var session = InWorld(stats: [(Poe2CharacterStats.MovementVelocityPermyriad, permyriad)]);
+        session.Handle(Move(180, 0), 0);
+        session.Handle(KeyDown, 0);
+        session.Handle(Roll, 0);
+        Run(session, 0, 1.8);
+        session.Handle(KeyUp, 1.8);
+        Assert.False(session.Sprinting);
+        var from = session.Walk.Cell(1.8);
+        session.Handle(Move(0, 180), 1.84);      // she walks off this way when it is over
+        double walks = 0;
+        for (double t = 1.81; walks == 0 && t < 3.2; t += 0.01)
+        {
+            session.Tick(t);
+            if (session.Walk.Cell(t).Y > from.Y) walks = t - 1.8;
+        }
+        Assert.InRange(session.Walk.Cell(1.8 + walks).X - from.X, 19, 21);
+        Assert.InRange(walks, seconds - 0.02, seconds + 0.06);      // one cell of the walk
     }
 
     // A gamepad has the same sprint, whatever input mode the client named, and also when only the roll's use and its release tell of the button.
@@ -144,7 +214,7 @@ public class WasdSprintPoe2Tests
         var stats = Run(session, 0, 1.3).Where(m => Is(m.Message, 0x1d3)).ToList();
         Assert.InRange(stats.First(m => Has(m.Message, InstanceSessionPoe2.IsSprintingStat, 1)).At, 0.42, 0.44);
         Assert.InRange(stats.First(m => Has(m.Message, InstanceSessionPoe2.MoveSpeedFromSprintStat, 50)).At, 1.0, 1.02);
-        Assert.Contains(stats, m => Has(m.Message, InstanceSessionPoe2.SprintTurnRateStat, 300));
+        Assert.Contains(stats, m => Has(m.Message, InstanceSessionPoe2.SprintTurnRateStat, 150));
 
         var from = session.Walk.Cell(1.3);
         var ended = session.Handle(keyTold ? KeyUp : RollReleased, 1.3);

@@ -54,6 +54,8 @@ public sealed class DirectionWalk
     // The way walked now: the direction, unless a turn limit makes the walker come round to it. Degrees a second.
     private double _headX, _headY;
     private double? _turnRate;
+    // What the direction was named with, (0, -180): the client turns by it (TurnHead).
+    private double _namedX, _namedY;
     // The places of the last moments, for Passed; none in Peek's copy.
     private List<(double At, double X, double Y)>? _past = [];
     private const double PastSeconds = 0.5;
@@ -241,6 +243,7 @@ public sealed class DirectionWalk
             _stepLeft = 0;
         if (!Walking) _begunAt = now;
         (_dx, _dy) = length > 0 ? (dx / length, dy / length) : (0, 0);
+        (_namedX, _namedY) = (dx, dy);
         if (!turns) (_headX, _headY) = (_dx, _dy);
         if (length == 0) _moves = false;
         return here;
@@ -615,6 +618,25 @@ public sealed class DirectionWalk
         }
     }
 
+    /// <summary>Whether a turn goes the way round the client takes, also straight back (env <c>Game_POE2_TURN_SIDE</c>, on unless "0"; <see cref="ClientTurnsBack"/>).</summary>
+    public static bool TurnSide { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_TURN_SIDE") != "0";
+
+    /// <summary>
+    /// Whether the client (1.0.1, 0x14220c270) turns by less than 0 from the way <paramref name="head"/> to a direction it names in whole cells. It takes the
+    /// difference of the two cells for a cell and adds half a cell to each part (0x1425a7e90) before it asks for the sign: (0, -180) is (0.5, -179.5) there. A
+    /// third of a degree, which only decides straight back: from (1, 0) and (0, -1) by more than 0, from (-1, 0) and (0, 1) by less.
+    /// Before, the server always turned back by more than 0: in the lab (29 Dec) it went round the other way than the client in 4 of 9, up to 26 cells apart.
+    /// </summary>
+    public static bool ClientTurnsBack((double X, double Y) head, (double X, double Y) named) =>
+        0 > (float)((float)head.X * Middle(named).Y) - (float)((float)head.Y * Middle(named).X);
+
+    // The client's unit vector to the middle of a cell, in its singles.
+    private static (float X, float Y) Middle((double X, double Y) cell)
+    {
+        float x = ((float)cell.X + 0.5f) * 10.86956501f, y = ((float)cell.Y + 0.5f) * 10.86956501f, by = 1 / MathF.Sqrt(x * x + y * y);
+        return (x * by, y * by);
+    }
+
     private void TurnHead(double seconds)
     {
         double dot = _headX * _dx + _headY * _dy, turn = (_turnRate ?? double.PositiveInfinity) * Math.PI / 180 * seconds;
@@ -623,7 +645,8 @@ public sealed class DirectionWalk
             (_headX, _headY) = (_dx, _dy);
             return;
         }
-        var (sin, cos) = Math.SinCos(_headX * _dy - _headY * _dx < 0 ? -turn : turn);
+        bool back = TurnSide && (_namedX, _namedY) != (0, 0) ? ClientTurnsBack((_headX, _headY), (_namedX, _namedY)) : _headX * _dy - _headY * _dx < 0;
+        var (sin, cos) = Math.SinCos(back ? -turn : turn);
         (_headX, _headY) = (_headX * cos - _headY * sin, _headX * sin + _headY * cos);
     }
 

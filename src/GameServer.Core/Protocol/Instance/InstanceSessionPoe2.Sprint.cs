@@ -253,6 +253,8 @@ public sealed partial class InstanceSessionPoe2
     private IEnumerable<byte[]> EndSprint(double now, bool keyDown = false, bool lingers = false)
     {
         if (!_sprinting) return [];
+        // Its last order stands in the end's frame too, behind the key and before the stats (67 of 81, recorded 29 Dec, 1.0.1).
+        byte[][] order = _sprintOrder is var (dx, dy) ? [InstanceMovementPoe2.DirectionMoveEcho(PlayerId, dx, dy, Walk.Cell(now).X, Walk.Cell(now).Y)] : [];
         _sprinting = _sprintHeldOn = _sprintLetGo = false;
         _sprintOrder = null;
         List<byte[]> wolf = [.. WolfSprintChanged(now)];
@@ -260,7 +262,7 @@ public sealed partial class InstanceSessionPoe2
         Walk.SetSpeed(_walkSpeed, now);
         Walk.LimitTurn(null, now);
         List<byte[]> buffs = _sprintToldWhole ? [.. HideBuff(PlayerId, SprintBuff, now), .. EndMustSprint(now)] : [];
-        return [.. keyDown ? [] : ShowSprintKey(false), .. wolf, .. PlayerDebuffsChanged(now), .. buffs, .. _sprintToldWhole ? SprintStunFlag(now) : [], .. SheetUpdate(SprintStats(false)), .. GuardAfterSprint(now), .. ReleaseVenom(now), .. SwarmAfterSprint(now)];
+        return [.. keyDown ? [] : ShowSprintKey(false), .. order, .. wolf, .. PlayerDebuffsChanged(now), .. buffs, .. _sprintToldWhole ? SprintStunFlag(now) : [], .. SheetUpdate(SprintStats(false)), .. GuardAfterSprint(now), .. ReleaseVenom(now), .. SwarmAfterSprint(now)];
     }
 
     // The final movement_velocity_+permyriad the player has without the sprint (its stat list's, as last sent).

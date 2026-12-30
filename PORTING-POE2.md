@@ -2828,9 +2828,11 @@ A start and a turn act at once.
 #### The run-out of a sprint (1.0.1, `Game_POE2_RUNOUT_AS_RECORDED`, on)
 
 After a sprint whose key is let go the client plays `SprintEnd`: 1.02 s and 20 cells if nothing ends it, evenly slower (2.3 cells after 0.1 s, 9 after
-0.3, 14.5 after 0.5, 18 after 0.7), the same at 37 and at 39 cells a second. Recorded on the official server, 28 Dec, 1.0.1 (38, most of them cut short
+0.3, 14.5 after 0.5, 18 after 0.7), the same cells at 37 and at 39 cells a second. Recorded on the official server, 28 Dec, 1.0.1 (38, most of them cut short
 by an action), and the client's own in the lab (32). A direction pressed meanwhile is echoed at once with the cell she is on; she walks it when the
 run-out is over, whatever cell the client names with it (the lab's client ran out in 6 of 6 such tries, 29 Dec). The server had 1.1 s and 23 cells and answered only at the end.
+The client plays it as much faster as she walks faster, over the same cells: `SprintEnd` at 0.745, 0.789 and 0.797 with 0, 6 and 7 percent movement speed, 1.02, 0.97 and
+0.95 s (110 on the official server, 63 in the lab); the server's time does the same (`Game_POE2_RUNOUT_BY_SPEED`, on).
 
 #### The held walk as a contract (1.0.1, `Game_POE2_WALK_RECORDS`, on)
 
@@ -4783,6 +4785,13 @@ getter `0x142b74a70` takes the player's own value over Character.ot's, it does n
 angle then (`+0x454`). `DirectionWalk.LimitTurn` does the same, by the time also while a corner holds the player; a sprint
 begins the way the roll went, and so does one that goes on after a roll (our reading of `+0x454` at the roll's end). The
 arc with the two stats is not seen live yet.
+*The side, straight back:* the client (1.0.1, `0x14220c270`) takes the wanted way as whole cells, (0, -180), adds half a cell to each part (`0x1425a7e90`) and asks
+for the sign of the cross product, 0 by more than 0 degrees. So from (1, 0) and (0, -1) it goes round by more than 0 and from (-1, 0) and (0, 1) by less: 7 of 7 in the lab
+(29 Dec); the server went by more than 0 in all of them and the two parted by up to 26 cells. `DirectionWalk.ClientTurnsBack` does the same
+(`Game_POE2_TURN_SIDE=0`: as before; `SprintPoe2Tests`, 1,000 turns). *Open:* straight back along a diagonal, where the half cell decides nothing.
+*The end's frame* (official server, 29 Dec, 1.0.1): `0x2e7` with 0, the sprint's last order of length 550 (67 of 81), then the stats. A direction sent between the key's
+release and that frame is answered in the frame after it (1 of 46 in the end's own), and the client runs out along the sprint's heading however far off the direction
+is. The server answered it in the end's frame, behind the stats, and the client ran out the new way (`Game_POE2_RUNOUT_ANSWERED_AFTER=0`: as before).
 
 Not done: the buff itself (S→C `0x1eb` with row 2737; the format is not decoded here).
 ### How the official server tells a sprint (recorded on the official server, 28 Dec, 1.0.1; 64 sprints)
@@ -4799,8 +4808,9 @@ Not done: the buff itself (S→C `0x1eb` with row 2737; the format is not decode
   the sprint's stats go: the held direction at a length of 550 instead of 180, e.g. (388, -388), and her cell, which turns 150 degrees a second. A
   sprint straight on has none.
 
-Built: `Game_POE2_SPRINT_ORDERS=1`, off until seen in the game: these orders, and 150 as the rate the client is sent. Without them our client turned at
-half the rate it was sent, so it is sent 300; that the missing orders are the reason is a guess.
+Built: `Game_POE2_SPRINT_ORDERS`, on: these orders, and 150 as the rate the client is sent. With them the client turned at 150.6 degrees a second in the lab (30 Dec, 72
+sprints with and 72 without); without them it turned at half the rate it was sent, so it was sent 300. The client's cell and the server's, 95 of 100 pictures:
+a turn 41 cells apart (65 without), straight back 47 (75); the largest 53 (90). What is left is the side it goes round and the run-out's way, both above.
 Built: `Game_POE2_SPRINT_TOLD_WHOLE`, on, acts at once. Off, the flag comes late, stays 0.2 s after every sprint, and `must_sprint` is not sent.
 Not built: the bump. What makes a touch a bump is not known (the clip is not named in the client's code, so it is chosen by data); this
 server lets her glide along the wall, which left the two 18.7 cells apart once in the lab.
@@ -8929,6 +8939,9 @@ its Player component. Code: `InstanceInputAnswersPoe2` (layouts), `InstanceSessi
   beat, a shot) has its `0x1b1` held back until its `0x1cc`, or its action's end. No channel is in the recording: this is from the code.
 - **The waiting use** counts its 400 ms from the key's release and none while the key is held (`0x14221f1bf`): `Game_POE2_QUEUE_FROM_RELEASE`. The dodge
   roll keeps its own 100 ms from the press.
+- **A skill pressed in a dodge roll** is never too old when the roll lets go (`Game_POE2_ROLL_KEEPS_USE`): the official server answered 375 of 377 such presses at once
+  (62 ms, the way there and back), and the client kept the action until the roll's 750 to 783 ms, 10 of 10 whose key had long been let go (28 and 29 Dec, 1.0.1). Here a tap in
+  the first part of a roll was lost (32 of 32 in the lab). *Open:* this server still tells the action when it starts, not at the press.
 - **A young sprint** holds an attack back until it is 20 frames old (6 of 6; older ones end at the press, 14 of 14): `Game_POE2_SPRINT_HOLDS_ATTACK`. Seen at one roll
   speed: it may be the roll's end and a least time instead. Whether spells wait too is not known.
 - **The mana** of an action runs from its start to its release as `mana_spent_per_minute` (key `0x3579`) under the invisible buff `skill_cost_over_time`; cut before, the rest

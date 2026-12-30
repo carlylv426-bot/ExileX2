@@ -171,6 +171,57 @@ public class SprintPoe2Tests
         Assert.InRange(left, 1.28, 1.35 + tick);
     }
 
+    // The side a sprint goes round to, from the way it runs to a direction: 1 by more than 0 degrees, -1 by less.
+    static int Side((int X, int Y) from, (int X, int Y) to)
+    {
+        var walk = new DirectionWalk(1000, 1000, speed: 58);
+        walk.Turn(from.X, from.Y, 0);
+        walk.LimitTurn(150, 0);
+        walk.Cell(0.2);
+        var (x, y) = walk.Heading;
+        walk.Turn(to.X, to.Y, 0.2);
+        walk.Cell(0.233);
+        return Math.Sign(x * walk.Heading.Y - y * walk.Heading.X);
+    }
+
+    // The drawn way in the lab, 1.0.1, 29 Dec 2026: 7 of 7 whose sprint ran exactly along the key's direction; the server went by more than 0 in all.
+    [Theory]
+    [InlineData(180, 0, 1)]
+    [InlineData(0, -180, 1)]
+    [InlineData(-180, 0, -1)]
+    [InlineData(0, 180, -1)]
+    public void A_sprint_turned_straight_back_goes_round_the_side_the_client_takes(int x, int y, int side) => Assert.Equal(side, Side((x, y), (-x, -y)));
+
+    // The client's own sum, 0x14220c270 with 0x1425a7e90, written off its code: the wanted way through the middle of the cell, the way it runs from its angle.
+    static int ClientSide(float angle, (int X, int Y) to)
+    {
+        float wx = (to.X + 0.5f) * 10.86956501f, wy = (to.Y + 0.5f) * 10.86956501f, one = 1f / MathF.Sqrt(wx * wx + wy * wy);
+        (wx, wy) = (wx * one, wy * one);
+        var (hy, hx) = MathF.SinCos(angle);
+        float a = wx * hy, b = wy * hx;
+        b -= a;
+        return 0f > b ? -1 : 1;
+    }
+
+    [Fact]
+    public void A_thousand_turns_near_180_degrees_go_the_client_s_side()
+    {
+        var random = new Random(180);
+        int bias = 0;
+        for (int n = 0; n < 1000; n++)
+        {
+            double a = random.NextDouble() * 2 * Math.PI;
+            (int X, int Y) from = n % 4 == 0 ? new[] { (180, 0), (0, 180), (-180, 0), (0, -180) }[n / 4 % 4] : ((int)Math.Round(180 * Math.Cos(a)), (int)Math.Round(180 * Math.Sin(a)));
+            (int X, int Y) to = n % 4 < 2 ? (-from.X, -from.Y) : (-from.X + random.Next(-3, 4), -from.Y + random.Next(-3, 4));
+            // Along a diagonal, straight back, the half cell decides nothing.
+            if (Math.Abs(from.X) == Math.Abs(from.Y) && from.X * to.Y == from.Y * to.X) continue;
+            int client = ClientSide((float)Math.Atan2(from.Y, from.X), to);
+            Assert.True(client == Side(from, to), $"{from} to {to}");
+            if (client != ((long)from.X * to.Y - (long)from.Y * to.X < 0 ? -1 : 1)) bias++;
+        }
+        Assert.InRange(bias, 200, 800);      // so many that the angle alone gets wrong
+    }
+
     [Fact]
     public void Letting_the_key_go_ends_the_sprint_and_the_speed()
     {

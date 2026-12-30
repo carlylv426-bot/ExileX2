@@ -62,6 +62,26 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [SAVE-31](https://ehco.github.io/ExileX2/#SAVE-31) | P1 | Regression | Keep a failed save isolated from another character’s queue | SAVE-02 |
 | [SAVE-32](https://ehco.github.io/ExileX2/#SAVE-32) | P1 | Regression | Freeze queued inventory snapshots before the caller edits its lists | SAVE-09 |
 | [SAVE-33](https://ehco.github.io/ExileX2/#SAVE-33) | P1 | Regression | Play a Hardcore death from the last hit to the character list | — |
+| [SAVE-34](https://ehco.github.io/ExileX2/#SAVE-34) | P0 | Implementation | Keep the import source available until the outer transaction commits | — |
+| [SAVE-35](https://ehco.github.io/ExileX2/#SAVE-35) | P1 | Implementation | Check character ownership before retiring an account file | — |
+| [SAVE-36](https://ehco.github.io/ExileX2/#SAVE-36) | P1 | Investigation | Distinguish conflicting copies of one ID within a legacy import | — |
+| [SAVE-37](https://ehco.github.io/ExileX2/#SAVE-37) | P1 | Implementation | Separate an inaccessible import path from an absent file | — |
+| [SAVE-38](https://ehco.github.io/ExileX2/#SAVE-38) | P1 | Regression | Restore gem identity through the JSON to SQLite migration | — |
+| [SAVE-39](https://ehco.github.io/ExileX2/#SAVE-39) | P1 | Regression | Undo a partially completed gem conversion on a table error | — |
+| [SAVE-40](https://ehco.github.io/ExileX2/#SAVE-40) | P0 | Implementation | Reject the whole inventory transfer when either saved row is missing | — |
+| [SAVE-41](https://ehco.github.io/ExileX2/#SAVE-41) | P1 | Regression | Roll back the old and displaced saves when a rename aborts | — |
+| [SAVE-42](https://ehco.github.io/ExileX2/#SAVE-42) | P0 | Implementation | Stop a stale rename from moving a replacement character’s save | — |
+| [SAVE-43](https://ehco.github.io/ExileX2/#SAVE-43) | P1 | Investigation | Compare character selection order for simultaneous creations | — |
+| [SAVE-44](https://ehco.github.io/ExileX2/#SAVE-44) | P1 | Regression | Retry a transient replacement with the same flushed file | — |
+| [SAVE-45](https://ehco.github.io/ExileX2/#SAVE-45) | P1 | Regression | Keep the database readable after one broken character record | — |
+| [SAVE-46](https://ehco.github.io/ExileX2/#SAVE-46) | P1 | Investigation | Follow unknown item fields through a real inventory move | — |
+| [SAVE-47](https://ehco.github.io/ExileX2/#SAVE-47) | P2 | Regression | Bound the warning when two save schemas have many differences | — |
+| [SAVE-48](https://ehco.github.io/ExileX2/#SAVE-48) | P1 | Regression | Recover when Auth goes away between the probe and the schema reply | — |
+| [SAVE-49](https://ehco.github.io/ExileX2/#SAVE-49) | P1 | Regression | Cancel one waiting save without consuming a session sequence number | — |
+| [SAVE-50](https://ehco.github.io/ExileX2/#SAVE-50) | P1 | Regression | Keep a write queued by a synchronous save callback in the drain | — |
+| [SAVE-51](https://ehco.github.io/ExileX2/#SAVE-51) | P1 | Investigation | Trace a reporting callback that throws while saves are pending | — |
+| [SAVE-52](https://ehco.github.io/ExileX2/#SAVE-52) | P1 | Regression | Resume an outer trial save after catching a nested mutation error | — |
+| [SAVE-53](https://ehco.github.io/ExileX2/#SAVE-53) | P1 | Investigation | Check ownership of a pending attachment rejected inside a trial | — |
 
 ### [Items & crafting](https://ehco.github.io/ExileX2/#ITEM)
 

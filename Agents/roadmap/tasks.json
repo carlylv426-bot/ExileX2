@@ -8992,5 +8992,380 @@
     "needs": [],
     "done": false,
     "proof": ""
+  },
+  {
+    "id": "SAVE-34",
+    "title": "Keep the import source available until the outer transaction commits",
+    "priority": "P0",
+    "kind": "Implementation",
+    "evidence": "ImportJson moves the input after Atomically returns. A nested call joins the caller’s transaction. SqliteAccountStoreTests.The_json_account_store_is_imported_once_and_kept_renamed runs the import at top level.",
+    "task": "Call ImportJson inside a transaction that throws after the import returns. Defer archival until commit or refuse nesting before touching the input.",
+    "verify": "After rollback a new connection sees neither marker nor imported records and the original file is available at its initial path. A top-level retry imports it once.",
+    "files": [
+      "src/GameServer.Storage/SqliteAccountStore.cs",
+      "src/GameServer.Storage/SaveDatabase.cs",
+      "tests/GameServer.Core.Tests/SqliteAccountStoreTests.cs"
+    ],
+    "test": "SqliteAccountStoreTests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SAVE-35",
+    "title": "Check character ownership before retiring an account file",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "ImportJson checks character IDs for presence. The account_id column has no foreign key and SqliteAccountStoreTests.An_import_keeps_the_newer_records_it_finds_and_adds_the_missing_ones_once supplies an owner for every character.",
+    "task": "Validate that every new character belongs to an account already stored or supplied by the import. Try a file with one unowned character alongside a valid family.",
+    "verify": "A missing owner leaves the input, database and import marker untouched. Adding the owner or supplying it from the database admits that character exactly once.",
+    "files": [
+      "src/GameServer.Storage/SqliteAccountStore.cs",
+      "src/GameServer.Storage/SaveDatabase.cs",
+      "tests/GameServer.Core.Tests/SqliteAccountStoreTests.cs"
+    ],
+    "test": "SqliteAccountStoreTests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SAVE-36",
+    "title": "Distinguish conflicting copies of one ID within a legacy import",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "ImportJson looks up each ID after earlier inserts. SqliteAccountStoreTests.A_name_taken_late_in_an_import_leaves_nothing_of_it_and_the_mended_file_is_imported_once exercises a name collision across different IDs.",
+    "task": "Give two source records one ID and different inventories. Reverse their order in a second fresh database and compare with identical duplicates and with a previously committed ID.",
+    "verify": "Record retained payloads, counts, archive and marker in all cases. Identify any choice that depends on file order and propose an explicit rule that preserves pre-existing records.",
+    "files": [
+      "src/GameServer.Storage/SqliteAccountStore.cs",
+      "src/GameServer.Storage/JsonAccountStore.cs",
+      "tests/GameServer.Core.Tests/SqliteAccountStoreTests.cs"
+    ],
+    "test": "SqliteAccountStoreTests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SAVE-37",
+    "title": "Separate an inaccessible import path from an absent file",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "ImportJson uses File.Exists before opening a store. SaveFiles.Read distinguishes missing paths from read errors. SqliteAccountStoreTests.No_json_account_store_imports_nothing_and_is_not_looked_for_again supplies a genuinely absent path. The unreadable JSON case uses an existing file with bad content.",
+    "task": "Use a directory at the expected input path in a disposable store. Refuse an unreadable source before marking the import final and retry with a valid file at that path.",
+    "verify": "The invalid path gives a diagnostic and no accounts_imported marker. The repaired source imports once. A missing file retains the existing first-start behavior.",
+    "files": [
+      "src/GameServer.Storage/SqliteAccountStore.cs",
+      "src/GameServer.Core/Saves/SaveFiles.cs",
+      "tests/GameServer.Core.Tests/SqliteAccountStoreTests.cs"
+    ],
+    "test": "SqliteAccountStoreTests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SAVE-38",
+    "title": "Restore gem identity through the JSON to SQLite migration",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "SavedBefore100 looks for an item without GemExperience. ImportJson serializes parsed characters again. Poe2SavedGemsTests.A_record_from_before_1_0_keeps_the_gems_its_rows_named_then writes the old shape directly to SQLite.",
+    "task": "Import a disposable legacy file with that field absent and a gem row shared by different gems in the two tables. Run NameGems and compare with the direct old-row fixture.",
+    "verify": "Both paths recover the same original hash and support positions after reopening. A genuinely ambiguous modern record stays undecided. Repeating the migration leaves the rows intact.",
+    "files": [
+      "src/GameServer.Storage/SqliteAccountStore.cs",
+      "src/GameServer.Storage/JsonAccountStore.cs",
+      "src/GameServer.Core/World/Poe2GemRows055.cs",
+      "tests/GameServer.Gateway.Tests/Poe2SavedGemsTests.cs"
+    ],
+    "test": "Poe2SavedGemsTests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SAVE-39",
+    "title": "Undo a partially completed gem conversion on a table error",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "NameGems loads the table inside its record loop and updates rows in a single transaction. Poe2SavedGemsTests.Without_a_gem_table_only_a_record_from_before_1_0_is_named uses a table that returns normally.",
+    "task": "Give two convertible characters a table provider that throws on its second call. Reopen the store before retrying with a working provider.",
+    "verify": "Neither record has gained SkillGems after the fault. The retry names both once, leaves their legacy rows unchanged and does no further work on a third pass.",
+    "files": [
+      "src/GameServer.Storage/SqliteAccountStore.cs",
+      "src/GameServer.Storage/SaveDatabase.cs",
+      "tests/GameServer.Gateway.Tests/Poe2SavedGemsTests.cs"
+    ],
+    "test": "Poe2SavedGemsTests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SAVE-40",
+    "title": "Reject the whole inventory transfer when either saved row is missing",
+    "priority": "P0",
+    "kind": "Implementation",
+    "evidence": "UpdateCharacterAndAccount runs two update-only statements and ignores row counts. SqliteAccountStoreTests.Updates_change_the_record_and_never_add_one checks an absent ID on a single update.",
+    "task": "Use disposable records for a bag-to-stash move. Remove the character between reading the pair and submitting it, then exercise the missing account case. Require the paired write to affect both records.",
+    "verify": "A missing half signals failure and changes no surviving row. Two present rows commit one transfer. A standalone update still cannot recreate a deleted record.",
+    "files": [
+      "src/GameServer.Storage/SqliteAccountStore.cs",
+      "src/GameServer.Core/Accounts/AccountService.cs",
+      "tests/GameServer.Core.Tests/SqliteAccountStoreTests.cs"
+    ],
+    "test": "SqliteAccountStoreTests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SAVE-41",
+    "title": "Roll back the old and displaced saves when a rename aborts",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "RenameCharacter sets aside a stale save at the destination before moving the original. ShopServicesPoe2Tests.The_sqlite_store_moves_the_gateways_save_with_the_name follows a successful move.",
+    "task": "Wrap the same rename in a failing outer transaction with distinguishable payloads at both names. Read active and archived records after reopening, then retry.",
+    "verify": "Rollback restores both payloads, the old character name and the previous archive count. Success moves the source and archives only the displaced payload once.",
+    "files": [
+      "src/GameServer.Storage/SqliteAccountStore.cs",
+      "src/GameServer.Storage/SaveDatabase.cs",
+      "tests/GameServer.Core.Tests/ShopServicesPoe2Tests.cs"
+    ],
+    "test": "ShopServicesPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SAVE-42",
+    "title": "Stop a stale rename from moving a replacement character’s save",
+    "priority": "P0",
+    "kind": "Implementation",
+    "evidence": "SqliteAccountStoreTests.A_late_update_of_a_deleted_character_does_not_reach_a_new_one_with_its_name replays UpdateCharacter by deleted ID. RenameCharacter also moves the Gateway save by old name even though the ID update can affect zero rows.",
+    "task": "Hold a rename record, delete its character and create a replacement under the original name. Require the store to check the current ID and name before moving either save.",
+    "verify": "The stale rename leaves both the replacement and its named save untouched and creates no destination save. A rename made from the current record moves both.",
+    "files": [
+      "src/GameServer.Storage/SqliteAccountStore.cs",
+      "src/GameServer.Storage/SaveDatabase.cs",
+      "tests/GameServer.Core.Tests/SqliteAccountStoreTests.cs"
+    ],
+    "test": "SqliteAccountStoreTests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SAVE-43",
+    "title": "Compare character selection order for simultaneous creations",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "CharactersOf orders ties by ID in SQLite and by input order in the JSON store. SqliteAccountStoreTests.Accounts_and_characters_are_kept_and_found_by_name_or_id separates creation times by minutes.",
+    "task": "Create two records with the same instant in reverse ID order. Compare list positions before import, after import and after reopening with an unrelated update.",
+    "verify": "List each selected position with its stable character ID for both stores. Explain whether the order changes and identify the safe point to refresh a selection.",
+    "files": [
+      "src/GameServer.Storage/SqliteAccountStore.cs",
+      "src/GameServer.Storage/JsonAccountStore.cs",
+      "tests/GameServer.Core.Tests/SqliteAccountStoreTests.cs"
+    ],
+    "test": "SqliteAccountStoreTests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SAVE-44",
+    "title": "Retry a transient replacement with the same flushed file",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "SaveFiles.Write prepares a temporary file before Retry wraps the replace callback. SaveFilesTests.A_write_that_cannot_replace_the_file_leaves_the_old_one_whole forces a permanent refusal.",
+    "task": "Inject a replace delegate that records the temporary path and bytes, raises one sharing-style IOException and then moves the file. Read the primary in the callback on each attempt.",
+    "verify": "The two attempts use the same complete payload and leave the old primary visible until success. The backup holds the old bytes and no temporary file remains.",
+    "files": [
+      "src/GameServer.Core/Saves/SaveFiles.cs",
+      "tests/GameServer.Core.Tests/SaveFilesTests.cs"
+    ],
+    "test": "SaveFilesTests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SAVE-45",
+    "title": "Keep the database readable after one broken character record",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "SqliteAccountStore.Parse wraps a broken or null row in UnreadableSaveException. SqliteAccountStoreTests.An_unreadable_json_account_store_stops_the_import_and_stays_as_it_is damages the source file before import.",
+    "task": "Alter one account_characters JSON payload in a disposable database. Read by name, by ID and as a member of the account, then update a separate account and inspect both rows.",
+    "verify": "Each affected read reports the unreadable record. The damaged bytes are unchanged, the independent update survives reopening and repairing the one payload restores the full list.",
+    "files": [
+      "src/GameServer.Storage/SqliteAccountStore.cs",
+      "src/GameServer.Core/Saves/SaveFiles.cs",
+      "tests/GameServer.Core.Tests/SqliteAccountStoreTests.cs"
+    ],
+    "test": "SqliteAccountStoreTests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SAVE-46",
+    "title": "Follow unknown item fields through a real inventory move",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "UnknownSaveFieldsPoe2Tests.The_line_between_Gateway_and_Auth_keeps_unknown_fields_both_ways sends a filled record directly through Auth. InstanceSessionPoe2.Saved constructs a new SavedItem for a resolved item.",
+    "task": "Attach distinct future fields to a known host, its craft and a nested jewel. Load a synthetic session, move the host and compare the next emitted save with an untouched direct control request.",
+    "verify": "List the surviving field paths and values at decode, move and reload. Locate the first loss or show exact retention. Ordinary item properties and socket identity must survive.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Currency.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Items.cs",
+      "src/GameServer.Core/Accounts/SaveFields.cs",
+      "tests/GameServer.Core.Tests/UnknownSaveFieldsPoe2Tests.cs"
+    ],
+    "test": "UnknownSaveFieldsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SAVE-47",
+    "title": "Bound the warning when two save schemas have many differences",
+    "priority": "P2",
+    "kind": "Regression",
+    "evidence": "SaveFields.Some limits each side to twelve names. UnknownSaveFieldsPoe2Tests.Two_builds_say_what_the_other_does_not_know exchanges one name per side.",
+    "task": "Supply unsorted additions and omissions beyond the display limit, with duplicates in the peer list. Compare a permutation and an equivalent field set in another build.",
+    "verify": "Each side names its first twelve distinct differences in ordinal order and counts only its own remainder. An equal field set gives no missing-field warning.",
+    "files": [
+      "src/GameServer.Core/Accounts/SaveFields.cs",
+      "tests/GameServer.Core.Tests/UnknownSaveFieldsPoe2Tests.cs"
+    ],
+    "test": "UnknownSaveFieldsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SAVE-48",
+    "title": "Recover when Auth goes away between the probe and the schema reply",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Poe2SaveFieldsCheck connects once to probe and again to ask. SaveFieldsCheckPoe2Tests.An_Auth_that_starts_later_is_asked_then starts with no listener.",
+    "task": "On loopback accept the probe, close the first request without an answer and answer the retry with a matching schema. Also cancel while waiting to retry.",
+    "verify": "An interrupted call does not report an older build. The next valid reply completes the check once. Cancellation ends the loop without a further connection.",
+    "files": [
+      "src/GameServer.Gateway/Program.Poe2SaveFields.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceControl.cs",
+      "tests/GameServer.Gateway.Tests/SaveFieldsCheckPoe2Tests.cs"
+    ],
+    "test": "SaveFieldsCheckPoe2Tests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SAVE-49",
+    "title": "Cancel one waiting save without consuming a session sequence number",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "InSession waits on a semaphore before incrementing order. Poe2InventorySavesTestsOverlap.A_sessions_saves_from_two_queues_reach_Auth_one_at_a_time_in_order lets both requests through.",
+    "task": "Hold an item write, cancel an Atlas sender while it waits for the same session and submit another write before releasing the first. Also exercise a throw after entry.",
+    "verify": "The cancelled waiter never calls the sender. The next delivered order follows the first directly. A call that throws inside the sender consumes its order and releases the next waiter.",
+    "files": [
+      "src/GameServer.Gateway/Poe2InventorySaves.cs",
+      "tests/GameServer.Gateway.Tests/Poe2InventorySavesTestsAtlasSession.cs"
+    ],
+    "test": "Poe2InventorySavesTestsOverlap",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SAVE-50",
+    "title": "Keep a write queued by a synchronous save callback in the drain",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Report assigns the task returned by WriteAfter to the queue tail. With a completed send the answer callback can run before assignment. Poe2InventorySavesTests.The_area_transfer_waits_for_quest_flags_and_a_lost_save_of_them_does_not_stop_it queues the writes outside the callbacks.",
+    "task": "From the answer callback enqueue an inventory save with a held reply. Compare immediate and delayed completion of the original report and start a transfer after Report returns.",
+    "verify": "In both schedules the transfer waits for the inner reply. Success transfers once and a rejected inner save prevents transfer and remains visible to Drain.",
+    "files": [
+      "src/GameServer.Gateway/Poe2InventorySaves.cs",
+      "tests/GameServer.Gateway.Tests/Poe2InventorySavesTests.cs"
+    ],
+    "test": "Poe2InventorySavesTests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SAVE-51",
+    "title": "Trace a reporting callback that throws while saves are pending",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "WriteAfter catches send exceptions and then invokes answered outside that handler. Poe2InventorySavesTests.A_lost_weapon_set_is_reported_and_the_later_writes_go_on records the failed swap through a callback that returns.",
+    "task": "Make the noncritical weapon-set diagnostic throw behind a held acknowledgement. Queue an inventory change with an undo and observe the drain and transfer tasks under a bounded wait.",
+    "verify": "Record which operations reached Auth, the callback exception, undo count and transfer outcome. Distinguish a faulted tail from an explicit failed write and specify a safe reporting policy.",
+    "files": [
+      "src/GameServer.Gateway/Poe2InventorySaves.cs",
+      "tests/GameServer.Gateway.Tests/Poe2InventorySavesTests.cs"
+    ],
+    "test": "Poe2InventorySavesTests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SAVE-52",
+    "title": "Resume an outer trial save after catching a nested mutation error",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "SaveTrial restores the prior request on an exception. TrialAtomicSaveTests.Nested_callbacks_share_one_immutable_write_and_failed_ack_prevents_transfer nests a successful change and the scope exception test abandons the entire operation.",
+    "task": "Set outer flags, throw after replacing them and adding progress inside a nested scope, catch in the outer callback and append a checkpoint. Follow with a regular save.",
+    "verify": "Exactly one trial request carries the outer flags and checkpoint with no inner progress. The following save contains no trial fields.",
+    "files": [
+      "src/GameServer.Gateway/Poe2InventorySaves.cs",
+      "tests/GameServer.Gateway.Tests/TrialAtomicSaveTests.cs"
+    ],
+    "test": "TrialAtomicSaveTests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SAVE-53",
+    "title": "Check ownership of a pending attachment rejected inside a trial",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Queue takes attachments before the trial guard checks them. TrialAtomicSaveTests.An_exception_before_completion_discards_the_whole_scope_without_swallowing_the_next_save aborts a scope without a pending gem, merchant or vendor callback.",
+    "task": "Stage a gem snapshot or vendor undo for the next inventory write. Attempt an incompatible item write inside SaveTrial, catch the refusal and send the intended ordinary change.",
+    "verify": "Trace the exception, requests and undo count on success and rejection of the ordinary write. No trial request may contain the forbidden data. Identify any attachment consumed without its matching write.",
+    "files": [
+      "src/GameServer.Gateway/Poe2InventorySaves.cs",
+      "tests/GameServer.Gateway.Tests/TrialAtomicSaveTests.cs"
+    ],
+    "test": "TrialAtomicSaveTests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
   }
 ]

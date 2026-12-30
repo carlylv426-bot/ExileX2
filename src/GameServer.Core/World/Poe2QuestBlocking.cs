@@ -56,6 +56,9 @@ public static class Poe2QuestBlocking
     }
 
     public const string GrimTangleRoots = "Metadata/QuestObjects/Four_Act1/GrimTangleRootsBlocking";
+    /// <summary>What the player sees of them, two tile objects by the blockers (their model from the tile): open 0 plays idle_closed_01,
+    /// open 1 (UnaGrimTangleOpenRoots) open_01. They block nothing.</summary>
+    public const string GrimTangleRootsDrawn = "Metadata/QuestObjects/Four_Act1/GrimTangleRoots";
     public const string MemorialGate = Poe2QuestObjects.GateBlocker;
     public const string ArenaExitDoor = "Metadata/Terrain/Gallows/Act1/1_7/Objects/GraveyardArenaExitDoor";
 

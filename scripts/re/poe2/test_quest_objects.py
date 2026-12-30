@@ -44,6 +44,12 @@ class ClientMade(unittest.TestCase):
             self.assertEqual([], quest_objects.client_made(["Gone"], {}))
 
 
+class GrimTangleRoots(unittest.TestCase):
+    def test_the_roots_are_written_as_they_block_and_as_they_are_seen(self):
+        for t in ("GrimTangleRootsBlocking", "GrimTangleRoots"):
+            self.assertEqual(1, quest_objects.TYPES.count("Metadata/QuestObjects/Four_Act1/" + t), t)
+
+
 class SecretDoors(unittest.TestCase):
     def test_each_switch_is_written_with_its_door(self):
         """Without its switch the Gateway serves no door (Poe2SwitchDoors)."""

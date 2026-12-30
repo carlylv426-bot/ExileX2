@@ -381,7 +381,8 @@ DirtyStateMachine: `on_state_convulse_1`, her and the Hooded One's convulse_01, 
 and Leitis' return to Clearfell (option 1, DirtyTransition: `on_transition`, portal_enter_02, hidden after 2.667 s).
 Before, each was created again: no lute pick-up, no convulsion, no song, no portal. Calls on other objects
 (`globals.craftingbench.DirtyTransition()`, `ForEachOfType( …GrimTangleRoots, (){ DirtyStateMachine(); } )`) are not
-the NPC's. RenlyIntro's walk to the forge has none (it comes from Met-Renly) and stays a re-creation.
+the NPC's. The second sends the change of the type's objects, after its Delay (`NpcTalk.DelayedRefreshes`): the drawn roots open 2 s into
+the song. RenlyIntro's walk to the forge has none (it comes from Met-Renly) and stays a re-creation.
 
 **A voiced option whose script ends the chat** (since 2026-12-01): 64 NPCTalk rows have both NPCTextAudio and
 `triggerer.FinishNPCChat()` (Quests 36, Gossip 22, Music 6: Finn's "Ominous Altars" 208/209 with 7638/7639, Una's

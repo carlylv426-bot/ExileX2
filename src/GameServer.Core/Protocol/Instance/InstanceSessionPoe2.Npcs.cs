@@ -262,8 +262,10 @@ public sealed partial class InstanceSessionPoe2
         bool quest = talk.Category == "Quests" && (!talk.FinishesChat || talk.TalksBeforeFinishing);
         _acceptFlags = quest ? [.. talk.StartFlags] : [];
         _acceptDelayed = quest ? DelaysOf(talk) : [];
+        _acceptRefreshes = quest ? talk.DelayedRefreshes : [];
         if (!quest)
         {
+            DelayRefreshes(talk.DelayedRefreshes, now);
             if (!TalkGoesOn || !waits || rewardWindow is null)   // the window's own are set when it ends (SeenFlags)
                 sent.AddRange(SetQuestFlags(waits ? talk.StartFlags.Except(talk.Excludes ?? []) : talk.StartFlags));
             DelayFlags(DelaysOf(talk), now);
@@ -365,9 +367,10 @@ public sealed partial class InstanceSessionPoe2
         if (_talkingTo == 0 || !_inNpcTalk) return [.. EndDialogue()];
         var sent = new List<byte[]>();
         _inNpcTalk = false;
+        DelayRefreshes(_acceptRefreshes, now);
         if (_acceptFlags.Count > 0) sent.AddRange(SetQuestFlags(_acceptFlags));
         DelayFlags(_acceptDelayed, now);
-        (_acceptFlags, _acceptDelayed) = ([], []);
+        (_acceptFlags, _acceptDelayed, _acceptRefreshes) = ([], [], []);
         if (_finishAfterTalk is var (after, npc))
         {
             _finishAfterTalk = null;
@@ -427,7 +430,7 @@ public sealed partial class InstanceSessionPoe2
     {
         uint npc = _talkingTo;
         (_talkingTo, _inNpcTalk, _finishFlag, _acceptFlags, _finishAfterTalk, _directTalk) = (0, false, null, [], null, false);
-        _acceptDelayed = [];
+        (_acceptDelayed, _acceptRefreshes) = ([], []);
         CloseShop();
         CloseRewardWindow();
         foreach (var m in CloseSale()) yield return m;

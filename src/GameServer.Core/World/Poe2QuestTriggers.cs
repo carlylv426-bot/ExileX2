@@ -123,6 +123,8 @@ public static class Poe2QuestTriggers
         [Poe2QuestObjects.WoundedMan] = ["active"],
         // The arena's exit gate: Lachlann's death (BitterGuyDestroyed) plays its on_transition `open` in the arena.
         [Poe2QuestBlocking.ArenaExitDoor] = [Transition],
+        // The Grim Tangle's roots: on_state_open_1 plays open_01 (create_state_open_1 only shows them open).
+        [Poe2QuestBlocking.GrimTangleRootsDrawn] = ["open"],
         // The cinders: the plea arrives in a dialogue next to them, and their on_transition (EnableTargetable) is the
         // client's event for it; their .ot has no create_transitioned, so created again they would rely on the
         // Targetable default.

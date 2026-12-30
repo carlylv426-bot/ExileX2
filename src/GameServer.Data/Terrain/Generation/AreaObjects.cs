@@ -81,6 +81,8 @@ public static class AreaObjects
         "Metadata/Terrain/Gallows/Act5/5_3_1/Objects/WaterWheelCosmetic", "Metadata/Terrain/Gallows/Act5/5_3_1/Objects/WaterWheelBlockerCosmetic",
         // The secret doors of the Mausoleum of the Praetor (G1_8) and their switches.
         Poe2SwitchDoors.CryptSwitch, Poe2SwitchDoors.CryptDoor, Poe2SwitchDoors.MausoleumSwitch, Poe2SwitchDoors.MausoleumDoor,
+        // The roots across the Grim Tangle's way on (G1_6), as the player sees them.
+        Poe2QuestBlocking.GrimTangleRootsDrawn,
         // The way out of the Crowbell's last arena (G1_11).
         Poe2CrowbellArena.RootDoor,
         // The Dreadnought's deck in the first arena of Jamanra, the Abomination (G2_12).

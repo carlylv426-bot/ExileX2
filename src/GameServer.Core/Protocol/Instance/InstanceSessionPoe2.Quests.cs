@@ -185,7 +185,7 @@ public sealed partial class InstanceSessionPoe2
             }
             // Only quest flag rules move a state here; the others (a lit checkpoint's) keep the server's value. A
             // transition flag (wave 97: Renly to the forge with Met-Renly) creates the object again too.
-            if (!_objects[i].FollowsQuestFlags) continue;
+            if (!_objects[i].FollowsQuestFlags || RefreshWaits(_objects[i].TypePath)) continue;
             var updated = _objects[i].ForFlags(_questFlags);
             if (updated.SharedStates!.SequenceEqual(_objects[i].SharedStates ?? []) && updated.TransitionState == _objects[i].TransitionState) continue;
             if (Poe2QuestTriggers.TransitionedByClient.Contains(_objects[i].TypePath))

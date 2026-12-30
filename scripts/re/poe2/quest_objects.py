@@ -35,6 +35,8 @@ the client deserializes for them, in the same row shape as data/poe2/server-obje
     unblock_quest_flag GrimTangleRootsUnblocked, model Tools/Blocker_Proj_1_1_01.ao): four room lines of
     1_6/Rooms/entrance_1.arm, by the area's waypoint and SummonAlly. The Grim Tangle Una's "Fey Spirits" (NPCTalk 162)
     sets the flag (triggerer.Delay( 8.0, {SetQuestFlag(GrimTangleRootsUnblocked);}));
+  - QuestObjects/Four_Act1/GrimTangleRoots (the same roots as the player sees them; the four blockers are invisible): two tile
+    objects, their model from the tile; open 1 with UnaGrimTangleOpenRoots, sent 2 s into her song (NPCTalk 163);
   - 1_7 GraveyardArenaDoorBlocker (the memorial gate's blockers: object_size 6, blocking, unblock_quest_flag_all
     GraveyardKeysUsed) and 1_7 GraveyardArenaExitDoor (the arena's exit door: object_size 3, blocking,
     unblock_quest_flag_all BitterGuyDestroyed; Transitionable: create_transitioned idle_open, on_transition open): room
@@ -108,6 +110,7 @@ TYPES = [
     "Metadata/NPC/Four_Act1/FinnHuntingGrounds",
     "Metadata/NPC/Four_Act1/FinnCanopy",
     "Metadata/QuestObjects/Four_Act1/GrimTangleRootsBlocking",
+    "Metadata/QuestObjects/Four_Act1/GrimTangleRoots",
     "Metadata/Terrain/Gallows/Act1/1_7/Objects/GraveyardArenaDoorBlocker",
     "Metadata/Terrain/Gallows/Act1/1_7/Objects/GraveyardArenaExitDoor",
     "Metadata/Terrain/Gallows/Act1/1_4/Objects/HoodedMentorController",

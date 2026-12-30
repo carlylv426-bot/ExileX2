@@ -56,14 +56,17 @@ public class InstanceCombatPoe2Tests
 
         Assert.Empty(early);
         // The action hit (0x1cd: the punch's effects on the zombie, east of the player), then its life, both with the player's action (HitPlacesPoe2.AllHits).
-        Assert.Equal([HitBytes.At(InstanceSkillsPoe2.ActionHit(0x1000, 0x1001, InstanceSkillsPoe2.MeleeHitFlags, 64, 0x8001), 0x1000, 5, 2),
-            HitBytes.At(InstanceCombatPoe2.LifeUpdate(0x1001, 20 - damage), 0x1000, 5, 6), InstanceTasksPoe2.AddRequirementIcon(0x1001)], hit.Select(PlainHit));    // its first loss of life: the fight's task, once
+        Assert.Equal([PlayerHit, HitBytes.Released(PlayerHit),
+            HitBytes.At(InstanceCombatPoe2.LifeUpdate(0x1001, 20 - damage), 0x1000, 5, 7), InstanceTasksPoe2.AddRequirementIcon(0x1001)], hit.Select(PlainHit));    // its first loss of life: the fight's task, once
         Assert.Equal(20 - damage, session.MonsterLife(0));
         Assert.Equal((203, 200), session.Walk.Cell(0.40));
         Assert.Empty(session.Tick(1));
     }
 
-    private static byte[] PlainHit(byte[] m) => InstanceSkillsPoe2.PlayedNowOn(m) is null ? m : HitBytes.Plain(m);
+    private static byte[] PlainHit(byte[] m) => InstanceSkillsPoe2.TargetOf(m) is null ? m : HitBytes.Plain(m);
+
+    // The player's strike waits for its client's own and is let go in the same frame (kind 0x90 and 0x1ce, as recorded on the official server, 28 and 29 Dec, 1.0.1).
+    private static readonly byte[] PlayerHit = HitBytes.At(InstanceSkillsPoe2.ActionHit(0x1000, 0x1001, InstanceSkillsPoe2.MeleeHitFlags, 64, 0x8001, applyNow: false), 0x1000, 5, 2);
 
     [Fact]
     public void Life_stops_at_zero_and_a_dead_monster_takes_no_more_hits()
@@ -78,10 +81,10 @@ public class InstanceCombatPoe2Tests
 
         // The blow first and the life at 0 behind it at the same place, as recorded on the official server (28 and 29 Dec, 1.0.1), at the step that lets the
         // blow be played whole (HitPlacesPoe2.DeathStep): so the body falls by the blow's side.
-        Assert.Equal([HitBytes.At(InstanceSkillsPoe2.ActionHit(0x1000, 0x1001, InstanceSkillsPoe2.MeleeHitFlags, 64, 0x8001), 0x1000, 5, 2),
-            HitBytes.At(InstanceCombatPoe2.StatsUpdate(0x1001, [(InstanceCombatPoe2.HideMiniLifeBar, 1)]), 0x1000, 5, 6),
+        Assert.Equal([PlayerHit, HitBytes.Released(PlayerHit),
+            HitBytes.At(InstanceCombatPoe2.StatsUpdate(0x1001, [(InstanceCombatPoe2.HideMiniLifeBar, 1)]), 0x1000, 5, 7),
             HitBytes.At(InstanceCombatPoe2.LifeUpdate(0x1001, 0), 0x1000, 5, 0xffff), InstanceTasksPoe2.AddRequirementIcon(0x1001)], kill.Select(PlainHit));
-        Assert.Equal("01D3" + "00001001" + "00001000" + "05" + "0006" + "00" + "01" + "A675" + "01", Convert.ToHexString(kill[1]));
+        Assert.Equal("01D3" + "00001001" + "00001000" + "05" + "0007" + "00" + "01" + "A675" + "01", Convert.ToHexString(kill[2]));
         Assert.Equal(InstanceSkillsPoe2.ActionStartedId, (ushort)(echo.Single()[0] << 8 | echo.Single()[1]));
         Assert.Empty(session.Tick(5));
     }
@@ -182,13 +185,13 @@ public class InstanceCombatPoe2Tests
 
         session.Handle(PunchZombie, 0);
         session.Handle(Release, 0);   // the client lets go at once
-        Assert.Equal(3, session.Tick(0.55).Count);                     // the action hit, the life and, once, the fight's task
+        Assert.Equal(4, session.Tick(0.55).Count);                     // the action hit, its release, the life and, once, the fight's task
         // The first swing ends at 0.196 + 0.606; the second press, of the same skill, waits for it (the client's queue,
         // InstanceSessionPoe2.ActionQueue.cs): its 0x1c8 goes out at the first frame after 0.802, and it hits 0.303 s later.
         Assert.Empty(session.Handle(PunchZombie, 0.6));
         Assert.Single(session.Tick(0.81), m => m[0] == 0x01 && m[1] == 0xc8);
         Assert.Empty(session.Tick(1.05));
-        Assert.Equal(2, session.Tick(1.15).Count);
+        Assert.Equal(3, session.Tick(1.15).Count);
     }
 
     [Fact]

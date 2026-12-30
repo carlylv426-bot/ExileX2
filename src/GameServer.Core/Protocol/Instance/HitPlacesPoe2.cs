@@ -60,6 +60,38 @@ public static class HitPlacesPoe2
     /// </list></summary>
     public static bool AllHits { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_ALL_HITS_PLACED") != "0";
 
+    /// <summary>Whether a hit that the client's own strike works out as well waits for it and is let go in the same frame (env <c>Game_POE2_HITS_RELEASED</c>, on unless "0").
+    /// Recorded on the official server, 28 and 29 Dec, 1.0.1: no hit that names an action but no clone is played on arrival (kind bit 0), and all but 40 of some 3,450 waiting
+    /// hits have their 0x1ce, 9 of 10 in the same frame, mostly one step on. What the server alone decides (projectiles, beams, a rod's bursts) has bit 0.</summary>
+    public static bool Releases { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_HITS_RELEASED") != "0";
+
+    // Played on arrival, of an action and of no clone: what must wait instead. (Without HitPicturePoe2 a projectile's hit names no clone and looks the same.)
+    private static bool MustWait(byte[] hit) => Releases && AllHits && HitPicturePoe2.Enabled && (hit[HitBuildupPoe2.KindAt] & 0x31) == 0x11;
+
+    // Where a waiting hit is let go. A clone's that waits with the player's action (Rolling Slam's: component 5, step 6) goes at component 9.
+    private static (byte Component, int Step) ReleasedAt(byte[] hit) => (hit[HitBuildupPoe2.KindAt] & 0x21) == 0x20 && hit[ComponentAt] == PlayerActionPhase
+        ? (DetachedPhase, hit[StepAt] << 8 | hit[StepAt + 1]) : (hit[ComponentAt], (hit[StepAt] << 8 | hit[StepAt + 1]) + 1);
+
+    // The batch with those hits waiting, each with its release behind it, and the player's own waiting ones released too. (A monster's that waits was sent ahead of its contact.)
+    private static IReadOnlyList<byte[]> Released(IReadOnlyList<byte[]> sent, uint player)
+    {
+        if (!Releases || !AllHits) return sent;
+        List<byte[]>? all = null;
+        for (int n = 0; n < sent.Count; n++)
+        {
+            var m = sent[n];
+            bool hit = m.Length > HitBuildupPoe2.KindAt + 1 && (m[0] << 8 | m[1]) == InstanceSkillsPoe2.ActionHitId && U32(m, UpdatingAt) != 0;
+            bool turned = hit && MustWait(m);
+            if (!turned && !(hit && (m[HitBuildupPoe2.KindAt] & 0x11) == 0x10 && U32(m, ObjectAt) == player)) { all?.Add(m); continue; }
+            all ??= [.. sent.Take(n)];
+            if (turned) (m = (byte[])m.Clone())[HitBuildupPoe2.KindAt] &= 0xfe;
+            all.Add(m);
+            var (component, step) = ReleasedAt(m);
+            all.Add(InstanceSessionPoe2.InFrame(InstanceSkillsPoe2.HitReleased(m), U32(m, UpdatingAt), component, (ushort)step));
+        }
+        return all ?? sent;
+    }
+
     private const byte PlayerActionPhase = 5, ActionPhase = 7, DetachedPhase = 9;
 
     /// <summary>The skill of each action begun lately, as the client was told (0x1c8, a triggered one's 0x1f9): what a hit of that action names (recorded: 404 of
@@ -129,6 +161,11 @@ public static class HitPlacesPoe2
     /// only after its objects. Between the messages of one object nothing changes places.</summary>
     internal static IReadOnlyList<byte[]> WithTheirHits(IReadOnlyList<byte[]> batch, uint player = 0)
     {
+        return Released(InOrder(batch, player), player);
+    }
+
+    private static IReadOnlyList<byte[]> InOrder(IReadOnlyList<byte[]> batch, uint player)
+    {
         if (!Enabled || !batch.Any(IsPlaced)) return batch;
         var places = new Dictionary<uint, byte[]>();       // target → the placed hit it took last
         List<byte[]> first = [], placed = [], last = [];
@@ -136,9 +173,9 @@ public static class HitPlacesPoe2
         var made = new HashSet<uint>();
         // One made before them: whom the batch creates → the place of the last placed message about it. What follows without a place stays behind that one.
         var created = new Dictionary<uint, byte[]?>();
-        byte[] With(byte[] message, byte[] hit) => InstanceSessionPoe2.InFrame(message, U32(hit, UpdatingAt), hit[ComponentAt],
+        byte[] With(byte[] message, byte[] hit) => InstanceSessionPoe2.InFrame(message, U32(hit, UpdatingAt), ReleasedAt(hit).Component,
             InstanceSessionPoe2.DeathsBySide && InstanceCombatPoe2.IsDeath(message, out uint dead) && dead != player ? DeathStep
-                : (ushort)Math.Min(ushort.MaxValue, (hit[StepAt] << 8 | hit[StepAt + 1]) + ((hit[HitBuildupPoe2.KindAt] & 1) != 0 ? 4 : 5)));
+                : (ushort)Math.Min(ushort.MaxValue, (hit[StepAt] << 8 | hit[StepAt + 1]) + ((hit[HitBuildupPoe2.KindAt] & 1) != 0 && !MustWait(hit) ? 4 : 5)));
         foreach (var message in batch)
         {
             if (message.Length >= HeaderLength && InstanceSessionPoe2.NamesItsObject((ushort)(message[0] << 8 | message[1])))

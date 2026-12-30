@@ -809,6 +809,18 @@ on, behind a hit that waited 5. The objects named in a frame go up by their numb
 skill (kind `0x80`) is there with every hit of an action, a monster's and a minion's own skill id as in its `0x1c8`, a triggered action's as in its `0x1f9` (404 of 405). A kill goes the same way: the hit, then the life of 0 at its place. `HitPlacesPoe2.PlaceAll` does this as a batch leaves
 (`Game_POE2_ALL_HITS_PLACED`, on). The steps differ with what the hit does on its way (3 to 25); only the commonest is written. Not seen in the client yet.
 
+**A hit the client works out as well waits, and `0x1ce` lets it go** (three recordings of the official server, 28 and 29 Dec, 1.0.1). Kind bit 0 set: played on arrival. Clear: the Actor keeps
+the hit in its list at `+0x298` (`0x1422279d0`) until the client's own strike looks for it (`0x142227f30`: sequence, clone, low five bits of the part, target) or `0x1ce` (wire `0x1e1`: the header,
+u16 sequence, u8 part, u8 clone, the target, u8 1 play or 0; `0x142227740`) plays it; nothing else does, so one that comes behind the contact without a `0x1ce` is never shown. A strike that finds
+none shows no hit. No hit of an action without a clone has the bit (about 1,540, players, minions and monsters); all but 40 of some 3,450 waiting ones have their `0x1ce`, 9 of 10 in the same frame,
+mostly one step on, before what the hit brings. The bit is set for what the server alone decides: a projectile's hit, Lightning Arrow's beams, a Lightning Rod's bursts; the rod's landing
+(0.7 to 1.5 s after the start) waits, as do Boneshatter's wave and Rolling Slam's slams. `HitPlacesPoe2.Releases` (`Game_POE2_HITS_RELEASED`, on) does this for hits without a clone and the two named.
+Open: the landing of our rod, monsters' hits sent ahead of their contact (no `0x1ce` yet), and the players' other skills that strike with a clone. Not seen in the client yet.
+
+**Boneshatter's wave and Rolling Slam's slams** (29 Dec, 1.0.1). The wave: `0x1fb` one frame behind the strike, then its hits 0 to 4 frames behind that; for 26 of 28 a front of 225 cells a second
+that reaches the target's edge gives the frame (`InstanceSessionPoe2.WaveSpreads`, `Game_POE2_BONESHATTER_WAVE`). Clone 2, part `0x20`. Rolling Slam: 592 ms after the start clone 2, part `0x20`,
+1,283 ms clone 3, part `0x40`, all targets of a slam in one frame; the clip's contacts were at 623 and 1,296 ms.
+
 **What a hit looks and sounds like, on `0x1cd`** (75 recorded hits of one damage type, levels 1 to 15, official server, 28 and 29 Dec, 1.0.1; reader `0x141c4b0f0`): the u16 behind the target
 is the hit's picture. Bits 0-2 are its main type (0 physical, 1 cold, 2 fire, 3 lightning, 4 chaos), bits 3-5 its strength, bits 6-8 the strength of its physical part, bits 9-13 the further
 types whose own strength is at least 1. A strength is floor(14 × the part / a measure), at most 7: the measure is the ailment threshold of the monster's level for the main type (144 at level 15)
@@ -817,7 +829,12 @@ recorded hits that build up freeze have `0x02`, none of the 222 with `0x04` alon
 flag says (the player's hits with it deal 2.1 times as much, 111 against 1,855; 22 of 420 on her; `Game_POE2_CRITICALS_TOLD`). The client takes from it the
 effect with its sound (`0x1419c9b20`), and the flinch's weight, max(0.35, strength / 7 × 10), at most 1. `HitPicturePoe2` writes it when the damage is known; `Game_POE2_HIT_PICTURE=0` leaves type
 and strength at 0, as before. The kind's bit `0x80` names the skill. On film (29 Dec, single arrows at 20 to 50 cells) the flash came 1 to 2 pictures after the arrow
-in both games, but the official one was three times as large and stayed twice as long, with other picture settings. Open: the skill part (kind `0x40`), a film with it.
+in both games, but the official one was three times as large and stayed twice as long, with other picture settings. Open: a film with it.
+
+**The part of the skill, on `0x1cd`** (kind bit `0x40`, a u8 between the clone and the skill; official server, 28 and 29 Dec, 1.0.1, about 11,900 hits; the client's strike looks for the low five bits, `0x142227f30`): bits 5-7
+are the stat set of the skill, bits 0-4 how often this projectile or this swing has struck before; bit and byte are left out when both are 0. Lightning Arrow: the arrow's first hit has none, its
+second (it pierced) `0x01`, both of clone 2; each beam `0x20`, those of the second contact `0x21`, each of the next clone (3, 4, 5 ...) and at the attacker, component 9. Lightning Rod's
+hits have none (6,500). `HitPicturePoe2.WithPart` writes it for the player's attacks. Open: her spells, her swings that strike more than once, and monsters (their plain swings count 0, 1, 2 over the contacts).
 
 **Block, on `0x1cd`**: flag `0x40`; the type bits name only what did damage, none when nothing passes, and the stun bytes come in full.
 

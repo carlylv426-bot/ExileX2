@@ -28,6 +28,23 @@ public sealed partial class InstanceSessionPoe2
     /// <summary>ActionTypes HASH16 of TraumaStrike, Boneshatter's action id in the client.</summary>
     public const ushort TraumaStrikeAction = 0xb52;
 
+    /// <summary>Whether Boneshatter's shockwave begins a frame after the strike and strikes those farther off later (env <c>Game_POE2_BONESHATTER_WAVE</c>, on unless "0"). Official
+    /// server, 29 Dec, 1.0.1: 0x1fb the frame behind the strike, 28 hits 0 to 4 frames behind it; 26 of them are where a front of 225 cells a second reaches the target's edge.</summary>
+    public static bool WaveSpreads { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_BONESHATTER_WAVE") != "0";
+
+    private const double WaveCellsPerSecond = 225;
+
+    // The clone of the action by which a further set strikes and where in the frame, as recorded (official server, 29 Dec, 1.0.1): Boneshatter's wave (set 1) the first, 2; Rolling
+    // Slam's two slams (sets 1 and 2) 2 and 3. The client strikes with them itself, so their hits wait and are let go (HitPlacesPoe2.Releases).
+    private static (byte Clone, byte Component, ushort Step)? StrikeClone(AttackUse use, int set) =>
+        !HitPlacesPoe2.Enabled || !HitPlacesPoe2.AllHits || !HitPlacesPoe2.Releases || use.Sequence == NoActionSequence ? null
+        : use.Gem.Effect.Id switch
+        {
+            Boneshatter when set == 1 => (InstanceSkillsPoe2.FirstDetachedClone, 9, 5),
+            "RollingSlamPlayer" when set is 1 or 2 => ((byte)(set + 1), 5, 6),
+            _ => null,
+        };
+
     // A strike's own hit stunned the i-th monster heavily.
     private IEnumerable<byte[]> AfterBoneshatter(AttackUse use, int set, int i, double now)
     {
@@ -45,9 +62,23 @@ public sealed partial class InstanceSessionPoe2
         var wave = more == 1 ? use : Weaker(use, more) with { More = use.More * more };
         // The client draws the shockwave only when it is told of it (0x1417a4970).
         var at = MonsterCell(i, now);
-        if (Untried.Contains(BoneshatterWaveShown)) yield return InstanceSkillsPoe2.DetachedAction(PlayerId, TraumaStrikeAction, use.SkillId, use.Sequence, InstanceSkillsPoe2.FirstDetachedClone,
-            InstanceSkillsPoe2.WaveData(at.X, at.Y, MonsterId(i)));
-        foreach (var m in AttackArea(wave, 1, at, SetRadius(use, 1), now)) yield return m;
+        byte[][] shown = Untried.Contains(BoneshatterWaveShown) ? [InstanceSkillsPoe2.DetachedAction(PlayerId, TraumaStrikeAction, use.SkillId, use.Sequence, InstanceSkillsPoe2.FirstDetachedClone,
+            InstanceSkillsPoe2.WaveData(at.X, at.Y, MonsterId(i)))] : [];
+        double radius = SetRadius(use, 1);
+        if (!WaveSpreads)
+        {
+            foreach (var m in shown.Concat(AttackArea(wave, 1, at, radius, now))) yield return m;
+            yield break;
+        }
+        const double frame = FrameMs / 1000.0;
+        int frames = (int)Math.Ceiling(radius / (WaveCellsPerSecond * frame));
+        var struck = new HashSet<int>();
+        for (int k = 0; k <= frames; k++)
+        {
+            int passed = k;
+            Schedule(now + (k + 1) * frame, t => (passed == 0 ? shown : []).Concat(AttackArea(wave, 1, at, radius, t,
+                takes: other => (passed == frames || InArea(other, at, passed * frame * WaveCellsPerSecond, t)) && struck.Add(other))).ToList());
+        }
     }
 
     // ---- Wing Blast ----

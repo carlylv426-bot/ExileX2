@@ -133,6 +133,7 @@ sealed class ClientObjectReader(ClientObjectTypes.ClientType type, byte[] data, 
                 break;
             case 0x1ca: break;                                        // wire 0x1dd: the header alone (11 bytes after the number by the client's own message factory, 27643583)
             case 0x1cc: U16(); U8(); break;                           // wire 0x1df, 0x14246b930
+            case 0x1ce: U16(); U8(); U8(); CompactU(); U8(); break;    // wire 0x1e1, a waiting hit let go
             case 0x1cd: ActionHit(); break;                           // wire 0x1e0, 0x14246c5b0 -> 0x141c3b670
             case 0x1dd: U32(); U32(); U32(); U32(); break;            // wire 0x1f2, 0x14246f660
             case 0x1ed: U16(); Block(); break;                        // wire 0x202, 0x14246e7e0

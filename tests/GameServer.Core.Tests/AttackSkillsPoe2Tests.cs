@@ -138,7 +138,7 @@ public sealed class AttackSkillsPoe2Tests : IDisposable
         // 690 ms at 60 % speed: 1150 ms, the hit at half.
         Assert.DoesNotContain("01CF", Ids(session.Tick(0.5)));
         var hit = Ids(session.Tick(0.6)).Where(id => id != "02FF").ToList();     // (02FF: the task a monster gets once with its first loss of life)
-        Assert.Equal(["01CD", "01CF"], hit);
+        Assert.Equal(["01CD", "01CE", "01CF"], hit);     // the hit waits and is let go at once (official server, 28 and 29 Dec, 1.0.1)
         Assert.InRange(session.MonsterLife(0), 90, 94);
         Assert.Equal(100, session.MonsterLife(1));
     }

@@ -237,8 +237,8 @@ public class CyclonePoe2Tests : SharedState
             var sent = s.Handle(PresetWorldPoe2.UseAt(Slot(), 6, 0), 1).ToList();
             ushort action = Assert.IsType<ushort>(s.HeldSequence);
             for (double t = 1.01; t < 1.5; t += 0.01) sent.AddRange(s.Tick(t));
-            // At its recorded place (HitPlacesPoe2.AllHits): with her action, one of no action with its target.
-            byte[] Hit(ushort? sequence) => HitBytes.At(InstanceSkillsPoe2.ActionHit(s.PlayerId, s.MonsterId(0), InstanceSkillsPoe2.MeleeHitFlags, InstanceSkillsPoe2.HitAngle(6, 0), sequence),
+            // At its recorded place (HitPlacesPoe2.AllHits): with her action, where it waits (0x90, as recorded 28 and 29 Dec, 1.0.1); one of no action with its target.
+            byte[] Hit(ushort? sequence) => HitBytes.At(InstanceSkillsPoe2.ActionHit(s.PlayerId, s.MonsterId(0), InstanceSkillsPoe2.MeleeHitFlags, InstanceSkillsPoe2.HitAngle(6, 0), sequence, applyNow: sequence is null),
                 sequence is null ? s.MonsterId(0) : s.PlayerId, (byte)(sequence is null ? 7 : 5), (ushort)(sequence is null ? 7 : 2));
             var hits = sent.Where(m => BinaryPrimitives.ReadUInt16BigEndian(m) == InstanceSkillsPoe2.ActionHitId).ToList();
             Assert.NotEmpty(hits);

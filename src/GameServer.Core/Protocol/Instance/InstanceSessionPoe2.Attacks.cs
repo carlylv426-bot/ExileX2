@@ -206,6 +206,7 @@ public sealed partial class InstanceSessionPoe2
         public bool Waits;
         // Where the player faced at its release (radians, from +x to +y).
         public double Facing;
+        public int Strikes;      // its contacts so far
         public int PierceLeft, ChainsLeft, Minimum, Maximum, Stun;
         // The use and the stat set it is of; the main shot's impact brings the gem's further sets (AttackFollowUps). Lands:
         // it comes down at the end of its flight.
@@ -1336,14 +1337,16 @@ public sealed partial class InstanceSessionPoe2
         // `by`: a Living Lightning's hit, of its own action. The Reflection's hits are its own too, its actions unnumbered.
         bool mirrored = use?.Actor is { } copy && copy == _reflection?.Id;
         short? push = KnockbackOf(use, set, i, from);
-        yield return TrackHit(melee
+        yield return TrackHit(by is null && !mirrored && use is not null && StrikeClone(use, set) is { } own2
+            ? InFrame(InstanceSkillsPoe2.ActionHit(PlayerId, MonsterId(i), InstanceSkillsPoe2.MeleeHitFlags, angle, use.Sequence, own2.Clone, applyNow: false, knockback: push), PlayerId, own2.Component, own2.Step)
+            : melee
             ? InstanceSkillsPoe2.ActionHit(by ?? (mirrored ? use!.Actor!.Value : PlayerId), MonsterId(i), InstanceSkillsPoe2.MeleeHitFlags, angle,
                 by is not { } own ? mirrored ? NoActionSequence : use is { Unbound: true } ? null : (ushort?)_clientSequence : _actionSequences.TryGetValue(own, out ushort n) ? ActionSequence(n) : NoActionSequence, knockback: push)
             : ProjectileHitAction   // a projectile's: the cast while current, else its detached clone (PlayerProjectileHit)
                 // The mirage's hit names the mirage: its sequences overlap with the player's, whose action the client would take.
                 ? use is { Actor: { } actor } ? ShotHit(actor, MonsterId(i), InstanceSkillsPoe2.MeleeHitFlags, angle, push, use.Sequence)
                     : PlayerProjectileHit(skill, MonsterId(i), InstanceSkillsPoe2.MeleeHitFlags, angle, now, push, use?.Sequence)
-                : InstanceSkillsPoe2.ActionHit(PlayerId, MonsterId(i), InstanceSkillsPoe2.MeleeHitFlags, angle, sequence: null, knockback: push), i, now, skill);
+                : InstanceSkillsPoe2.ActionHit(PlayerId, MonsterId(i), InstanceSkillsPoe2.MeleeHitFlags, angle, sequence: null, knockback: push), i, now, skill, by is null ? set : 0, by is null ? _struckBefore : 0);
         foreach (var m in TakeEasyTarget(i, use, flew)) yield return m;
         if (push is short percent)
         {
@@ -1807,7 +1810,7 @@ public sealed partial class InstanceSessionPoe2
                 bool ignited = HasBuff(MonsterId(hit), "ignited", now), frozen = IsMonsterFrozen(hit, now);   // as the projectile finds it
                 bool wasBroken = MonsterArmourFullyBroken(hit, now);
                 bool feeds = p.Continuation is { PoisonedChains: > 0 } hungry && Poisoned(MonsterId(hit), now) && hungry.MeetPoisoned(PoisonsToCarry(hit, now));
-                (_hitFlown, _hitClone) = (p.Before + along, p.Clone);
+                (_hitFlown, _hitClone, _struckBefore) = (p.Before + along, p.Clone, p.Strikes++);
                 if (p.Use?.Gem.Is("Merging") == true) Merge(p, hit, source, p.Before + along);
                 else foreach (var msg in WithHitConditions(met, pierced, () => HitMonster(hit, p.Minimum, p.Maximum, p.Stun, source, melee: false, now, p.Use, p.Set))) yield return msg;
                 (_hitFlown, _hitClone) = (null, null);
@@ -1830,6 +1833,7 @@ public sealed partial class InstanceSessionPoe2
                     foreach (var msg in AttackFollowUps(use, point, hit, (p.Ux, p.Uy), now)) yield return msg;
                     _finalTarget = true;
                 }
+                _struckBefore = 0;
                 forked.AddRange(TempestCopies(p, hit, point, along, now));
                 if (ShockchainPierces(p, hit, now)) continue;
                 if (PiercesNear(p, hit, now)) continue;

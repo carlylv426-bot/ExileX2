@@ -63,6 +63,38 @@ public class WarriorSlamsPoe2Tests
         Assert.Equal(lives[0], lives[1]);
     }
 
+    // Recorded on the official server, 29 Dec, 1.0.1 (28 hits of the wave): it begins a frame behind the strike with the stunned one, and reaches a target 9 cells off a frame
+    // later, one at 12 to 16 two and one at 17 to 19 three; each hit is of clone 2 and of the second set (0x20), waits and is let go.
+    [Fact]
+    public void Boneshatters_shockwave_begins_a_frame_later_and_takes_time_to_those_farther_off()
+    {
+        if (!Ready) return;
+        var s = Fight(Boneshatter, 1, 0, [Still(206, 200), Still(213, 200), Still(220, 200)]);
+        Prime(s, 0, 1);
+        var sent = Use(s, 1, 4, 6, target: 0);
+        var hits = sent.Where(m => InstanceSkillsPoe2.TargetOf(m.Message) is not null).ToList();
+        var (strike, waves) = (hits[0], hits.Where(h => h.Message[15] != 0x90).ToList());     // (the strike has an area of its own)
+        Assert.Equal((0x90, s.MonsterId(0)), ((int)strike.Message[15], InstanceSkillsPoe2.TargetOf(strike.Message)!.Value));
+        Assert.Equal([s.MonsterId(0), s.MonsterId(1), s.MonsterId(2)], waves.Select(w => InstanceSkillsPoe2.TargetOf(w.Message)!.Value));
+        Assert.All(waves, w => Assert.Equal((0xf0, 2, 0x20, 9), ((int)w.Message[15], (int)w.Message[18], (int)w.Message[19], (int)w.Message[10])));
+        Assert.All(waves, w => Assert.Contains(sent, m => m.At == w.At && m.Message[0] == 0x01 && m.Message[1] == 0xce && m.Message[15] == 0x20 && m.Message[16] == 2));
+        Assert.Equal(waves[0].At, Assert.Single(sent, m => m.Message[0] == 0x01 && m.Message[1] == 0xfb).At);
+        Assert.InRange(waves[0].At - strike.At, 0.033, 0.066);
+        Assert.InRange(waves[1].At - waves[0].At, 0.016, 0.05);
+        Assert.InRange(waves[2].At - waves[0].At, 0.05, 0.084);
+    }
+
+    // Recorded there too (86 hits): the first slam is of clone 2 and set 1, the second of clone 3 and set 2.
+    [Fact]
+    public void Each_of_Rolling_Slams_slams_is_of_its_own_clone_and_set()
+    {
+        if (!Ready) return;
+        var s = Fight(Rolling, 1, 0, [Still(206, 200)]);
+        s.Untried = InstanceSessionPoe2.UntriedFrom("-all");
+        var hits = Use(s, 1, 5, 6, target: 0).Where(m => InstanceSkillsPoe2.TargetOf(m.Message) is not null).Select(m => m.Message).ToList();
+        Assert.Equal([(0xf0, 2, 0x20, 5), (0xf0, 3, 0x40, 5)], hits.Select(m => ((int)m[15], (int)m[18], (int)m[19], (int)m[10])));
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(20)]

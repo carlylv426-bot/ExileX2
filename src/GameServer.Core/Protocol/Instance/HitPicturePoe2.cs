@@ -73,6 +73,19 @@ public static class HitPicturePoe2
         (hit[at], hit[at + 1]) = ((byte)(picture >> 8), (byte)picture);
     }
 
+    /// <summary>The action hit with the part of its skill (kind bit 0x40, a u8; the client's strike looks for its low five bits, 1.0.1: 0x142227f30): bits 5-7 the skill's stat set, bits 0-4 how
+    /// often this projectile or swing has struck before. Left out when both are 0. Recorded on the official server (28 and 29 Dec, 1.0.1, about 11,900 hits):
+    /// Lightning Arrow's arrow has none, 0x01 where it struck again; its beams 0x20, those of its second contact 0x21; Lightning Rod's never.</summary>
+    internal static byte[] WithPart(byte[] hit, int set, int before)
+    {
+        byte kind = hit[HitBuildupPoe2.KindAt];
+        if (!Enabled || set is < 0 or > 7 || (set == 0 && before <= 0) || (kind & 0x10) == 0 || (kind & 0x40) != 0) return hit;
+        int at = HitBuildupPoe2.KindAt + 3 + ((kind & 0x20) != 0 ? 1 : 0);
+        byte[] told = [.. hit.AsSpan(0, at), (byte)(set << 5 | Math.Clamp(before, 0, 31)), .. hit.AsSpan(at)];
+        told[HitBuildupPoe2.KindAt] |= 0x40;
+        return told;
+    }
+
     /// <summary>The action hit with the skill it came from.</summary>
     internal static byte[] WithSkill(byte[] hit, uint skill)
     {

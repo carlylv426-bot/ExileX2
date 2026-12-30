@@ -168,7 +168,10 @@ public class SprintFallPoe2Tests
         var fall = new Fight(contact: true).Sprint(HitAt - 0.8);
         fall.Until(After);
         Assert.True(fall.Fell);
-        Assert.True(Now(fall.LastHit));
+        // It waits by its bytes too, as every recorded hit of an action without a clone, but is let go right behind them (0x1ce), before the monster's contact.
+        Assert.False(Now(fall.LastHit));
+        Assert.Equal(HitBytes.Released(fall.LastHit), fall.Sent[fall.Sent.FindLastIndex(s => IsHit(s.Message)) + 1].Message);
+        Assert.DoesNotContain(walks.Sent, s => s.Message[0] == 0x01 && s.Message[1] == 0xce);
         byte[] queued = InstanceSkillsPoe2.ActionHit(0x1001, Player, InstanceSkillsPoe2.MeleeHitFlags, 7, sequence: 0x8001, applyNow: false);
         Assert.False(Now(queued));
         Assert.Equal(InstanceSkillsPoe2.ActionHit(0x1001, Player, InstanceSkillsPoe2.MeleeHitFlags, 7, sequence: 0x8001),

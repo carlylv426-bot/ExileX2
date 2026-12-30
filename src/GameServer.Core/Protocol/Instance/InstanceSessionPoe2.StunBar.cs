@@ -114,9 +114,10 @@ public sealed partial class InstanceSessionPoe2
     }
 
     // Keeps the action hit on the i-th monster so this frame's build-up can be written into it.
-    // `skill`: the player's skill it came from, told with the player's own hits.
-    private byte[] TrackHit(byte[] hit, int monster, double now, uint skill = 0)
+    // `skill`: the player's skill it came from, told with the player's own hits; `set`, `before`: its part (HitPicturePoe2.WithPart).
+    private byte[] TrackHit(byte[] hit, int monster, double now, uint skill = 0, int set = 0, int before = 0)
     {
+        hit = HitPicturePoe2.WithPart(hit, set, before);
         if (skill != 0 && System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(hit.AsSpan(2)) == PlayerId) hit = HitPicturePoe2.WithSkill(hit, skill);
         if (StunBar) _trackedHits[monster] = (hit, now);
         _hitToPicture = (hit, monster, now);

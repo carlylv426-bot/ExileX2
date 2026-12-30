@@ -61,10 +61,22 @@ public sealed class HitPlacesPoe2Tests : IDisposable
             bare = InstanceSkillsPoe2.ActionHit(player, 60, 0x4090, 7, null), alone = InstanceCombatPoe2.LifeUpdate(61, 3),
             clone = InstanceSkillsPoe2.ActionHit(player, 45, 0x4088, 7, 33001, 9), burnt = InstanceCombatPoe2.LifeUpdate(45, 8);
         var sent = Sent(hers, its, bare, clone, burnt, swing, life, alone);
-        Assert.Equal([(0u, 0, 0), (50u, 7, 2), (50u, 7, 7), (60u, 7, 7), (player, 5, 2), (player, 5, 7), (player, 9, 3), (player, 9, 7)], sent.Select(At));
+        Assert.Equal([(0u, 0, 0), (50u, 7, 2), (50u, 7, 7), (60u, 7, 7), (player, 5, 2), (player, 5, 3), (player, 5, 7), (player, 9, 3), (player, 9, 7)], sent.Select(At));
         static uint Skill(byte[] hit) => BinaryPrimitives.ReadUInt32BigEndian(hit.AsSpan(18 + ((hit[15] & 0x20) != 0 ? 1 : 0)));
         Assert.Equal((0x90, 0x40000007u, 0x90, 0x40000101u), (sent[1][15], Skill(sent[1]), sent[4][15], Skill(sent[4])));
-        Assert.Equal((0x01, 0xb1, 0x40000101u), (sent[3][15], sent[6][15], Skill(sent[6])));
+        Assert.Equal((0x01, 0xb1, 0x40000101u), (sent[3][15], sent[7][15], Skill(sent[7])));
+        // Her strike waits for her client's own and is let go one step on: 0x1ce with the sequence, part, clone, target and 1, as recorded (0x1e1 on the wire).
+        Assert.Equal("01CE" + "0000005B" + "0000005B" + "05" + "0003" + "80E9" + "00" + "00" + "28" + "01", Convert.ToHexString(sent[5]));
+
+        // One said to be played on arrival waits too when it is of an action and of no clone, whoever strikes; a projectile's and one of no action do not.
+        byte[] now = InstanceSkillsPoe2.ActionHit(50, player, 0x4201, 7, 33000), wave = InstanceSkillsPoe2.ActionHit(player, 40, 0x4201, 7, 33001, 2, applyNow: false);
+        sent = Sent(now, life, HitPicturePoe2.WithPart(wave, 1, 0), its);
+        Assert.Equal([(50u, 7, 2), (50u, 7, 3), (50u, 7, 7), (player, 9, 3), (player, 9, 4), (player, 9, 8)], sent.Select(At));
+        Assert.Equal((0x90, 0xf0), ((int)sent[0][15], (int)sent[3][15]));
+        Assert.Equal("80E9" + "20" + "02" + "28" + "01", Convert.ToHexString(sent[4], 13, 6));
+        HitPlacesPoe2.Releases = false;
+        try { Assert.Equal([0x91], Sent((byte[])now.Clone()).Select(m => (int)m[15])); }
+        finally { HitPlacesPoe2.Releases = true; }
 
         // A triggered action (0x1f9) tells its skill as well.
         Sent(InstanceSkillsPoe2.TriggeredAction(50, 0x40000009, 33002, 1, 1));
@@ -91,8 +103,8 @@ public sealed class HitPlacesPoe2Tests : IDisposable
             starts = InstanceSkillsPoe2.ActionStarted(120, 1, 1, 2, 2, 0x40000007, 0, null, 33000);
         var sent = HitPlacesPoe2.WithTheirHits(HitPlacesPoe2.PlaceAll([InstanceSkillsPoe2.ActionHit(80, 60, 0x4201, 7, 1), InstanceCombatPoe2.LifeUpdate(60, 9), create, its,
             InstanceSkillsPoe2.ActionHit(50, 61, 0x4201, 7, 2), InstanceCombatPoe2.LifeUpdate(61, 9), starts], 91, skills), 91);
-        Assert.Equal([50u, 50, 80, 80, uint.MaxValue, 0, 0], sent.Select(Place));
-        Assert.Equal((create, its, starts), (sent[4], sent[5], sent[6]));
+        Assert.Equal([50u, 50, 50, 80, 80, 80, uint.MaxValue, 0, 0], sent.Select(Place));
+        Assert.Equal((create, its, starts), (sent[6], sent[7], sent[8]));
     }
 
     // Actions that begin in the frame of a hit come before the hits, in their own order; a hit of such an action needs it.
@@ -103,8 +115,8 @@ public sealed class HitPlacesPoe2Tests : IDisposable
         byte[] one = InstanceSkillsPoe2.TriggeredAction(50, 0x40000009, 33002, 1, 1), two = InstanceSkillsPoe2.TriggeredAction(50, 0x40000009, 33003, 1, 1), icon = InstanceTasksPoe2.AddRequirementIcon(60);
         var sent = HitPlacesPoe2.WithTheirHits(HitPlacesPoe2.PlaceAll([InstanceSkillsPoe2.ActionHit(80, 60, 0x4201, 7, 1), one, icon,
             InstanceSkillsPoe2.ActionHit(50, 61, 0x4088, 7, 33002, 2), two], 91, new()), 91);
-        Assert.Equal([0u, 0, 50, 80, 0], sent.Select(Place));
-        Assert.Equal((one, two, icon), (sent[0], sent[1], sent[4]));
+        Assert.Equal([0u, 0, 50, 80, 80, 0], sent.Select(Place));
+        Assert.Equal((one, two, icon), (sent[0], sent[1], sent[5]));
     }
 
     // The client counts a step at each of its sync points and plays what waits for that step at once, also inside a hit that has not written its angle yet.

@@ -176,7 +176,7 @@ public sealed partial class InstanceSessionPoe2
         var closed = _chests[i];
         var chest = _chests[i] = closed.Open();
         _onChests?.Invoke([.. _openedChests.Union(_reclosedChests).Order()]);
-        foreach (var m in ChestOpenedMessages(ChestId(i), closed, chest, PlayerId)) yield return m;
+        foreach (var m in WithCall(ChestOpenedMessages(ChestId(i), closed, chest, PlayerId), SuppliesTaken(i))) yield return m;
         List<Item> drops = chest.NoLoot ? [] : [.. RollChestDrops(chest)];
         ModsDrops(drops, observationTime);
         // A quest chest's item (wave 102: the Lute Box's Lute), once, and the flags opening it sets.

@@ -1339,6 +1339,7 @@ public sealed partial class InstanceSessionPoe2
         if (before > 0 && _monsterLife[i] == 0 && MonsterHeavyStunned(i, now)) foreach (var m in ShowJustHeavyStunned(i, now)) yield return m;     // its death ends the stun
         // Alive: the stun it builds up (InstanceSessionPoe2.Stun.cs), after its life.
         if (hit && !_dotDamage) foreach (var m in StunMonster(i, blocked ? stuns : damage, stun, now, stunScale, critical)) yield return m;
+        if (hit && !_dotDamage && _monsterLife[i] < before && _monsterLife[i] > 0 && CriesAsItIsHurt(i, now) is { } cries) yield return cries;
         if (hit) foreach (var m in MirageOfHit(i, now)) yield return m;
         if (TrialTicketDrops && _monsterLife[i] == 0 && overkill < damage)
             foreach (var m in EarnTrialTicket(i)) yield return m;
@@ -1497,6 +1498,7 @@ public sealed partial class InstanceSessionPoe2
         sent.AddRange(CheckpointTick(now));
         sent.AddRange(WaypointRefillTick(now));
         sent.AddRange(ChestTick(now));
+        sent.AddRange(VarekTick(now));
         sent.AddRange(StrongboxTick(now));
         sent.AddRange(ObeliskFightTick(now));
         sent.AddRange(BloodBasinTick(now));

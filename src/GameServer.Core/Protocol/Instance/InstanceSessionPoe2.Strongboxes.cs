@@ -109,6 +109,7 @@ public sealed partial class InstanceSessionPoe2
         _strongboxes![i] = RunOf(i, _chests[i].Strongbox!, now + (StrongboxTimer ? RecordedFirstPackSeconds : FirstPackSeconds));
         _chests[i] = _chests[i].Start();
         SaveStrongbox(_strongboxes![i]);
+        if (StrongboxSays(i, "OpenUniqueStrongbox") is { } voice) yield return voice;
         int machine = _chests[i].ComponentIndex("StateMachine");
         if (machine >= 0) yield return InstanceProgressionPoe2.ComponentUpdate(ChestId(i), (byte)machine, _chests[i].StateMachineData());
     }
@@ -269,7 +270,7 @@ public sealed partial class InstanceSessionPoe2
         int i = run.Chest;
         var closed = _chests[i];
         _chests[i] = closed.Open();
-        foreach (var m in ChestOpenedMessages(ChestId(i), closed, _chests[i], PlayerId)) yield return m;
+        foreach (var m in WithCall(ChestOpenedMessages(ChestId(i), closed, _chests[i], PlayerId), StrongboxSays(i, "FinishUniqueStrongbox"))) yield return m;
         var drops = StrongboxDrops(run.Box);
         LogDrops(closed.TypePath, $"strongbox, {(MonsterRarity)run.Box.Rarity}", ChestLevel, drops);
         int turn = 0;

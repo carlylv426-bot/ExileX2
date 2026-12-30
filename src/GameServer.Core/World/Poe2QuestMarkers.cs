@@ -32,7 +32,14 @@ public static class Poe2QuestMarkers
     /// <summary>A marker: the placed object type, the radius (cells), the flags it sets, the flags it needs and the flags
     /// that stop it, and the evidence for the pairing (<see cref="Poe2QuestMarkers"/>).</summary>
     public sealed record Marker(string Type, int Radius, string[] Sets, string[] Requires, string[] Excludes, string Evidence,
-        (string Flag, double Seconds)? Later = null, string? Room = null);
+        (string Flag, double Seconds)? Later = null, string? Room = null, string? Count = null);
+
+    /// <summary>Env <c>Game_POE2_COUNT_SPEAKS</c>, on unless "0": Count Geonor speaks as she reaches each of Ogham Manor's three markers
+    /// (<see cref="Marker.Count"/>, his client Function).</summary>
+    public static bool CountSpeaks { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_COUNT_SPEAKS") != "0";
+
+    /// <summary>How near she was to the second and to the third marker when he spoke: 88 and 87 cells (official server, 29 Dec, 1.0.1).</summary>
+    public const int CountSightRadius = 87;
 
     const string A1 = "Metadata/Terrain/Gallows/Act1/", A2 = "Metadata/Terrain/Gallows/Act2/", A3 = "Metadata/Terrain/Gallows/Act3/",
         A4 = "Metadata/Terrain/Gallows/Act4/", P1 = "Metadata/Terrain/Gallows/Act4_Interlude/Part1/",
@@ -73,7 +80,9 @@ public static class Poe2QuestMarkers
         Seen(A1 + "1_7/Objects/MausoleumProximityTrigger", "BitterGuyMausoleumNearby",
             "Cemetery marker by the Mausoleum's entrance; QuestStates 80/85 'Search the Mausoleum'; radius: as the Tomb's, seen once (63.6)", radius: 64),
         Seen(A1 + "1_15/Objects/CountFirstSighting", "ManorSeenCountBelow",
-            "Ogham Manor's first sighting marker (hole_upper.arm); QuestStates 111 'You have spotted the Mad Wolf. Find your way into the pit below'; Count Geonor's client Function first_encounter is that scene"),
+            "Ogham Manor's first sighting marker (hole_upper.arm); QuestStates 111 'You have spotted the Mad Wolf. Find your way into the pit below'; Count Geonor's client Function first_encounter is that scene") with { Count = "first_encounter" },
+        new(A1 + "1_15/Objects/CountSecondSighting", CountSightRadius, [], [], [], "official server, 29 Dec, 1.0.1: second_encounter with this marker's change") { Count = "second_encounter" },
+        new(A1 + "1_15/Objects/CountThirdSighting", CountSightRadius, [], [], [], "official server, 29 Dec, 1.0.1: third_encounter with this marker's change") { Count = "third_encounter" },
         // ---- Act 2 ----
         Seen(A2 + "2_3a/Objects/LockedGateProximityTrigger", "LockedGateSeen",
             "the Halani Gates' marker; QuestStates 159 'The Halani Gates are unexpectedly closed'"),
@@ -226,7 +235,7 @@ public static class Poe2QuestMarkers
         (from o in objects
         from m in ByType[o.Type]
         where m.Room is null || o.Room?.Contains(m.Room, StringComparison.OrdinalIgnoreCase) == true
-        select new Poe2QuestObjects.Trigger(o.X, o.Y, m.Radius, m.Requires, m.Excludes, m.Sets, Later: m.Later))
+        select new Poe2QuestObjects.Trigger(o.X, o.Y, m.Radius, m.Requires, m.Excludes, m.Sets, Later: m.Later, Count: CountSpeaks ? m.Count : null))
         .Concat(GeneratorTriggers(objects));
 
     /// <summary>The triggers of the Sanctum's generators, each with a flag of its own.</summary>

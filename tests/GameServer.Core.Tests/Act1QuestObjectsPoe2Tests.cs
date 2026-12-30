@@ -241,6 +241,27 @@ public class Act1QuestObjectsPoe2Tests
                     System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(session, [k, 5000, now])!).ToList();
     }
 
+    // Official server, 28 Dec 2026, 1.0.1: the call opens the first two fights, not the last one's.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void An_obelisk_s_fight_has_its_music_unless_it_is_the_last(bool on)
+    {
+        InstanceSessionPoe2.ObeliskMusic = on;
+        try
+        {
+            var session = GuardedObelisks();
+            byte[] Music(int i) => InstanceGealPoe2.CallFunction(session.ServerObjectId(i), "PlayPillarAudio");
+            Assert.DoesNotContain(Use(session, session.ServerObjectId(2), 5), m => m.SequenceEqual(Music(2)));     // nobody fights there
+            Assert.Equal(on, Use(session, session.ServerObjectId(0), 10).Any(m => m.SequenceEqual(Music(0))));
+            for (double t = 10; t < 20; t += 0.1) { session.Tick(t); KillAwake(session, 0, 15, t); }
+            Assert.Equal(2, session.ServerObjects[0].TransitionState);
+            Assert.DoesNotContain(Use(session, session.ServerObjectId(1), 25), m => m.SequenceEqual(Music(1)));
+            Assert.Equal(1, session.ServerObjects[1].State("activate"));
+        }
+        finally { InstanceSessionPoe2.ObeliskMusic = true; }
+    }
+
     // Both recorded fights (27 Dec 2026): five at 1.02 s, fifteen by 4.2 s, the artifact after the last death.
     [Fact]
     public void An_obelisk_calls_fifteen_soldiers_in_five_rings_and_opens_once_they_are_dead()

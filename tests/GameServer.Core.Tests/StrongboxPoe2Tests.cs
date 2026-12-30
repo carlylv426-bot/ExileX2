@@ -63,6 +63,34 @@ public sealed class StrongboxPoe2Tests : IDisposable
         Assert.True(saved.Single().Done);
     }
 
+    // Recorded at six boxes, 28 and 29 Dec, 1.0.1: before the states at the click, and right after the 0x1e4 with which the items come.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_character_speaks_as_it_starts_and_as_it_gives_its_items(bool on)
+    {
+        if (!Ready) return;
+        InstanceSessionPoe2.StrongboxVoice = on;
+        try
+        {
+            var s = World(Box(5, rarities: [1]), []);
+            byte[] Call(string name) => InstanceGealPoe2.CallFunction(s.ChestId(0), name);
+            s.Handle(Click(s), 0);
+            List<byte[]> sent = [];
+            double now = 0;
+            for (; now < 60 && !s.Chests[0].Opened; now += 0.05)
+            {
+                sent.AddRange(s.Tick(now));
+                s.Arrange("killall", now);
+            }
+            Assert.Equal(on ? 1 : 0, sent.Count(m => m.SequenceEqual(Call("OpenUniqueStrongbox"))));
+            Assert.Equal(on ? 1 : 0, sent.Count(m => m.SequenceEqual(Call("FinishUniqueStrongbox"))));
+            int opened = sent.FindIndex(m => m is [0x01, 0xe4, ..]);
+            Assert.Equal(on, sent[opened + 1].SequenceEqual(Call("FinishUniqueStrongbox")));
+        }
+        finally { InstanceSessionPoe2.StrongboxVoice = true; }
+    }
+
     // The three recorded boxes (G1_8, G1_9, G1_13_1: 28 Dec, 1.0.1) had the Ezomytes' group; the later acts' areas name their own cultures.
     [Theory]
     [InlineData("G1_8", "1")]

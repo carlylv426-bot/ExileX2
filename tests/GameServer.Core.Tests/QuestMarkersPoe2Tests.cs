@@ -67,9 +67,11 @@ public class QuestMarkersPoe2Tests
     public void Every_marker_sets_its_own_flag_once_with_a_radius_from_the_files_or_the_title_card_default()
     {
         Assert.Equal(Poe2QuestMarkers.All.Count - 1, Poe2QuestMarkers.All.Select(m => m.Type).Distinct(StringComparer.OrdinalIgnoreCase).Count());   // the Corrupted Expanse's Hooded One has two steps
-        Assert.Equal(Poe2QuestMarkers.All.Count - 2, Poe2QuestMarkers.All.Select(m => m.Sets[0]).Distinct().Count());   // the Titan Valley's three seals share one
+        var flagged = Poe2QuestMarkers.All.Where(m => m.Sets.Length > 0).ToList();
+        Assert.All(Poe2QuestMarkers.All.Except(flagged), m => Assert.NotNull(m.Count));   // two only make Count Geonor speak
+        Assert.Equal(flagged.Count - 2, flagged.Select(m => m.Sets[0]).Distinct().Count());   // the Titan Valley's three seals share one
         // One with a later flag can be over only with that: who left before it came starts again.
-        Assert.All(Poe2QuestMarkers.All, m => Assert.Contains(m.Excludes, f => f == m.Sets[0] || f == m.Later?.Flag));
+        Assert.All(flagged, m => Assert.Contains(m.Excludes, f => f == m.Sets[0] || f == m.Later?.Flag));
         Assert.All(Poe2QuestMarkers.All, m => Assert.False(string.IsNullOrWhiteSpace(m.Evidence)));
         Assert.Equal(80, Poe2QuestMarkers.Of(Volcanic)!.Radius);      // the marker's own client ProximityTrigger
         Assert.Equal(50, Poe2QuestMarkers.Of(InTree)!.Radius);        // the Hooded One's title-card trigger

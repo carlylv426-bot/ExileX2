@@ -562,7 +562,17 @@ The Functions the server calls in Act 1 (`Poe2ClientFunctions`):
 | Lachlann (NPCs 299, `BitterGuy.ot`), Shambrin (`MarakethTrader.ot`) | `bitterguy_interaction_start`, `shambrin_interaction_start` | – | **called** since 2026-12-04 when the NPC's dialogue opens (1.0: Lachlann's is `BitterGuyGate.ot`'s) ("Monster-shaped NPCs", "The interaction start") |
 | Delwyn (NPCs 693, `TormentNPC.ot`) | `PlayFirstEncounterLineStory`, `PlaySubsequentEncounterLineStory`, `…LineMaps` ×2, `PlayFirstKillLine`, `PlaySubsequentKillLine`, `PlayFightAudio`, `PlayerDeathAudio` | `arg1` the player (each plays only on that player's client), none for `PlayerDeathAudio` | his hunt's (the Delwyn* quest flags), not served |
 
-Apart from the interaction starts, nothing calls them on its own yet. The chat command **`/geal <Function>`** (a test aid, `InstanceSessionPoe2.Geal.cs`)
+Called on their own, as recorded on the official server (28 and 29 Dec, 1.0.1; `InstanceSessionPoe2.SpokenCalls.cs`), beside the interaction
+starts: `GetSuppliesAudio` on the Conquerors' supplies chest right after its `0x1e4`; `OpenUniqueStrongbox` / `FinishUniqueStrongbox` on every
+strongbox, before its states at the click and after the `0x1e4` with its items; Varek at Clearfell's bridge (`say_fight_callout` when all his guards have turned,
+`say_kill_enemy` once per guard still alive at each death, `say_intro_a1` 1 s and `say_intro_a2` 5.44 s after the last) and in the Grelwood
+(`GrelwoodCallout` within 38 cells, `GrelwoodGetMoving` on leaving them); the Count's three encounters as she reaches his manor's markers (the second and third
+at 87 cells); `fog_poem_1` to `_4` 3.35 s into the Putrid Wolf's howl, in the same frame as `poem_selector`, which goes round from one drawn;
+`musicinterlude_start` on the Hooded One in the Well of Souls as his dialogue opens; `PlayPillarAudio` as the fight at the first and at the second obelisk of the
+Red Vale begins (28 Dec, only its size kept).
+Recorded, but on objects the server does not have: `GetTreasureAudio` (TreasureDoor), `varek_guard_talk`, `guard_aggro` and `Varek_Tutorial_Music`
+(ClearfellEncounterController), `BalbalaDoorDialogue` (BossDoor), `BalbalaSeenComment` (BalbalaFog), `TastyAudio` (CountTastyAudio), `eat_corpse`
+(BeastCage), `interloper` and `fade_out` (the Countess), with her `listen_to_countess` (after the last miner's death), `SendWellFirstSeen` (AbyssWellInteractable). The chat command **`/geal <Function>`** (a test aid, `InstanceSessionPoe2.Geal.cs`)
 calls one on the nearest object of the area that has it: its rolled variables (`0x2fe`), then the call with the player
 as `arg1` where it takes one. Not seen live.
 

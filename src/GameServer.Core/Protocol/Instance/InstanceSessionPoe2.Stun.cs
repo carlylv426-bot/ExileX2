@@ -498,7 +498,7 @@ public sealed partial class InstanceSessionPoe2
         // A hit the roll avoids is none at all: the client's own check leaves the player out of the skill's targets.
         // An evaded projectile flies on, and nothing tells it (EvadedUntold).
         return LastDefence == DefenceOutcome.Rolled || EvadedUntold && LastDefence == DefenceOutcome.Evaded && InstanceSkillsPoe2.OfDetachedClone(hit)
-            ? dealt : [.. CarryPlayerStun(hit), .. dealt, .. JoinsFight(hit) is { } joins ? [joins] : Array.Empty<byte[]>()];
+            ? dealt : [.. CarryPlayerStun(ToldAsBlocked(hit)), .. dealt, .. JoinsFight(hit) is { } joins ? [joins] : Array.Empty<byte[]>()];
     }
 
     // The types and the strength of a hit the player took (HitPicturePoe2).
@@ -518,6 +518,7 @@ public sealed partial class InstanceSessionPoe2
     {
         _playerHitStun = StunPoe2.Outcome.None;
         _playerHitPush = null;
+        _playerBlock = default;
         double hitBefore = _lastBlow;
         var dealt = damage.ToList();
         if (dealt.Count > 0 && LastDefence == DefenceOutcome.Hit) dealt.AddRange(SprintFall(hitBefore, _lastBlow));

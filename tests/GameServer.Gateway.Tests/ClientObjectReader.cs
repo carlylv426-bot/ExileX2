@@ -315,6 +315,7 @@ sealed class ClientObjectReader(ClientObjectTypes.ClientType type, byte[] data, 
             case 0x2e2: for (uint n = CompactU(); n > 0; n--) { U32(); U32(); } break;  // wire 0x303, 0x14216c480
             case 0x2e5: U16(); U32(); break;                          // wire 0x306, 0x1425551f0
             case 0x2f1: U16(); U8(); break;                           // wire 0x315, 0x14253f100
+            case 0x35e: U16(); U8(); U32(); break;                    // wire 0x38f, 0x1425660f0: the row of MonsterAggroAudio, its line, the monster
             case 0x352: for (int n = U8(); n > 0; n--) { U8(); U16(); U16(); } break;   // wire 0x381, 0x142555430
             case 0x20: U8(); U32(); break;                            // wire 0x25, 0x14253b710
             case 0x134: U8(); U32(); U8(); break;                     // wire 0x146, 0x142545cc0

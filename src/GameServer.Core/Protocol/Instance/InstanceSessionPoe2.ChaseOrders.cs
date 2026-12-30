@@ -290,6 +290,7 @@ public sealed partial class InstanceSessionPoe2
         if (double.IsNaN(s.FarSince)) s.FarSince = now;
         if (now - s.FarSince < GiveUpSeconds) return false;
         (s.Aggro, s.FarSince, s.Target) = (false, double.NaN, null);
+        _wentForHer.Remove(i);
         return true;
     }
 }

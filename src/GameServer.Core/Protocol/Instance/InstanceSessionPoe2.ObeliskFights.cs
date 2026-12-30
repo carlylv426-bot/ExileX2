@@ -41,8 +41,16 @@ public sealed partial class InstanceSessionPoe2
     internal bool ObeliskFightsAt(int i) => _obeliskFights.Any(f => f.Object == i);
 
     // The last one that nobody fights at waits for the others' fights: it calls the Rust King, who comes to no other.
-    private bool ObeliskWaits(int i) => _obeliskFights.Count > 0
-        && !Enumerable.Range(0, _objects.Length).Any(j => j != i && !ObeliskFightsAt(j) && _objects[j].TransitionState != 2 && string.Equals(_objects[j].TypePath, Poe2QuestObjects.Obelisk, StringComparison.OrdinalIgnoreCase));
+    private bool ObeliskWaits(int i) => _obeliskFights.Count > 0 && !AnotherObeliskLeft(i);
+
+    /// <summary>Env <c>Game_POE2_OBELISK_MUSIC</c>, on unless "0": an obelisk's fight has its music (<c>PlayPillarAudio</c>), which its state
+    /// quest_drop 1 or 2 ends. Official server, 28 Dec, 1.0.1: a call without arguments opens the start of the first two fights, and not the third's,
+    /// whose state would not end it. Only its size was kept; the obelisk has no other such Function.</summary>
+    public static bool ObeliskMusic { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_OBELISK_MUSIC") != "0";
+
+    // Another obelisk is still to be used, and nobody fights there.
+    private bool AnotherObeliskLeft(int i) => Enumerable.Range(0, _objects.Length).Any(j => j != i && !ObeliskFightsAt(j) && _objects[j].TransitionState != 2
+        && string.Equals(_objects[j].TypePath, Poe2QuestObjects.Obelisk, StringComparison.OrdinalIgnoreCase));
 
     // The click: null when nobody is kept back for this obelisk (it opens at once).
     private IEnumerable<byte[]>? StartObeliskFight(int i, int rune, double now)
@@ -57,6 +65,7 @@ public sealed partial class InstanceSessionPoe2
             rune = Math.Min(rune + _obeliskFights.Count, Poe2QuestObjects.ObeliskFlags.Length - 1);      // (another's fight still goes on: its artifact is to come)
             var fight = new ObeliskFight { Object = i, Soldiers = soldiers };
             _obeliskFights.Add(fight);
+            if (ObeliskMusic && AnotherObeliskLeft(i)) yield return InstanceGealPoe2.CallFunction(ServerObjectId(i), "PlayPillarAudio");
             _objects[i] = Poe2QuestObjects.ObeliskGuarded(o);
             foreach (var m in InPlaceUpdates(i, o, _objects[i])) yield return m;
             foreach (var m in SetQuestFlags([Poe2QuestObjects.ObeliskFlags[rune], Poe2QuestTriggers.RunesSeen, Poe2QuestTriggers.ObeliskFightActive])) yield return m;

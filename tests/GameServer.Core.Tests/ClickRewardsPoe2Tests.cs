@@ -52,9 +52,21 @@ public sealed class ClickRewardsPoe2Tests
         Assert.Contains(Poe2QuestObjects.OfferingMade, s.QuestFlags);
         for (int i = 0; i < 3; i++) Use(s, i, 5 + 3 * i);
         Assert.Equal(2, s.GroundItems.Count);
-        var again = Session("G2_4_3", urns, [Poe2QuestObjects.OfferingMade]);
+        var again = Session("G2_4_3", urns, [Poe2QuestObjects.OfferingMade, "KethSanctumRingPickedUp"]);
         Use(again, urn, 1);
         Assert.Empty(again.GroundItems);
+        // The ring left lying in an instance that is over: it lies there again, once, and an urn is not to be used a second time for it.
+        var left = Session("G2_4_3", urns, [Poe2QuestObjects.OfferingMade]);
+        left.Tick(1);
+        Assert.Equal(2, left.GroundItems.Count);
+        Use(left, urn, 2);
+        left.Tick(9);
+        Assert.Equal(2, left.GroundItems.Count);
+        // In the same instance it lies there already.
+        var same = Session("G2_4_3", urns, [Poe2QuestObjects.OfferingMade]);
+        same.LayGroundItems(s.TakeGroundItems());
+        same.Tick(1);
+        Assert.Equal([Rings + ring, Runes + rune], Fallen(same));
     }
 
     [Fact]

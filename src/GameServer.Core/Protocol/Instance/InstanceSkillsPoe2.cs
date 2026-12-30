@@ -436,18 +436,28 @@ public static class InstanceSkillsPoe2
     /// S→C 0x1c8 (world group, read 0x141f69830): PoE1's action started 0x1ab. The object header (u32 object id, u32, u8,
     /// u16), u16 flags (bit 0x80: a u32 target object id follows), compact x, y of the actor when the action starts
     /// (+0x2c/+0x30), compact target x, y (+0x24/+0x28), u32 skill id, u16 sequence (0xffff: not a predicted action, the
-    /// client starts it), u8 (+0x3c).
+    /// client starts it), u8 (+0x3c): the slot of the skill bar the use belongs to, <see cref="NoSlot"/> for none.
     /// </summary>
     public static byte[] ActionStarted(uint objectId, int posX, int posY, int targetX, int targetY, uint skillId,
-        ushort flags, uint? targetObjectId = null, ushort sequence = 0xffff, byte last = 0)
+        ushort flags, uint? targetObjectId = null, ushort sequence = 0xffff, byte? slot = null)
     {
         var w = new LoginWriter().U16(ActionStartedId).U32(objectId).U32(0).U8(0).U16(0)
             .U16((ushort)(targetObjectId is null ? flags & 0xff7f : flags | 0x80));
         if (targetObjectId is { } t) w.U32(t);
         InstanceProtocol.CompactInt(w, posX); InstanceProtocol.CompactInt(w, posY);
         InstanceProtocol.CompactInt(w, targetX); InstanceProtocol.CompactInt(w, targetY);
-        return w.U32(skillId).U16(sequence).U8(last).ToArray();
+        return w.U32(skillId).U16(sequence).U8(slot ?? (StartsWithoutSlot ? NoSlot : (byte)0)).ToArray();
     }
+
+    /// <summary>
+    /// The last byte of S→C 0x1c8 that names no slot, as all 38,376 recorded ones have it (1.0.1). The client keeps it in the action (+0x2d1, 0x1422ba4d0) and asks it when it
+    /// looks up the player's own options of that skill (0x141de634e, 0x141e0f33e, 0x141ff4420): below 0x18 it takes the option of that slot, else the skill's general one. A 0
+    /// therefore read the options of the first slot for every skill.
+    /// </summary>
+    public const byte NoSlot = 0xff;
+
+    /// <summary>Env <c>Game_POE2_ACTION_NO_SLOT</c>, on unless "0": an action started names no slot; off, the first one, as before.</summary>
+    public static bool StartsWithoutSlot { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_ACTION_NO_SLOT") != "0";
 
     /// <summary>S→C 0x1ca: the object's waiting action begins now. The object header alone. A client in lockstep begins it by itself.</summary>
     public static byte[] ActionBegins(uint objectId) => new LoginWriter().U16(ActionBeginsId).U32(objectId).U32(0).U8(0).U16(0).ToArray();

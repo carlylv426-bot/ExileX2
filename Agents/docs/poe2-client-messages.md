@@ -609,6 +609,11 @@ paid for hit and cost, but was not played. Glory that an action spends follows t
 PORTING-POE2.md). The sequence path
 (`>= 0` with a predicted actor) only corrects from 92 cells (`0x2110` squared) and starts nothing.
 
+The `0x1c8`'s last byte (`+0x3c`) is a slot of the skill bar and 0xff for none. The action keeps it at `+0x2d1` (1.0.1:
+`0x1422ba4d0`), and where the client looks up the player's own options for the skill (`0x141de634e`, `0x141e0f33e`,
+`0x141ff4420`) a value below 0x18 takes the option set for that slot, any other the skill's general one. All 38,376
+recorded ones have 0xff, the player's too; the server sent 0, so every skill was asked for the first slot's options.
+
 The `0x1c8`'s u32 skill (`+0x34`) must be a skill of the Actor's manager (vtable `+0x168`, sorted list `+0x148`,
 searched by the skill's u32 `+0x40` at `0x14215954d`–`0x142159651`); an unknown id builds no action and the message
 is dropped silently. A **basic action** (an `.ot` `basic_action`, e.g. Character.ot's Move, Interaction,

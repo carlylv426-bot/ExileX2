@@ -531,7 +531,7 @@ public sealed partial class InstanceSessionPoe2
                 if (!ordered)
                 {
                     byte[] told = InstanceSkillsPoe2.ActionStarted(MonsterId(i), at.X, at.Y, foe.X, foe.Y,
-                        attack.SkillId, s.Walk.ByOrder ? AttackOrderFlags : MonsterActionFlags, s.Barred?.Id ?? s.Target ?? PlayerId, s.SwingSequence, s.Walk.ByOrder ? OrderLast : (byte)0);
+                        attack.SkillId, s.Walk.ByOrder ? AttackOrderFlags : MonsterActionFlags, s.Barred?.Id ?? s.Target ?? PlayerId, s.SwingSequence, s.Walk.ByOrder ? OrderLast : null);
                     yield return s.Walk.ByOrder ? Decided(MonsterId(i), told) : told;
                 }
                 if (s.Walk.ByOrder) yield return OrderBegins(MonsterId(i), !ordered || now - s.OrderAt < HalfAFrame);

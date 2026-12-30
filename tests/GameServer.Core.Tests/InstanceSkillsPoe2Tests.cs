@@ -150,4 +150,13 @@ public class InstanceSkillsPoe2Tests
         string expected = "0D7D00000D7D0000107D000C" + Convert.ToHexString("TwoHandSword"u8);
         Assert.Equal(expected, Convert.ToHexString(packet.AsSpan(14)));
     }
+
+    [Fact]
+    public void An_action_started_names_no_slot_of_the_skill_bar_as_recorded()
+    {
+        // Recorded 2026-12-29: a monster's Move, from 1031, 2172 to 1030, 2174 (0x01da on the wire).
+        byte[] recorded = Convert.FromHexString("01DA0000033A0000033A0A000000008407887C8406887E20002909913FFF");
+        byte[] ours = InstanceSkillsPoe2.During(InstanceSkillsPoe2.ActionStarted(0x33a, 1031, 2172, 1030, 2174, 0x20002909, 0, null, 0x913f), 0x33a, 10, 0);
+        Assert.Equal(Convert.ToHexString(recorded, 2, recorded.Length - 2), Convert.ToHexString(ours, 2, ours.Length - 2));
+    }
 }

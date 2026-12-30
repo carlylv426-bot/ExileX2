@@ -824,10 +824,14 @@ than 40 units over their place in `idle_01`; `norock_attack_01` / `02`, the ant'
 the ground, so an ant that still has its boulder loses it for each blow and has it back after; the four `death_back_*` throw
 the shards up to 185 for at most 0.4 s and leave them on the ground, and `alternate_charge_end_fast_*` (Pant, ChargeEndAlt) breaks the
 boulder off at the end of a run. 34 deaths in the real client on 2026-12-27 each played one of `death_back_01` to `04` at normal speed to its end.
-With `Game_POE2_LOST_ROCKS` (on; not seen live) the server sends `no_rocks` = 1 with the ant's first heavy stun or before its first
-blow (`InstanceSessionPoe2.LostRocks.cs`). That moment is inferred from the clips. The client's data also has the buff template
-RockSliderLostRock (fire and cold resistance -30; not given), but not when the official server sets either: ExecuteGEAL 1014
-only wakes the ants round it (state `emerge`), and the rest is in the `.ais`, which no client has. Of the ordinary monsters with a rock, shell
+When it goes was recorded on the official server (29 Dec 2026, 1.0.1, 30 ants; `InstanceSessionPoe2.LostRocks.cs`, `Game_POE2_ROCKS_BY_THE_ROLL`, on; not
+seen in our client yet): the boulder decides the attack. The 27 ants with it only rolled (RockSliderShieldCharge, begun from 10.6 to 105 cells, so the least of
+30 in its TableCharge row does not hold for them); the three that came without it, `no_rocks` = 1 in their creation record, only struck. It goes in one frame as the roll's run ends
+(10 of 10 that lived to it), hit or not: `0x1da` with the third stance, `0x1eb` with row 2324 (rock_slider_resistances_loss, the ant itself as source), its fire and
+cold resistance from 30 to 0 (`0x1d3`), `0x2f9` with `no_rocks` = 1. Killed with it (17 of 17) the same in the frame of the death, without the stance.
+A second attack after its own roll was not in view, so the blows from then on are inferred from the three. No heavy stun was recorded: with
+`Game_POE2_LOST_ROCKS` (on) that sets `no_rocks` alone, inferred from the clips. Of RockSliderVoltaxic nothing was recorded: the same attacks, no buff. ExecuteGEAL 1014
+only wakes the ants round it (state `emerge`). Of the ordinary monsters with a rock, shell
 or shard bone only this ant's and an Urchin's stone (`melee_knockdown_bwd_01`, 0.8 of 2.3 s) leave the body in a stun.
 
 `0x3a` (the passive tree, wave 101): its second u16 (+0xaa) is the **ascendancy points**, not refund points
@@ -927,6 +931,15 @@ fixed then to Inventories 8 / Actor 9). No report followed in the later logs (ab
   a circle of about ten tiles joined with the camera's picture, wider at its top. Tried on visits it was not fitted on: 0.9 % of the things inside were missing, 3.6 % of those outside there.
 - Lower ground is seen farther towards the picture's top. How far between the recorded heights is inferred. Freythorn's set is wider in both visits; why is not known.
 - It changes when she steps onto another tile: first all creations (`0x2f7`), then all removals (`0x2fa` alone; what ends for good mostly gets `0x1c5` before it).
+- Bodies stay where they fell and come back dead with her. One exception was recorded (one fight, 29 Dec 2026): past 29 bodies of Rathbreaker's called hyenas the oldest sinks into the
+  ground, 1.3 to 6.4 s after the death that was one too many (17 of 46). `0x1eb` with row 1966 (monster_corpse_sink_override_hash, no source) and `0x1d3` with stat 15434
+  (monster_corpse_sink_variation_hash) = 7932 in one frame, the client sinks it, and 4.98 s later `0x1c5` and `0x2fa`. Of another kind 43 bodies lay at once. What 7932 names is not
+  known; that a sinking body serves no skill any more is inferred. On the server: `InstanceSessionPoe2.SinkingBodies.cs`, `Game_POE2_SINKING_BODIES`; at most four of his hyenas live at once there (ours; officially up to 35).
+- The modifier Proximal Tangibility (Mods hash 5160; nine bearers, 29 Dec 2026). The bearer's record has the buffs of rows 2537 (the look), 2535 (proximal_intangibility) and 1865; its helper
+  `MonsterMods/ProximalTangibility` is made in the same batch, owned by the bearer, with the state `invis_radius` 39 (flag 0), and gets `0x1dd` with the bearer's cell in every frame (cause itself, phase 9,
+  step 3). She within 39 cells: `0x1ec` for row 2535 and `0x1d3` with stats 136, 715, 977, 1175, 5959, 6818, 6819, 10574, 14131 and 17885 to 0; farther: the ten to 1 and `0x1eb` again, no source; cause the
+  helper, phase 0x0d. While they are 1 nothing is told of a hit on it. The bearer's death: the helper dies in that frame (`0x1cf` reason 29), `0x1c5` and `0x2fa` a frame later. On the server:
+  `InstanceSessionPoe2.ProximalTangibility.cs`, `Game_POE2_PROXIMAL_TANGIBILITY`; row 1865 and the helper's dying are left out.
 - Out of sight a monster stands still: none of 3158 had moved, and the 47 hurt ones kept their life. A buff's time stands still too, by one case.
 
 - Creations and removals are done at the end of the frame ("An object is made at the end of the client's frame", below).

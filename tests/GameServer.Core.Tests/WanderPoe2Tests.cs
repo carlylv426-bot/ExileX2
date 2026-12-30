@@ -68,6 +68,7 @@ public class WanderPoe2Tests
 
     [Theory]
     [InlineData(38, true)]
+    [InlineData(43, true)]      // recorded: up to 3 cells beyond it
     [InlineData(80, false)]     // within MaxAgroRange, 105
     public void It_notices_her_from_its_least_range(int cells, bool comes)
     {

@@ -82,14 +82,20 @@ Environment variables of the Gateway. The defaults are the merged code's.
 | `Game_POE2_CELL_REACHED` | off | `1` gives a walking monster the last cell whose middle it has reached, as recorded, instead of the nearest one; off until the replay of the recorded chases is no worse with it | a chase by orders |
 | `Game_POE2_WANDER_RECORDED` | on | `0` also lets those wander that are immobile or wait in the ground, and ways under 4 cells | a chase by orders |
 | `Game_POE2_ORDER_AGAIN_PHASE` | on | `0`: an order told again early to a monster without a way carries the header of a regular one (phase 0x0a, step 0) instead of the recorded phase 9, step 1 | a chase by orders |
-| `Game_POE2_GIVE_UP` | on | `0`: an unhurt monster follows without end instead of letting go beyond its MaxAgroRange | a chase by orders |
+| `Game_POE2_GIVE_UP` | on | `0`: a monster follows without end instead of letting go at its first decision with her more than 3 cells beyond its MaxAgroRange, also in the default chase by direction moves | a chase by orders |
+| `Game_POE2_NOTICE_MARGIN` | on | `0`: a monster notices her at its MinAgroRange instead of 3 cells before it | a chase by orders |
+| `Game_POE2_WANDER_WHERE_IT_STANDS` | on | `0`: a monster that has let her go wanders about the place it was made at, so it walks home, instead of about where it stands | a chase by orders |
 | `Game_POE2_RUNS_AT_HER` | on | `0`: the male axe Picts and the werewolf prowlers walk at her and do not run | a chase by orders |
-| `Game_POE2_HURT_GIVES_UP` | on | `0`: a hurt monster follows without end instead of letting go 10 s after it last lost life | a chase by orders |
+| `Game_POE2_HURT_GIVES_UP` | on | `0`: a hurt monster follows without end instead of letting go at the same distance as any other | a chase by orders |
 | `Game_POE2_WAITS_AFTER_CHASE` | on | `0`: the time of a monster's own blow counts as a chase that brings it nowhere, so it can stand idle afterwards | a chase by orders |
 | `Game_POE2_CHARGE_ONWARD` | on | `0`: every charge from the table ends at its goal, and a hit on her does not stop one | the charges, bosses' too |
 | `Game_POE2_CHARGE_CELL_LINE` | on | `0`: a charge's run touches every cell of a straight ray, and a corner beside the client's line can end it | the charges, bosses' too |
 | `Game_POE2_SPELL_GROWTH` | on | `0`: a monster spell grows per level by one of the two usual shares (0.1, 0.055), not by its stat set's own | monsters', bosses' and summoned minions' spell hits and damage over time whose data has a `growth` |
 | `Game_POE2_MONSTER_CHARGES` | on | `0`: an ordinary monster's charge puts it beside her at the hit's time | ordinary monsters with a table charge |
+| `Game_POE2_ROCKS_BY_THE_ROLL` | on | `0`: a Boulder Ant strikes or rolls with its boulder as it likes and loses it before its first blow, not as its roll ends or at its death | Boulder Ant |
+| `Game_POE2_CLIFF_ANTS` | on | `0`: no Boulder Ant comes out of the cliffs of the Halani Gates | G2_3; needs a restart |
+| `Game_POE2_SINKING_BODIES` | on | `0`: the bodies of Rathbreaker's hyenas do not sink past 29; he has four in all, and a call takes the oldest away at once | G2_1; needs a restart |
+| `Game_POE2_PROXIMAL_TANGIBILITY` | on | `0`: the modifier Proximal Tangibility ("Ethereal": nothing touches its bearer until she is within 39 cells) rolls on no monster | areas from level 16; needs a restart |
 | `Game_POE2_SHOTS_BY_ORDER` | on | `0`: a shooter or caster walks into its range by direction moves and is told its shot there, instead of being ordered to it from afar | a chase by orders of shooters and casters |
 | `Game_POE2_STANDS_ITS_GROUND` | on | `0`: a shooter or caster steps back from a player nearer than 35 % of its range | shooters and casters, at any distance |
 | `Game_POE2_CLASS_RANGE` | on | `0`: shots and spells begin from 50 cells and their stat instead of the range of the client's class | needs a restart; the `hand` and `beam.cells` entries of `monster-skills.json` |

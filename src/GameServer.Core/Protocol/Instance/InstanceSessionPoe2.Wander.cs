@@ -15,6 +15,15 @@ public sealed partial class InstanceSessionPoe2
     /// <summary>Whether they notice her from MinAgroRange (env <c>Game_POE2_NOTICE_MIN</c>, on unless "0": from MaxAgroRange, as before).</summary>
     public static bool NoticeFromMin { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_NOTICE_MIN") != "0";
 
+    /// <summary>Whether they notice her 3 cells before that range (env <c>Game_POE2_NOTICE_MARGIN</c>, on unless "0": at it). Recorded on the official server (28 and 29 Dec 2026,
+    /// 1.0.1): 1,450 first orders of kinds with 105, 95 % with her at most 2.7 cells beyond it.</summary>
+    public static bool NoticeMargin { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_NOTICE_MARGIN") != "0";
+
+    /// <summary>Whether one that has let her go wanders about where it stands then (env <c>Game_POE2_WANDER_WHERE_IT_STANDS</c>, on unless "0": about the place it was made at,
+    /// so it walks home). Recorded on the official server (28 and 29 Dec 2026, 1.0.1), 61 first walks after a chase: the goal a median of 18 cells from where it stood; of
+    /// the 21 that stood over 45 cells from their first place none had one within 24 cells of that.</summary>
+    public static bool WandersWhereItStands { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_WANDER_WHERE_IT_STANDS") != "0";
+
     /// <summary>Whether only those walk whose way is long enough and which are not kinds that keep their place (env <c>Game_POE2_WANDER_RECORDED</c>, on unless "0": all,
     /// however short the way). Recorded on the official server, 28 Dec, 1.0.1: of 1,341 such walks none is under 4 cells, and the 20 kinds whose Pathfinding is immobile
     /// began none in 1,098 s, the bloom serpents in the ground none in 746 s (134 of them). The client does not carry out most of those under 3 cells, nor any of a
@@ -40,22 +49,30 @@ public sealed partial class InstanceSessionPoe2
     private double WanderPace(int i) => _wandered.Contains(i) && !_monsterStates[i].Aggro ? WanderSpeed : 1;
 
     /// <summary>From how far the variety notices the player.</summary>
-    internal static int NoticeRange(Poe2Monsters.Variety v) => NoticeFromMin && v.MinAgroRange > 0 ? v.MinAgroRange : v.MaxAgroRange;
+    internal static int NoticeRange(Poe2Monsters.Variety v)
+    {
+        int range = NoticeFromMin && v.MinAgroRange > 0 ? v.MinAgroRange : v.MaxAgroRange;
+        return range > 0 && NoticeMargin ? range + RangeMargin : range;
+    }
 
     private IEnumerable<byte[]> Wander(int i, MonsterState s, (int X, int Y) at, double toPlayer, double now)
     {
-        if (!Wanders || _walkable is not { } walkable || s.Walk.Walking || now < s.FreeAt || toPlayer > WanderFrom
+        if (!Wanders || _walkable is not { } walkable || s.Walk.Walking && !s.Walk.HoldsOrder || now < s.FreeAt || toPlayer > WanderFrom
             || _monsters[i] is not { Variety: { MovementSpeed: > 0 } variety } monster || monster.Object.Held is not null
             || WandersAsRecorded && (monster.Kit is { Immobile: true } || monster.VarietyId == WaitsInTheGround)
             || _wanderRandom.NextDouble() >= 1 - Math.Exp(-WandersPerSecond * DecisionSeconds)) yield break;
+        if (s.LetHerGo) (s.WandersAbout, s.LetHerGo) = (WandersWhereItStands ? at : null, false);
+        var (homeX, homeY) = s.WandersAbout ?? ((int)monster.Object.GridX, (int)monster.Object.GridY);
         for (int k = 0; k < WanderTries; k++)
         {
             double far = WanderRadius * Math.Sqrt(_wanderRandom.NextDouble()), turn = _wanderRandom.NextDouble() * 2 * Math.PI;
-            var goal = (X: (int)Math.Round(monster.Object.GridX + far * Math.Cos(turn)), Y: (int)Math.Round(monster.Object.GridY + far * Math.Sin(turn)));
+            var goal = (X: (int)Math.Round(homeX + far * Math.Cos(turn)), Y: (int)Math.Round(homeY + far * Math.Sin(turn)));
             if (goal == at || !WayOpen(walkable, i, at, goal)) continue;
             goal = FreeLeg(i, at, goal, now);
             if (goal == at || WandersAsRecorded && Distance(at, goal) < ShortestWander) continue;
-            if (_wandered.Add(i)) foreach (var m in TellMonsterSpeed(i, now)) yield return m;
+            bool slows = _wandered.Add(i);
+            foreach (var m in StopsRunning(i, now)) yield return m;
+            if (slows) foreach (var m in TellMonsterSpeed(i, now)) yield return m;
             s.Walk.Speed = Math.Max(1, variety.MovementSpeed) * MonsterSpeedScale * s.SpeedRoll * MonsterMoveSpeed(i, now);
             if (s.Walk.Go(goal, now, MonsterCorrectionSeconds) is { } order) yield return SendWalk(MonsterId(i), s.Walk, order, now);
             yield break;

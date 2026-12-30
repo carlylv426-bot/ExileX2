@@ -34,6 +34,8 @@ MudGolemWetEncased1 and, for each of the five spawner types, the stance that was
 | `1_3/…/MudGolemSpawnerBase…` | G1_3 | 93 to 97 | MudGolemWetEncased1 (Mud Simulacrum), 1 | `ChangeToStance1` out of its own stance | waits frozen, in sight |
 | `1_13/Objects/ExplodingPigSpawner` | G1_13_2 | 114 | KaruiBoar/ExplosivePigOnFire (Volatile Boar), 1 | `DoAction( WalkEmergeExplodingPig )`: skill 8915, cast time 0.8 s, `walk_emerge_distance` 450 | kept back until she is near (`Poe2RoomSpawners.Pigs`) |
 | `2_4/Objects/SmallScarabSpawner` | G2_4_1, G2_4_2, G2_4_3 | 23 | EtchedBeetles/SmallEtchedBeetleArmoured (Adorned Beetle), 2 | `DoAction( Emerge )`: `emerge_01`, 0.83 s | created as it comes out, the second after the first |
+| `RockSlider/RockSlider_WallSpawner` | G2_3 | 24 | RockSlider (Boulder Ant), 1 | `DoRandom( { DoAction( Emerge ); }, { DoAction( Emerge2 ); } )`: with its boulder 2.0 s, without 1.77 s | created as it comes out (`InstanceSessionPoe2.CliffAnts.cs`) |
+| `RockSlider/VoltaxicSlider/RockSlider_WallSpawner` | G4_1_1 | 25 | RockSliderVoltaxic (Boulder Ant), 1 | the same script | not recorded, not served |
 | `1_9/Objects/TombWallSpawner` | G1_9 | none | not known | not known | not served |
 
 - **From the client's files:** the monster, the action, and that neither the boar nor the beetle has a state that hides it (no
@@ -43,6 +45,13 @@ MudGolemWetEncased1 and, for each of the five spawner types, the stance that was
 - **Recorded once (official server, 2026-12-28, 1.0.1):** a boar came as she was 69 cells from its spawner; five spawners that she passed at 124 cells or
   more brought none. The server takes 70. It ran at her 0.82 s after it came, as the walk's 0.8 s say.
 - **Inferred from the golems:** that the scarabs come out once she is within 30 cells. No column gives a distance.
+- **The Boulder Ants, recorded six times (official server, 2026-12-29, 1.0.1; `Game_POE2_CLIFF_ANTS`):** three with and three without a boulder, as the script's even
+  draw. The creation record has the ant on the wall's cell, in its own stance, with hidden_monster (row 152, number 2) and its eight stats, and the emerge as an action that has
+  not begun: bit `0x08` of the Actor's third flag byte, then the skill, the number, a stamp, the ant itself as target, its cell, the flags `0x0800` and twenty bytes, no clip
+  (`ActingPoe2.Begins`); without a boulder `no_rocks` = 1 and row 2324 as well. Its clip puts it down 14 to 17 cells straight out of the wall in 0.3 s. After 2.0 or 1.77 s
+  comes the order `0x200016c7` at her or `0x200016c5` at itself, 1.0 s later the stance, the loss of the buff and the stats at 0: until then nothing hurts it.
+- **Inferred:** that a spawner lets its ant out from 50 cells on, 0 to 0.85 s after she came so near. The six were made with her at 17 to 48.5 cells; one was still in its wall at 52.
+  The server gives row 2324 by its message right after the creation, not in the record.
 - **Its way, recorded once too** (`InstanceSessionPoe2.BurningPigs.cs`, `Game_POE2_PIG_RECORDED`): created in its walk-in, from 0.81 s on ordered at her
   every 0.2 s (MoveForced, no charge skill), its burst at 1.40 s. The burst did not end it: it was still alive 1.19 s later, and she killed it then.
 - **Read in the client (1.0.1, 0x141c78a00 and its slots):** a WalkEmerge action plays Run for its cast time and never changes its user's cell: the distance is only

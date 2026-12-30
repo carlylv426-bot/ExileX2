@@ -92,9 +92,11 @@ public sealed partial class InstanceSessionPoe2
         // Its last attack order: number, time, whom it names (InstanceSessionPoe2.ChaseOrders.cs).
         public ushort Order;
         public (int X, int Y)? OrderCell;
-        public int? LifeSeen;                          // (GivesUp: when it was hurt last)
-        public double HurtAt = double.NegativeInfinity;
-        public double OrderAt = double.NegativeInfinity, LedUntil = double.NegativeInfinity, StandsSince = double.NaN, FarSince = double.NaN;
+        public double AlarmUntil = double.NegativeInfinity;     // hit from beyond its range, it comes until then (GivesUp)
+        public double OrderAt = double.NegativeInfinity, LedUntil = double.NegativeInfinity, StandsSince = double.NaN;
+        // It has let her go and not wandered since; the place it wanders about, when that is not its first (InstanceSessionPoe2.Wander.cs).
+        public bool LetHerGo;
+        public (int X, int Y)? WandersAbout;
         public uint? OrderFoe;
         public MonsterMove? OrderMove;      // the kit's move it is ordered to; null: its plain swing
         public long OrderRound;
@@ -350,7 +352,7 @@ public sealed partial class InstanceSessionPoe2
 
     /// <summary>A hit on the monster wakes it up (whatever its aggro range) and turns it on the hitter (the player, or the
     /// minion <paramref name="by"/>) for a while (<see cref="GrudgeSeconds"/>; the time is taken at its next decision).</summary>
-    private void Provoke(int i, uint? by = null) =>
+    internal void Provoke(int i, uint? by = null) =>
         (_monsterStates[i].Aggro, _monsterStates[i].Grudge, _monsterStates[i].GrudgeAt) = (true, by ?? PlayerId, double.NaN);
 
     private IEnumerable<byte[]> MonsterTick(double now)
@@ -377,6 +379,7 @@ public sealed partial class InstanceSessionPoe2
             RetimeSwing(i, now);
             if (FrameBegins() < s.FrameFrom) BossBusy(i, now + 1e-6);
             if (StepClipMove(i, now) is { } turned) yield return turned;
+            if (s.ClipMove is { Move: Poe2TableCharge { Ending: true } } && HoldsBoulder(i)) foreach (var m in BoulderGoes(i, now)) yield return m;
             // Frozen (InstanceSessionPoe2.SpellAilments.cs): it stands until it thaws.
             if (IsMonsterFrozen(i, now) || IsTimeStopped(i, now))
             {
@@ -461,11 +464,10 @@ public sealed partial class InstanceSessionPoe2
                 foreach (var m in Wander(i, s, at, toPlayer, now)) yield return m;
                 continue;
             }
-            if (GivesUp(i, s, variety, d, now))
+            if (GivesUp(i, s, d, now))
             {
+                // No stop: the walk under way goes on to its end (a direction move's leg to its cell, where Walk.Tick stops it).
                 foreach (var m in ComesUp(i, now)) yield return m;
-                foreach (var m in StopsRunning(i, now)) yield return m;
-                if (s.Walk.Stop(now) is { } leaves) yield return SendWalk(MonsterId(i), s.Walk, leaves, now);
                 continue;
             }
             if (!s.Aggro) foreach (var m in AlertMinions(i, now)) yield return m;
@@ -484,7 +486,7 @@ public sealed partial class InstanceSessionPoe2
                 if (acted) continue;
             }
             if (attack is not null && !monster.NoSwing && (s.Barred is not null
-                || MonsterSwingInRange(i, at, foe, s.Target, now) && (s.Target is not null || s.Walk.ByOrder || InReachToo(i, at, foe, MonsterReach(i), now))))
+                || MonsterSwingInRange(i, at, foe, s.Target, now) && (s.Target is not null || s.Walk.ByOrder || InReachToo(i, at, foe, MonsterReach(i), now))) && !HoldsBoulder(i))
             {
                 bool ordered = s.Walk.HoldsOrder && s.OrderMove is null && s.OrderFoe == s.Target && s.Barred is null;
                 foreach (var m in StopsRunning(i, now)) yield return m;
@@ -529,7 +531,7 @@ public sealed partial class InstanceSessionPoe2
                 MonsterClipMoves(i, swingKey, attack.AttackMs / 1000.0, at, foe, s.SwingSequence,
                     t => MonsterActionSpeed(i, t) * s.SwingSpeed, now);
                 TurnsTo(i, foe.X - at.X, foe.Y - at.Y);
-                foreach (var m in LosesRocks(i)) yield return m;
+                foreach (var m in BlowTakesRocks(i)) yield return m;
                 if (!ordered)
                 {
                     byte[] told = InstanceSkillsPoe2.ActionStarted(MonsterId(i), at.X, at.Y, foe.X, foe.Y,
@@ -873,6 +875,9 @@ public sealed partial class InstanceSessionPoe2
         _monsterEvasion.Remove(i);
         _kitStates.Remove(i);
         _hidden.Remove(i);
+        HasItsBoulder(i);
+        ForgetPackBody(i);
+        if (ComesOutOfACliff(i)) _onBalconies.Remove(i);
         _running.Remove(i);
         _lastHitSkill.Remove(i);
         if (i < _emerge.Length) (_emerge[i], _aggroStepped[i]) = (EmergePhase.None, false);

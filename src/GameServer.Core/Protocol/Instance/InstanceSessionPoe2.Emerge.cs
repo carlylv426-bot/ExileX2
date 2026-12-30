@@ -124,6 +124,11 @@ public sealed partial class InstanceSessionPoe2
             _usedCorpses.Remove(i);
         }
         var s = _monsterStates[i];
+        if (ComesOutOfACliff(i))
+        {
+            foreach (var m in ClimbsOut(i, now)) yield return m;
+            yield break;
+        }
         if (_monsters[i].ComesAfter is not null)
         {
             var cell = StandingCell(i, (_monsters[i].Object.GridX, _monsters[i].Object.GridY), now);

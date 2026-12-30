@@ -204,6 +204,7 @@ public sealed partial class InstanceSessionPoe2
             else if (!sees)
             {
                 go.AddRange(ModHelpersGo(i));       // they fire by themselves; it calls them again when it goes on after her
+                go.AddRange(TangibilityHelperGoes(i));
                 go.Add(InstanceProtocolPoe2.RemoveObject(MonsterId(i)));
                 GoesAway(i, now);
             }
@@ -228,7 +229,7 @@ public sealed partial class InstanceSessionPoe2
         _frozen[i] = (now, dots);
         s.Walk.Stop(now);
         (s.Hit, s.Clock, s.Sweep, s.Follower, s.SwingTarget, s.Curse, s.HitQueued, s.Throw) = (null, null, null, null, null, null, false, false);
-        (s.ClipMove, s.ClipMovedFrom, s.MovesIn, s.FarSince) = (null, null, null, double.NaN);
+        (s.ClipMove, s.ClipMovedFrom, s.MovesIn) = (null, null, null);
         (s.Chasing, s.Behind, s.LegAsked) = (default, null, double.NaN);      // the time away is no time in which its chase came no nearer (StandsBehind)
     }
 
@@ -308,6 +309,7 @@ public sealed partial class InstanceSessionPoe2
         yield return InstanceProtocolPoe2.CreateObject(id, InstanceEntities.ObjectTypeHash(_monsters[i].TypePath), BlobInStance(i, o));
         if (told.Hands is { } hands) yield return hands;
         if (body) yield break;
+        foreach (var m in TangibilityHelperComes(i, now)) yield return m;
         s.NextDecision = Math.Max(now, s.NextDecision);
         // A weapon set's own lists have no place in the record.
         foreach (var list in told.Stats.Where(q => q.Key.List != 0).GroupBy(q => q.Key.List))

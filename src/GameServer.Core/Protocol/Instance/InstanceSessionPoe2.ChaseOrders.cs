@@ -20,10 +20,10 @@ public sealed partial class InstanceSessionPoe2
     /// Direction moves keep what the client's object lags behind; an order ends on its cell, so what a clip left between the two is walked off.</summary>
     public static bool BossLegsByOrder { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_BOSS_LEGS_BY_ORDER") == "1";
 
-    /// <summary>Whether an unhurt monster lets her go beyond its MaxAgroRange (env <c>Game_POE2_GIVE_UP</c>, on unless "0").</summary>
+    /// <summary>Whether a monster lets her go beyond its MaxAgroRange (env <c>Game_POE2_GIVE_UP</c>, on unless "0": it follows without end).</summary>
     public bool ChaseGivesUp { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_GIVE_UP") != "0";
 
-    /// <summary>Whether a hurt one does so too, once it was not hurt for a while (env <c>Game_POE2_HURT_GIVES_UP</c>, on unless "0": it follows without end).</summary>
+    /// <summary>Whether a hurt one does so too, at the same distance (env <c>Game_POE2_HURT_GIVES_UP</c>, on unless "0": it follows without end).</summary>
     public static bool HurtGivesUp { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_HURT_GIVES_UP") != "0";
 
     /// <summary>Whether a shot, a spell or a shape is chased with by its own order, too (env <c>Game_POE2_SHOTS_BY_ORDER</c>, on unless "0": the
@@ -41,11 +41,10 @@ public sealed partial class InstanceSessionPoe2
     internal const ushort AttackOrderFlags = 0x80;
     internal const byte OrderLast = 0xff;
     private const double OrderSeconds = 6 * FrameMs / 1000.0, HalfAFrame = FrameMs / 2000.0;
-    // Recorded: the last order came 0 to 1 s after she was farther than that.
-    private const double GiveUpSeconds = 1;
-    // Recorded (28 Dec 2026, 1.0.1): beyond their range hurt ones were still ordered at her 10.0 s after they last lost life; the three seen to turn away had
-    // lost none for 11.2, 17.0 and 36.5 s.
-    internal const double HurtSeconds = 10;
+    // Recorded (28 and 29 Dec 2026, 1.0.1; 46,592 orders): of 206 orders beyond MaxAgroRange to unhurt ones that had been inside it 203 were at most 3 cells beyond.
+    internal const int RangeMargin = 3;
+    // Recorded there: one hit from outside its range is ordered at her until 0.1 to 1.2 s after the wound, then no more. Where in that is ours.
+    private const double AlarmSeconds = 1;
     // Ours: how long one that finds no way through walls stands before it is led round them, and how long it is led.
     private const double LostSeconds = 0.5, LedSeconds = 2;
     // The client's MoveTo aims at a goal this far away at 126 cells instead.
@@ -138,7 +137,7 @@ public sealed partial class InstanceSessionPoe2
         KitReaches(i, m, (0, 0), (Poe2ClientReach.Reach(MoveBounds(i, m).Max, MonsterBody(i), TargetBody(null)), 0), MonsterReach(i));
 
     private bool SwingsPlainly(int i, MonsterState s, MonsterKit? kit) =>
-        _monsters[i] is { Attack: not null, NoSwing: false } m && (kit is null ? m.Ranged is null
+        !HoldsBoulder(i) && _monsters[i] is { Attack: not null, NoSwing: false } m && (kit is null ? m.Ranged is null
             : !kit.KeepsDistance && !kit.BasicShot && !kit.SuppressBasicSwing && !(kit.BasicShape && s.Target is null) && !KitImmobile(i, kit));
 
     /// <summary>Whether one that has no way, or whose next step is refused, is told its attack again in every frame (env <c>Game_POE2_NO_WAY_EVERY_FRAME</c>, on unless "0": at most
@@ -208,6 +207,7 @@ public sealed partial class InstanceSessionPoe2
     {
         decides = false;
         bool stunned = MonsterStunned(i, now);
+        if (!s.Aggro) return null;      // it has let her go: its last order runs out
         if (!stunned && (now < s.FreeAt || s.NextDecision > now + 1.5 * DecisionSeconds)) return null;
         var foe = player;
         if (s.OrderFoe is uint id)
@@ -220,7 +220,10 @@ public sealed partial class InstanceSessionPoe2
         if (s.OrderWaits) { s.OrderWaits = false; s.Walk.Follow(OrderWay(i, s.OrderFoe, s.OrderMove), now); }
         if (RunsBurning(i) is not null) return null;      // (its decisions come with its orders)
         if (s.OrderMove is { } move ? MoveInRange(i, move, MonsterCell(i, now), foe) : MonsterSwingInRange(i, MonsterCell(i, now), foe, s.OrderFoe, now)) { decides = true; return null; }
-        return now < s.NextDecision && s.OrderFoe == s.Target && OrderDue(i, s, foe, now) ? OrderAttack(i, s, foe, now, move: s.OrderMove) : null;
+        if (now >= s.NextDecision || s.OrderFoe != s.Target || !OrderDue(i, s, foe, now)) return null;
+        // (No order goes out to one who is too far: it decides.)
+        if (OutOfRange(i, s, Distance(MonsterCell(i, now), foe), now)) { decides = true; return null; }
+        return OrderAttack(i, s, foe, now, move: s.OrderMove);
     }
 
     // The order that waits through a flinch.
@@ -278,18 +281,19 @@ public sealed partial class InstanceSessionPoe2
         return ClientWay(i, area, t, from, goal, range, place);
     };
 
-    // Whether it lets her go: recorded, one that is not hurt follows no farther than its MaxAgroRange and wanders about its first place again. Hurt ones go
-    // on until HurtSeconds after they last lost life.
-    private bool GivesUp(int i, MonsterState s, Poe2Monsters.Variety variety, double d, double now)
+    // Whether whoever it goes for is farther than it follows. Neither its wounds, nor the time, nor how far it has come from its place count (recorded: 168 ends);
+    // only one hit from out there comes for a moment.
+    private bool OutOfRange(int i, MonsterState s, double d, double now) =>
+        ChaseGivesUp && s.Aggro && _monsters[i].Variety is { MaxAgroRange: > 0 } v && d > Math.Max(v.MaxAgroRange + RangeMargin, NoticeRange(v)) && now >= s.AlarmUntil
+        && (HurtGivesUp || _monsterLife[i] >= _monsters[i].Object.Life);
+
+    // Whether it lets her go at this decision. Recorded: no message tells it. The orders cease and the last one runs out, so it walks on to where that leads,
+    // and wanders there; it does not go home, and its life does not come back.
+    private bool GivesUp(int i, MonsterState s, double d, double now)
     {
-        int life = _monsterLife[i];
-        if (life < (s.LifeSeen ?? (int)_monsters[i].Object.Life)) s.HurtAt = now;
-        s.LifeSeen = life;
-        if (!ChaseGivesUp || !s.Walk.ByOrder || !s.Aggro || variety.MaxAgroRange <= 0 || d <= variety.MaxAgroRange || now < s.FreeAt
-            || s.Grudge is not null || (HurtGivesUp ? now - s.HurtAt <= HurtSeconds : life < _monsters[i].Object.Life)) { s.FarSince = double.NaN; return false; }
-        if (double.IsNaN(s.FarSince)) s.FarSince = now;
-        if (now - s.FarSince < GiveUpSeconds) return false;
-        (s.Aggro, s.FarSince, s.Target) = (false, double.NaN, null);
+        if (s.Grudge is not null && s.GrudgeAt == now && OutOfRange(i, s, d, now)) s.AlarmUntil = now + AlarmSeconds;      // (MonsterTarget has just taken the wound's time)
+        if (now < s.FreeAt || !OutOfRange(i, s, d, now)) return false;
+        (s.Aggro, s.Target, s.Grudge, s.LetHerGo) = (false, null, null, true);
         _wentForHer.Remove(i);
         return true;
     }

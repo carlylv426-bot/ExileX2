@@ -1300,14 +1300,14 @@ public sealed partial class InstanceSessionPoe2
     public static bool HelpersGiveNone { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_BOSS_HELPERS_NONE") != "0";
     private readonly HashSet<int> _noExperience = [];
 
-    private bool BossTakesNone(int i, double now) => _daemons.Contains(i) || _onBalconies.Contains(i) || _hidden.Contains(i) || BossUntargetable(i, now) || SpiritHides(i);
+    private bool BossTakesNone(int i, double now) => _daemons.Contains(i) || _onBalconies.Contains(i) || _hidden.Contains(i) || BossUntargetable(i, now) || SpiritHides(i) || Intangible(i);
 
     // Damage on a boss before it lands (from DamageMonster): none while it is untargetable or dormant, and not past the
     // next phase's threshold before that phase is entered.
     private int BossAdjustDamage(int i, int damage, double now)
     {
         // A boss's daemon takes none (InvisibleFire.ot: base_cannot_be_damaged = 1).
-        if (_daemons.Contains(i) || _onBalconies.Contains(i) || _hidden.Contains(i) || MonsterImmune(i, now) || SpiritHides(i)) return 0;
+        if (_daemons.Contains(i) || _onBalconies.Contains(i) || _hidden.Contains(i) || MonsterImmune(i, now) || SpiritHides(i) || Intangible(i)) return 0;
         if (!_bosses.TryGetValue(i, out var b)) return damage;
         if (now < b.UntargetableUntil) return 0;   // first: a form that gave way stays out of the fight after its end too
         if (b.Dead) return damage;
@@ -1435,7 +1435,7 @@ public sealed partial class InstanceSessionPoe2
 
     // Whether a shot, a chain or a single strike may meet the i-th monster: it lives, and is no form of a boss that has given
     // way to the next or is beaten, though its object may still stand there. A boss that is away for a moment is still met.
-    private bool MeetsShots(int i) => MonsterAlive(i) && !IsAway(i) && !(_bosses.TryGetValue(i, out var b) && double.IsPositiveInfinity(b.UntargetableUntil));
+    private bool MeetsShots(int i) => MonsterAlive(i) && !IsAway(i) && !Intangible(i) && !(_bosses.TryGetValue(i, out var b) && double.IsPositiveInfinity(b.UntargetableUntil));
 
     private IEnumerable<byte[]> EnterPhase(int i, BossState b, int next, (int X, int Y) at, (int X, int Y) player, double now, bool struck = false)
     {
@@ -2264,6 +2264,7 @@ public sealed class BossContextPoe2
     public IEnumerable<byte[]> Summon(string variety, int count, (int X, int Y) around, double radiusCells, double now,
         Func<int, double, IEnumerable<byte[]>>? onWoken = null, bool again = false, World.Poe2Bosses.Skill? skill = null)
     {
+        count = _session.CallsAtMost(variety, count);
         var sent = again ? _session.CallAgain(Index, variety, count, now) : [];
         var pool = _session.DormantOf(variety);
         for (int n = 0; n < Math.Min(count, pool.Count); n++)

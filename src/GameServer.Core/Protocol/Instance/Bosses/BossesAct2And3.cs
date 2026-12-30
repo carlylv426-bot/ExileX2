@@ -69,7 +69,7 @@ public sealed partial class InstanceSessionPoe2
     /// Arena: open; after the kill spearmen (Sun Clan Scavengers) jump down from the cliffs</summary>
     static BossScriptPoe2 Rathbreaker() => new()
     {
-        Adds = [("Metadata/Monsters/HyenaMonster/HyenaMonsterBossMinion", 4), ("Metadata/Monsters/HyenaMonster/HyenaCentaurSpearBossMinion_", 3)],
+        Adds = [(InstanceSessionPoe2.RathbreakersHyena, InstanceSessionPoe2.SinkingBodies ? InstanceSessionPoe2.HyenasKept : InstanceSessionPoe2.HyenasAtOnce), ("Metadata/Monsters/HyenaMonster/HyenaCentaurSpearBossMinion_", 3)],
         Phases =
         [
             new BossPhasePoe2("one", EnterBelow: 1)

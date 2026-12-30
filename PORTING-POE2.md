@@ -3794,7 +3794,7 @@ Periodic Immunity (in no film), Mana Siphon (its ring did not show; repaired sin
   **Enraging** (MonsterPeriodicEnrage1 / 2): the buff `monster_mod_periodic_enrage` names its five stats, but no table gives their values, how
   long it lasts or how often it comes; the helper has no skill (`NoAi.ais`), the modifier no stats, BuffTemplates no row.
   **Proximal Tangibility**: the helper's shared state `invis_radius` tells the client how near the player must be, and the server sets it; no
-  table has the number. Searched for both: Mods, Stats, BuffDefinitions, BuffTemplates, GrantedEffects, the helpers' `.ot`.
+  table has the number. Recorded on 29 Dec 2026: 39 cells; built (`InstanceSessionPoe2.ProximalTangibility.cs`, Agents/docs/poe2-client-messages.md). Searched for both: Mods, Stats, BuffDefinitions, BuffTemplates, GrantedEffects, the helpers' `.ot`.
 
 ## Wave 80 — monsters that wait hidden emerge near the player (2026-11-30)
 
@@ -8399,9 +8399,14 @@ flags `0x80`, her id, the monster's cell, her cell, the attack's skill id, the n
 - The monster's cell in an order is **the last one whose middle it has reached**, not the nearest (`Poe2WalkCell`, `Game_POE2_CELL_REACHED`): at the second order after standing it is
   half a cell behind time times speed, 0.48 to 0.56 cells at 10 to 60 cells a second (597 walks). The client's own cell changes in the same way (342,393 readings of monsters,
   194,764 of players). On a slanted way the longer axis decides. A turn sets nothing back: the way goes on from the exact place, its search begins at the cell.
-- Letting go: one that is not hurt follows to its MaxAgroRange (105 for most) and gets its last order 0 to 1 s after she is beyond it. Hurt ones were
-  still ordered at her at 105 to 210 cells up to 10.0 s after they last lost life; the three seen to turn away had lost none for 11.2, 17.0 and 36.5 s: 10 s here
-  (`Game_POE2_HURT_GIVES_UP`).
+- Noticing her: at MinAgroRange + 3 cells (1,450 first orders of kinds with 105: 95 % at most 2.7 beyond it, median 1.5 within; `Game_POE2_NOTICE_MARGIN`).
+- Letting go (28 and 29 Dec, 46,592 orders): at the first decision, which come every 0.2 s, with her farther than MaxAgroRange + 3 cells. Of 206 orders beyond the maximum to unhurt ones
+  that had been inside it 203 were at most 3 beyond. No delay, and neither how long it chased (0 to 15 s) nor how far it came from its place (0 to 330 cells) counts (168 ends). **A hurt one
+  lets go at the same distance**: the 10 orders to such ones are at most 2.4 beyond, and they gave up 2.9 to 36 s after the last wound. The earlier "10 s after it last lost life" was a
+  measuring error: her place was taken from an object number that other areas use again. One hit from outside its range is ordered at her until 0.1 to 1.2 s after the wound (1 s here).
+  No message ends the chase: the orders cease, the last one goes on (median 26 cells, 155 at most), until it wanders, falls asleep out of her sight or notices her again. It does not go
+  home: 61 first walks after it led a median of 18 cells from where it stood (here the disc of 16 cells of every other walk, about that place; `Game_POE2_WANDER_WHERE_IT_STANDS`). Its life does not come back (15 of 15, for the 1 to 33 s seen). It holds in both forms of the chase here. By direction moves the decisions are 0.25 s apart and the last leg
+  is walked to its cell and stopped there, as the client would walk on without end (ours). `Game_POE2_GIVE_UP`, `Game_POE2_HURT_GIVES_UP`.
 
 **What the client does with it** (exe 27643583, read). An order out of range waits in the Actor's movement slot (`+0x258`) while MoveTo walks to the target's
 live cell; the range test comes first in every frame and the blow begins by itself in the first frame in which it holds. MoveTo searches again at each

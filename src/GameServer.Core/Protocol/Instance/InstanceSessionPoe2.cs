@@ -1335,6 +1335,8 @@ public sealed partial class InstanceSessionPoe2
             yield return InstanceCombatPoe2.StatsUpdate(MonsterId(i), [(InstanceCombatPoe2.HideMiniLifeBar, 1)]);
         if (absorbed > 0) yield return TellShield(i);
         foreach (var m in MonsterLifeUpdates(i, now)) yield return m;   // InstanceSessionPoe2.LifeDrain.cs
+        if (before > 0 && _monsterLife[i] == 0 && HoldsBoulder(i)) foreach (var m in BoulderGoes(i, now)) yield return m;
+        if (before > 0 && _monsterLife[i] == 0) PackBodyFalls(i, now);
         if (_monsterLife[i] < before && JoinsFight(i) is { } joins) yield return joins;
         if (before > 0 && _monsterLife[i] == 0 && MonsterHeavyStunned(i, now)) foreach (var m in ShowJustHeavyStunned(i, now)) yield return m;     // its death ends the stun
         // Alive: the stun it builds up (InstanceSessionPoe2.Stun.cs), after its life.
@@ -1684,6 +1686,7 @@ public sealed partial class InstanceSessionPoe2
         // area's level too (recorded on the official server, 28 Dec, 1.0.1, once: Lachlann's row 216 at 7 and at 9 in one message of 27 pairs, area level 7).
         List<(ushort Row, byte Level)> types = [.. _monsters.Select(m => (m.Row, m.TypeLevel ?? m.Level))
             .Concat(_monsters.Where(m => _area is not null && m.TypeLevel is null && m.Level != _area.Level).Select(m => (m.Row, (byte)_area!.Level)))
+            .Concat(_monsters.Select(m => m.Warners.GetValueOrDefault(TangibilityMod)).OfType<Poe2Monster>().Select(m => (m.Row, m.Level)))
             .Concat(minions).Concat(npcMonsters).Distinct()];
         _registeredTypes.UnionWith(types);
         return InstanceProtocolPoe2.MonsterTypes(types);
@@ -1696,6 +1699,7 @@ public sealed partial class InstanceSessionPoe2
     // The i-th monster's object: its creation, its hands, its rarity's glow.
     private IEnumerable<byte[]> MonsterCreated(int i, MonsterObjectPoe2? shown = null)
     {
+        BeginsIntangible(i);
         yield return InstanceProtocolPoe2.CreateObject(MonsterId(i), InstanceEntities.ObjectTypeHash(_monsters[i].TypePath),
             CreationBlob(i, shown ?? CurrentObject(i)));
         // The Actor's hands: left as the blob's empty records, no skill passes the client's weapon check, and the
@@ -1707,6 +1711,7 @@ public sealed partial class InstanceSessionPoe2
         foreach (var m in MonsterModCreated(i)) yield return m;     // the rarity's glow (wave 98)
         foreach (var m in ShowResistances(i, null)) yield return m;
         _thresholdsTold.Remove(MonsterId(i));   // a new object has none
+        foreach (var m in TangibilityHelperComes(i, observationTime)) yield return m;
     }
 
     /// <summary>The entity id of the area's i-th exit.</summary>

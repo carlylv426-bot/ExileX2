@@ -78,6 +78,23 @@ public sealed partial class Act1BossPlacesPoe2Tests(ITestOutputHelper output, Lo
         }
     }
 
+    // The Boulder Ants of the Halani Gates' cliffs, one each; the floor they land on is 14 to 17 cells straight out of the wall.
+    [LocalWorldFact]
+    public void An_ant_waits_in_each_of_its_spawners_with_floor_before_it()
+    {
+        for (uint seed = 1; seed <= 3; seed++)
+        {
+            var layout = ServerLevelsPoe2.From(bundles.Generate("G2_3", seed));
+            var ants = layout.TileSpawners.Where(s => s.Type == Poe2RoomSpawners.RockSliderSpawner).ToList();
+            var spawned = Poe2RoomSpawners.In(layout.TileSpawners).Where(s => s.Monster.Type == Poe2RoomSpawners.RockSlider).ToList();
+            Assert.True(ants.Count >= 12, $"seed {seed}: {ants.Count}");
+            Assert.Equal(ants.Select(s => (s.X, s.Y)), spawned.Select(s => (s.Monster.X, s.Monster.Y)));
+            var closed = ants.Where(s => !Enumerable.Range(14, 4).Any(n =>
+                layout.Walkable!(s.X + (int)Math.Round(n * Math.Cos(s.Rotation + Math.PI / 2)), s.Y + (int)Math.Round(n * Math.Sin(s.Rotation + Math.PI / 2))))).ToList();
+            Assert.True(closed.Count == 0, $"seed {seed}: {closed.Count} of {ants.Count}: {string.Join("; ", closed.Select(s => $"({s.X}, {s.Y}) {s.Rotation:0.00}"))}");
+        }
+    }
+
     // The Tomb of the Consort's own spawner is named by no table of the client.
     [LocalWorldTheory]
     [InlineData("G1_9")]

@@ -4755,6 +4755,12 @@ Not done: the buff itself (S→C `0x1eb` with row 2737; the format is not decode
   sprint). Only when the client plays `SprintEndBonk` (she bumps into something) do they stay about 0.23 s more (11 of 11). There she stands
   about 0.93 s; while the roll's key stays down the server names the roll again each frame, with her cell unchanged.
 
+- *Orders, recorded on 28 and 29 Dec (4,374):* from the first new direction in a sprint on, a `0x64` to her in every frame (4,304 of 4,304 steps) until
+  the sprint's stats go: the held direction at a length of 550 instead of 180, e.g. (388, -388), and her cell, which turns 150 degrees a second. A
+  sprint straight on has none.
+
+Built: `Game_POE2_SPRINT_ORDERS=1`, off until seen in the game: these orders, and 150 as the rate the client is sent. Without them our client turned at
+half the rate it was sent, so it is sent 300; that the missing orders are the reason is a guess.
 Built: `Game_POE2_SPRINT_TOLD_WHOLE`, on, acts at once. Off, the flag comes late, stays 0.2 s after every sprint, and `must_sprint` is not sent.
 Not built: the bump. What makes a touch a bump is not known (the clip is not named in the client's code, so it is chosen by data); this
 server lets her glide along the wall, which left the two 18.7 cells apart once in the lab.

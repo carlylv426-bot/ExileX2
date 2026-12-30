@@ -187,7 +187,7 @@ public sealed partial class InstanceSessionPoe2
         return [.. buff, .. InstanceCombatPoe2.PlayerStatsUpdate(PlayerId, [(StunPoe2.AllHitsStunYouKey, _allHitsStunShown ? 1 : 0)])];
     }
 
-    private IEnumerable<byte[]> SprintTick(double now) => [.. SprintKeyTick(now), .. SprintStep(now), .. SprintStunFlag(now), .. AgilityTick(now)];
+    private IEnumerable<byte[]> SprintTick(double now) => [.. SprintKeyTick(now), .. SprintStep(now), .. SprintOrderTick(now), .. SprintStunFlag(now), .. AgilityTick(now)];
 
     // Whether a roll plays that a press now does not replace.
     private bool RollsOn(double now) => _roll is { Motion: null } r && now < r.End - DodgeRollQueueSeconds;
@@ -248,6 +248,7 @@ public sealed partial class InstanceSessionPoe2
     {
         if (!_sprinting) return [];
         _sprinting = _sprintHeldOn = _sprintLetGo = false;
+        _sprintOrder = null;
         List<byte[]> wolf = [.. WolfSprintChanged(now)];
         _sprintStunUntil = now >= _sprintStunFrom ? now + (lingers || !_sprintToldWhole ? SprintStunLingerSeconds : 0) : double.NegativeInfinity;   // not out of its first moments
         Walk.SetSpeed(_walkSpeed, now);
@@ -315,7 +316,7 @@ public sealed partial class InstanceSessionPoe2
             (Poe2CharacterStats.MovementVelocityPermyriad, permyriad),
             .. _agilityLeft > 0 ? [(SprintBenefitsStat, 1), (MoveSpeedFromAgilityStat, SprintMovementPercent)] : _agilityShown ? [(SprintBenefitsStat, 0), (MoveSpeedFromAgilityStat, 0)] : Array.Empty<(uint, int)>(),
             // The client's getter (0x142b74a70) takes the player's own value over Character.ot's: 150, not 300.
-            (SprintTurnRateStat, SprintTurn * (RealSprint ? WasdSprintTurnRateSent / SprintTurnRate : 1)), (SprintTurnLimitStat, on && _sprintTurns ? 1 : 0),
+            (SprintTurnRateStat, SprintTurn * (RealSprint && !SprintOrders ? WasdSprintTurnRateSent / SprintTurnRate : 1)), (SprintTurnLimitStat, on && _sprintTurns ? 1 : 0),
             .. !_sprintToldWhole ? Array.Empty<(uint, int)>() :
             [
                 .. SprintFlags.Select(k => (k, on ? 1 : 0)), (EffectiveSprintSpeedStat, on && _sprintFast ? SprintMovementPercent : 0),

@@ -98,6 +98,32 @@ public class WasdSprintPoe2Tests
         Assert.InRange(session.Walk.Cell(1.9).Y - from.Y, 19, 22);
     }
 
+    // As recorded on the official server, 28 and 29 December 2026: from the first new direction on an order in every frame, (550, 0) or (388, -388)
+    // with the server's cell, until the sprint's stats go.
+    [Theory]
+    [InlineData(0, 180, 0, 550)]
+    [InlineData(127, -127, 388, -388)]
+    public void With_its_orders_on_a_turn_in_a_sprint_is_told_in_every_frame_until_it_ends(int dx, int dy, int toldX, int toldY)
+    {
+        var session = InWorld();
+        session.SprintOrders = true;
+        session.Handle(Move(180, 0), 0);
+        session.Handle(KeyDown, 0);
+        session.Handle(Roll, 0);
+        var begun = Run(session, 0, 1.3);
+        Assert.DoesNotContain(begun, m => Is(m.Message, InstanceMovementPoe2.DirectionMoveEchoId));      // straight on: none
+        Assert.Contains(begun, m => Is(m.Message, 0x1d3) && Has(m.Message, InstanceSessionPoe2.SprintTurnRateStat, 150));
+
+        byte[] Order(double at) => InstanceMovementPoe2.DirectionMoveEcho(session.PlayerId, toldX, toldY, session.Walk.Cell(at).X, session.Walk.Cell(at).Y);
+        Assert.Equal([Order(1.3)], session.Handle(Move(dx, dy), 1.3));
+        for (int i = 131; i <= 180; i++)
+            Assert.Equal([Order(i / 100.0)], session.Tick(i / 100.0).Where(m => Is(m, InstanceMovementPoe2.DirectionMoveEchoId)));
+
+        session.Handle(KeyUp, 1.81);
+        Assert.False(session.Sprinting);
+        Assert.DoesNotContain(Run(session, 1.81, 3.5), m => Is(m.Message, InstanceMovementPoe2.DirectionMoveEchoId));
+    }
+
     // A gamepad has the same sprint, whatever input mode the client named, and also when only the roll's use and its release tell of the button.
     [Theory]
     [InlineData(true, 1)]

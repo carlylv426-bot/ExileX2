@@ -8257,8 +8257,8 @@
     "test": "ServerObjectPoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Read TotemWall.ot (StateMachine epk/minion_count/disabled; epk=2 spawning_idle, epk=1 off_idle) and TotemWall_Trigger.ot (server_only, no_serialise, object_size=0) on build 27643583; added Poe2TotemWalls and InstanceSessionPoe2.TotemWalls pairing each trigger with its nearest wall, lowering it once on entry, syncing Poe2DoorGround walk grid and re-entry state, documented in poe2-tile-objects.md, and verified in ServerObjectPoe2Tests."
   },
   {
     "id": "WORLD-47",

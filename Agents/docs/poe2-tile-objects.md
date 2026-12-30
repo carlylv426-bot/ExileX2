@@ -206,8 +206,8 @@ G5_14 and MapMezzanine (ProcessionChest, 50 to 120), TombWallChest_01 (G1_9, 83)
 | G4_3_1, G4_8b | `MiscellaneousObjects/AntiTallWallDoodad` |
 | G4_3_2 | `Chests/SirenCoralChest01` |
 | G4_4_1 | `Terrain/Gallows/Act4/4_4_1/Objects/LandmarkChestController`, `Terrain/Gallows/Act4/4_4_1/Objects/Landmark_Chest`, `Terrain/Gallows/Act4/4_4_1/Objects/SecretRoomMinimapIcon` |
-| G4_4_1, G4_4_2, G4_4_3 | `Terrain/Gallows/Act4/4_4_1/Objects/TotemWall` |
-| G4_4_1, G4_4_2 | `Terrain/Gallows/Act4/4_4_1/Objects/TotemWall_Trigger` |
+| G4_4_1, G4_4_2, G4_4_3 | `Terrain/Gallows/Act4/4_4_1/Objects/TotemWall` (served via `Poe2TotemWalls`: `StateMachine` states `epk`, `minion_count`, `disabled`; `epk=2` `spawning_idle`, `epk=1` `off_idle`) |
+| G4_4_1, G4_4_2 | `Terrain/Gallows/Act4/4_4_1/Objects/TotemWall_Trigger` (served via `Poe2TotemWalls`: `server_only`, `no_serialise`, `object_size = 0`; server-side proximity trigger paired with its nearest `TotemWall`) |
 | G4_5_1 | `Terrain/Gallows/Act4/4_5_1/Objects/PrisonDoorClosed`, `Terrain/Gallows/Act4/4_5_1/Objects/PrisonDoorProx`, `Terrain/Gallows/Act4/4_5_1/Objects/PrisonSpawnerGround`, `Terrain/Gallows/Act4/4_5_1/Objects/PrisonSpawnerProwler`, `Terrain/Gallows/Act4/4_5_1/Objects/PrisonSpawnerProx`, `Terrain/Gallows/Act4/4_5_1/Objects/PrisonSpawnerUpper`, `Terrain/Gallows/Act4/4_5_1/Objects/PrisonTallWallDoorClosed_0`, `Terrain/Gallows/Act4/4_5_1/Objects/PrisonTallWallDoorClosed_270`, `Terrain/Gallows/Act4/4_5_1/Objects/TortureSpawnerGround`, `Terrain/Gallows/Act4/4_5_2/Objects/JusticeDoorLocked` |
 | G4_5_1, G4_5_2 | `Terrain/Gallows/Act4/4_5_1/Objects/PrisonTorchWall` |
 | G4_5_2 | `NPC/Four_Act4/WardenGlyph`, `Terrain/Gallows/Act4/4_5_2/Objects/PrisonBossDoor`, `Terrain/Gallows/Act4/4_5_2/Objects/SecretRoomMinimapIcon` |

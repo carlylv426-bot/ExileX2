@@ -365,4 +365,96 @@ public class ServerObjectPoe2Tests
         // A door that nothing could open is not served: the level stays as it was without it.
         Assert.Equal(none, Poe2SwitchDoors.Served([.. none, DoorOf(crypt)], new HashSet<string>()));
     }
+
+    static ServerObjectPoe2 TotemWallAt(int x, int y) => Poe2ServerObjects.Of(new(
+        Poe2TotemWalls.Wall,
+        ["Positioned", "BaseEvents", "Animated", "StateMachine"],
+        "Metadata/Terrain/Islands/Tiles/HallsOfTheDead/Totems/KaruiTotemEyes01_glow.ao",
+        SharedStates:
+        [
+            [JsonSerializer.SerializeToElement(Poe2TotemWalls.EpkState), JsonSerializer.SerializeToElement(0)],
+            [JsonSerializer.SerializeToElement(Poe2TotemWalls.MinionCountState), JsonSerializer.SerializeToElement(0)],
+            [JsonSerializer.SerializeToElement(Poe2TotemWalls.DisabledState), JsonSerializer.SerializeToElement(0)],
+        ]), x, y);
+
+    [Fact]
+    public void Totem_wall_trigger_lowers_its_own_wall_once_opens_path_and_persists_on_reentry()
+    {
+        const int side = 240;
+        byte[] areaGenerated = Convert.FromHexString("009A003533F5D53A64F181");
+        ServerObjectPoe2[] rawWalls = [TotemWallAt(130, 100), TotemWallAt(130, 190)];
+        var zones = Poe2TotemWalls.TriggersFor([(112, 100), (112, 190)], rawWalls, radius: 10);
+        Assert.Equal(2, zones.Count);
+        Assert.Equal((130, 100), (zones[0].WallX, zones[0].WallY));
+        Assert.Equal((130, 190), (zones[1].WallX, zones[1].WallY));
+
+        HashSet<string> triggered = [];
+
+        (InstanceSessionPoe2 Session, byte[] Cells) Enter(int startX, int startY)
+        {
+            byte[] cells = [.. Enumerable.Repeat((byte)5, side * side)];
+            // Split the level horizontally at y=145 so wall 0 blocks the top lane (y < 145) and wall 1 blocks the bottom lane (y > 145).
+            for (int x = 0; x < side; x++) cells[145 * side + x] = 0;
+            var served = Poe2TotemWalls.Served(rawWalls, zones, triggered);
+            var grounds = new List<Poe2DoorGround>();
+            foreach (var o in served.Where(o => o.Shut))
+            {
+                int yStart = o.GridY < 145 ? 0 : 146;
+                int yEnd = o.GridY < 145 ? 145 : side;
+                grounds.Add(Poe2DoorGround.Close(o.TypePath, [cells], () =>
+                {
+                    for (int y = yStart; y < yEnd; y++) Array.Clear(cells, y * side + 128, 5);
+                }) with { At = (o.GridX, o.GridY) });
+            }
+            var s = new InstanceSessionPoe2(
+                new PlayerObjectPoe2(GridX: startX, GridY: startY, Life: 100, Mana: 30), walkSpeed: 20,
+                walkable: (x, y) => cells[y * side + x] != 0, serverObjects: served)
+            {
+                DoorGrounds = grounds,
+                TotemWallTriggers = zones,
+                TotemWallsTriggeredBefore = [.. triggered],
+                OnTotemWallTriggered = k => triggered.Add(k),
+            };
+            s.Handle(areaGenerated, 0);
+            s.Tick(0);
+            return (s, cells);
+        }
+
+        static bool CanCross(byte[] cells, int y) =>
+            Poe2Pathfinder.Find(Poe2Pathfinder.Area.FromGrid(cells, side, side), (80, y), (160, y), 2, 2, monster: false).Reached;
+
+        // Start outside trigger 0 (at x=80, y=100; trigger is at 112,100 radius 10): both walls raised and blocking.
+        var (first, cells1) = Enter(80, 100);
+        Assert.False(CanCross(cells1, 100));
+        Assert.False(CanCross(cells1, 190));
+        Assert.Equal((Poe2TotemWalls.EpkActive, 0, true), (first.ServerObjects[0].State("epk"), first.ServerObjects[0].State("disabled"), first.ServerObjects[0].Shut));
+        Assert.Equal((Poe2TotemWalls.EpkActive, 0, true), (first.ServerObjects[1].State("epk"), first.ServerObjects[1].State("disabled"), first.ServerObjects[1].Shut));
+
+        // Walk east into trigger 0: wall 0 lowers once and its path opens; wall 1 stays raised and closed.
+        var w = new GameServer.Core.Protocol.Login.LoginWriter().U16(InstanceMovementPoe2.DirectionMoveId).U8(0);
+        InstanceProtocol.CompactInt(w, 180); InstanceProtocol.CompactInt(w, 0);
+        InstanceProtocol.CompactInt(w, 0); InstanceProtocol.CompactInt(w, 0); w.U8(0);
+        first.Handle(w.ToArray(), 0.1);
+        int triggerCount = 0;
+        var sentAll = new List<byte[]>();
+        for (double t = 0.2; t <= 2.5; t += 0.1)
+        {
+            var beforeCount = triggered.Count;
+            sentAll.AddRange(first.Tick(t));
+            if (triggered.Count > beforeCount) triggerCount++;
+        }
+        Assert.Equal(1, triggerCount);
+        Assert.Single(triggered);
+        Assert.True(CanCross(cells1, 100));
+        Assert.False(CanCross(cells1, 190));
+        Assert.Equal((Poe2TotemWalls.EpkOff, 1, false), (first.ServerObjects[0].State("epk"), first.ServerObjects[0].State("disabled"), first.ServerObjects[0].Shut));
+        Assert.Equal((Poe2TotemWalls.EpkActive, 0, true), (first.ServerObjects[1].State("epk"), first.ServerObjects[1].State("disabled"), first.ServerObjects[1].Shut));
+
+        // Re-entry into the same instance keeps wall 0 lowered/open and wall 1 raised/blocking.
+        var (reentry, cells2) = Enter(80, 100);
+        Assert.True(CanCross(cells2, 100));
+        Assert.False(CanCross(cells2, 190));
+        Assert.Equal((Poe2TotemWalls.EpkOff, 1, false), (reentry.ServerObjects[0].State("epk"), reentry.ServerObjects[0].State("disabled"), reentry.ServerObjects[0].Shut));
+        Assert.Equal((Poe2TotemWalls.EpkActive, 0, true), (reentry.ServerObjects[1].State("epk"), reentry.ServerObjects[1].State("disabled"), reentry.ServerObjects[1].Shut));
+    }
 }

@@ -74,7 +74,7 @@ public class QuestWalkthroughPoe2Tests
         Assert.Empty(notes);
         // StateMachine (3 states, 1 timer) at the end; ControlZone writes nothing; the tasks byte.
         var end = new BlobWriter().U8(3).U8(1);
-        foreach (int v in new[] { 1, 0, 0 }) end.CompactI(v).U8(0x02);
+        foreach (int v in new[] { 1, 0, 0 }) end.CompactI(v).U8(0);
         end.U32(0).U8(0).U8(0);
         Assert.Equal(end.ToArray(), lachlann.Blob()[^end.ToArray().Length..]);
 

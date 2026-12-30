@@ -106,6 +106,10 @@ Nobody can walk up to these on entering. The test lists each with its reason and
 | `G4_3_2` | Diamora (`SirenBoss`) | **placed out of reach, comes ashore**: `bossman_new.arm` puts her in the middle of a pool closed to walking. The nearest ground is 42 cells away and her reach is 12. No client file found opens the pool or says how she gets out, so the server has her dive (`ChangeToStance3`) and come up beside the player (`CTS1BossFightStart`), in the middle again for her gaze (`Bosses/SirenAshore.cs`; when and where are ours, after guides; not seen in the client yet) |
 | `G5_8_1` | Caelus (`ImperialGraveyardKnight`) | **not placed (open)**: no room of the level names a place for him. `boss_yard.arm` has no `mapboss` point and no `BossRoomMinimapIcon` |
 
+Known gaps: Diamora's times and places are not from a recording. That she dives when the player is over 45 cells away (always from closed ground),
+12 s at least between two dives, 0.5 s under water at least and coming up about 10 cells from the player are ours (`Bosses/SirenAshore.cs`). A
+recording of her official fight would settle them. The geysers that a dive leaves are not made.
+
 ## Repeat the check
 
 `BossesLateScriptsPoe2Tests` needs no private data. For the samples, follow the

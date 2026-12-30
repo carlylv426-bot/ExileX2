@@ -62,6 +62,31 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [SAVE-31](https://ehco.github.io/ExileX2/#SAVE-31) | P1 | Regression | Keep a failed save isolated from another character’s queue | SAVE-02 |
 | [SAVE-32](https://ehco.github.io/ExileX2/#SAVE-32) | P1 | Regression | Freeze queued inventory snapshots before the caller edits its lists | SAVE-09 |
 | [SAVE-33](https://ehco.github.io/ExileX2/#SAVE-33) | P1 | Regression | Play a Hardcore death from the last hit to the character list | — |
+| [SAVE-34](https://ehco.github.io/ExileX2/#SAVE-34) | P2 | Implementation | Keep the import source available until the outer transaction commits | — |
+| [SAVE-35](https://ehco.github.io/ExileX2/#SAVE-35) | P1 | Implementation | Check character ownership before retiring an account file | — |
+| [SAVE-36](https://ehco.github.io/ExileX2/#SAVE-36) | P1 | Investigation | Distinguish conflicting copies of one ID within a legacy import | — |
+| [SAVE-37](https://ehco.github.io/ExileX2/#SAVE-37) | P1 | Implementation | Separate an inaccessible import path from an absent file | — |
+| [SAVE-38](https://ehco.github.io/ExileX2/#SAVE-38) | P1 | Regression | Restore gem identity through the JSON to SQLite migration | — |
+| [SAVE-39](https://ehco.github.io/ExileX2/#SAVE-39) | P1 | Regression | Undo a partially completed gem conversion on a table error | — |
+| [SAVE-40](https://ehco.github.io/ExileX2/#SAVE-40) | P1 | Implementation | Reject the whole inventory transfer when either saved row is missing | — |
+| [SAVE-41](https://ehco.github.io/ExileX2/#SAVE-41) | P1 | Regression | Roll back the old and displaced saves when a rename aborts | — |
+| [SAVE-42](https://ehco.github.io/ExileX2/#SAVE-42) | P1 | Implementation | Stop a stale rename from moving a replacement character’s save | — |
+| [SAVE-43](https://ehco.github.io/ExileX2/#SAVE-43) | P1 | Investigation | Compare character selection order for simultaneous creations | — |
+| [SAVE-44](https://ehco.github.io/ExileX2/#SAVE-44) | P1 | Regression | Retry a transient replacement with the same flushed file | — |
+| [SAVE-45](https://ehco.github.io/ExileX2/#SAVE-45) | P1 | Regression | Keep the database readable after one broken character record | — |
+| [SAVE-46](https://ehco.github.io/ExileX2/#SAVE-46) | P1 | Investigation | Follow unknown item fields through a real inventory move | — |
+| [SAVE-47](https://ehco.github.io/ExileX2/#SAVE-47) | P2 | Regression | Bound the warning when two save schemas have many differences | — |
+| [SAVE-48](https://ehco.github.io/ExileX2/#SAVE-48) | P1 | Regression | Recover when Auth goes away between the probe and the schema reply | — |
+| [SAVE-49](https://ehco.github.io/ExileX2/#SAVE-49) | P1 | Regression | Cancel one waiting save without consuming a session sequence number | — |
+| [SAVE-50](https://ehco.github.io/ExileX2/#SAVE-50) | P1 | Regression | Keep a write queued by a synchronous save callback in the drain | — |
+| [SAVE-51](https://ehco.github.io/ExileX2/#SAVE-51) | P1 | Investigation | Trace a reporting callback that throws while saves are pending | — |
+| [SAVE-52](https://ehco.github.io/ExileX2/#SAVE-52) | P1 | Regression | Resume an outer trial save after catching a nested mutation error | — |
+| [SAVE-53](https://ehco.github.io/ExileX2/#SAVE-53) | P1 | Investigation | Check ownership of a pending attachment rejected inside a trial | — |
+| [SAVE-54](https://ehco.github.io/ExileX2/#SAVE-54) | P1 | Implementation | Guard shared stash settings when another character takes over | — |
+| [SAVE-55](https://ehco.github.io/ExileX2/#SAVE-55) | P1 | Investigation | Check whether a refused trial snapshot advances the write order | — |
+| [SAVE-56](https://ehco.github.io/ExileX2/#SAVE-56) | P1 | Regression | Protect a single points balance across three account operations | — |
+| [SAVE-57](https://ehco.github.io/ExileX2/#SAVE-57) | P1 | Investigation | Distinguish a delayed checkpoint from a later partial trial write | — |
+| [SAVE-58](https://ehco.github.io/ExileX2/#SAVE-58) | P1 | Investigation | Account for a fault in a shutdown cancellation callback | — |
 
 ### [Items & crafting](https://ehco.github.io/ExileX2/#ITEM)
 
@@ -110,6 +135,46 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [ITEM-41](https://ehco.github.io/ExileX2/#ITEM-41) | P1 | Investigation | Refresh equipped bonuses when an item is identified in place | — |
 | [ITEM-42](https://ehco.github.io/ExileX2/#ITEM-42) | P1 | Regression | Advance gamepad currency selection after the first stack empties | — |
 | [ITEM-43](https://ehco.github.io/ExileX2/#ITEM-43) | P1 | Investigation | Choose chest kinds by area | — |
+| [ITEM-44](https://ehco.github.io/ExileX2/#ITEM-44) | P1 | Regression | Distribute a three-to-one debit across uneven occupied slots | — |
+| [ITEM-45](https://ehco.github.io/ExileX2/#ITEM-45) | P1 | Investigation | Determine whether a blocked output advances a random recipe | — |
+| [ITEM-46](https://ehco.github.io/ExileX2/#ITEM-46) | P1 | Regression | Resolve a waystone recipe with mixed rarities independently of slot order | — |
+| [ITEM-47](https://ehco.github.io/ExileX2/#ITEM-47) | P0 | Regression | Protect nested items against destructive bench recipes | — |
+| [ITEM-48](https://ehco.github.io/ExileX2/#ITEM-48) | P1 | Implementation | Reject negative gold costs in the gem reshaping table | — |
+| [ITEM-49](https://ehco.github.io/ExileX2/#ITEM-49) | P1 | Regression | Consume instilling ingredients by cell after a manual replacement | — |
+| [ITEM-50](https://ehco.github.io/ExileX2/#ITEM-50) | P1 | Implementation | Refuse instilling recipes with no writable enchantment slot | — |
+| [ITEM-51](https://ehco.github.io/ExileX2/#ITEM-51) | P1 | Regression | Recalculate a granted notable across weapon-specific passive sets | — |
+| [ITEM-52](https://ehco.github.io/ExileX2/#ITEM-52) | P1 | Investigation | Trace the Sinister socket granted through Zarokh's Gift | — |
+| [ITEM-53](https://ehco.github.io/ExileX2/#ITEM-53) | P1 | Regression | Keep the reveal omen and seed when the Well has no legal options | — |
+| [ITEM-54](https://ehco.github.io/ExileX2/#ITEM-54) | P1 | Regression | Resume a granted Well reroll without spending another omen | — |
+| [ITEM-55](https://ehco.github.io/ExileX2/#ITEM-55) | P1 | Implementation | Apply the listed-item guard to Forgemarks | — |
+| [ITEM-56](https://ehco.github.io/ExileX2/#ITEM-56) | P1 | Implementation | Refuse an upgrading mark that lost its original modifier index | — |
+| [ITEM-57](https://ehco.github.io/ExileX2/#ITEM-57) | P1 | Regression | Abort a multi-mark reforge when the last family is blocked | — |
+| [ITEM-58](https://ehco.github.io/ExileX2/#ITEM-58) | P1 | Implementation | Aggregate repeated anvil ingredients before consuming metal | — |
+| [ITEM-59](https://ehco.github.io/ExileX2/#ITEM-59) | P1 | Investigation | Reconcile an anvil result with a changed equipment footprint | — |
+| [ITEM-60](https://ehco.github.io/ExileX2/#ITEM-60) | P1 | Implementation | Count existing stack room and the vacated cell in salvage planning | — |
+| [ITEM-61](https://ehco.github.io/ExileX2/#ITEM-61) | P1 | Regression | Advance two worn siphoners on the same qualifying kill | — |
+| [ITEM-62](https://ehco.github.io/ExileX2/#ITEM-62) | P1 | Regression | Restart an in-progress siphon on a replacement application | — |
+| [ITEM-63](https://ehco.github.io/ExileX2/#ITEM-63) | P1 | Regression | Upgrade only eligible skills on a mixed Perfect Flux target | — |
+| [ITEM-64](https://ehco.github.io/ExileX2/#ITEM-64) | P1 | Regression | Resume a partially defeated pack without respawning individual guards | — |
+| [ITEM-65](https://ehco.github.io/ExileX2/#ITEM-65) | P1 | Regression | Keep two active strongbox encounters independent | — |
+| [ITEM-66](https://ehco.github.io/ExileX2/#ITEM-66) | P1 | Regression | Preserve an active Secret Compartments omen when using a key | — |
+| [ITEM-67](https://ehco.github.io/ExileX2/#ITEM-67) | P1 | Investigation | Trace an interrupted save between a strongbox payment and its state | — |
+| [ITEM-68](https://ehco.github.io/ExileX2/#ITEM-68) | P1 | Regression | Pause a timed strongbox while the player is beyond its reach | — |
+| [ITEM-69](https://ehco.github.io/ExileX2/#ITEM-69) | P1 | Regression | Filter incomplete guard packs without losing valid additional groups | — |
+| [ITEM-70](https://ehco.github.io/ExileX2/#ITEM-70) | P1 | Investigation | Check guard placement when the preferred strongbox ring is occluded | — |
+| [ITEM-71](https://ehco.github.io/ExileX2/#ITEM-71) | P1 | Regression | Remove a strongbox pack modifier before the first wave | — |
+| [ITEM-72](https://ehco.github.io/ExileX2/#ITEM-72) | P1 | Regression | Combine a restricted strongbox drop with its extra runes | — |
+| [ITEM-73](https://ehco.github.io/ExileX2/#ITEM-73) | P2 | Implementation | Retain uncredited gold when a pickup reaches the wallet ceiling | — |
+| [ITEM-74](https://ehco.github.io/ExileX2/#ITEM-74) | P1 | Investigation | Check pickup eligibility before a staggered drop is announced | — |
+| [ITEM-75](https://ehco.github.io/ExileX2/#ITEM-75) | P1 | Regression | Restart item visibility dwell time after a brief approach | — |
+| [ITEM-76](https://ehco.github.io/ExileX2/#ITEM-76) | P1 | Regression | Release a distant item's visibility pin when the walk is cancelled | — |
+| [ITEM-77](https://ehco.github.io/ExileX2/#ITEM-77) | P1 | Regression | Use the kill-time loot modifiers for a delayed boss payout | — |
+| [ITEM-78](https://ehco.github.io/ExileX2/#ITEM-78) | P1 | Regression | Carry reward ownership through a full-bag redrop and return | — |
+| [ITEM-79](https://ehco.github.io/ExileX2/#ITEM-79) | P1 | Investigation | Reconcile a stored one-time reward with a flag earned elsewhere | — |
+| [ITEM-80](https://ehco.github.io/ExileX2/#ITEM-80) | P1 | Regression | Keep the secondary offering drop independent of primary pickup credit | — |
+| [ITEM-81](https://ehco.github.io/ExileX2/#ITEM-81) | P1 | Investigation | Compare direct re-entry with pruning at the ground-item lifetime | — |
+| [ITEM-82](https://ehco.github.io/ExileX2/#ITEM-82) | P1 | Investigation | Resolve a third area entry during a pending ground-item handoff | — |
+| [ITEM-83](https://ehco.github.io/ExileX2/#ITEM-83) | P1 | Implementation | Keep acknowledged ground items when another visit's save task faults | — |
 
 ### [World & travel](https://ehco.github.io/ExileX2/#WORLD)
 
@@ -167,6 +232,54 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [WORLD-50](https://ehco.github.io/ExileX2/#WORLD-50) | P1 | Investigation | Find why some seeds of the Grelwood stop | — |
 | [WORLD-51](https://ehco.github.io/ExileX2/#WORLD-51) | P1 | Live check | Compare Act 1 layouts with the client beyond three seeds | — |
 | [WORLD-52](https://ehco.github.io/ExileX2/#WORLD-52) | P1 | Live check | See monsters come and go with the player's distance in the real client | — |
+| [WORLD-53](https://ehco.github.io/ExileX2/#WORLD-53) | P1 | Regression | Expire a shared field only after the last visitor leaves | — |
+| [WORLD-54](https://ehco.github.io/ExileX2/#WORLD-54) | P1 | Regression | Keep a guest’s chosen instance after the creator opens another | — |
+| [WORLD-55](https://ehco.github.io/ExileX2/#WORLD-55) | P1 | Regression | Carry the host’s quest snapshot into a guest’s area response | — |
+| [WORLD-56](https://ehco.github.io/ExileX2/#WORLD-56) | P1 | Regression | Take a consistent instance list while players change areas | — |
+| [WORLD-57](https://ehco.github.io/ExileX2/#WORLD-57) | P1 | Regression | Leave an abandoned transfer at the original instance | — |
+| [WORLD-58](https://ehco.github.io/ExileX2/#WORLD-58) | P1 | Regression | Ignore an old connection closing after the same field was reassigned | — |
+| [WORLD-59](https://ehco.github.io/ExileX2/#WORLD-59) | P1 | Investigation | Trace a reconnect with an older town ticket after a field transfer | — |
+| [WORLD-60](https://ehco.github.io/ExileX2/#WORLD-60) | P1 | Regression | Keep the replacement login link when the first login is forgotten | — |
+| [WORLD-61](https://ehco.github.io/ExileX2/#WORLD-61) | P1 | Regression | Decode signed cell heights across palette boundaries | — |
+| [WORLD-62](https://ehco.github.io/ExileX2/#WORLD-62) | P1 | Regression | Align turned sub-tile height samples with their walking cells | — |
+| [WORLD-63](https://ehco.github.io/ExileX2/#WORLD-63) | P1 | Regression | Reuse one hull in different orientations without sharing a plane selection | — |
+| [WORLD-64](https://ehco.github.io/ExileX2/#WORLD-64) | P1 | Regression | Keep projectile passage when all four walking corners close | — |
+| [WORLD-65](https://ehco.github.io/ExileX2/#WORLD-65) | P1 | Regression | Combine crossing falloffs at an empty tile corner | — |
+| [WORLD-66](https://ehco.github.io/ExileX2/#WORLD-66) | P1 | Regression | Stamp a rotated hull extension into its neighbouring tile | — |
+| [WORLD-67](https://ehco.github.io/ExileX2/#WORLD-67) | P1 | Implementation | Reject incomplete hull planes before stamping any cells | — |
+| [WORLD-68](https://ehco.github.io/ExileX2/#WORLD-68) | P1 | Regression | Resolve layer and walk flags from different ancestors | — |
+| [WORLD-69](https://ehco.github.io/ExileX2/#WORLD-69) | P1 | Implementation | Stop cyclic base tiles before recursive field lookup | — |
+| [WORLD-70](https://ehco.github.io/ExileX2/#WORLD-70) | P1 | Implementation | Reject a recursive tile list without losing repeated includes | — |
+| [WORLD-71](https://ehco.github.io/ExileX2/#WORLD-71) | P1 | Regression | Intersect tile restrictions before indexing replacement candidates | — |
+| [WORLD-72](https://ehco.github.io/ExileX2/#WORLD-72) | P1 | Investigation | Trace a transition found only in the first mesh of a tile | — |
+| [WORLD-73](https://ehco.github.io/ExileX2/#WORLD-73) | P1 | Regression | Drop a spawner mirror only on a tile with unconstrained edges | — |
+| [WORLD-74](https://ehco.github.io/ExileX2/#WORLD-74) | P1 | Regression | Match nested sub-tile poses between object and doodad placement | — |
+| [WORLD-75](https://ehco.github.io/ExileX2/#WORLD-75) | P2 | Regression | Choose a reskin separately for each active mesh | — |
+| [WORLD-76](https://ehco.github.io/ExileX2/#WORLD-76) | P1 | Regression | Carry the room header’s monster exclusion into cell space | — |
+| [WORLD-77](https://ehco.github.io/ExileX2/#WORLD-77) | P1 | Regression | Read the overlap field across the room header layout change | — |
+| [WORLD-78](https://ehco.github.io/ExileX2/#WORLD-78) | P1 | Regression | Remove a turned tile from a covered cell and use the vacated area | — |
+| [WORLD-79](https://ehco.github.io/ExileX2/#WORLD-79) | P1 | Regression | Normalise tile heights inside an offset graph view | — |
+| [WORLD-80](https://ehco.github.io/ExileX2/#WORLD-80) | P2 | Regression | Respect locked ground vertices when ordinary checks are disabled | — |
+| [WORLD-81](https://ehco.github.io/ExileX2/#WORLD-81) | P1 | Investigation | Compare the last listed checkpoint with the full byte accepted for travel | — |
+| [WORLD-82](https://ehco.github.io/ExileX2/#WORLD-82) | P1 | Regression | Keep the nearest checkpoint current where two approach zones meet | — |
+| [WORLD-83](https://ehco.github.io/ExileX2/#WORLD-83) | P1 | Regression | Refill once when a map boss checkpoint overlaps an ordinary one | — |
+| [WORLD-84](https://ehco.github.io/ExileX2/#WORLD-84) | P1 | Investigation | Trace the revive target after a checkpoint trip with no landing | — |
+| [WORLD-85](https://ehco.github.io/ExileX2/#WORLD-85) | P1 | Regression | Land beside a checkpoint when another standing body occupies the preferred cell | — |
+| [WORLD-86](https://ehco.github.io/ExileX2/#WORLD-86) | P1 | Investigation | Order late lighting callbacks from two visits in the same login | — |
+| [WORLD-87](https://ehco.github.io/ExileX2/#WORLD-87) | P1 | Investigation | Revisit the ship panel’s opening cell after walking away | — |
+| [WORLD-88](https://ehco.github.io/ExileX2/#WORLD-88) | P1 | Investigation | Compare an unlocked waypoint with the gate on the same town pin | — |
+| [WORLD-89](https://ehco.github.io/ExileX2/#WORLD-89) | P1 | Regression | Exclude shared branches and later towns from proof of passing a gate | — |
+| [WORLD-90](https://ehco.github.io/ExileX2/#WORLD-90) | P1 | Regression | Link a newly visible ship ghost to an object that already exists | — |
+| [WORLD-91](https://ehco.github.io/ExileX2/#WORLD-91) | P1 | Investigation | Locate the parked caravan exit when only the side copy was decoded | — |
+| [WORLD-92](https://ehco.github.io/ExileX2/#WORLD-92) | P1 | Investigation | Pause across the scheduled departure of Alva’s lift | — |
+| [WORLD-93](https://ehco.github.io/ExileX2/#WORLD-93) | P1 | Investigation | Restore shared cells when a secret door overlaps an arena field | — |
+| [WORLD-94](https://ehco.github.io/ExileX2/#WORLD-94) | P1 | Investigation | Compare two copies of a secret switch before and after re-entry | — |
+| [WORLD-95](https://ehco.github.io/ExileX2/#WORLD-95) | P1 | Investigation | Open one exit gated by both a quest flag and a local action | — |
+| [WORLD-96](https://ehco.github.io/ExileX2/#WORLD-96) | P1 | Investigation | Reconcile campaign and endgame catalogues that share a travel key | — |
+| [WORLD-97](https://ehco.github.io/ExileX2/#WORLD-97) | P1 | Investigation | Carry the source pose through an explicit telepad route | — |
+| [WORLD-98](https://ehco.github.io/ExileX2/#WORLD-98) | P1 | Investigation | Resolve complementary height and pose records for one captured object | — |
+| [WORLD-99](https://ehco.github.io/ExileX2/#WORLD-99) | P1 | Implementation | Validate a town exit’s own entrance number before writing the index | — |
+| [WORLD-100](https://ehco.github.io/ExileX2/#WORLD-100) | P1 | Investigation | Distinguish a local landing from a separate outbound door on the same tile | — |
 
 ### [Campaign & quests](https://ehco.github.io/ExileX2/#QUEST)
 
@@ -208,6 +321,23 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [QUEST-34](https://ehco.github.io/ExileX2/#QUEST-34) | P1 | Investigation | Name the choices the Trialmaster offers | QUEST-32 |
 | [QUEST-35](https://ehco.github.io/ExileX2/#QUEST-35) | P2 | Investigation | Write the right boss into a ten-room trial key | — |
 | [QUEST-36](https://ehco.github.io/ExileX2/#QUEST-36) | P1 | Live check | Play the Trial of the Sekhemas and the Trial of Chaos through in the client | — |
+| [QUEST-37](https://ehco.github.io/ExileX2/#QUEST-37) | P1 | Regression | Separate table-bound session flags from persistent PoEM progress | — |
+| [QUEST-38](https://ehco.github.io/ExileX2/#QUEST-38) | P1 | Investigation | Trace a late instance flag update across the retention limit | — |
+| [QUEST-39](https://ehco.github.io/ExileX2/#QUEST-39) | P1 | Regression | Keep a room-specific entrance marker out of unrelated rooms | — |
+| [QUEST-40](https://ehco.github.io/ExileX2/#QUEST-40) | P1 | Investigation | Check whether duplicate generator placements can power both steps | — |
+| [QUEST-41](https://ehco.github.io/ExileX2/#QUEST-41) | P1 | Regression | Re-evaluate a nearby dependent marker after its prerequisite fires | — |
+| [QUEST-42](https://ehco.github.io/ExileX2/#QUEST-42) | P1 | Investigation | Resume the digsite after leaving during the forging delay | — |
+| [QUEST-43](https://ehco.github.io/ExileX2/#QUEST-43) | P1 | Investigation | Choose a nearby unfinished conversation when another speaker is out of reach | — |
+| [QUEST-44](https://ehco.github.io/ExileX2/#QUEST-44) | P1 | Regression | Publish a script’s waypoint grants as a single usable set | — |
+| [QUEST-45](https://ehco.github.io/ExileX2/#QUEST-45) | P1 | Regression | Choose a relic carrier after filtering monsters with suppressed drops | — |
+| [QUEST-46](https://ehco.github.io/ExileX2/#QUEST-46) | P1 | Regression | Carry distinct relics without duplicating repeated drop markers | — |
+| [QUEST-47](https://ehco.github.io/ExileX2/#QUEST-47) | P2 | Regression | Preserve a fully populated quest flag set in a component update | — |
+| [QUEST-48](https://ehco.github.io/ExileX2/#QUEST-48) | P1 | Regression | Finish raising treasure when the final blast wakes no monsters | — |
+| [QUEST-49](https://ehco.github.io/ExileX2/#QUEST-49) | P1 | Regression | Unearth one expedition target caught by consecutive blasts | — |
+| [QUEST-50](https://ehco.github.io/ExileX2/#QUEST-50) | P1 | Investigation | Follow the primed quest step after taking back a full chain | — |
+| [QUEST-51](https://ehco.github.io/ExileX2/#QUEST-51) | P1 | Investigation | Check the path to an unearthed pack beside a thin wall | — |
+| [QUEST-52](https://ehco.github.io/ExileX2/#QUEST-52) | P1 | Regression | Serialize two ready ritual altars through delayed ring cleanup | — |
+| [QUEST-53](https://ehco.github.io/ExileX2/#QUEST-53) | P1 | Regression | Credit a fallen guard to only one of two nearby altars | — |
 
 ### [Skills & supports](https://ehco.github.io/ExileX2/#SKILL)
 
@@ -252,6 +382,66 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [SKILL-37](https://ehco.github.io/ExileX2/#SKILL-37) | P2 | Implementation | Give Manifest Weapon its attack by weapon type | — |
 | [SKILL-38](https://ehco.github.io/ExileX2/#SKILL-38) | P2 | Implementation | Overgrow plants that enter the player’s Presence | — |
 | [SKILL-39](https://ehco.github.io/ExileX2/#SKILL-39) | P2 | Implementation | Enter Blood Stance from a consumed Parry | — |
+| [SKILL-40](https://ehco.github.io/ExileX2/#SKILL-40) | P1 | Implementation | Stop a running trap at walls skipped by a long tick | — |
+| [SKILL-41](https://ehco.github.io/ExileX2/#SKILL-41) | P1 | Investigation | Track a delayed trap's first proximity check through a rearm | — |
+| [SKILL-42](https://ehco.github.io/ExileX2/#SKILL-42) | P1 | Regression | Resolve a cluster bomb's fuse and an external detonator in one tick | — |
+| [SKILL-43](https://ehco.github.io/ExileX2/#SKILL-43) | P1 | Investigation | Trace Weaver's Trap with only some inner skills ready | — |
+| [SKILL-44](https://ehco.github.io/ExileX2/#SKILL-44) | P1 | Regression | Trim excess traps before triggering them at plan expiry | — |
+| [SKILL-45](https://ehco.github.io/ExileX2/#SKILL-45) | P1 | Investigation | Compare scrap generation across trap detonation routes | — |
+| [SKILL-46](https://ehco.github.io/ExileX2/#SKILL-46) | P1 | Regression | Reset Chain Reaction between two stealth breaks in one fight | — |
+| [SKILL-47](https://ehco.github.io/ExileX2/#SKILL-47) | P1 | Investigation | Reapply Grasp of Darkness to a target already immobilised | — |
+| [SKILL-48](https://ehco.github.io/ExileX2/#SKILL-48) | P1 | Investigation | Resolve a laid trap after its gem slot is reused | — |
+| [SKILL-49](https://ehco.github.io/ExileX2/#SKILL-49) | P1 | Regression | Filter calculated traps by both arming time and detonator coverage | — |
+| [SKILL-50](https://ehco.github.io/ExileX2/#SKILL-50) | P1 | Investigation | Follow an airborne trap when the throwing action is cancelled | — |
+| [SKILL-51](https://ehco.github.io/ExileX2/#SKILL-51) | P1 | Implementation | Check the meta totem body before consuming placement costs | — |
+| [SKILL-52](https://ehco.github.io/ExileX2/#SKILL-52) | P1 | Regression | Rotate past an unaffordable spell on a working totem | — |
+| [SKILL-53](https://ehco.github.io/ExileX2/#SKILL-53) | P1 | Investigation | Compare a standing totem's skill list with live socket edits | — |
+| [SKILL-54](https://ehco.github.io/ExileX2/#SKILL-54) | P1 | Investigation | Trace pending totem attacks when the caster is replaced before contact | — |
+| [SKILL-55](https://ehco.github.io/ExileX2/#SKILL-55) | P1 | Investigation | Trace Cannons Ready when the answering totem cannot pay | — |
+| [SKILL-56](https://ehco.github.io/ExileX2/#SKILL-56) | P1 | Regression | Separate Mortar Cannon placement costs from inner grenade cooldowns | — |
+| [SKILL-57](https://ehco.github.io/ExileX2/#SKILL-57) | P1 | Investigation | Check fallback when the first ready mortar cannot reach a target | — |
+| [SKILL-58](https://ehco.github.io/ExileX2/#SKILL-58) | P1 | Investigation | Track Dark Effigy aggro on nearby enemies with no eligible debuff | — |
+| [SKILL-59](https://ehco.github.io/ExileX2/#SKILL-59) | P1 | Investigation | Observe summon bonuses when Spirit blocks a meta totem | — |
+| [SKILL-60](https://ehco.github.io/ExileX2/#SKILL-60) | P1 | Implementation | Update the casting gem when two capture gems share a type | — |
+| [SKILL-61](https://ehco.github.io/ExileX2/#SKILL-61) | P1 | Investigation | Bind beside an ineligible corpse with a valid neighbour | — |
+| [SKILL-62](https://ehco.github.io/ExileX2/#SKILL-62) | P1 | Investigation | Replace a marked beast's capture gem before it dies | — |
+| [SKILL-63](https://ehco.github.io/ExileX2/#SKILL-63) | P1 | Regression | Resolve two marked beasts dying for the same gem in one update | — |
+| [SKILL-64](https://ehco.github.io/ExileX2/#SKILL-64) | P1 | Investigation | Separate the capture deadline from overlapping hinder durations | — |
+| [SKILL-65](https://ehco.github.io/ExileX2/#SKILL-65) | P1 | Investigation | Resolve unequal copies of a tamed aura for player and minion | — |
+| [SKILL-66](https://ehco.github.io/ExileX2/#SKILL-66) | P1 | Regression | Reconcile two unique beast gems when the earlier slot becomes eligible | — |
+| [SKILL-67](https://ehco.github.io/ExileX2/#SKILL-67) | P1 | Regression | Reserve a percentage-based beast with a flat support cost | — |
+| [SKILL-68](https://ehco.github.io/ExileX2/#SKILL-68) | P1 | Regression | Coordinate a cleric and a spectre claiming the same fallen skeleton | — |
+| [SKILL-69](https://ehco.github.io/ExileX2/#SKILL-69) | P1 | Investigation | Match a cleric's chosen corpse to the remaining revival cost | — |
+| [SKILL-70](https://ehco.github.io/ExileX2/#SKILL-70) | P1 | Regression | Cancel a pending revival when the requested skeleton count drops | — |
+| [SKILL-71](https://ehco.github.io/ExileX2/#SKILL-71) | P1 | Regression | Route a command around a nearer frozen minion | — |
+| [SKILL-72](https://ehco.github.io/ExileX2/#SKILL-72) | P1 | Regression | Cancel a minion command's contact when its actor is gone | — |
+| [SKILL-73](https://ehco.github.io/ExileX2/#SKILL-73) | P1 | Investigation | Resolve Explosive Demise when the selected victim heals | — |
+| [SKILL-74](https://ehco.github.io/ExileX2/#SKILL-74) | P1 | Regression | Enrage fresh reavers without resetting the older group | — |
+| [SKILL-75](https://ehco.github.io/ExileX2/#SKILL-75) | P1 | Regression | Keep Emergency Aid recovery attached to its original companion | — |
+| [SKILL-76](https://ehco.github.io/ExileX2/#SKILL-76) | P1 | Investigation | Measure overlapping companion leech across a change of strongest rate | — |
+| [SKILL-77](https://ehco.github.io/ExileX2/#SKILL-77) | P1 | Investigation | Find a riding weapon when only the third set qualifies | — |
+| [SKILL-78](https://ehco.github.io/ExileX2/#SKILL-78) | P1 | Regression | Release a held Rhoa after the approach route fails | — |
+| [SKILL-79](https://ehco.github.io/ExileX2/#SKILL-79) | P1 | Regression | Retire an obsolete mounting action when the Rhoa is resummoned | — |
+| [SKILL-80](https://ehco.github.io/ExileX2/#SKILL-80) | P1 | Implementation | Require progress when an invocation repeatedly spends energy | — |
+| [SKILL-81](https://ehco.github.io/ExileX2/#SKILL-81) | P1 | Regression | Spend an invocation across unequal spell costs in socket order | — |
+| [SKILL-82](https://ehco.github.io/ExileX2/#SKILL-82) | P1 | Investigation | Account for energy when a triggered spell cannot pay mana | — |
+| [SKILL-83](https://ehco.github.io/ExileX2/#SKILL-83) | P1 | Investigation | Recompute the displayed energy fraction after changing sockets | — |
+| [SKILL-84](https://ehco.github.io/ExileX2/#SKILL-84) | P1 | Regression | Keep excluded inner skills out of an automatic trigger's threshold | — |
+| [SKILL-85](https://ehco.github.io/ExileX2/#SKILL-85) | P1 | Investigation | Release Ritual Cadence's energy lock when the invocation is disabled | — |
+| [SKILL-86](https://ehco.github.io/ExileX2/#SKILL-86) | P1 | Investigation | Separate invocation cooldown ownership from a reused skill slot | — |
+| [SKILL-87](https://ehco.github.io/ExileX2/#SKILL-87) | P1 | Regression | Refund half of the energy actually paid on a discounted invocation | — |
+| [SKILL-88](https://ehco.github.io/ExileX2/#SKILL-88) | P1 | Investigation | Revalidate a queued automatic trigger if its inner spell changes | — |
+| [SKILL-89](https://ehco.github.io/ExileX2/#SKILL-89) | P1 | Implementation | Accrue all elapsed seal intervals before the next cast | — |
+| [SKILL-90](https://ehco.github.io/ExileX2/#SKILL-90) | P1 | Implementation | Detach seal state when a gem leaves a skill slot | — |
+| [SKILL-91](https://ehco.github.io/ExileX2/#SKILL-91) | P1 | Investigation | Reconcile the visible seal count immediately after casting | — |
+| [SKILL-92](https://ehco.github.io/ExileX2/#SKILL-92) | P1 | Investigation | Trace broken seals when repeat timing data is missing | — |
+| [SKILL-93](https://ehco.github.io/ExileX2/#SKILL-93) | P1 | Regression | Spend one Verisium across several eligible infusion requests | — |
+| [SKILL-94](https://ehco.github.io/ExileX2/#SKILL-94) | P1 | Investigation | Trace several delayed pickups competing for one free infusion slot | — |
+| [SKILL-95](https://ehco.github.io/ExileX2/#SKILL-95) | P1 | Regression | Duplicate a remnant's reward without duplicating its return | — |
+| [SKILL-96](https://ehco.github.io/ExileX2/#SKILL-96) | P1 | Regression | Choose the creation type before displaying a converted infusion | — |
+| [SKILL-97](https://ehco.github.io/ExileX2/#SKILL-97) | P1 | Investigation | Track a returning remnant across player death | — |
+| [SKILL-98](https://ehco.github.io/ExileX2/#SKILL-98) | P1 | Investigation | Combine increased pickup range with the edge of a large monster | — |
+| [SKILL-99](https://ehco.github.io/ExileX2/#SKILL-99) | P1 | Regression | Deduplicate Snap proliferation where two branches reconverge | — |
 
 ### [Combat & movement](https://ehco.github.io/ExileX2/#COMBAT)
 
@@ -310,6 +500,46 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [COMBAT-51](https://ehco.github.io/ExileX2/#COMBAT-51) | P2 | Investigation | Scale monster accuracy by monster type | — |
 | [COMBAT-52](https://ehco.github.io/ExileX2/#COMBAT-52) | P1 | Investigation | Land arrow damage when the drawn arrow arrives | — |
 | [COMBAT-53](https://ehco.github.io/ExileX2/#COMBAT-53) | P1 | Investigation | Count position corrections during a fight | — |
+| [COMBAT-54](https://ehco.github.io/ExileX2/#COMBAT-54) | P1 | Investigation | Attribute recoup only to the time since each contributing hit | — |
+| [COMBAT-55](https://ehco.github.io/ExileX2/#COMBAT-55) | P1 | Regression | Keep the duration chosen by each recoup grant when gear changes | — |
+| [COMBAT-56](https://ehco.github.io/ExileX2/#COMBAT-56) | P1 | Investigation | Account for typed recoup after a companion takes part of a mixed hit | — |
+| [COMBAT-57](https://ehco.github.io/ExileX2/#COMBAT-57) | P1 | Investigation | Pay the weaker leech for the interval before a stronger one starts | — |
+| [COMBAT-58](https://ehco.github.io/ExileX2/#COMBAT-58) | P1 | Regression | Route pending leech when its conversion to shield changes | — |
+| [COMBAT-59](https://ehco.github.io/ExileX2/#COMBAT-59) | P1 | Regression | Combine Restraint and Petrified Blood on the same life loss | — |
+| [COMBAT-60](https://ehco.github.io/ExileX2/#COMBAT-60) | P1 | Investigation | Check for unpaid wounds after death from a different hit | — |
+| [COMBAT-61](https://ehco.github.io/ExileX2/#COMBAT-61) | P1 | Regression | Replace a partly consumed guard with a stronger short grant | — |
+| [COMBAT-62](https://ehco.github.io/ExileX2/#COMBAT-62) | P1 | Regression | Separate guard, shield, mana and lethal ward on one hit | — |
+| [COMBAT-63](https://ehco.github.io/ExileX2/#COMBAT-63) | P1 | Regression | Carry a ward deficit through two changes of maximum and a refill | — |
+| [COMBAT-64](https://ehco.github.io/ExileX2/#COMBAT-64) | P1 | Investigation | Trace a lethal Corrupted Blood surcharge with ward remaining | — |
+| [COMBAT-65](https://ehco.github.io/ExileX2/#COMBAT-65) | P1 | Investigation | Re-evaluate the Petrified Blood threshold after changing maximum life | — |
+| [COMBAT-66](https://ehco.github.io/ExileX2/#COMBAT-66) | P1 | Investigation | Cross a periodic ward guard deadline during a stalled beat | — |
+| [COMBAT-67](https://ehco.github.io/ExileX2/#COMBAT-67) | P1 | Regression | Calculate an ending flask’s guard from ward left after a skill cost | — |
+| [COMBAT-68](https://ehco.github.io/ExileX2/#COMBAT-68) | P1 | Regression | Interrupt wardless flask life loss by regaining one point of ward | — |
+| [COMBAT-69](https://ehco.github.io/ExileX2/#COMBAT-69) | P1 | Regression | Apply active block direction independently of projectile reach | — |
+| [COMBAT-70](https://ehco.github.io/ExileX2/#COMBAT-70) | P1 | Regression | Spend one Magma Barrier imbuement across simultaneous blocks | — |
+| [COMBAT-71](https://ehco.github.io/ExileX2/#COMBAT-71) | P1 | Investigation | Reconcile predicted life drain with a shield absorbing damage over time | — |
+| [COMBAT-72](https://ehco.github.io/ExileX2/#COMBAT-72) | P1 | Regression | Recheck a predicted damage-over-time death after a last-moment heal | — |
+| [COMBAT-73](https://ehco.github.io/ExileX2/#COMBAT-73) | P1 | Investigation | Recreate a draining enemy after it leaves visibility | — |
+| [COMBAT-74](https://ehco.github.io/ExileX2/#COMBAT-74) | P1 | Investigation | Trace chain eligibility and distance on the first child of a split | — |
+| [COMBAT-75](https://ehco.github.io/ExileX2/#COMBAT-75) | P1 | Regression | Share struck objects without sharing future shotgun hits | — |
+| [COMBAT-76](https://ehco.github.io/ExileX2/#COMBAT-76) | P1 | Investigation | Decide whether a returning projectile may turn again after a fork | — |
+| [COMBAT-77](https://ehco.github.io/ExileX2/#COMBAT-77) | P1 | Regression | Reserve a chain target for a sibling only while its leg is live | — |
+| [COMBAT-78](https://ehco.github.io/ExileX2/#COMBAT-78) | P1 | Regression | Spend a terrain bounce separately from the next enemy chain | — |
+| [COMBAT-79](https://ehco.github.io/ExileX2/#COMBAT-79) | P1 | Investigation | Reconcile a frozen-target fork with a skill that forbids forks | — |
+| [COMBAT-80](https://ehco.github.io/ExileX2/#COMBAT-80) | P1 | Regression | Keep existing projectile budgets when a Gambleshot roll is blocked | — |
+| [COMBAT-81](https://ehco.github.io/ExileX2/#COMBAT-81) | P1 | Investigation | Compare Mana Tempest copy targets after the parent pierced an enemy | — |
+| [COMBAT-82](https://ehco.github.io/ExileX2/#COMBAT-82) | P2 | Regression | Fill spare split directions only after assigning nearby targets | — |
+| [COMBAT-83](https://ehco.github.io/ExileX2/#COMBAT-83) | P1 | Investigation | Compare the range left to ordinary and empowered split arrows | — |
+| [COMBAT-84](https://ehco.github.io/ExileX2/#COMBAT-84) | P1 | Investigation | Recheck player knockback protection between announcement and contact | — |
+| [COMBAT-85](https://ehco.github.io/ExileX2/#COMBAT-85) | P1 | Investigation | Resolve opposing queued pushes landing at the same instant | — |
+| [COMBAT-86](https://ehco.github.io/ExileX2/#COMBAT-86) | P1 | Regression | Scale forced travel time to the last cell before a fixed body | — |
+| [COMBAT-87](https://ehco.github.io/ExileX2/#COMBAT-87) | P1 | Regression | Make space for the player past an owned minion during a shove | — |
+| [COMBAT-88](https://ehco.github.io/ExileX2/#COMBAT-88) | P1 | Investigation | Defer a shove into a frozen clip until the first advancing step | — |
+| [COMBAT-89](https://ehco.github.io/ExileX2/#COMBAT-89) | P1 | Regression | Change reporter ownership halfway through a monster crossing | — |
+| [COMBAT-90](https://ehco.github.io/ExileX2/#COMBAT-90) | P1 | Regression | Stop a carrying swing when its attacker dies between frames | — |
+| [COMBAT-91](https://ehco.github.io/ExileX2/#COMBAT-91) | P1 | Regression | Check a follower’s first clear charge step after a blocked group launch | — |
+| [COMBAT-92](https://ehco.github.io/ExileX2/#COMBAT-92) | P1 | Investigation | Resolve two charge leaders competing for one delayed follower | — |
+| [COMBAT-93](https://ehco.github.io/ExileX2/#COMBAT-93) | P1 | Regression | Clip an emergence push when the player and boss share an origin | — |
 
 ### [Passives & ascendancy](https://ehco.github.io/ExileX2/#BUILD)
 
@@ -340,6 +570,46 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [BUILD-23](https://ehco.github.io/ExileX2/#BUILD-23) | P1 | Investigation | Measure active charges when a swap lowers the maximum | BUILD-01 |
 | [BUILD-24](https://ehco.github.io/ExileX2/#BUILD-24) | P1 | Investigation | Measure recovery after removing a cooldown support | BUILD-22 |
 | [BUILD-25](https://ehco.github.io/ExileX2/#BUILD-25) | P1 | Investigation | Track stored uses across a temporary weapon swap | BUILD-18 |
+| [BUILD-26](https://ehco.github.io/ExileX2/#BUILD-26) | P1 | Implementation | Protect descendants when moving a shared bridge onto one weapon set | — |
+| [BUILD-27](https://ehco.github.io/ExileX2/#BUILD-27) | P1 | Regression | Keep the incumbent mastery when a lower graph ID competes for its set | — |
+| [BUILD-28](https://ehco.github.io/ExileX2/#BUILD-28) | P1 | Investigation | Trace an extra attribute choice after its provider is refunded | — |
+| [BUILD-29](https://ehco.github.io/ExileX2/#BUILD-29) | P1 | Regression | Count a remaining alternative source of an unlock during reselection | — |
+| [BUILD-30](https://ehco.github.io/ExileX2/#BUILD-30) | P1 | Regression | Normalize conflicting passive metadata into a stable save | — |
+| [BUILD-31](https://ehco.github.io/ExileX2/#BUILD-31) | P1 | Investigation | Load an intact passive graph after its selected option disappears | — |
+| [BUILD-32](https://ehco.github.io/ExileX2/#BUILD-32) | P1 | Investigation | Measure collateral removals during a partial weapon point shortfall | — |
+| [BUILD-33](https://ehco.github.io/ExileX2/#BUILD-33) | P1 | Implementation | Use tree refund factors for session charges and branch changes | — |
+| [BUILD-34](https://ehco.github.io/ExileX2/#BUILD-34) | P1 | Investigation | Remove the third weapon set while it is active and allocated | — |
+| [BUILD-35](https://ehco.github.io/ExileX2/#BUILD-35) | P1 | Regression | Retain a supported grant until its last passive source goes | — |
+| [BUILD-36](https://ehco.github.io/ExileX2/#BUILD-36) | P1 | Investigation | Evaluate replacement overrides before releasing granted supports | — |
+| [BUILD-37](https://ehco.github.io/ExileX2/#BUILD-37) | P1 | Investigation | Compare the two sources of granted passive points | — |
+| [BUILD-38](https://ehco.github.io/ExileX2/#BUILD-38) | P1 | Implementation | Count an ascendancy node marked both free and optional only once | — |
+| [BUILD-39](https://ehco.github.io/ExileX2/#BUILD-39) | P1 | Investigation | Trace a saved passive that conflicts with the active quest relic | — |
+| [BUILD-40](https://ehco.github.io/ExileX2/#BUILD-40) | P2 | Implementation | Send one consistent passive tree per altar choice | — |
+| [BUILD-41](https://ehco.github.io/ExileX2/#BUILD-41) | P2 | Implementation | Hide unselectable placeholder classes from the ascendancy command | — |
+| [BUILD-42](https://ehco.github.io/ExileX2/#BUILD-42) | P1 | Regression | Preserve an explicit selection across class and variant overrides | — |
+| [BUILD-43](https://ehco.github.io/ExileX2/#BUILD-43) | P1 | Investigation | Recount support colours when a granted skill is removed | — |
+| [BUILD-44](https://ehco.github.io/ExileX2/#BUILD-44) | P2 | Regression | Rebuild evicted passive modifier entries after equal-size edits | — |
+| [BUILD-45](https://ehco.github.io/ExileX2/#BUILD-45) | P1 | Regression | Let overlapping stat sources survive removal of one passive | — |
+| [BUILD-46](https://ehco.github.io/ExileX2/#BUILD-46) | P1 | Investigation | Audit shared rune limits across tattoos and removable gear | — |
+| [BUILD-47](https://ehco.github.io/ExileX2/#BUILD-47) | P1 | Regression | Keep a tattoo when a masterwork upgrade is ineligible | — |
+| [BUILD-48](https://ehco.github.io/ExileX2/#BUILD-48) | P1 | Regression | Toggle Bonded effects on a tattoo with no ordinary modifiers | — |
+| [BUILD-49](https://ehco.github.io/ExileX2/#BUILD-49) | P1 | Investigation | Reconcile tattoos restored after a catalogue eligibility change | — |
+| [BUILD-50](https://ehco.github.io/ExileX2/#BUILD-50) | P1 | Regression | Close just the bonus coin slots on a passive refund | — |
+| [BUILD-51](https://ehco.github.io/ExileX2/#BUILD-51) | P2 | Regression | Handle an incomplete pair of coin affixes at boss death | — |
+| [BUILD-52](https://ehco.github.io/ExileX2/#BUILD-52) | P1 | Investigation | Recheck a saved coin's level gate after re-entry | — |
+| [BUILD-53](https://ehco.github.io/ExileX2/#BUILD-53) | P1 | Regression | Update the coin bonus per rune when tattoos become dormant | — |
+| [BUILD-54](https://ehco.github.io/ExileX2/#BUILD-54) | P1 | Regression | Release one of two overlapping disconnected-passive grants | — |
+| [BUILD-55](https://ehco.github.io/ExileX2/#BUILD-55) | P1 | Investigation | Compare direct jewel replacement with an equivalent in-place reroll | — |
+| [BUILD-56](https://ehco.github.io/ExileX2/#BUILD-56) | P1 | Implementation | Refresh a non-unique jewel's reach when the active set changes | — |
+| [BUILD-57](https://ehco.github.io/ExileX2/#BUILD-57) | P1 | Investigation | Distinguish an inactive allocation from an unallocated passive for jewel copying | — |
+| [BUILD-58](https://ehco.github.io/ExileX2/#BUILD-58) | P1 | Investigation | Order competing elemental transformations on one passive | — |
+| [BUILD-59](https://ehco.github.io/ExileX2/#BUILD-59) | P2 | Implementation | Keep radius scans valid for unsorted distance rows | — |
+| [BUILD-60](https://ehco.github.io/ExileX2/#BUILD-60) | P1 | Regression | Align ring boundaries for radius bonuses and disconnected allocation | — |
+| [BUILD-61](https://ehco.github.io/ExileX2/#BUILD-61) | P1 | Investigation | Trace radius additions before and after a timeless conquest | — |
+| [BUILD-62](https://ehco.github.io/ExileX2/#BUILD-62) | P1 | Regression | Select timeless replacements within the declared revision window | — |
+| [BUILD-63](https://ehco.github.io/ExileX2/#BUILD-63) | P1 | Regression | Count one multi-tag item toward two jewel affinities | — |
+| [BUILD-64](https://ehco.github.io/ExileX2/#BUILD-64) | P1 | Regression | Refresh mixed Grand Spectrum bonuses after removing one jewel | — |
+| [BUILD-65](https://ehco.github.io/ExileX2/#BUILD-65) | P1 | Investigation | Check unique limits when identifying an already socketed jewel | — |
 
 ### [Monsters & bosses](https://ehco.github.io/ExileX2/#BOSS)
 
@@ -406,6 +676,26 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [BOSS-59](https://ehco.github.io/ExileX2/#BOSS-59) | P2 | Regression | Swing Ekbab’s attacks along his own heading | — |
 | [BOSS-60](https://ehco.github.io/ExileX2/#BOSS-60) | P1 | Investigation | Read boss arena sizes from their rooms | — |
 | [BOSS-61](https://ehco.github.io/ExileX2/#BOSS-61) | P1 | Regression | Reach every Act 4 and Act 5 boss with a melee character | — |
+| [BOSS-62](https://ehco.github.io/ExileX2/#BOSS-62) | P1 | Regression | Choose a healing target by missing life share across unequal allies | — |
+| [BOSS-63](https://ehco.github.io/ExileX2/#BOSS-63) | P1 | Regression | Resolve a travelling heal after the caster dies | — |
+| [BOSS-64](https://ehco.github.io/ExileX2/#BOSS-64) | P1 | Regression | Integrate overlapping monster recovery effects through a late tick | — |
+| [BOSS-65](https://ehco.github.io/ExileX2/#BOSS-65) | P1 | Investigation | Measure monster recovery on a moving edge of consecrated ground | — |
+| [BOSS-66](https://ehco.github.io/ExileX2/#BOSS-66) | P1 | Regression | Clear freeze without shortening an unrelated monster action lock | — |
+| [BOSS-67](https://ehco.github.io/ExileX2/#BOSS-67) | P1 | Regression | Restart a healing nova warning after the player leaves its range | — |
+| [BOSS-68](https://ehco.github.io/ExileX2/#BOSS-68) | P1 | Regression | Keep a damaged shield’s recharge delay across an aura increase | — |
+| [BOSS-69](https://ehco.github.io/ExileX2/#BOSS-69) | P1 | Regression | Resume a partially recharged monster shield after leaving sight | — |
+| [BOSS-70](https://ehco.github.io/ExileX2/#BOSS-70) | P1 | Regression | Consume a corpse during its ground warning without targeting a missing object | — |
+| [BOSS-71](https://ehco.github.io/ExileX2/#BOSS-71) | P1 | Regression | Keep elemental hit feedback when a block removes the physical part | — |
+| [BOSS-72](https://ehco.github.io/ExileX2/#BOSS-72) | P1 | Regression | Consume a fallen pack member before the rare can revive it | — |
+| [BOSS-73](https://ehco.github.io/ExileX2/#BOSS-73) | P1 | Regression | Place a moving monster’s ground trail at the previous qualifying position | — |
+| [BOSS-74](https://ehco.github.io/ExileX2/#BOSS-74) | P1 | Investigation | Resolve immunity after two rare pulses choose the same ally | — |
+| [BOSS-75](https://ehco.github.io/ExileX2/#BOSS-75) | P1 | Regression | Catch moving allies once per growing regeneration wave | — |
+| [BOSS-76](https://ehco.github.io/ExileX2/#BOSS-76) | P1 | Investigation | Compare healing nova dispatch with and without a matching helper | — |
+| [BOSS-77](https://ehco.github.io/ExileX2/#BOSS-77) | P1 | Regression | Resume the weaker mana siphon after the strongest ring leaves | — |
+| [BOSS-78](https://ehco.github.io/ExileX2/#BOSS-78) | P1 | Regression | Reuse the only dormant mirage without spending cooldown on a failed spawn | — |
+| [BOSS-79](https://ehco.github.io/ExileX2/#BOSS-79) | P1 | Regression | Limit a moving helper blast to its first intersecting band | — |
+| [BOSS-80](https://ehco.github.io/ExileX2/#BOSS-80) | P1 | Investigation | Trace an essence orb’s remaining work after its helper vanishes | — |
+| [BOSS-81](https://ehco.github.io/ExileX2/#BOSS-81) | P1 | Regression | Aim an essence nova from a fixed orb at a moving bearer | — |
 
 ### [Vendors & stash](https://ehco.github.io/ExileX2/#TRADE)
 
@@ -448,6 +738,46 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [TRADE-35](https://ehco.github.io/ExileX2/#TRADE-35) | P1 | Regression | Recompute the remaining prize pool between consecutive openings | TRADE-34 |
 | [TRADE-36](https://ehco.github.io/ExileX2/#TRADE-36) | P2 | Investigation | Trace an unopened box with no positive prize weight | — |
 | [TRADE-37](https://ehco.github.io/ExileX2/#TRADE-37) | P1 | Regression | Bring back guild stash items whose cell no longer fits their special tab | — |
+| [TRADE-38](https://ehco.github.io/ExileX2/#TRADE-38) | P2 | Implementation | Reserve room for the whole price in merchant earnings | — |
+| [TRADE-39](https://ehco.github.io/ExileX2/#TRADE-39) | P1 | Regression | Bound sales history before the first sale of a new visit | — |
+| [TRADE-40](https://ehco.github.io/ExileX2/#TRADE-40) | P0 | Regression | Recover the confirmed prefix of a queue of merchant receipts | — |
+| [TRADE-41](https://ehco.github.io/ExileX2/#TRADE-41) | P1 | Investigation | Trace a price set on the cursor before the item is placed | — |
+| [TRADE-42](https://ehco.github.io/ExileX2/#TRADE-42) | P1 | Regression | Find a listing space by the entire item footprint | — |
+| [TRADE-43](https://ehco.github.io/ExileX2/#TRADE-43) | P2 | Investigation | Compare currency order after emptying and refilling earnings | — |
+| [TRADE-44](https://ehco.github.io/ExileX2/#TRADE-44) | P1 | Regression | Withdraw a saved balance after its currency definition returns | — |
+| [TRADE-45](https://ehco.github.io/ExileX2/#TRADE-45) | P1 | Regression | Switch the payout destination with unclaimed earnings on file | — |
+| [TRADE-46](https://ehco.github.io/ExileX2/#TRADE-46) | P1 | Regression | Reject a stale price edit after replacing the listing | — |
+| [TRADE-47](https://ehco.github.io/ExileX2/#TRADE-47) | P1 | Implementation | Attach vendor stock to an account when its roster first arrives | — |
+| [TRADE-48](https://ehco.github.io/ExileX2/#TRADE-48) | P1 | Regression | Ignore a late purchase rollback after a stock refresh | — |
+| [TRADE-49](https://ehco.github.io/ExileX2/#TRADE-49) | P1 | Regression | Isolate vendor stock by explicit shop row after a purchase | — |
+| [TRADE-50](https://ehco.github.io/ExileX2/#TRADE-50) | P1 | Investigation | Resolve a one-off purchase from two overlapping shop windows | — |
+| [TRADE-51](https://ehco.github.io/ExileX2/#TRADE-51) | P1 | Regression | Reveal a hidden buyback line when a repurchase frees grid space | — |
+| [TRADE-52](https://ehco.github.io/ExileX2/#TRADE-52) | P1 | Regression | Validate a purchase aimed at the Titan chest as the passive changes | — |
+| [TRADE-53](https://ehco.github.io/ExileX2/#TRADE-53) | P1 | Regression | Keep the gambling omen active when the rolled item cannot fit | — |
+| [TRADE-54](https://ehco.github.io/ExileX2/#TRADE-54) | P1 | Regression | Pack the recorded vendor grids around the reserved scroll | — |
+| [TRADE-55](https://ehco.github.io/ExileX2/#TRADE-55) | P2 | Regression | Exercise the separate retention rule for recorded flasks | — |
+| [TRADE-56](https://ehco.github.io/ExileX2/#TRADE-56) | P1 | Investigation | Distinguish adjacent sale windows that reuse a quote revision | — |
+| [TRADE-57](https://ehco.github.io/ExileX2/#TRADE-57) | P1 | Investigation | Compare the visible payout grid with a quote too large to display | — |
+| [TRADE-58](https://ehco.github.io/ExileX2/#TRADE-58) | P0 | Implementation | Commit box records with the debit or prize they represent | — |
+| [TRADE-59](https://ehco.github.io/ExileX2/#TRADE-59) | P0 | Implementation | Carry unknown unopened boxes through a known box update | — |
+| [TRADE-60](https://ehco.github.io/ExileX2/#TRADE-60) | P1 | Implementation | Reject ambiguous box definitions before a purchase | — |
+| [TRADE-61](https://ehco.github.io/ExileX2/#TRADE-61) | P1 | Regression | Retire a return ticket when a box awards the same cosmetic | — |
+| [TRADE-62](https://ehco.github.io/ExileX2/#TRADE-62) | P1 | Investigation | Reconcile an immediate prize record with the next owned list | — |
+| [TRADE-63](https://ehco.github.io/ExileX2/#TRADE-63) | P1 | Implementation | Detect a bundle part whose ID and hash identify different cosmetics | — |
+| [TRADE-64](https://ehco.github.io/ExileX2/#TRADE-64) | P1 | Investigation | Handle a grant provider that fails after bundle preflight | — |
+| [TRADE-65](https://ehco.github.io/ExileX2/#TRADE-65) | P0 | Implementation | Persist a cosmetic and a paid stash expansion as one bundle | — |
+| [TRADE-66](https://ehco.github.io/ExileX2/#TRADE-66) | P1 | Implementation | Publish a character slot purchase only after the save is accepted | — |
+| [TRADE-67](https://ehco.github.io/ExileX2/#TRADE-67) | P1 | Regression | Honour the catalogue owner of a pack with an ambiguous shop ID | — |
+| [TRADE-68](https://ehco.github.io/ExileX2/#TRADE-68) | P2 | Investigation | Compare the filtered catalogue with offline service refusals | — |
+| [TRADE-69](https://ehco.github.io/ExileX2/#TRADE-69) | P1 | Investigation | Recover a special guild stash after disbanding between visits | — |
+| [TRADE-70](https://ehco.github.io/ExileX2/#TRADE-70) | P1 | Implementation | Keep guild membership and metadata unchanged on a rejected save | — |
+| [TRADE-71](https://ehco.github.io/ExileX2/#TRADE-71) | P1 | Regression | Truncate a guild status without splitting a Unicode character | — |
+| [TRADE-72](https://ehco.github.io/ExileX2/#TRADE-72) | P2 | Investigation | Disambiguate the last word of a guild name from a tag | — |
+| [TRADE-73](https://ehco.github.io/ExileX2/#TRADE-73) | P1 | Investigation | Open a guild stash when the saved tab count and type list disagree | — |
+| [TRADE-74](https://ehco.github.io/ExileX2/#TRADE-74) | P1 | Regression | Readdress a guild page when a purchase shifts its list index | — |
+| [TRADE-75](https://ehco.github.io/ExileX2/#TRADE-75) | P1 | Regression | Refuse a guild layout with overlapping page identifiers | — |
+| [TRADE-76](https://ehco.github.io/ExileX2/#TRADE-76) | P1 | Investigation | Trace a guild affinity request past an unusable destination | — |
+| [TRADE-77](https://ehco.github.io/ExileX2/#TRADE-77) | P1 | Regression | Prefer a displayed guild map page only while it can take the waystone | — |
 
 ### [Atlas & waystones](https://ehco.github.io/ExileX2/#ATLAS)
 
@@ -485,6 +815,26 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [ATLAS-30](https://ehco.github.io/ExileX2/#ATLAS-30) | P1 | Regression | Release the map transfer queue after the first assignment throws | ATLAS-03 |
 | [ATLAS-31](https://ehco.github.io/ExileX2/#ATLAS-31) | P1 | Investigation | List what each Abyssal waystone modifier needs | — |
 | [ATLAS-32](https://ehco.github.io/ExileX2/#ATLAS-32) | P1 | Implementation | Give rare monsters the Abyssal modifiers of a waystone | ATLAS-31 |
+| [ATLAS-33](https://ehco.github.io/ExileX2/#ATLAS-33) | P0 | Implementation | Validate the stored Atlas before accepting an inventory debit | — |
+| [ATLAS-34](https://ehco.github.io/ExileX2/#ATLAS-34) | P0 | Regression | Recover a refunded waystone when its old cell and the bag are full | — |
+| [ATLAS-35](https://ehco.github.io/ExileX2/#ATLAS-35) | P1 | Regression | Race a final objective kill against returning the same map’s cost | — |
+| [ATLAS-36](https://ehco.github.io/ExileX2/#ATLAS-36) | P1 | Investigation | Reload a completion while the same map seed remains open | — |
+| [ATLAS-37](https://ehco.github.io/ExileX2/#ATLAS-37) | P1 | Regression | Preserve run numbering when characters reconnect in descending save order | — |
+| [ATLAS-38](https://ehco.github.io/ExileX2/#ATLAS-38) | P1 | Regression | Leave the hub by an existing portal while a new map is being made | — |
+| [ATLAS-39](https://ehco.github.io/ExileX2/#ATLAS-39) | P1 | Investigation | Resolve a waystone crafted during asynchronous seed selection | — |
+| [ATLAS-40](https://ehco.github.io/ExileX2/#ATLAS-40) | P1 | Investigation | Revalidate the layout after the character changes Atlas during preparation | — |
+| [ATLAS-41](https://ehco.github.io/ExileX2/#ATLAS-41) | P1 | Regression | Share one regenerated instance among queued returns to an expired map | — |
+| [ATLAS-42](https://ehco.github.io/ExileX2/#ATLAS-42) | P1 | Regression | Release a misrouted successful transfer before admitting the next map visitor | — |
+| [ATLAS-43](https://ehco.github.io/ExileX2/#ATLAS-43) | P1 | Regression | Let equal map rolls transfer independently for different owners | — |
+| [ATLAS-44](https://ehco.github.io/ExileX2/#ATLAS-44) | P1 | Investigation | Trace prepared strongboxes and prisons when an area seed is reused | — |
+| [ATLAS-45](https://ehco.github.io/ExileX2/#ATLAS-45) | P1 | Regression | Reload a rolled monster stat map without consulting a changed mod table | — |
+| [ATLAS-46](https://ehco.github.io/ExileX2/#ATLAS-46) | P1 | Investigation | Select the final map boss form independently of placement order | — |
+| [ATLAS-47](https://ehco.github.io/ExileX2/#ATLAS-47) | P1 | Investigation | Determine which objective governs a hideout with a named boss | — |
+| [ATLAS-48](https://ehco.github.io/ExileX2/#ATLAS-48) | P2 | Regression | Keep a large Atlas summary consistent as the frontier advances | — |
+| [ATLAS-49](https://ehco.github.io/ExileX2/#ATLAS-49) | P1 | Regression | Combine repeated map locations without shifting biome weights | — |
+| [ATLAS-50](https://ehco.github.io/ExileX2/#ATLAS-50) | P1 | Investigation | Trace conflicting objective text when two map rows reference one area | — |
+| [ATLAS-51](https://ehco.github.io/ExileX2/#ATLAS-51) | P1 | Implementation | Decline an endgame catalogue whose hub cannot be served | — |
+| [ATLAS-52](https://ehco.github.io/ExileX2/#ATLAS-52) | P1 | Implementation | Handle an Atlas weight total wider than a signed integer | — |
 
 ### [Client & compatibility](https://ehco.github.io/ExileX2/#CLIENT)
 
@@ -526,6 +876,46 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [CLIENT-34](https://ehco.github.io/ExileX2/#CLIENT-34) | P2 | Live check | Change the loot filter while items lie on the ground | — |
 | [CLIENT-35](https://ehco.github.io/ExileX2/#CLIENT-35) | P2 | Investigation | Apply the gamepad targeting setting | — |
 | [CLIENT-36](https://ehco.github.io/ExileX2/#CLIENT-36) | P1 | Implementation | Stand still for a gamepad attack without a target | — |
+| [CLIENT-37](https://ehco.github.io/ExileX2/#CLIENT-37) | P1 | Regression | Keep independent flag bits when two skills share a targeting option | — |
+| [CLIENT-38](https://ehco.github.io/ExileX2/#CLIENT-38) | P1 | Regression | Decode a single skill bound on both sides of the 32-bit slot boundary | — |
+| [CLIENT-39](https://ehco.github.io/ExileX2/#CLIENT-39) | P1 | Investigation | Account for an unknown skill in an occupied slot edit | — |
+| [CLIENT-40](https://ehco.github.io/ExileX2/#CLIENT-40) | P1 | Regression | Discard a queued cursor when a touch session takes over before the beat | — |
+| [CLIENT-41](https://ehco.github.io/ExileX2/#CLIENT-41) | P1 | Regression | Reset gamepad attack intent on the next keyboard use | — |
+| [CLIENT-42](https://ehco.github.io/ExileX2/#CLIENT-42) | P1 | Investigation | Replace a channel while its key release is deferred | — |
+| [CLIENT-43](https://ehco.github.io/ExileX2/#CLIENT-43) | P1 | Regression | Put a message behind a frame that spans a pause | — |
+| [CLIENT-44](https://ehco.github.io/ExileX2/#CLIENT-44) | P2 | Regression | Keep an ordered snapshot of consecutive client error reports | — |
+| [CLIENT-45](https://ehco.github.io/ExileX2/#CLIENT-45) | P1 | Regression | Decode weapon switches after both optional skill fields | — |
+| [CLIENT-46](https://ehco.github.io/ExileX2/#CLIENT-46) | P1 | Regression | Resume a nested shop event at a partial wide character | — |
+| [CLIENT-47](https://ehco.github.io/ExileX2/#CLIENT-47) | P2 | Regression | Frame an Atlas pin path with a multi-byte point count | — |
+| [CLIENT-48](https://ehco.github.io/ExileX2/#CLIENT-48) | P1 | Regression | Cancel a queued frame sender without releasing another turn | — |
+| [CLIENT-49](https://ehco.github.io/ExileX2/#CLIENT-49) | P1 | Investigation | Trace commands queued behind exit to character selection | — |
+| [CLIENT-50](https://ehco.github.io/ExileX2/#CLIENT-50) | P2 | Regression | Coalesce repeated wake signals without losing queued answers | — |
+| [CLIENT-51](https://ehco.github.io/ExileX2/#CLIENT-51) | P1 | Regression | Continue frame numbers on re-entry to the same instance | — |
+| [CLIENT-52](https://ehco.github.io/ExileX2/#CLIENT-52) | P1 | Regression | Keep a replacement transfer waiter when the old disconnect sender finishes | — |
+| [CLIENT-53](https://ehco.github.io/ExileX2/#CLIENT-53) | P1 | Implementation | Select the last played character from the list being sent | — |
+| [CLIENT-54](https://ehco.github.io/ExileX2/#CLIENT-54) | P1 | Regression | Follow a listed character through a rename on another connection | — |
+| [CLIENT-55](https://ehco.github.io/ExileX2/#CLIENT-55) | P1 | Regression | Keep request records separate across character creation and deletion | — |
+| [CLIENT-56](https://ehco.github.io/ExileX2/#CLIENT-56) | P2 | Investigation | Reconcile restored bar positions with the editable slot range | — |
+| [CLIENT-57](https://ehco.github.io/ExileX2/#CLIENT-57) | P2 | Implementation | Name the unreadable version and the old files in one refusal | — |
+| [CLIENT-58](https://ehco.github.io/ExileX2/#CLIENT-58) | P2 | Implementation | Detect ambiguous file entries in a stage stamp | — |
+| [CLIENT-59](https://ehco.github.io/ExileX2/#CLIENT-59) | P1 | Implementation | Stop a missing experience row from shifting later level thresholds | — |
+| [CLIENT-60](https://ehco.github.io/ExileX2/#CLIENT-60) | P1 | Implementation | Match the entire seed when reading a tour failure | — |
+| [CLIENT-61](https://ehco.github.io/ExileX2/#CLIENT-61) | P1 | Implementation | Keep a tour retry from inheriting a failure from the previous run | — |
+| [CLIENT-62](https://ehco.github.io/ExileX2/#CLIENT-62) | P1 | Regression | Resume a cancelled capture without counting a timeout | — |
+| [CLIENT-63](https://ehco.github.io/ExileX2/#CLIENT-63) | P1 | Implementation | Validate tour state before declaring a resumed route finished | — |
+| [CLIENT-64](https://ehco.github.io/ExileX2/#CLIENT-64) | P1 | Investigation | Separate an old trace from a new tour miss in the recorded comparison | — |
+| [CLIENT-65](https://ehco.github.io/ExileX2/#CLIENT-65) | P1 | Implementation | Count one tour stop once when two sessions report arrival | — |
+| [CLIENT-66](https://ehco.github.io/ExileX2/#CLIENT-66) | P2 | Regression | Isolate stream offsets when two recorded connections interleave | — |
+| [CLIENT-67](https://ehco.github.io/ExileX2/#CLIENT-67) | P1 | Regression | Redact an unfinished text report when the connection closes | — |
+| [CLIENT-68](https://ehco.github.io/ExileX2/#CLIENT-68) | P2 | Regression | Rank the worst delivery gaps separately in adjacent beat reports | — |
+| [CLIENT-69](https://ehco.github.io/ExileX2/#CLIENT-69) | P1 | Regression | Serialize simultaneous first entries around the idle collection | — |
+| [CLIENT-70](https://ehco.github.io/ExileX2/#CLIENT-70) | P1 | Investigation | Tie queued movement timings to the read that supplied the direction | — |
+| [CLIENT-71](https://ehco.github.io/ExileX2/#CLIENT-71) | P1 | Regression | Check every build-bearing file after an accepted stage stamp | — |
+| [CLIENT-72](https://ehco.github.io/ExileX2/#CLIENT-72) | P2 | Regression | Limit alignment to candidate starts when a trace repeats its opening | — |
+| [CLIENT-73](https://ehco.github.io/ExileX2/#CLIENT-73) | P2 | Regression | Mark the unalignable remainder of a generation comparison | — |
+| [CLIENT-74](https://ehco.github.io/ExileX2/#CLIENT-74) | P2 | Regression | Locate graph snapshots in a filtered draw stream after alignment | — |
+| [CLIENT-75](https://ehco.github.io/ExileX2/#CLIENT-75) | P1 | Implementation | Qualify a draw match when the trace dropped records | — |
+| [CLIENT-76](https://ehco.github.io/ExileX2/#CLIENT-76) | P1 | Implementation | Match repeated doodads by orientation before counting angle differences | — |
 
 ### [Parties & shared areas](https://ehco.github.io/ExileX2/#PARTY)
 
@@ -541,6 +931,13 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [PARTY-08](https://ehco.github.io/ExileX2/#PARTY-08) | P2 | Implementation | Tell a second session about a killed monster | PARTY-04, PARTY-05 |
 | [PARTY-09](https://ehco.github.io/ExileX2/#PARTY-09) | P2 | Investigation | Trace a trade request between two players | — |
 | [PARTY-10](https://ehco.github.io/ExileX2/#PARTY-10) | P2 | Implementation | Exchange two trade offers in one saved step | — |
+| [PARTY-11](https://ehco.github.io/ExileX2/#PARTY-11) | P1 | Implementation | Record an invitation to a second online character | — |
+| [PARTY-12](https://ehco.github.io/ExileX2/#PARTY-12) | P1 | Regression | Arbitrate two acceptances for the last party seat | — |
+| [PARTY-13](https://ehco.github.io/ExileX2/#PARTY-13) | P1 | Investigation | Follow an outstanding invitation after joining a different party | — |
+| [PARTY-14](https://ehco.github.io/ExileX2/#PARTY-14) | P1 | Regression | Preserve the identity of a party through a leadership change | — |
+| [PARTY-15](https://ehco.github.io/ExileX2/#PARTY-15) | P2 | Implementation | Let a player decline one pending invitation in the party model | — |
+| [PARTY-16](https://ehco.github.io/ExileX2/#PARTY-16) | P1 | Investigation | Separate party identity from a reusable character name | — |
+| [PARTY-17](https://ehco.github.io/ExileX2/#PARTY-17) | P2 | Implementation | Retire pending offers when the invited player's last session closes | PARTY-11 |
 
 ### [Conquerors league](https://ehco.github.io/ExileX2/#LEAGUE)
 
@@ -553,6 +950,9 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [LEAGUE-05](https://ehco.github.io/ExileX2/#LEAGUE-05) | P1 | Investigation | Generate one Conquerors battlefield offline | — |
 | [LEAGUE-06](https://ehco.github.io/ExileX2/#LEAGUE-06) | P1 | Investigation | Decode the message behind the Conquerors mission list | LEAGUE-01 |
 | [LEAGUE-07](https://ehco.github.io/ExileX2/#LEAGUE-07) | P2 | Implementation | Link Sigbert and Godwin when one of them dies | — |
+| [LEAGUE-08](https://ehco.github.io/ExileX2/#LEAGUE-08) | P1 | Regression | Unlock both chests of one camp without freeing another camp | — |
+| [LEAGUE-09](https://ehco.github.io/ExileX2/#LEAGUE-09) | P1 | Regression | Leave room for ordinary guards when the rare spawn radius is full | — |
+| [LEAGUE-10](https://ehco.github.io/ExileX2/#LEAGUE-10) | P1 | Regression | Keep camp numbers aligned after a missing pack table entry | — |
 
 ## Open points from the 0.5.5 work
 

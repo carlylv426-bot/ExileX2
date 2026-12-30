@@ -82,6 +82,11 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [SAVE-51](https://ehco.github.io/ExileX2/#SAVE-51) | P1 | Investigation | Trace a reporting callback that throws while saves are pending | — |
 | [SAVE-52](https://ehco.github.io/ExileX2/#SAVE-52) | P1 | Regression | Resume an outer trial save after catching a nested mutation error | — |
 | [SAVE-53](https://ehco.github.io/ExileX2/#SAVE-53) | P1 | Investigation | Check ownership of a pending attachment rejected inside a trial | — |
+| [SAVE-54](https://ehco.github.io/ExileX2/#SAVE-54) | P1 | Implementation | Guard shared stash settings when another character takes over | — |
+| [SAVE-55](https://ehco.github.io/ExileX2/#SAVE-55) | P1 | Investigation | Check whether a refused trial snapshot advances the write order | — |
+| [SAVE-56](https://ehco.github.io/ExileX2/#SAVE-56) | P1 | Regression | Protect a single points balance across three account operations | — |
+| [SAVE-57](https://ehco.github.io/ExileX2/#SAVE-57) | P1 | Investigation | Distinguish a delayed checkpoint from a later partial trial write | — |
+| [SAVE-58](https://ehco.github.io/ExileX2/#SAVE-58) | P1 | Investigation | Account for a fault in a shutdown cancellation callback | — |
 
 ### [Items & crafting](https://ehco.github.io/ExileX2/#ITEM)
 
@@ -187,6 +192,14 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [WORLD-50](https://ehco.github.io/ExileX2/#WORLD-50) | P1 | Investigation | Find why some seeds of the Grelwood stop | — |
 | [WORLD-51](https://ehco.github.io/ExileX2/#WORLD-51) | P1 | Live check | Compare Act 1 layouts with the client beyond three seeds | — |
 | [WORLD-52](https://ehco.github.io/ExileX2/#WORLD-52) | P1 | Live check | See monsters come and go with the player's distance in the real client | — |
+| [WORLD-53](https://ehco.github.io/ExileX2/#WORLD-53) | P1 | Regression | Expire a shared field only after the last visitor leaves | — |
+| [WORLD-54](https://ehco.github.io/ExileX2/#WORLD-54) | P1 | Regression | Keep a guest’s chosen instance after the creator opens another | — |
+| [WORLD-55](https://ehco.github.io/ExileX2/#WORLD-55) | P1 | Regression | Carry the host’s quest snapshot into a guest’s area response | — |
+| [WORLD-56](https://ehco.github.io/ExileX2/#WORLD-56) | P1 | Regression | Take a consistent instance list while players change areas | — |
+| [WORLD-57](https://ehco.github.io/ExileX2/#WORLD-57) | P1 | Regression | Leave an abandoned transfer at the original instance | — |
+| [WORLD-58](https://ehco.github.io/ExileX2/#WORLD-58) | P1 | Regression | Ignore an old connection closing after the same field was reassigned | — |
+| [WORLD-59](https://ehco.github.io/ExileX2/#WORLD-59) | P1 | Investigation | Trace a reconnect with an older town ticket after a field transfer | — |
+| [WORLD-60](https://ehco.github.io/ExileX2/#WORLD-60) | P1 | Regression | Keep the replacement login link when the first login is forgotten | — |
 
 ### [Campaign & quests](https://ehco.github.io/ExileX2/#QUEST)
 
@@ -561,6 +574,13 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [PARTY-08](https://ehco.github.io/ExileX2/#PARTY-08) | P2 | Implementation | Tell a second session about a killed monster | PARTY-04, PARTY-05 |
 | [PARTY-09](https://ehco.github.io/ExileX2/#PARTY-09) | P2 | Investigation | Trace a trade request between two players | — |
 | [PARTY-10](https://ehco.github.io/ExileX2/#PARTY-10) | P2 | Implementation | Exchange two trade offers in one saved step | — |
+| [PARTY-11](https://ehco.github.io/ExileX2/#PARTY-11) | P1 | Implementation | Record an invitation to a second online character | — |
+| [PARTY-12](https://ehco.github.io/ExileX2/#PARTY-12) | P1 | Regression | Arbitrate two acceptances for the last party seat | — |
+| [PARTY-13](https://ehco.github.io/ExileX2/#PARTY-13) | P1 | Investigation | Follow an outstanding invitation after joining a different party | — |
+| [PARTY-14](https://ehco.github.io/ExileX2/#PARTY-14) | P1 | Regression | Preserve the identity of a party through a leadership change | — |
+| [PARTY-15](https://ehco.github.io/ExileX2/#PARTY-15) | P2 | Implementation | Let a player decline one pending invitation in the party model | — |
+| [PARTY-16](https://ehco.github.io/ExileX2/#PARTY-16) | P1 | Investigation | Separate party identity from a reusable character name | — |
+| [PARTY-17](https://ehco.github.io/ExileX2/#PARTY-17) | P2 | Implementation | Retire pending offers when the invited player's last session closes | PARTY-11 |
 
 ### [Conquerors league](https://ehco.github.io/ExileX2/#LEAGUE)
 

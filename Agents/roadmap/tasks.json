@@ -9367,5 +9367,383 @@
     "needs": [],
     "done": false,
     "proof": ""
+  },
+  {
+    "id": "PARTY-11",
+    "title": "Record an invitation to a second online character",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "After the online lookup the PartyInvite branch returns an empty reply. Poe2GatewaySessionsTests.Party_invite_refuses_unknown_offline_and_own_names_without_closing_or_messaging_others drives only the three refusal paths. Poe2PartyRegistry.Invite already stores pending names.",
+    "task": "Connect a successful lookup to one shared invitation model for two simulated peers in the same town and league. Leave the outbound panel outside this change.",
+    "verify": "A valid request creates one pending invite visible in the model. The target is still outside the party. Repeating the request and the existing refused inputs create no extra invite or party.",
+    "files": [
+      "src/GameServer.Core/World/Poe2PartyRegistry.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.ClientMessages.cs",
+      "src/GameServer.Gateway/Program.Poe2.cs",
+      "tests/GameServer.Gateway.Tests/Poe2GatewaySessionsTests.cs"
+    ],
+    "test": "Poe2GatewaySessionsTests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "PARTY-12",
+    "title": "Arbitrate two acceptances for the last party seat",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Invite tests the current member count and Accept checks again under the lock. InstanceRegistryTests.Party_membership_enforces_invite_accept_kick_leave_and_size_limit fills each seat before sending the next invitation.",
+    "task": "With one free place, invite two people before either answers. Release both accept calls together, then have the successful entrant leave and retry the other invitation.",
+    "verify": "One acceptance succeeds and one reports PartyFull. Only the winner joins. The pending invite survives the refusal and can fill the vacated seat once.",
+    "files": [
+      "src/GameServer.Core/World/Poe2PartyRegistry.cs",
+      "tests/GameServer.Core.Tests/InstanceRegistryTests.cs"
+    ],
+    "test": "InstanceRegistryTests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "PARTY-13",
+    "title": "Follow an outstanding invitation after joining a different party",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Accept removes the invitation in the chosen party. InstanceRegistryTests.Party_membership_enforces_invite_accept_kick_leave_and_size_limit tries a competing invite during membership and retries the chosen party’s invitation after a kick.",
+    "task": "Hold invites from two groups. Accept the first, leave it, then try the second group’s original offer. Compare with starting a new group as leader while invited.",
+    "verify": "Record both invite lists, membership and return codes through the transitions. Identify whether unused offers survive and prove that no step leaves the character in two groups.",
+    "files": [
+      "src/GameServer.Core/World/Poe2PartyRegistry.cs",
+      "tests/GameServer.Core.Tests/InstanceRegistryTests.cs"
+    ],
+    "test": "InstanceRegistryTests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "PARTY-14",
+    "title": "Preserve the identity of a party through a leadership change",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Leave promotes the first remaining member or deletes the state. InstanceRegistryTests.Party_membership_enforces_invite_accept_kick_leave_and_size_limit promotes a leader after all invites have been taken.",
+    "task": "Keep an invite outstanding during promotion and accept it against the original party ID. Disband with another offer open and let the original leader form a replacement party.",
+    "verify": "The promoted party keeps its ID and existing invite. The disbanded ID can no longer accept anyone. A new invitation under the new ID succeeds without altering earlier snapshots.",
+    "files": [
+      "src/GameServer.Core/World/Poe2PartyRegistry.cs",
+      "tests/GameServer.Core.Tests/InstanceRegistryTests.cs"
+    ],
+    "test": "InstanceRegistryTests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "PARTY-15",
+    "title": "Let a player decline one pending invitation in the party model",
+    "priority": "P2",
+    "kind": "Implementation",
+    "evidence": "Poe2PartyRegistry exposes Invite, Accept, Leave and Kick. InstanceRegistryTests.Party_membership_enforces_invite_accept_kick_leave_and_size_limit consumes offers by accepting them. There is no operation for a pending invitee to turn one down.",
+    "task": "Add a model operation scoped to the recipient and party ID. Decline one of two offers, including a repeated decline, with no network changes.",
+    "verify": "Only the matching pending offer disappears. The original party can invite again. Neither party’s existing membership changes and an unrelated name cannot remove the offer.",
+    "files": [
+      "src/GameServer.Core/World/Poe2PartyRegistry.cs",
+      "tests/GameServer.Core.Tests/InstanceRegistryTests.cs"
+    ],
+    "test": "InstanceRegistryTests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "PARTY-16",
+    "title": "Separate party identity from a reusable character name",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "The membership and invitation lists use case-insensitive names. InstanceRegistryTests.Party_membership_enforces_invite_accept_kick_leave_and_size_limit uses stable names while AccountService permits renaming a character.",
+    "task": "Use the registry beside disposable accounts. Rename an invited character and a joined character, reuse the former names and query both the old and new names.",
+    "verify": "Tabulate the actual member and invite lookups by stable ID before and after reuse. Document the smallest identity or cleanup change needed to prevent a replacement inheriting an offer or leadership.",
+    "files": [
+      "src/GameServer.Core/World/Poe2PartyRegistry.cs",
+      "src/GameServer.Core/Accounts/AccountService.cs",
+      "tests/GameServer.Core.Tests/InstanceRegistryTests.cs"
+    ],
+    "test": "InstanceRegistryTests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "PARTY-17",
+    "title": "Retire pending offers when the invited player's last session closes",
+    "priority": "P2",
+    "kind": "Implementation",
+    "evidence": "Poe2LiveSessions.Leave removes the current entry. Party state has a list of invites with no operation for retiring an offline recipient. Poe2GatewaySessionsTests.Party_invite_refuses_unknown_offline_and_own_names_without_closing_or_messaging_others disconnects the target before the request.",
+    "task": "Create offers from two simulated peers through the Gateway's online invitation path. On disconnect, clear the recipient's offers in the shared registry only if the departing session is still current. Exercise both orders of a session takeover and disconnect.",
+    "verify": "A late close of a superseded entry preserves the replacement’s invitations. A final disconnect removes every offer to that recipient only. Existing members and other pending recipients stay intact.",
+    "files": [
+      "src/GameServer.Core/World/Poe2PartyRegistry.cs",
+      "src/GameServer.Gateway/Poe2LiveSessions.cs",
+      "src/GameServer.Gateway/Program.Poe2.cs",
+      "tests/GameServer.Gateway.Tests/Poe2GatewaySessionsTests.cs"
+    ],
+    "test": "Poe2GatewaySessionsTests",
+    "suite": "Gateway",
+    "needs": [
+      "PARTY-11"
+    ],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-53",
+    "title": "Expire a shared field only after the last visitor leaves",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "InstanceRegistryTests.An_occupied_instance_never_expires adds a second occupant after advancing the clock. Leave and Join both start expiry when the player set becomes empty.",
+    "task": "Move the first of two occupants to town, wait longer than the field lifetime and let the second leave. Return just before expiry, then leave again and advance a full lifetime.",
+    "verify": "The field survives while occupied. Re-entry clears the first timer and the last departure starts a full new interval. Both visitors lose access to the expired ID.",
+    "files": [
+      "src/GameServer.Core/World/InstanceRegistry.cs",
+      "tests/GameServer.Core.Tests/InstanceRegistryTests.cs"
+    ],
+    "test": "InstanceRegistryTests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-54",
+    "title": "Keep a guest’s chosen instance after the creator opens another",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Join records the last instance by identity, league and area. InstanceRegistryTests.Non_town_areas_can_have_many_instances_and_a_plain_entry_returns_to_the_previous_one ends when a guest enters the older instance.",
+    "task": "Have a guest explicitly join the host’s field, let both go to town and have the host create a fresh field. Send each back by ordinary travel, then change the guest’s choice.",
+    "verify": "The first returns use different IDs. After a new explicit selection the guest follows that selection on ordinary travel. The host’s saved choice stays unchanged.",
+    "files": [
+      "src/GameServer.Core/World/InstanceRegistry.cs",
+      "tests/GameServer.Core.Tests/InstanceRegistryTests.cs"
+    ],
+    "test": "InstanceRegistryTests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-55",
+    "title": "Carry the host’s quest snapshot into a guest’s area response",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "CreateLocked copies the creator’s flags and resolve returns AreaFlags separately from character data. LoginServerSessionPoe2Tests.The_gateway_learns_the_instances_own_lifetime_and_its_leave_starts_it checks lifetime at the control boundary.",
+    "task": "Use two logins with different quest histories. Join one generated field by explicit instance ID, change the guest’s saved flags and resolve it again before starting a new field as the guest.",
+    "verify": "Both responses for the shared field retain the host’s original area flags. The guest’s own flags reflect its edit and only the newly created field inherits them.",
+    "files": [
+      "src/GameServer.Core/World/InstanceRegistry.cs",
+      "src/GameServer.Auth/InstanceDirectory.cs",
+      "tests/GameServer.Core.Tests/LoginServerSessionPoe2Tests.cs"
+    ],
+    "test": "LoginServerSessionPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-56",
+    "title": "Take a consistent instance list while players change areas",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "InstanceRegistry.List returns live states. The list operation in Auth copies each Players set after the registry lock is released. Poe2GatewaySessionsTests.Two_characters_of_one_league_share_the_same_town_instance_while_another_league_gets_its_own checks two town assignments in sequence.",
+    "task": "Use a controlled interleaving between listing a shared field and moving an occupant. Exercise the control response while membership changes and retain the first reply through another change.",
+    "verify": "Each response has a complete player list with no duplicates or enumeration failure. Later moves cannot mutate an earlier reply. A final query shows the actual occupants.",
+    "files": [
+      "src/GameServer.Auth/InstanceDirectory.cs",
+      "src/GameServer.Core/World/InstanceRegistry.cs",
+      "tests/GameServer.Gateway.Tests/Poe2GatewaySessionsTests.cs"
+    ],
+    "test": "Poe2GatewaySessionsTests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-57",
+    "title": "Leave an abandoned transfer at the original instance",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Handle checks whether the caller still waits before running a transfer. Poe2InventorySavesTestsOverlap.A_load_nobody_waits_for_does_not_take_the_character_from_its_session abandons a load and the save test abandons an item write.",
+    "task": "Use the loopback control fixture to abandon a new-area request before handling. Inspect membership and the target list before retrying with an active caller. Also send a leave after its caller goes away.",
+    "verify": "The abandoned transfer creates no field and leaves the sender at the source. The retry produces one assignment. A final leave still empties the field when its reply is unwanted.",
+    "files": [
+      "src/GameServer.Auth/InstanceDirectory.cs",
+      "src/GameServer.Core/World/InstanceRegistry.cs",
+      "tests/GameServer.Gateway.Tests/Poe2InventorySavesTestsFaults.cs"
+    ],
+    "test": "Poe2InventorySavesTestsOverlap",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-58",
+    "title": "Ignore an old connection closing after the same field was reassigned",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "InstanceDirectory checks _latest on leave to see whether a newer ticket points to the same instance. LoginServerSessionPoe2Tests.The_gateway_learns_the_instances_own_lifetime_and_its_leave_starts_it reconnects by reusing a single ticket.",
+    "task": "Get two distinct tickets to the same field by choosing its existing instance. Deliver the old leave after the second arrival and move the fake clock beyond one lifetime.",
+    "verify": "The current player remains listed and the field stays live. Leaving with the second ticket starts expiry once, even if the first close is repeated.",
+    "files": [
+      "src/GameServer.Auth/InstanceDirectory.cs",
+      "src/GameServer.Core/World/InstanceRegistry.cs",
+      "tests/GameServer.Core.Tests/LoginServerSessionPoe2Tests.cs"
+    ],
+    "test": "LoginServerSessionPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-59",
+    "title": "Trace a reconnect with an older town ticket after a field transfer",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Auth gates Arrive on the latest ticket but a successful resolve also assigns a load number. Poe2InventorySavesTestsOverlap.Two_connections_on_one_ticket_are_two_sessions loads the same ticket twice.",
+    "task": "Resolve a still-live town ticket after the same character has entered a field on another ticket. Compare occupants, returned area, last town and which session can save. Use a second town occupant to keep it live.",
+    "verify": "Report the tuple of claimed area, actual occupancy and save owner for both orders. Identify any split between the session that can write and the one counted as present.",
+    "files": [
+      "src/GameServer.Auth/InstanceDirectory.cs",
+      "src/GameServer.Core/World/InstanceRegistry.cs",
+      "tests/GameServer.Gateway.Tests/Poe2InventorySavesTestsOverlap.cs"
+    ],
+    "test": "Poe2InventorySavesTestsOverlap",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-60",
+    "title": "Keep the replacement login link when the first login is forgotten",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Forget removes links belonging to a login and transfer looks up a link by character. Poe2InventorySavesTestsOverlap.A_refused_area_change_is_told_and_sends_the_client_nowhere models the refusal using a stubbed Auth reply.",
+    "task": "Assign the same character twice with separate loopback login links. Forget the older one and request a transfer on the newer one. Then forget the active link and try another transfer.",
+    "verify": "The first transfer resolves to the intended character. With no active link the real directory returns a refusal without creating a new instance or moving the player.",
+    "files": [
+      "src/GameServer.Auth/InstanceDirectory.cs",
+      "tests/GameServer.Gateway.Tests/Poe2InventorySavesTestsOverlap.cs"
+    ],
+    "test": "Poe2InventorySavesTestsOverlap",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SAVE-54",
+    "title": "Guard shared stash settings when another character takes over",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "AccountService.SetStashSettings replaces account data. SavesAccount lists folders and tabs but omits set_stash_settings. Poe2InventorySavesTestsOverlap.Another_character_of_the_account_keeps_saving_its_own_but_no_longer_the_accounts sends shop and progress writes.",
+    "task": "Hold an order and affinity update on one character until another character of the same account saves a new layout. Apply account ownership checks to settings and cover an explicit empty list.",
+    "verify": "Both stale replacements are refused. Reload preserves the newer layout and stash contents. The earlier character can still save its own progress.",
+    "files": [
+      "src/GameServer.Auth/InstanceDirectory.cs",
+      "src/GameServer.Core/Accounts/AccountService.cs",
+      "src/GameServer.Gateway/Program.Poe2.cs",
+      "tests/GameServer.Gateway.Tests/Poe2InventorySavesTestsOverlap.cs"
+    ],
+    "test": "Poe2InventorySavesTestsOverlap",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SAVE-55",
+    "title": "Check whether a refused trial snapshot advances the write order",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Handle calls InOrder before Answer validates a trial snapshot. Poe2InventorySavesTestsOverlap.A_late_save_does_not_go_over_a_later_one_of_its_session delays a flag write behind a successful reward.",
+    "task": "Deliver an invalid trial request carrying flags and a forbidden stash, then a lower-order valid flag save from the same load. Compare with a successful higher-order trial write.",
+    "verify": "Report validation errors, accepted orders and stored flags in both runs. Distinguish a committed superseding change from a refusal and specify when the order should advance.",
+    "files": [
+      "src/GameServer.Auth/InstanceDirectory.cs",
+      "src/GameServer.Core/Accounts/AccountService.cs",
+      "tests/GameServer.Gateway.Tests/Poe2InventorySavesTestsFaults.cs"
+    ],
+    "test": "Poe2InventorySavesTestsOverlap",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SAVE-56",
+    "title": "Protect a single points balance across three account operations",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Changes adds a shared shop points key for set_shop, set_character_slots and paid set_stash_tabs. Poe2InventorySavesTestsOverlap.A_late_save_does_not_go_over_a_later_one_of_its_session compares quest flags with a skill bar in one session.",
+    "task": "Delay a paid tab purchase behind a newer slot or shop update in the same load. Repeat with a layout-only request that has no points and with the paid operations reversed.",
+    "verify": "No older paid request overwrites the balance or applies its grant alone. An independent tab layout still saves when the newer change touched only slots or cosmetics.",
+    "files": [
+      "src/GameServer.Auth/InstanceDirectory.cs",
+      "src/GameServer.Core/Accounts/AccountService.cs",
+      "tests/GameServer.Gateway.Tests/Poe2InventorySavesTestsFaults.cs"
+    ],
+    "test": "Poe2InventorySavesTestsOverlap",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SAVE-57",
+    "title": "Distinguish a delayed checkpoint from a later partial trial write",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Changes includes the operation name for every set_trial. SetTrial accepts partial changes. TrialAtomicSaveTests.Trial_checkpoints_survive_reopening_and_legacy_partial_updates applies them in order through the service.",
+    "task": "Send a checkpoint-only request after a higher-order flags-only request through the directory. Reverse the changed fields and compare with two writes to the same checkpoint.",
+    "verify": "Record acceptance and reloaded checkpoint and flags for all orders. Explain whether an independent change can be suppressed and show that an older checkpoint cannot replace a newer one.",
+    "files": [
+      "src/GameServer.Auth/InstanceDirectory.cs",
+      "src/GameServer.Core/Accounts/AccountService.cs",
+      "src/GameServer.Gateway/Poe2InventorySaves.cs",
+      "tests/GameServer.Gateway.Tests/TrialAtomicSaveTests.cs"
+    ],
+    "test": "TrialAtomicSaveTests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SAVE-58",
+    "title": "Account for a fault in a shutdown cancellation callback",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "StopAsync awaits CancelAsync with all handlers and handles TimeoutException. Poe2GatewaySessionsTests.A_session_that_fails_does_not_end_the_wait_for_anothers_last_save throws inside a handler that Observe wraps.",
+    "task": "Register a throwing cancellation callback on the shutdown token while a handler drains a controlled last save. Hold and release the acknowledgement separately from cancellation.",
+    "verify": "Show whether StopAsync faults, reports or returns and when it settles relative to the last save. Verify the callback runs once and a second stop cannot lose an unfinished handler.",
+    "files": [
+      "src/GameServer.Gateway/Poe2GatewaySessions.cs",
+      "tests/GameServer.Gateway.Tests/Poe2GatewaySessionsTests.cs"
+    ],
+    "test": "Poe2GatewaySessionsTests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
   }
 ]

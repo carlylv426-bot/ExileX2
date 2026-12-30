@@ -50,7 +50,7 @@ public class ArrivalAndExitFlagsPoe2Tests
     public void Only_a_new_character_on_the_Riverbank_is_created_lying()
     {
         static byte[] Created(InstanceSessionPoe2 s) => s.EnterWorld().First(m => m.Length > 200 && m[0] == 0x02 && m[1] == 0xf7);
-        static int Differs(byte[] a, byte[] b) => Assert.Single(Enumerable.Range(0, a.Length).Where(i => a[i] != b[i]));
+        static int Differs(byte[] a, byte[] b) => Assert.Single(Enumerable.Range(0, a.Length), i => a[i] != b[i]);
         var lies = Created(Session("G1_1", []));
         try
         {

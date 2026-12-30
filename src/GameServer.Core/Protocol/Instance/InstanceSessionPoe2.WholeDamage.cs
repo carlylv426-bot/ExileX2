@@ -38,6 +38,20 @@ public sealed partial class InstanceSessionPoe2
         return parts is { } p && WholeHit(p.Total) == damage ? p : null;     // another damage than the one the parts were told for: not its parts
     }
 
+    // The damage of a hit by its types: those it was told with, else the elements its source has (InstanceSessionPoe2.Buffs.cs), alike.
+    private DamagePoe2 HitTypesOf(DamagePoe2? known, int damage)
+    {
+        if (known is { Total: > 0 } parts) return DamagePoe2.From(t => parts[t] * damage / parts.Total);
+        var elements = _hitSourceSet ? _hitElements : _playerHitElements;
+        List<DamageType> types = [];
+        if (elements.HasFlag(Poe2SkillKinds.Element.Fire)) types.Add(DamageType.Fire);
+        if (elements.HasFlag(Poe2SkillKinds.Element.Cold)) types.Add(DamageType.Cold);
+        if (elements.HasFlag(Poe2SkillKinds.Element.Lightning)) types.Add(DamageType.Lightning);
+        if (elements.HasFlag(Poe2SkillKinds.Element.Chaos)) types.Add(DamageType.Chaos);
+        if (types.Count == 0) types.Add(DamageType.Physical);
+        return DamagePoe2.From(t => types.Contains(t) ? (double)damage / types.Count : 0);
+    }
+
     // The parts after `factor`, each rounded down; a hit that does damage does at least 1, as WholeHit.
     internal static int WholeParts(DamagePoe2 parts, double factor)
     {

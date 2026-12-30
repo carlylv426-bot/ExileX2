@@ -1232,7 +1232,7 @@ public sealed partial class InstanceSessionPoe2
             ? ProjectileHitAction
                 ? PlayerProjectileHit(a.SkillId, MonsterId(a.Monster), shotFlags, angle, now)
                 : InstanceSkillsPoe2.ActionHit(PlayerId, MonsterId(a.Monster), shotFlags, angle, sequence: null)
-            : InstanceSkillsPoe2.ActionHit(PlayerId, MonsterId(a.Monster), InstanceSkillsPoe2.MeleeHitFlags, angle, _clientSequence), a.Monster, now);
+            : InstanceSkillsPoe2.ActionHit(PlayerId, MonsterId(a.Monster), InstanceSkillsPoe2.MeleeHitFlags, angle, _clientSequence), a.Monster, now, a.SkillId);
         bool wasShocked = now < SpellAilmentOf(a.Monster).ShockUntil, wasFrozen = FrozenForSkills(a.Monster, now) || ShattersAsFrozen(a.Monster, now);
         int before = _monsterLife[a.Monster];
         foreach (var m in attack
@@ -1262,7 +1262,8 @@ public sealed partial class InstanceSessionPoe2
         if (TrialChallengesOn && TrialRoutesOn && SekhemasBossLocked(i)) yield break;
         double chaosShare = lifeLoss ? 0 : TakeChaosShare(i, now);   // for those whose fate is linked (InstanceSessionPoe2.LinkedFates.cs)
         bool once = TypesRoundedDown && hit && !lifeLoss && !kill && !_dotDamage && damage > 0;     // InstanceSessionPoe2.WholeDamage.cs
-        var exact = TakeExactParts(damage) ?? DamagePoe2.Of(DamageType.Physical, damage);
+        var known = TakeExactParts(damage);
+        var exact = known ?? DamagePoe2.Of(DamageType.Physical, damage);
         double factor = 1;
         // Pain Attunement's buff: 20 % more of all the player deals (not its minions). Here and nowhere else, so a hit, and
         // a tick of an ailment made from the hit's damage before this, each take it once.
@@ -1298,6 +1299,7 @@ public sealed partial class InstanceSessionPoe2
         int toLife = ShieldAbsorbs(i, damage, chaosShare, pastShield || lifeLoss || _pastShield, now), absorbed = damage - toLife;
         if (toLife > 0 || absorbed == 0) toLife = BossAdjustDamage(i, toLife, now);   // a boss's phases go by its life
         damage = absorbed + toLife;
+        if (hit && !blocked && damage > 0) StampPicture(i, HitTypesOf(known, damage), now);
         int overkill = toLife - _monsterLife[i];
         _monsterLife[i] = Math.Max(0, _monsterLife[i] - toLife);
         LoseBlood(i, before, now);

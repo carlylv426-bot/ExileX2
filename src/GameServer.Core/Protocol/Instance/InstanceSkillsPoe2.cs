@@ -220,6 +220,9 @@ public static class InstanceSkillsPoe2
             + ((kind & 0x80) != 0 ? 4 : 0) + ((kind & 0x02) != 0 ? 1 : 0);
     }
 
+    /// <summary>Where an action hit's picture is (<see cref="HitPicturePoe2"/>): the u16 behind its target.</summary>
+    internal static int PictureAt(byte[] hit) => TargetAt(hit) is var at ? at + CompactLength(hit[at]) : 0;
+
     private static int CompactLength(byte first) => first < 0x80 ? 1 : first < 0xc0 ? 2 : first < 0xe0 ? 3 : first < 0xf0 ? 4 : 5;
 
     /// <summary>The object an action hit strikes when it arrives; null for any other message and for a hit that waits for its swing's contact.</summary>

@@ -494,10 +494,19 @@ public sealed partial class InstanceSessionPoe2
     private List<byte[]> HitOnPlayer(byte[] hit, IEnumerable<byte[]> damage)
     {
         var dealt = DamageCarryingStun(damage);
+        if (LastDefence == DefenceOutcome.Hit && dealt.Count > 0) StampPlayerPicture(hit);
         // A hit the roll avoids is none at all: the client's own check leaves the player out of the skill's targets.
         // An evaded projectile flies on, and nothing tells it (EvadedUntold).
         return LastDefence == DefenceOutcome.Rolled || EvadedUntold && LastDefence == DefenceOutcome.Evaded && InstanceSkillsPoe2.OfDetachedClone(hit)
             ? dealt : [.. CarryPlayerStun(hit), .. dealt, .. JoinsFight(hit) is { } joins ? [joins] : Array.Empty<byte[]>()];
+    }
+
+    // The types and the strength of a hit the player took (HitPicturePoe2).
+    private void StampPlayerPicture(byte[] hit)
+    {
+        if (hit.Length <= HitBuildupPoe2.KindAt || (hit[0] << 8 | hit[1]) != InstanceSkillsPoe2.ActionHitId) return;
+        HitPicturePoe2.Stamp(hit, DamagePoe2.From(t => _playerHitParts.Where(p => TypeOf(p.Type) == t).Sum(p => (double)p.Amount)),
+            PlayerAilmentThreshold(observationTime), _maximumLife);
     }
 
     // When the last blow of a monster reached the player.

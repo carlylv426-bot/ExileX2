@@ -114,9 +114,12 @@ public sealed partial class InstanceSessionPoe2
     }
 
     // Keeps the action hit on the i-th monster so this frame's build-up can be written into it.
-    private byte[] TrackHit(byte[] hit, int monster, double now)
+    // `skill`: the player's skill it came from, told with the player's own hits.
+    private byte[] TrackHit(byte[] hit, int monster, double now, uint skill = 0)
     {
+        if (skill != 0 && System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(hit.AsSpan(2)) == PlayerId) hit = HitPicturePoe2.WithSkill(hit, skill);
         if (StunBar) _trackedHits[monster] = (hit, now);
+        _hitToPicture = StunBar ? hit : null;
         return hit;
     }
 
@@ -148,6 +151,17 @@ public sealed partial class InstanceSessionPoe2
         byte[][] sent = [.. batch.Select(m => _hitStuns.TryGetValue(m, out ushort ms) ? StunPoe2.WithLightStun(m, ms) : m)];
         _hitStuns.Clear();
         return sent;
+    }
+
+    // The hit made last, until its damage is known: what else is dealt in the same frame (a shared fate, an impale) is no part of it.
+    private byte[]? _hitToPicture;
+
+    // The types and the strength of the i-th monster's hit (HitPicturePoe2), once its damage is known.
+    private void StampPicture(int i, DamagePoe2 dealt, double now)
+    {
+        if (!_trackedHits.TryGetValue(i, out var t) || t.At != now || !ReferenceEquals(t.Hit, _hitToPicture)) return;
+        _hitToPicture = null;
+        HitPicturePoe2.Stamp(t.Hit, dealt, HitTypes.AilmentThreshold(_monsters[i].Level) is > 0 and var level ? level : SpellMaximumLife(i), SpellMaximumLife(i));
     }
 
     // Adds a share to one of the bytes of this frame's action hit on the i-th monster (none sent: nothing).

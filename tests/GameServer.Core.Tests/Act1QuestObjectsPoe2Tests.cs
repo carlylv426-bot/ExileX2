@@ -8,7 +8,7 @@ namespace GameServer.Core.Tests;
 /// objects (obelisks, rune stakes, the Grim Tangle's summon, Leitis, the bench, the quest chests) and the proximity
 /// triggers (the memorial gate, the skipped bosses).</summary>
 [Collection(SharedState.Name)]
-public class Act1QuestObjectsPoe2Tests : SharedState
+public partial class Act1QuestObjectsPoe2Tests : SharedState
 {
     static readonly byte[] AreaGenerated = Convert.FromHexString("009A003533F5D53A64F181");
     static byte[] Option(int index) => Convert.FromHexString("00A100" + index.ToString("X2"));

@@ -1043,6 +1043,17 @@ public static class Poe2QuestObjects
     /// into him (preload_monster_variety TheRustKingBoss, emerge_01, his RustKingEmerge line).</summary>
     public const string RustKingSpot = "Metadata/Terrain/Gallows/Act1/1_5/Objects/TheRustKingInert";
 
+    /// <summary>The type of that object, of its .ot (no data file lists it: it does nothing by itself).</summary>
+    public static readonly Poe2ServerObjects.ObjectType RustHeap = new(RustKingSpot, ["Positioned", "BaseEvents", "Animated", "Transitionable"]);
+
+    /// <summary>The heap of rust at each of its points, or none without his entrance (<see cref="Protocol.Instance.InstanceSessionPoe2.RustKingEntrance"/>).</summary>
+    public static IEnumerable<Poe2Areas.PlacedObject> RustHeaps(IEnumerable<Poe2Areas.PlacedObject> points) => !Protocol.Instance.InstanceSessionPoe2.RustKingEntrance ? []
+        : points.Where(p => string.Equals(p.Type, RustKingSpot, StringComparison.OrdinalIgnoreCase)).Select(p => p with { Model = null });
+
+    /// <summary>The types with that object's.</summary>
+    public static IReadOnlyDictionary<string, Poe2ServerObjects.ObjectType> WithRustHeap(IReadOnlyDictionary<string, Poe2ServerObjects.ObjectType> types) =>
+        new Dictionary<string, Poe2ServerObjects.ObjectType>(types, StringComparer.OrdinalIgnoreCase) { [RustHeap.Id] = RustHeap };
+
     public const string RustKingSlain = "TreeOfSoulsRedValeBossSlain";
 
     /// <summary>The last obelisk activated: its Rune of Power waits for the Rust King's death (QuestStates 26: "Destroy
@@ -1059,6 +1070,10 @@ public static class Poe2QuestObjects
         int done = Runes.Count(r => quests.HadItem(r, flags)), k = 0;
         for (int i = 0; i < objects.Length && k < done; i++)
             if (string.Equals(objects[i].TypePath, Obelisk, StringComparison.OrdinalIgnoreCase)) objects[i] = ObeliskUsed(objects[i], k++);
+        // (Ours: no heap of rust is left for one who has slain him. Whether the official server places them again is not recorded.)
+        if (flags.Contains(RustKingSlain))
+            for (int i = 0; i < objects.Length; i++)
+                if (string.Equals(objects[i].TypePath, RustKingSpot, StringComparison.OrdinalIgnoreCase)) objects[i] = objects[i] with { LeftTheWorld = true };
         for (int i = 0; i < objects.Length; i++)
         {
             if (Summons.GetValueOrDefault(objects[i].TypePath) is not { Flag: { } flag } || !flags.Contains(flag)) continue;

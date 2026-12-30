@@ -1664,6 +1664,7 @@ partial class Program
             types = Poe2QuestObjectsOn ? Poe2QuestObjects.Merge(Poe2ObjectTypes.Value, Poe2QuestObjectTypes.Value, trials: TrialRoutesEnabled) : Poe2ObjectTypes.Value;
             if (Poe2Benches.Enabled) types = Poe2Benches.With(types);
             types = Poe2WithControllerType(types);
+            if (Poe2QuestObjects.RustHeaps(objects).Any()) types = Poe2QuestObjects.WithRustHeap(types);
         }
         catch (System.Text.Json.JsonException e)
         {

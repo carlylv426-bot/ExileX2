@@ -232,6 +232,22 @@ public sealed class RewardPlacesPoe2Tests : IClassFixture<LocalBundles>, IDispos
         if (area != "G1_11") Assert.Single(Poe2QuestObjects.CampHunters(level.Points.Select(p => new Poe2Areas.PlacedObject(p.Name, null, p.Room, p.X, p.Y, p.Angle))));
     }
 
+    // The Red Vale: a heap of rust at the very cell of each Rust King.
+    [RealDataTheory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void Each_rust_king_has_his_heap_of_rust(uint seed)
+    {
+        var level = ServerLevelsPoe2.From(bundles.Generate("G1_5", seed));
+        var heaps = Poe2QuestObjects.RustHeaps(level.Points.Select(p => new Poe2Areas.PlacedObject(p.Name, null, p.Room, p.X, p.Y, p.Angle))).Select(o => (o.X, o.Y)).ToList();
+        Assert.DoesNotContain(level.Objects ?? [], o => o.Type == Poe2QuestObjects.RustKingSpot);
+        Assert.Equal(3, heaps.Count);
+        var kings = Program.Poe2PlaceBosses(Poe2Bosses.Load(Stage(Poe2Bosses.DefaultPath)), "G1_5", level.Objects ?? [], level, new HashSet<string>())
+            .Where(o => o.Type == Poe2QuestObjects.RustKing).Select(o => (o.X, o.Y));
+        Assert.Equal(heaps.Order(), kings.Order());
+    }
+
     // Seeds 1 to 6 have both of his rooms.
     [RealDataTheory]
     [InlineData(1)]

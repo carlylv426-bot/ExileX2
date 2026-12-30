@@ -160,7 +160,7 @@ public sealed class CorpseMovesPoe2Tests : IDisposable
             var poise = (StunPoe2.Poise)typeof(InstanceSessionPoe2).GetMethod("PoiseOf", Any)!.Invoke(s, [0])!;
             (poise.Heavy, poise.StunnedUntil) = (true, Died + 1);
         }
-        typeof(InstanceSessionPoe2).GetMethod("TrackHit", Any)!.Invoke(s, [InstanceSkillsPoe2.ActionHit(1, 4096, 0, InstanceSkillsPoe2.HitAngle(dx * 10, dy * 10)), 0, Died]);
+        typeof(InstanceSessionPoe2).GetMethod("TrackHit", Any)!.Invoke(s, [InstanceSkillsPoe2.ActionHit(1, 4096, 0, InstanceSkillsPoe2.HitAngle(dx * 10, dy * 10)), 0, Died, 0u]);
         Kill(s);
         var (x, y) = Searched(s, Died + 2);
         Assert.Equal(300, y);

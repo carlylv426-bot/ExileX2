@@ -132,7 +132,7 @@ public class HitReviewPoe2Tests : SharedState
         Play(at + 0.03, 7);
         Assert.NotEqual(thrown, Sequence());
         Assert.NotEmpty(hits);
-        Assert.Equal((0x31, thrown), (hits[0][kind], (ushort)(hits[0][sequence] << 8 | hits[0][sequence + 1])));
+        Assert.Equal((0xb1, thrown), (hits[0][kind], (ushort)(hits[0][sequence] << 8 | hits[0][sequence + 1])));
     }
 
     // ---- 4 to 7: what lies on a target ----

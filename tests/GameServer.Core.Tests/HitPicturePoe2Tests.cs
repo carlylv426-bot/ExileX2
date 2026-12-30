@@ -1,0 +1,117 @@
+using System.Buffers.Binary;
+using GameServer.Core.Accounts;
+using GameServer.Core.Protocol.Instance;
+using GameServer.Core.World;
+
+namespace GameServer.Core.Tests;
+
+/// <summary>What a hit tells the client to show and play: its types, its strength, its skill (HitPicturePoe2).</summary>
+[Collection(SharedState.Name)]
+public sealed class HitPicturePoe2Tests : IDisposable
+{
+    readonly bool _on = HitPicturePoe2.Enabled;
+    public void Dispose() => HitPicturePoe2.Enabled = _on;
+
+    static ushort U16(byte[] m, int at) => BinaryPrimitives.ReadUInt16BigEndian(m.AsSpan(at));
+
+    // Recorded on the official server, 28 and 29 Dec, 1.0.1: hits of one type alone, the life they took, the ailment threshold of the monster's level.
+    [Theory]
+    [InlineData(4, 144, 0)]
+    [InlineData(9, 144, 0)]
+    [InlineData(11, 144, 1)]
+    [InlineData(16, 144, 1)]
+    [InlineData(25, 144, 2)]
+    [InlineData(28, 144, 2)]
+    [InlineData(32, 144, 3)]
+    [InlineData(39, 144, 3)]
+    [InlineData(44, 144, 4)]
+    [InlineData(47, 144, 4)]
+    [InlineData(5, 15, 4)]
+    [InlineData(6, 15, 5)]
+    [InlineData(8, 15, 7)]
+    [InlineData(23, 34, 7)]
+    public void A_hit_is_as_strong_as_recorded(int damage, int threshold, int strength) => Assert.Equal(strength, HitPicturePoe2.Strength(damage, threshold));
+
+    [Fact]
+    public void The_picture_names_the_greatest_part_its_strength_and_the_further_types_that_are_felt()
+    {
+        // Recorded: 0x083b, lightning at full strength with a layer of cold.
+        Assert.Equal(0x083b, HitPicturePoe2.Picture(new(0, 0, 20, 100, 0), 144, 5000));
+        Assert.Equal(3 | 7 << 3, HitPicturePoe2.Picture(new(0, 0, 5, 100, 0), 144, 5000));     // too little cold to be felt
+        Assert.Equal(7 << 3 | 7 << 6, HitPicturePoe2.Picture(new(100, 0, 0, 0, 0), 144, 150));  // physical, of the maximum life too
+        Assert.Equal(0, HitPicturePoe2.Picture(new(0, 0, 0, 0, 0), 144, 150));
+        Assert.Equal(0x0f, HitPicturePoe2.TypeBits(new(1, 1, 1, 1, 0)));
+    }
+
+    // The order the client reads (1.0.1: 0x141c4b0f0): kind, sequence, clone, part, skill, target, picture, angle, four build-ups, knockback.
+    [Fact]
+    public void The_skill_stands_before_the_target_and_the_rest_stays()
+    {
+        HitPicturePoe2.Enabled = true;
+        byte[] hit = InstanceSkillsPoe2.ProjectileHit(1, 300, InstanceSkillsPoe2.MeleeHitFlags, 7, knockback: 50, sequence: 0x8123, clone: 3), told = HitPicturePoe2.WithSkill(hit, 0x86010040);
+        HitPicturePoe2.Stamp(told, new(0, 1, 1, 100, 0), 144, 5000);
+        Assert.Equal("01CD" + "00000001" + "00000000" + "00" + "0000" + "4A0E" + "B9" + "8123" + "03" + "86010040" + "812C" + "003B" + "07" + "00000000" + "0032", Convert.ToHexString(told));
+        Assert.Equal((300u, (byte?)7, true), (InstanceSkillsPoe2.PlayedNowOn(told), InstanceSkillsPoe2.AngleOf(told), InstanceSkillsPoe2.OfDetachedClone(told)));
+        Assert.Same(told, HitPicturePoe2.WithSkill(told, 5));
+        HitPicturePoe2.Enabled = false;
+        Assert.Same(hit, HitPicturePoe2.WithSkill(hit, 0x86010040));
+    }
+
+    [Theory]
+    [InlineData("LightningArrowPlayer", true)]
+    [InlineData("MeleeBowPlayer", false)]
+    [InlineData("FireballPlayer", false)]
+    public void A_projectile_s_hit_names_its_clone_and_its_skill_and_is_felt(string skill, bool lightning)
+    {
+        if (!PresetWorldPoe2.Ready || PresetWorldPoe2.Gems.Gems.FirstOrDefault(g => g.Kind == Poe2Gems.SkillKind && g.Effect.Id == skill) is not { } gem) return;
+        HitPicturePoe2.Enabled = true;
+        var hit = FirstHit(gem);
+        int flags = U16(hit, StunPoe2.ActionHitFlagsAt), kind = hit[HitBuildupPoe2.KindAt], picture = U16(hit, InstanceSkillsPoe2.PictureAt(hit));
+        Assert.Equal(0xb1, kind & 0xf7);
+        Assert.Equal(InstanceGemsPoe2.GemSkillId(0), BinaryPrimitives.ReadUInt32BigEndian(hit.AsSpan(HitBuildupPoe2.KindAt + 4)));
+        Assert.True((picture >> 3 & 7) > 0, Convert.ToHexString(hit));
+        Assert.NotEqual(0, flags & 1 << (picture & 7));       // the main type is one of those that did damage
+        if (lightning) Assert.NotEqual(0, flags & 8);
+
+        HitPicturePoe2.Enabled = false;
+        hit = FirstHit(gem);
+        Assert.Equal(0, U16(hit, InstanceSkillsPoe2.PictureAt(hit)));
+        Assert.Equal(0, hit[HitBuildupPoe2.KindAt] & 0x80);
+    }
+
+    private static byte[] FirstHit(Poe2Gems.Gem gem)
+    {
+        Poe2Monster[] monsters = [new("Metadata/Monsters/Zombies/CourtGuardZombieUnarmed", 1736, 1,
+            new MonsterObjectPoe2(230, 200, 1, MonsterObjectPoe2.BaseComponents) { Rarity = MonsterRarity.Normal })];
+        var s = PresetWorldPoe2.WithTree(CharacterClass.Ranger, [], 90, [new SavedGem(gem.Hash, 1, 0)], monsters);
+        s.PlayerClips = PresetWorldPoe2.Clips;
+        s.CombatRandom = new Random(1);
+        s.Arrange("wear", 0.01, "Metadata/Items/Weapons/TwoHandWeapons/Bows/FourBow1");
+        s.Arrange("mana", 0.01, "on");
+        s.Tick(0.999);
+        List<byte[]> sent = [.. s.Handle(PresetWorldPoe2.UseOn(InstanceGemsPoe2.GemSkillId(0), s.MonsterId(0), 230, 200), 1), .. s.Handle(Convert.FromHexString("01AC00"), 1.0001)];
+        for (double t = 1.005; t < 4; t += 0.005) sent.AddRange(s.Tick(t));
+        return sent.First(m => InstanceSkillsPoe2.PlayedNowOn(m) == s.MonsterId(0));
+    }
+}
+
+/// <summary>For the tests that look at a hit's other fields.</summary>
+static class HitBytes
+{
+    /// <summary>The hit without its skill and its picture, with the types a plain swing or spell of the server names.</summary>
+    public static byte[] Plain(byte[] hit, ushort? flags = null)
+    {
+        byte[] plain = [.. hit];
+        if ((plain[HitBuildupPoe2.KindAt] & 0x80) != 0)
+        {
+            byte kind = plain[HitBuildupPoe2.KindAt];
+            int at = HitBuildupPoe2.KindAt + 1 + ((kind & 0x10) != 0 ? 2 : 0) + ((kind & 0x20) != 0 ? 1 : 0) + ((kind & 0x40) != 0 ? 1 : 0);
+            plain = [.. plain[..at], .. plain[(at + 4)..]];
+            plain[HitBuildupPoe2.KindAt] &= 0x7f;
+        }
+        int picture = InstanceSkillsPoe2.PictureAt(plain);
+        plain[picture] = plain[picture + 1] = 0;
+        if (flags is { } told) (plain[StunPoe2.ActionHitFlagsAt], plain[StunPoe2.ActionHitFlagsAt + 1]) = ((byte)(told >> 8), (byte)told);
+        return plain;
+    }
+}

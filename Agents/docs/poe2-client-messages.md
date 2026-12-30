@@ -754,6 +754,14 @@ step up and plays at once what waits for it (`0x14252dcf0`), and a hit (`0x14222
 has step `0xffff` (played when the projectile's component ends, in the same frame). Seen in the client on 29 Dec with step 7: 1 of 48 bodies fell by the side, 16 of 16 with the death sent first;
 step `0xffff` is not seen there yet. The life still falls some 10 cells before the drawn arrow is there (official 3), with `Game_POE2_RELEASE_FRAMES` on or off: open.
 
+**What a hit looks and sounds like, on `0x1cd`** (75 recorded hits of one damage type, levels 1 to 15, official server, 28 and 29 Dec, 1.0.1; reader `0x141c4b0f0`): the u16 behind the target
+is the hit's picture. Bits 0-2 are its main type (0 physical, 1 fire, 2 cold, 3 lightning, 4 chaos), bits 3-5 its strength, bits 6-8 the strength of its physical part, bits 9-13 the further
+types whose own strength is at least 1. A strength is floor(14 × the part / a measure), at most 7: the measure is the ailment threshold of the monster's level for the main type (144 at level 15)
+and the most life for the physical part; the recorded hits fit but for one or two at the edge of a step. The flags' bits 0-4 name the types that did damage. The client takes from it the
+effect with its sound (`0x1419c9b20`), and the flinch's weight, max(0.35, strength / 7 × 10), at most 1. `HitPicturePoe2` writes it when the damage is known; `Game_POE2_HIT_PICTURE=0` leaves type
+and strength at 0, as before. The kind's bit `0x80` names the skill, for the player's own hits. On film (29 Dec, single arrows at 20 to 50 cells) the flash came 1 to 2 pictures after the arrow
+in both games, but the official one was three times as large and stayed twice as long, with other picture settings. Open: the skill of monsters' and minions' hits, the skill part, a film with it.
+
 **Block, on `0x1cd`**: flag `0x40`; the type bits name only what did damage, none when nothing passes, and the stun bytes come in full.
 
 **Stuns ride on `0x1cd`** (the player's stun, wave 82). Flag `0x400` makes the reader (`0x1419a3fa5`) read one more

@@ -1343,7 +1343,7 @@ public sealed partial class InstanceSessionPoe2
                 // The mirage's hit names the mirage: its sequences overlap with the player's, whose action the client would take.
                 ? use is { Actor: { } actor } ? ShotHit(actor, MonsterId(i), InstanceSkillsPoe2.MeleeHitFlags, angle, push, use.Sequence)
                     : PlayerProjectileHit(skill, MonsterId(i), InstanceSkillsPoe2.MeleeHitFlags, angle, now, push, use?.Sequence)
-                : InstanceSkillsPoe2.ActionHit(PlayerId, MonsterId(i), InstanceSkillsPoe2.MeleeHitFlags, angle, sequence: null, knockback: push), i, now);
+                : InstanceSkillsPoe2.ActionHit(PlayerId, MonsterId(i), InstanceSkillsPoe2.MeleeHitFlags, angle, sequence: null, knockback: push), i, now, skill);
         foreach (var m in TakeEasyTarget(i, use, flew)) yield return m;
         if (push is short percent)
         {

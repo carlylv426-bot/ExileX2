@@ -132,11 +132,11 @@ public class BeiraSkillDeliveryPoe2Tests : SharedState
             // It rises at once with the beam on (raising 1, sent by the server: flag 2), both in its creation (BeiraRaisedWolvesPoe2Tests) ...
             Assert.True(m.AsSpan().IndexOf(BitConverter.GetBytes(stance4)) > 0);
             Assert.Equal([1, 0, 1, 2, 0], m[^5..]);
-            // ... the beam ends at her stop_beams (2.424 s), it revives at her revive_wave (3.634 s) ...
+            // ... the beam ends at her stop_beams (2.424 s), it revives as her revive_wave (3.634 s) reaches it: recorded, 0.04 to 0.17 s later ...
             var off = sent.Single(x => Is(x.M, 0x2f9) && ObjectOf(x.M) == wolf && x.M[^2] == 0);
             Assert.Equal(2.43, Math.Round(off.T - start, 2), 1);
             var revive = sent.Single(x => Is(x.M, InstanceSkillsPoe2.ActionStartedId) && ObjectOf(x.M) == wolf && SkillOf(x.M) == stance2);
-            Assert.Equal(3.64, Math.Round(revive.T - start, 2), 1);
+            Assert.InRange(revive.T - start, 3.634 + 0.03, 3.634 + 0.2);
             // ... and plays no Emerge (stance5 has none of its own: the top-level summon_01 rune is another summon's).
             Assert.DoesNotContain(sent, x => Is(x.M, InstanceSkillsPoe2.ActionStartedId) && ObjectOf(x.M) == wolf && SkillOf(x.M) == emerge);
         }

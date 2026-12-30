@@ -78,7 +78,8 @@ public sealed partial class InstanceSessionPoe2
             {
                 _gems[slot] = (gem, level);
                 messages.AddRange(RenewSlottedGem(entry.Id, slot));
-                if (!entering) GemChanged(slot);
+                // The Squire grows by himself (SquireGrows), and what he has lost stays lost.
+                if (!entering && SquireSlot() != slot) GemChanged(slot);
                 changed = true;
             }
         }

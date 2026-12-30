@@ -967,6 +967,11 @@ public sealed partial class InstanceSessionPoe2
     private static bool TakesAttackTime(Poe2Bosses.Skill skill) =>
         skill.Active is "melee" or "geometry_attack" or "monster_projectile_weapon" or "geometry_projectiles_attack";
 
+    /// <summary>Whether a move that is no action of the boss (<see cref="BossMovePoe2.WithoutAction"/>) goes without an order (env <c>Game_POE2_CALLS_WITHOUT_ACTION</c>, on unless "0").
+    /// Recorded on the official server, 29 Dec 2026, 1.0.1: the Risen King's 30 scarabs came over 15 s without an order of their skill, and he stood on one cell. Ordered, our client
+    /// played a clip that carried him 28 cells while the server had him standing, so that she met him and the scarabs he shoves in other places than on the server.</summary>
+    public static bool CallsWithoutAction { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_CALLS_WITHOUT_ACTION") != "0";
+
     private IEnumerable<byte[]> StartMove(int i, BossState b, BossMovePoe2 move, (int X, int Y) at, (int X, int Y) player, double now)
     {
         var s = _monsterStates[i];
@@ -974,6 +979,14 @@ public sealed partial class InstanceSessionPoe2
         if (move == b.Opening) b.Opening = b.OpeningsDone < b.Script.OpensThen.Count && b.Phase == 0 && b.Script.OpensThen[b.OpeningsDone++] is var next
             ? b.Script.Phases[0].Moves.FirstOrDefault(m => m.Effect == next) : null;
         b.HerCells = Distance(at, player);
+        if (CallsWithoutAction && move is { WithoutAction: true, Use: { } comes })
+        {
+            StartsCooldown(b, move, now);
+            Follows(b, move);
+            if (b.Queued == move) b.Queued = null;
+            foreach (var m in comes(Context(i), new BossMoveCastPoe2(move, SkillIdOf(b, move.Effect), at, AimOf(i, b, move, at, player), now, now, 0, BossDamage(i, b, move)))) yield return m;
+            yield break;
+        }
         bool ordered = s.Walk.HoldsOrder && b.OnOrder == move;      // the client begins it by itself
         b.OnOrder = null;
         if (StandsToAct(i, s, now) is { } stop) yield return stop;

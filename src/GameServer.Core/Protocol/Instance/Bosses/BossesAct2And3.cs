@@ -144,9 +144,9 @@ public sealed partial class InstanceSessionPoe2
 
     const string VolatileBeetle = "Metadata/Monsters/EtchedBeetles/MediumEtchedBeetleSummon";
 
-    // GeometryTrigger row 564: 30 waves over 15 s, each SSMPerennialKingVolatileBeetle's one beetle at the wave's point.
+    // GeometryTrigger row 564: 30 waves over 15 s, each SSMPerennialKingVolatileBeetle's one beetle at the wave's point. No action of his: the skill names no animation.
     static BossMovePoe2 VolatileBeetles =>
-        (BossMovePoe2.Summon("GTPerennialKingVolatileBeetles", VolatileBeetle, count: 30, cooldown: 20) with { WholeGroup = true }).Triggered();
+        (BossMovePoe2.Summon("GTPerennialKingVolatileBeetles", VolatileBeetle, count: 30, cooldown: 20) with { WholeGroup = true, WithoutAction = true }).Triggered();
 
     // His dash's clip (double_dash_01) has an event for each of its two cuts, slash (697 ms) and slash2 (1310 ms), and he has a part of the same name for
     // each: a half circle of 24 cells before him. The clip shows both; the parts have no art of their own.

@@ -9486,6 +9486,10 @@ by their own values keep the zeros.
 2026-12-29, 30 of 30): made with both at 0, `visible` 1 in the 2nd frame (58 to 72 ms), `collidable` 1 in the 45th (1,476 to 1,493 ms), the first action after 2.57 s. The server sent neither,
 so the client walked through scarabs that the server led her round: in 15 of 16 legs of the lab with one within 3.5 cells of her way the two were 4 to 22 cells apart, in 1 of 480 without.
 Now it sends both (`Game_POE2_SUMMONS_FADE_IN=0`: neither). Tests: `StateBodiesPoe2Tests`.
+*The call itself is no action of the king's* (`BossMovePoe2.WithoutAction`; `Game_POE2_CALLS_WITHOUT_ACTION=0`: it is). In the same recording none of his 284 orders names its skill, which has no animation, and he
+stands on one cell while all 30 come. Ordered, our client played a clip that carried him 28 cells in 0.3 s and the server had him standing (lab, 30 Dec): he then stood 2 to 5 cells apart for the next walks, up to 17 for a
+moment. He is the largest body there and shoves scarabs, and from inside a body her search goes through every other one, so she and the scarabs parted too. *Open:* on the official server he stood in the storm,
+ordered every 0.066 s to do nothing (index 9 of his skills) from 17101.35 to at least 17118.2; ours fights on. Tests: `CallsWithoutActionPoe2Tests`.
 Server: `InstanceSessionPoe2.PlayerBodies.cs`, `DirectionWalk.Steer`, `PlayerPath`, the roll's `Tracked`; `Game_POE2_PLAYER_BODIES=0` turns
 it off. A held walk begun inside a body leaves it on the client's older search. Not a living monster's
 (`Game_POE2_HELD_AT_MONSTERS=1`, off until the monsters stand where the client has them: a ring that had run on

@@ -15083,5 +15083,393 @@
     "needs": [],
     "done": false,
     "proof": ""
+  },
+  {
+    "id": "BUILD-46",
+    "title": "Audit shared rune limits across tattoos and removable gear",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "TattooLimitReached counts sockets on worn gear. OverLimit takes worn items only. With item data loaded, TattoosPoe2Tests.The_limit_of_a_rune_holds_for_the_body_too fills two tattoo cells.",
+    "task": "In a synthetic catalogue, define two rune hashes with one shared limit. Apply a tattoo before and after socketing worn gear, then equip gear already socketed in the bag. Compare re-entry with the same pair.",
+    "verify": "Record accepted placements, inventory debits, disabled gear and active stats for each ordering. Identify whether any order gives both effects at once despite the shared cap.",
+    "files": [
+      "src/GameServer.Core/World/Poe2Crafting.Limits.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Tattoos.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Equipment.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Augments.cs",
+      "tests/GameServer.Core.Tests/TattoosPoe2Tests.cs"
+    ],
+    "test": "TattoosPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-47",
+    "title": "Keep a tattoo when a masterwork upgrade is ineligible",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Tattoo resolves the higher rune before checking its level, allowed cell and limit. With item data loaded, TattoosPoe2Tests.A_masterwork_rune_makes_the_next_tier upgrades a valid occupant and tries an empty cell.",
+    "task": "Use synthetic tiers where the existing rune is valid but the higher tier is blocked by another cell's shared limit. Retry after replacing that blocker. Include a higher tier requiring a level the character lacks.",
+    "verify": "On refusal the tattoo's ID and stats, held stack and saved cells are unchanged. The eligible retry consumes one masterwork, replaces only the target and survives reload.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Tattoos.cs",
+      "src/GameServer.Core/World/Poe2Crafting.Limits.cs",
+      "tests/GameServer.Core.Tests/TattoosPoe2Tests.cs"
+    ],
+    "test": "TattoosPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-48",
+    "title": "Toggle Bonded effects on a tattoo with no ordinary modifiers",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Tattoo accepts a cell whose only effects are Bonded. TattooStats adds those lines conditionally. With item data loaded, TattoosPoe2Tests.The_clients_rules_say_what_goes_in checks eligibility by class and level.",
+    "task": "Define a synthetic rune with only a Bonded effect for the selected tattoo class. Place it without the Bonded grant, allocate the grant, refund it and re-enter with the tattoo present.",
+    "verify": "The legal placement consumes one rune. The effect appears exactly once with the grant and clears when it goes. Toggle and reload do not replace or consume the tattoo.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Tattoos.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Equipment.cs",
+      "tests/GameServer.Core.Tests/TattoosPoe2Tests.cs"
+    ],
+    "test": "TattoosPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-49",
+    "title": "Reconcile tattoos restored after a catalogue eligibility change",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Saved tattoo cells restore when a type has Socketable data. Tattoo also checks Type, Tattoo and Bound. With item data loaded, TattoosPoe2Tests.Without_the_passive_nothing_goes_there_and_what_is_there_counts_for_nothing varies the enabling passive.",
+    "task": "Save a valid tattoo, then load a revised synthetic catalogue retaining the hash and socket data but withdrawing tattoo eligibility. Try a fresh placement, an unrelated save and a return to the first catalogue.",
+    "verify": "Compare the restored item, active effect and rune count with fresh placement under each catalogue. Show whether the revised table loses data or admits a bonus unavailable to new placements.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Items.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Tattoos.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Equipment.cs",
+      "tests/GameServer.Core.Tests/TattoosPoe2Tests.cs"
+    ],
+    "test": "TattoosPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-50",
+    "title": "Close just the bonus coin slots on a passive refund",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "OpenCoinSlots can expand from two to four. HoldsCoin checks the positions that would close. With coin modifiers loaded, AssassinCoinsPoe2Tests.A_refund_or_another_ascendancy_waits_for_the_coins removes the holder itself.",
+    "task": "In a synthetic tree, keep the contracts passive and refund an independent extra-slot grant with a coin in the last cell and holes below it. Move the coin to a surviving slot and repeat, then reload.",
+    "verify": "The high cell blocks the first edit regardless of coin count. The second succeeds without moving lower coins, the closed cell refuses placement and only the retained rolls count.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.AssassinCoins.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Passives.cs",
+      "tests/GameServer.Core.Tests/AssassinCoinsPoe2Tests.cs"
+    ],
+    "test": "AssassinCoinsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-51",
+    "title": "Handle an incomplete pair of coin affixes at boss death",
+    "priority": "P2",
+    "kind": "Regression",
+    "evidence": "MakeCoin rolls a prefix and then a suffix with that prefix present. With coin modifiers loaded, AssassinCoinsPoe2Tests.A_unique_boss_drops_a_coin_only_with_the_node checks a successful two-mod drop.",
+    "task": "Use a synthetic coin pool with a prefix but no compatible suffix, then add a legal suffix. Finish the same unique encounter in each fixture with a separate guaranteed drop.",
+    "verify": "The incomplete pool yields no partial coin and still settles the encounter and other loot. The complete pool yields one unidentified corrupted magic coin with two compatible rolls.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.AssassinCoins.cs",
+      "src/GameServer.Core/World/Poe2ModTable.cs",
+      "tests/GameServer.Core.Tests/AssassinCoinsPoe2Tests.cs"
+    ],
+    "test": "AssassinCoinsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-52",
+    "title": "Recheck a saved coin's level gate after re-entry",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "CoinSlotTakes checks RequiredLevel on placement. Restore accepts a coin type and AddCoinStats scans open cells. With coin modifiers loaded, AssassinCoinsPoe2Tests.Two_coins_can_be_worn_and_give_their_stats_with_the_node reloads two eligible coins.",
+    "task": "Load a saved open slot containing a rolled coin with a higher required level than the synthetic character. Compare against placement of that exact item, then level up and retry.",
+    "verify": "Trace the reconstructed requirement, contribution to the sheet, ability to move the coin and save contents. Report any difference between an equipped load and fresh placement at the same level.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Items.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.AssassinCoins.cs",
+      "tests/GameServer.Core.Tests/AssassinCoinsPoe2Tests.cs"
+    ],
+    "test": "AssassinCoinsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-53",
+    "title": "Update the coin bonus per rune when tattoos become dormant",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "SocketedRunes adds tattoos while TattooSockets is enabled. With coin modifiers loaded, AssassinCoinsPoe2Tests.Each_worn_rune_gives_resistance_with_its_coin contrasts runes and idols in body armour.",
+    "task": "With synthetic stats, keep the per-rune coin and an equipment rune active. Disable and re-enable the tattoo grant without moving the stored tattoo. Inspect both resistance calculation and stat messages.",
+    "verify": "The tattoo contributes one increment only while enabled, the equipment contribution stays constant and re-entry agrees. No duplicate tattoo or phantom increment remains.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.AssassinCoins.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Equipment.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Tattoos.cs",
+      "tests/GameServer.Core.Tests/AssassinCoinsPoe2Tests.cs"
+    ],
+    "test": "AssassinCoinsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-54",
+    "title": "Release one of two overlapping disconnected-passive grants",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Unconnected unions free nodes from sockets and HoldsNodes tests what is newly cut by removal. With the jewel layout loaded, TreeJewelsPoe2Tests.A_jewel_opens_unconnected_passives_in_its_radius_and_stays_while_one_is_taken tries to take the sole opening jewel.",
+    "task": "Let two legal jewel radii overlap at an isolated allocated node in a synthetic tree. Remove one, try the other, then connect the node to a normal class route and retry.",
+    "verify": "The redundant source can leave. The last one stays until the normal route exists. A failed pickup preserves cursor, rolls and node stats, and reloading the final tree keeps the route.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TreeJewels.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Items.cs",
+      "src/GameServer.Core/World/Poe2PassiveTree.cs",
+      "tests/GameServer.Core.Tests/TreeJewelsPoe2Tests.cs"
+    ],
+    "test": "TreeJewelsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-55",
+    "title": "Compare direct jewel replacement with an equivalent in-place reroll",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Placement checks HoldsNodes on the outgoing jewel alone. StaysInTree temporarily installs the proposed result. With crafting tiers loaded, CraftingPlacesPoe2Tests.A_jewel_that_passives_hang_on_keeps_them checks a reroll with dependent passives.",
+    "task": "Use a synthetic jewel supporting a disconnected node. Compare placing another legal jewel that preserves reach with a currency change yielding the same reach. Include a replacement that loses reach.",
+    "verify": "Record acceptance, cursor and socket contents, currency spent, connection set and save callbacks. Distinguish rejection of an equivalent swap from necessary protection against stranding a node.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Items.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TreeJewels.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Currency.cs",
+      "tests/GameServer.Core.Tests/CraftingPlacesPoe2Tests.cs"
+    ],
+    "test": "CraftingPlacesPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-56",
+    "title": "Refresh a non-unique jewel's reach when the active set changes",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "MakeTreeJewelEffects derives wider from ActiveAllocations. The cache key uses item revisions, node count, key sum and tree. With the jewel layout loaded, TreeJewelsPoe2Tests.The_phylactery_doubles_its_jewel_and_the_leylines_widen_a_radius starts with the widening node present.",
+    "task": "Invalidate or distinguish cached effects when the active radius bonus changes. Use a synthetic set-specific bonus and put a small passive just beyond normal reach. Warm both sets, swap back and repeat.",
+    "verify": "Each set matches an independent cold entry for the same active set. Only the widened set gains the edge modifier. A unique jewel at the same distance remains unaffected.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TreeJewels.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Passives.cs",
+      "src/GameServer.Core/World/Poe2JewelSockets.cs",
+      "tests/GameServer.Core.Tests/TreeJewelsPoe2Tests.cs"
+    ],
+    "test": "TreeJewelsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-57",
+    "title": "Distinguish an inactive allocation from an unallocated passive for jewel copying",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "The copy pass uses _passives.ContainsKey while ActiveAllocations filters by weapon set. With the unique jewel table loaded, TreeJewelsPoe2Tests.Against_the_Darkness_silences_allocated_small_passives_and_grants_the_unallocated compares allocated and missing small passives.",
+    "task": "Use a synthetic copying jewel and put one nearby passive on only the second set. Swap, refund it, then allocate it on the shared tree. Repeat with the silencing modifier present.",
+    "verify": "Map the direct and copied contributions separately for active, inactive, absent and shared ownership. Demonstrate any missing or double contribution and compare with reload in each state.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TreeJewels.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Passives.cs",
+      "tests/GameServer.Core.Tests/TreeJewelsPoe2Tests.cs"
+    ],
+    "test": "TreeJewelsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-58",
+    "title": "Order competing elemental transformations on one passive",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "JewelEffects.Transform uses TryAdd per source stat. With jewel slots available, the Granted helper in RadiusJewelsPoe2Tests.Every_radius_modifier_counts_on_each_allocated_passive_inside keeps a single transform for each passive.",
+    "task": "Overlap two synthetic conversion jewels whose input lists share one element but differ on another. Give the covered node all three source stats. Reverse socket indices separately from saved item order.",
+    "verify": "Report destination totals by original source under both interpretations and both socket orders. The same indexed layout must replay identically regardless of serialization order.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TreeJewels.cs",
+      "src/GameServer.Core/World/Poe2Passives.cs",
+      "tests/GameServer.Core.Tests/RadiusJewelsPoe2Tests.cs"
+    ],
+    "test": "RadiusJewelsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-59",
+    "title": "Keep radius scans valid for unsorted distance rows",
+    "priority": "P2",
+    "kind": "Implementation",
+    "evidence": "Poe2JewelSockets.Load retains input order. Several radius scans stop at the first distant node. With the jewel layout loaded, TreeJewelsPoe2Tests.A_radius_jewel_reaches_as_far_as_the_clients_multiplier_lets_it uses the generated distance list.",
+    "task": "Normalize slot and keystone distances at load or reject nonmonotonic lists explicitly. Supply a synthetic file with an out-of-range row before two valid neighbours, including equal distances and a closer one.",
+    "verify": "A shuffled fixture either fails with a location-specific diagnostic or yields the same bonuses and available nodes as the ordered one. A valid list must keep both tied neighbours.",
+    "files": [
+      "src/GameServer.Core/World/Poe2JewelSockets.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TreeJewels.cs",
+      "tests/GameServer.Core.Tests/TreeJewelsPoe2Tests.cs"
+    ],
+    "test": "TreeJewelsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-60",
+    "title": "Align ring boundaries for radius bonuses and disconnected allocation",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Reach derives an inner edge from ring data or minimum radius difference. Unconnected and MakeTreeJewelEffects apply the bounds separately. With the jewel layout loaded, TreeJewelsPoe2Tests.From_Nothing_opens_the_passives_round_the_keystone_it_names checks a named keystone's neighbourhood.",
+    "task": "Use an ordinary socket with a synthetic ring that both permits disconnected allocation and adds a stat. Place nodes exactly on and just outside both scaled bounds, including a width that clamps the inner edge to zero.",
+    "verify": "Eligibility and the bonus agree at both inclusive edges. Nodes in the hole and beyond the outer edge receive neither. Reload preserves the same boundaries.",
+    "files": [
+      "src/GameServer.Core/World/Poe2JewelSockets.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TreeJewels.cs",
+      "tests/GameServer.Core.Tests/TreeJewelsPoe2Tests.cs"
+    ],
+    "test": "TreeJewelsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-61",
+    "title": "Trace radius additions before and after a timeless conquest",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "MakeTreeJewelEffects orders jewels by cell and skips already conquered nodes. Modifiers concatenates Added after Instead. With timeless jewel data loaded, TreeJewelsPoe2Tests.A_timeless_jewel_conquers_the_passives_in_its_radius compares a single timeless jewel with bare nodes.",
+    "task": "Cover one notable with a replacement conquest and a separate additive radius modifier. Exchange the two cells while preserving coverage. Compare with single-jewel controls using a fixed synthetic conquest table.",
+    "verify": "Report original, replaced and added lines by cell order, including the effective sheet. Establish whether a pre-conquest addition survives when the reverse order suppresses it.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TreeJewels.cs",
+      "src/GameServer.Core/World/Poe2Passives.cs",
+      "src/GameServer.Core/World/Poe2TimelessJewels.cs",
+      "tests/GameServer.Core.Tests/TreeJewelsPoe2Tests.cs"
+    ],
+    "test": "TreeJewelsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-62",
+    "title": "Select timeless replacements within the declared revision window",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Conquer filters replacement skills by inclusive revision bounds and conqueror. With replacement skills loaded, the jewel builder in TimelessJewelsPoe2Tests.A_notable_becomes_one_of_the_conquerors_notables fixes the revision at one.",
+    "task": "Load synthetic disjoint replacement rows for the same type and version plus a high-weight row for a different conqueror. Test both ends of the windows and a gap without an eligible replacement.",
+    "verify": "Each endpoint yields only its eligible row. The gap retains the original node and any independent additions. Repeating the same input is deterministic.",
+    "files": [
+      "src/GameServer.Core/World/Poe2TimelessJewels.cs",
+      "tests/GameServer.Core.Tests/TimelessJewelsPoe2Tests.cs"
+    ],
+    "test": "TimelessJewelsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-63",
+    "title": "Count one multi-tag item toward two jewel affinities",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Poe2UniqueJewels.Count combines tag masks per item and increments each set bit. With the unique jewel table loaded, TreeJewelsPoe2Tests.An_affinity_grants_one_bonus_more_for_each_equipped_item_with_a_modifier_of_its_kind adds and removes gear for a fire affinity.",
+    "task": "Track two affinity kinds in a synthetic item table. Equip an item with one mod carrying both tags and another repeating one tag. Replace it with gear sharing only the repeated tag, then restore it.",
+    "verify": "The dual item contributes one to each counter. Replacement removes one bonus without doubling the survivor. Each tracking key is sent once per kind and the restored counts match fresh entry.",
+    "files": [
+      "src/GameServer.Core/World/Poe2UniqueJewels.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TreeJewels.cs",
+      "tests/GameServer.Core.Tests/TreeJewelsPoe2Tests.cs"
+    ],
+    "test": "TreeJewelsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-64",
+    "title": "Refresh mixed Grand Spectrum bonuses after removing one jewel",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "MakeTreeJewelEffects totals stackable counts then expands each matching stat. With the jewel layout loaded, TreeJewelsPoe2Tests.The_Adorned_raises_corrupted_magic_jewels_and_Grand_Spectrum_counts_its_kind compares one and three copies of a life roll.",
+    "task": "Use synthetic stackable jewels granting different per-jewel stats. Remove a middle one, fill its cell with an unrelated jewel and reinsert the original. Compare each resulting sheet and emitted changes to a fresh session.",
+    "verify": "All surviving lines scale by the remaining stack count, the removed base line disappears and an ordinary replacement does not contribute. Reinsertion restores the original amounts exactly.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TreeJewels.cs",
+      "src/GameServer.Core/World/Poe2Passives.cs",
+      "tests/GameServer.Core.Tests/TreeJewelsPoe2Tests.cs"
+    ],
+    "test": "TreeJewelsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-65",
+    "title": "Check unique limits when identifying an already socketed jewel",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "UniqueName needs an identified unique. TreeSocketTakes counts others by that name and StaysInTree compares eligibility around a change. With crafting tiers loaded, CraftingPlacesPoe2Tests.A_jewel_in_the_tree_is_refused_what_a_worn_item_is uses currency on a socketed jewel.",
+    "task": "Use a disposable catalogue with a named limit of one and an occupied matching socket. Try placing and identifying another copy in a different cell, then load the equivalent saved layout and compare with identification in the bag.",
+    "verify": "Record the first gate on each route, scroll use, item identity and effective bonuses. Show whether a second named effect can become active and whether a refused operation preserves both copies.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TreeJewels.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Currency.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Items.cs",
+      "tests/GameServer.Core.Tests/CraftingPlacesPoe2Tests.cs"
+    ],
+    "test": "CraftingPlacesPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
   }
 ]

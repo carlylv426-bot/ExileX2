@@ -530,6 +530,26 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [BUILD-43](https://ehco.github.io/ExileX2/#BUILD-43) | P1 | Investigation | Recount support colours when a granted skill is removed | — |
 | [BUILD-44](https://ehco.github.io/ExileX2/#BUILD-44) | P2 | Regression | Rebuild evicted passive modifier entries after equal-size edits | — |
 | [BUILD-45](https://ehco.github.io/ExileX2/#BUILD-45) | P1 | Regression | Let overlapping stat sources survive removal of one passive | — |
+| [BUILD-46](https://ehco.github.io/ExileX2/#BUILD-46) | P1 | Investigation | Audit shared rune limits across tattoos and removable gear | — |
+| [BUILD-47](https://ehco.github.io/ExileX2/#BUILD-47) | P1 | Regression | Keep a tattoo when a masterwork upgrade is ineligible | — |
+| [BUILD-48](https://ehco.github.io/ExileX2/#BUILD-48) | P1 | Regression | Toggle Bonded effects on a tattoo with no ordinary modifiers | — |
+| [BUILD-49](https://ehco.github.io/ExileX2/#BUILD-49) | P1 | Investigation | Reconcile tattoos restored after a catalogue eligibility change | — |
+| [BUILD-50](https://ehco.github.io/ExileX2/#BUILD-50) | P1 | Regression | Close just the bonus coin slots on a passive refund | — |
+| [BUILD-51](https://ehco.github.io/ExileX2/#BUILD-51) | P2 | Regression | Handle an incomplete pair of coin affixes at boss death | — |
+| [BUILD-52](https://ehco.github.io/ExileX2/#BUILD-52) | P1 | Investigation | Recheck a saved coin's level gate after re-entry | — |
+| [BUILD-53](https://ehco.github.io/ExileX2/#BUILD-53) | P1 | Regression | Update the coin bonus per rune when tattoos become dormant | — |
+| [BUILD-54](https://ehco.github.io/ExileX2/#BUILD-54) | P1 | Regression | Release one of two overlapping disconnected-passive grants | — |
+| [BUILD-55](https://ehco.github.io/ExileX2/#BUILD-55) | P1 | Investigation | Compare direct jewel replacement with an equivalent in-place reroll | — |
+| [BUILD-56](https://ehco.github.io/ExileX2/#BUILD-56) | P1 | Implementation | Refresh a non-unique jewel's reach when the active set changes | — |
+| [BUILD-57](https://ehco.github.io/ExileX2/#BUILD-57) | P1 | Investigation | Distinguish an inactive allocation from an unallocated passive for jewel copying | — |
+| [BUILD-58](https://ehco.github.io/ExileX2/#BUILD-58) | P1 | Investigation | Order competing elemental transformations on one passive | — |
+| [BUILD-59](https://ehco.github.io/ExileX2/#BUILD-59) | P2 | Implementation | Keep radius scans valid for unsorted distance rows | — |
+| [BUILD-60](https://ehco.github.io/ExileX2/#BUILD-60) | P1 | Regression | Align ring boundaries for radius bonuses and disconnected allocation | — |
+| [BUILD-61](https://ehco.github.io/ExileX2/#BUILD-61) | P1 | Investigation | Trace radius additions before and after a timeless conquest | — |
+| [BUILD-62](https://ehco.github.io/ExileX2/#BUILD-62) | P1 | Regression | Select timeless replacements within the declared revision window | — |
+| [BUILD-63](https://ehco.github.io/ExileX2/#BUILD-63) | P1 | Regression | Count one multi-tag item toward two jewel affinities | — |
+| [BUILD-64](https://ehco.github.io/ExileX2/#BUILD-64) | P1 | Regression | Refresh mixed Grand Spectrum bonuses after removing one jewel | — |
+| [BUILD-65](https://ehco.github.io/ExileX2/#BUILD-65) | P1 | Investigation | Check unique limits when identifying an already socketed jewel | — |
 
 ### [Monsters & bosses](https://ehco.github.io/ExileX2/#BOSS)
 

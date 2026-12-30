@@ -121,7 +121,7 @@ public class SprintFallPoe2Tests
         Assert.InRange(fight.IndexOf(StunPoe2.AllHitsStunYouKey, 1), 0, hit);
         var stunned = HitBytes.Behind(fight.Sent[hit].Message, InstanceCombatPoe2.StatsUpdate(Player, [(StunPoe2.IsHeavyStunnedKey, 1)]));
         Assert.True(fight.Sent.FindIndex(s => s.Message.SequenceEqual(stunned)) > hit);
-        Assert.Contains(fight.Sent, s => s.Message.SequenceEqual(SprintPoe2Tests.SprintStats(false)));
+        Assert.Contains(fight.Sent, s => s.Message.SequenceEqual(HitBytes.Behind(fight.Sent[hit].Message, SprintPoe2Tests.SprintStats(false))));      // the hit ends it
     }
 
     [Fact]

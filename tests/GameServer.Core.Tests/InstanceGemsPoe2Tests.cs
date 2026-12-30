@@ -425,7 +425,9 @@ public class InstanceGemsPoe2Tests
         Assert.Empty(inventorySaves);
         Assert.Equal(6115u, ActiveRow());
 
-        Assert.NotEmpty(session.Handle(Upgrade(valid.Hash), 2));
+        // Heard and seen once: 0x31f, the gem's colour behind the header byte.
+        string[] sent = [.. session.Handle(Upgrade(valid.Hash), 2).Select(m => Convert.ToHexString(m))];
+        Assert.Equal($"031F00{gem.Colour:X2}", Assert.Single(sent, m => m.StartsWith("031F")));
         Assert.Equal(missing.Hash, Assert.Single(session.MainInventory).Item.TypeHash);
         Assert.Single(inventorySaves);
         Assert.Equal([Poe2Gems.Encode(gem.Row, 3, 0), linked], Assert.Single(saves));
@@ -674,7 +676,7 @@ public class InstanceGemsPoe2Tests
 
             Assert.Empty(session.Handle(Raise(gem.Kind == Poe2Gems.SkillKind ? Poe2Gems.SpiritKind : Poe2Gems.SkillKind), 0));
             Assert.Equal([Poe2Gems.Encode(gem.Row, 1, 0)], session.Gems);
-            Assert.Equal(["00DE", "00DE", "02F9"], Ids(session.Handle(Raise(gem.Kind), 0)));
+            Assert.Equal(["031F", "00DE", "00DE", "02F9"], Ids(session.Handle(Raise(gem.Kind), 0)));   // the recorded order
             Assert.Equal([Poe2Gems.Encode(gem.Row, 2, 0)], session.Gems);
         }
     }

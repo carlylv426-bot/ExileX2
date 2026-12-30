@@ -479,6 +479,7 @@ public sealed partial class InstanceSessionPoe2
         if (level <= socketed.Level || !socketed.Gem.HasLevel(level)) return [];
         var messages = new List<byte[]>();
         if (from.Take(uncutEntry.Id, 1) is not { } taken) return [];
+        if (GemLevelHeard) messages.Add(InstanceGemsPoe2.GemLevelUp(socketed.Gem.Colour));   // recorded before the items (0xde, 0xde, 0x2f9)
         messages.Add(taken);
         _gems[slot] = (socketed.Gem, level);
         messages.AddRange(RenewSlottedGem(target.Id, slot));
@@ -486,6 +487,9 @@ public sealed partial class InstanceSessionPoe2
         GemsAndItemsChanged();
         return messages;
     }
+
+    /// <summary>Whether a gem raised with an uncut gem is heard and seen (env <c>Game_POE2_GEM_LEVEL_SOUND</c>, on unless "0").</summary>
+    public static bool GemLevelHeard { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_GEM_LEVEL_SOUND") != "0";
 
     // A changed gem of a skill slot: its item again (0xde: a new id) and its skill (an Actor update adding the same id
     // replaces it).

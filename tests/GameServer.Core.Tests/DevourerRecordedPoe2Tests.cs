@@ -120,16 +120,21 @@ public class DevourerRecordedPoe2Tests() : IDisposable
     }
 
     // The client plays a burrow of 125 cells at most (its class's own limit) and drops a longer one; officially 60 to 118.
-    [Theory]
-    [InlineData(5)]
-    [InlineData(11)]
-    public void No_burrow_is_longer_than_the_client_plays(int seed)
+    // (How many a fight has is the luck of its seed, 10 to 18 of them over twenty: together, more than ten a fight.)
+    [Fact]
+    public void No_burrow_is_longer_than_the_client_plays()
     {
-        if (Fight(300, seed, Far) is not { } seen) return;
-        var acts = Of(seen, Act1BossScripts.Devourer);
-        var ways = acts.Zip(acts.Skip(1)).Where(p => p.First.Skill == Burrow).Select(p => Cells(p.First.From, p.Second.From)).ToList();
-        Assert.True(ways.Count > 10, $"{ways.Count}");
-        Assert.All(ways, w => Assert.InRange(w, 50, 124.5));
+        int[] seeds = [5, 7, 11];
+        int burrows = 0;
+        foreach (int seed in seeds)
+        {
+            if (Fight(300, seed, Far) is not { } seen) return;
+            var acts = Of(seen, Act1BossScripts.Devourer);
+            var ways = acts.Zip(acts.Skip(1)).Where(p => p.First.Skill == Burrow).Select(p => Cells(p.First.From, p.Second.From)).ToList();
+            Assert.All(ways, w => Assert.InRange(w, 50, 124.5));
+            burrows += ways.Count;
+        }
+        Assert.True(burrows > 10 * seeds.Length, $"{burrows}");
     }
 
     // The client starts his shot from 100 cells at most and holds one told from farther off (5 of 5 at 106 to 115); officially his farthest was 94.

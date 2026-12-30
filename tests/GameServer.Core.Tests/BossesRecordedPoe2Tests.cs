@@ -485,10 +485,17 @@ public partial class BossesRecordedPoe2Tests : IDisposable
         finally { InstanceSessionPoe2.ClipFaces = before; }
     }
 
-    [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    public void The_Rust_King_takes_turns_and_raises_his_army_twice(int seed)
+    [Fact]
+    public void The_Rust_King_takes_turns_and_raises_his_army_twice()
+    {
+        // (How often he does the same twice is counted over the fights together: one has five to eleven such pairs, and one more or less is the luck of its seed.)
+        var turns = new Dictionary<string, (int Same, int Pairs)> { ["RustKingMeleeClawSwipe"] = default, ["RustKingMeleeWeaponSlash"] = default };
+        foreach (int seed in new[] { 1, 2, 3, 4 }) RustKingFight(seed, turns);
+        // (Recorded: one of twelve such pairs was of one kind.)
+        foreach (var (turn, (same, pairs)) in turns) Assert.True(same * 4 <= pairs, $"{turn}: {same} of {pairs}");
+    }
+
+    private static void RustKingFight(int seed, Dictionary<string, (int Same, int Pairs)> turns)
     {
         // (She stays where she stands: his swings would take her about, SwingPushPoe2Tests. The rain's count below has his skeletons' blows in it: before they
         // come one sword of the nine hits her, with or without the push.)
@@ -502,11 +509,10 @@ public partial class BossesRecordedPoe2Tests : IDisposable
         Assert.True(army.Count == 2, all);
         Assert.InRange(army[0].Life, 0.5, 0.66);
         Assert.InRange(army[1].Life, 0.15, 0.29);
-        foreach (string turn in new[] { "RustKingMeleeClawSwipe", "RustKingMeleeWeaponSlash" })
+        foreach (string turn in turns.Keys.ToList())
         {
-            // (Recorded: one of twelve such pairs was of one kind.)
             var next = seen.Acts.Zip(seen.Acts.Skip(1)).Where(p => p.First.Skill == turn && p.Second.Skill.StartsWith("RustKingMelee", StringComparison.Ordinal)).ToList();
-            Assert.True(next.Count(p => p.Second.Skill == turn) * 4 <= next.Count, all);
+            turns[turn] = (turns[turn].Same + next.Count(p => p.Second.Skill == turn), turns[turn].Pairs + next.Count);
             var after = seen.Acts.Zip(seen.Acts.Skip(1)).Where(p => p.First.Skill == turn).Select(p => p.Second.At - p.First.At).Order().ToList();
             Assert.True(after[after.Count / 2] < 1.31 + 0.1, turn + " " + string.Join(" ", after.Select(a => a.ToString("0.00"))) + "\n" + all);
         }

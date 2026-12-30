@@ -13556,5 +13556,386 @@
     "needs": [],
     "done": false,
     "proof": ""
+  },
+  {
+    "id": "BOSS-62",
+    "title": "Choose a healing target by missing life share across unequal allies",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "HurtAlly orders eligible monsters by current life divided by maximum life. With the healing table loaded, MonsterHealsPoe2Tests.A_healing_move_heals_who_stands_at_its_place checks the effect at the healing location.",
+    "task": "Give a synthetic healer a short-radius action. Place two wounded allies with opposite rankings by remaining points and remaining fraction, an enemy, a daemon and a worse case just out of range. Reverse roster order.",
+    "verify": "The action reaches the eligible ally with the smaller fraction in both rosters. Excluded candidates and a sufficiently distant second ally receive no healing.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MonsterRecovery.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MonsterSkills.cs",
+      "src/GameServer.Core/World/Poe2MonsterHeals.cs",
+      "tests/GameServer.Core.Tests/MonsterHealsPoe2Tests.cs"
+    ],
+    "test": "MonsterHealsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BOSS-63",
+    "title": "Resolve a travelling heal after the caster dies",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "The callback for HealMonsters requires a living caster only when flight time is zero. With the healing table loaded, MonsterHealsPoe2Tests.A_healing_move_heals_who_stands_at_its_place checks which allies stand at the place.",
+    "task": "Create an in-memory thrown heal and a stationary control with the same delay. Kill each caster after launch and exchange two wounded allies at the landing point before contact.",
+    "verify": "Only the positive-flight case resolves after death. The new occupant gains the effect once at contact and the departed ally receives none.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MonsterSkills.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MonsterRecovery.cs",
+      "tests/GameServer.Core.Tests/MonsterHealsPoe2Tests.cs"
+    ],
+    "test": "MonsterHealsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BOSS-64",
+    "title": "Integrate overlapping monster recovery effects through a late tick",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "MonsterRegenTick intersects each named healing interval with elapsed time and carries a fractional gain per monster. MonsterHealsPoe2Tests.A_fight_reset_removes_the_healing_rate_only_from_the_returning_monster tests clearing one monster’s rate on reset.",
+    "task": "Apply two distinct synthetic heals to a low-maximum-life monster with staggered starts and expiries. Compare fine ticks with one tick crossing both expiries, then give a final small heal that consumes the remainder.",
+    "verify": "Both schedules agree with the summed time intersections and the same final whole life. No finished rate remains and empty updates cannot spend a fraction twice.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MonsterRecovery.cs",
+      "src/GameServer.Core/World/Poe2MonsterHeals.cs",
+      "tests/GameServer.Core.Tests/MonsterHealsPoe2Tests.cs"
+    ],
+    "test": "MonsterHealsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BOSS-65",
+    "title": "Measure monster recovery on a moving edge of consecrated ground",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "MonsterRegenTick samples ground coverage at now and multiplies the strongest covering rate by the elapsed interval. With the healing table loaded, MonsterHealsPoe2Tests.Magnus_consecrates_the_ground_his_slam_hits checks ground at the slam.",
+    "task": "Move a wounded synthetic monster into, between and out of overlapping grounds of unequal strength. Replay the path with regular and delayed ticks, including a stationary control.",
+    "verify": "Compare recovery to residence times and the strongest covering rate. Quantify any gain outside the path or loss between samples and distinguish it from rounding.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MonsterRecovery.cs",
+      "tests/GameServer.Core.Tests/MonsterHealsPoe2Tests.cs"
+    ],
+    "test": "MonsterHealsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BOSS-66",
+    "title": "Clear freeze without shortening an unrelated monster action lock",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "CureMonster resets FreeAt and NextDecision only when equal to the old freeze deadline. MonsterHealsPoe2Tests.A_monster_cleanse_removes_both_chills_and_freeze_even_without_a_visible_buff checks removal of frozen and chilled status.",
+    "task": "Freeze two constructed monsters. Give one a later action commitment and the other only a freeze delay. Cleanse both with a synthetic heal and step across both former deadlines.",
+    "verify": "Both unfreeze immediately. The idle monster can decide again while the independently committed monster waits for its own deadline and never replays the interrupted state.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MonsterRecovery.cs",
+      "tests/GameServer.Core.Tests/MonsterHealsPoe2Tests.cs"
+    ],
+    "test": "MonsterHealsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BOSS-67",
+    "title": "Restart a healing nova warning after the player leaves its range",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "NovaTick removes _nextNova and ends the warning when proximity is lost. With the healing table loaded, MonsterHealsPoe2Tests.The_nova_heals_the_pack_and_not_its_bearer keeps the player near the bearer.",
+    "task": "Use a synthetic healing nova with helpers absent. Cross out of aggro range during its warning. Return before the cancelled cast would have landed and track healing, warning and recovery penalty.",
+    "verify": "No heal or player penalty occurs at the abandoned deadline. A new full warning precedes one pulse on return and the next interval starts from that pulse.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MonsterRecovery.cs",
+      "src/GameServer.Core/World/Poe2MonsterHeals.cs",
+      "tests/GameServer.Core.Tests/MonsterHealsPoe2Tests.cs"
+    ],
+    "test": "MonsterHealsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BOSS-68",
+    "title": "Keep a damaged shield’s recharge delay across an aura increase",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "ShieldMaximumChanged carries the old Counted timestamp when the maximum grows. MonsterShieldPoe2Tests.The_aura_gives_its_allies_shield_that_fills_and_goes_with_its_bearer starts with a full native shield and adds capacity.",
+    "task": "Damage a shielded monster, bring the shield aura into range during the recharge delay, then remove it while the current shield remains below the native cap. Decode maximum and current updates.",
+    "verify": "Capacity changes cannot refill the loss or restart the timer. Recharge begins on the original clock and uses the maximum active at the measured step. Both reported pools match the session.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MonsterShield.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MonsterMods.cs",
+      "tests/GameServer.Core.Tests/MonsterShieldPoe2Tests.cs"
+    ],
+    "test": "MonsterShieldPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BOSS-69",
+    "title": "Resume a partially recharged monster shield after leaving sight",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "MonsterShieldTick advances the accounting time while a monster is away. ShieldAtCreation can send a current value below the object’s maximum. MonsterShieldPoe2Tests.It_recharges_four_seconds_after_its_last_loss keeps its target present.",
+    "task": "Start a shield recharge on a synthetic monster, take it out of visibility for several regular beats and bring it back. Compare creation updates and new gains against the same observed intervals without the away time.",
+    "verify": "No hidden interval is paid back on return. The first visible state includes the partial pool and exactly the visible recharge time contributes to subsequent ticks.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MonsterShield.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MonsterMods.cs",
+      "tests/GameServer.Core.Tests/MonsterShieldPoe2Tests.cs"
+    ],
+    "test": "MonsterShieldPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BOSS-70",
+    "title": "Consume a corpse during its ground warning without targeting a missing object",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "GroundAnnounced tests _usedCorpses at the delayed end of the warning and separately schedules the blast and patch. When the fixture is ready, WarningsPoe2Tests.A_ground_on_death_builds_up_on_the_corpse_first keeps the owner corpse present.",
+    "task": "Give a monster a synthetic ground warning and consume its corpse between creation of the warning and the scheduled blast. Track the warning object, patch origin and remaining messages against an intact control.",
+    "verify": "The spent case omits the owner-dependent EndWarning update. The blast and patch still occur once at the original location and the warning object is removed exactly once.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Warnings.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MonsterMods.cs",
+      "tests/GameServer.Core.Tests/WarningsPoe2Tests.cs"
+    ],
+    "test": "WarningsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BOSS-71",
+    "title": "Keep elemental hit feedback when a block removes the physical part",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "BlockedByMonster masks the tracked hit differently when all damage falls below one and when only the physical share does. HitBuildupPoe2Tests.A_monster_blocks_by_its_own_modifiers_and_still_takes_the_stun verifies the block flag and life loss for whole hits.",
+    "task": "Track a mixed synthetic hit whose passed total is positive but physical component falls below one. Compare a full block and a partial block with a surviving physical component, keeping a separate previous hit buffer.",
+    "verify": "The current block bit is set, only surviving type bits remain and life loss agrees with the floored total. A previously tracked hit keeps its original flags.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MonsterBlock.cs",
+      "tests/GameServer.Core.Tests/HitBuildupPoe2Tests.cs"
+    ],
+    "test": "HitBuildupPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BOSS-72",
+    "title": "Consume a fallen pack member before the rare can revive it",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "RevivedByRare checks _usedCorpses at the scheduled time. MonsterModsPoe2Tests+Session.The_pack_of_a_rare_that_revives_stands_up_again_until_it_dies leaves a corpse available while its rare lives.",
+    "task": "Kill two members of one revival band. Spend one corpse between death and the callback, leaving the other intact. Track removal, recreation and kill rewards through the following death.",
+    "verify": "Only the unspent corpse stands up at its death cell. The spent corpse is never reclaimed or removed twice and a second kill of the revived member yields no new reward.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.RevivesMinions.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Buffs.cs",
+      "tests/GameServer.Core.Tests/MonsterModsPoe2Tests.cs"
+    ],
+    "test": "MonsterModsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BOSS-73",
+    "title": "Place a moving monster’s ground trail at the previous qualifying position",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "The trail loop requires elapsed time and displacement since the last mark, then uses last.Where. When the fixture is ready, MonsterModsPoe2Tests+Effects.The_supported_mods_are_the_allied_auras_Hinder_and_the_grounds checks that the trail modifier is supported.",
+    "task": "Move a synthetic bearer far enough before the timer, then far too little after a successful patch. Complete the next qualifying leg and kill the bearer while the first patch remains.",
+    "verify": "Each patch appears once at the previous qualifying location. A failed gate does not move the origin, existing ground expires on schedule and death creates no additional trail.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MonsterMods.cs",
+      "src/GameServer.Core/World/Poe2MonsterModEffects.cs",
+      "tests/GameServer.Core.Tests/MonsterModsPoe2Tests.cs"
+    ],
+    "test": "MonsterModsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BOSS-74",
+    "title": "Resolve immunity after two rare pulses choose the same ally",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "HelperPulses writes a single rare index to _immuneFrom per ally. ImmunityEnds removes buffs owned by the given rare. When the fixture is ready, MonsterHelpersPoe2Tests.The_immunity_ends_with_its_rare ends one source.",
+    "task": "Create two synthetic delayed pulse helpers with staggered immunity periods. Kill the older or newer source during overlap and land fixed hits across both original end times.",
+    "verify": "Report the displayed owner, effective immunity and blocked damage after each event. Distinguish replacement from fallback to an earlier grant and identify any stale buff.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MonsterHelpers.cs",
+      "src/GameServer.Core/World/Poe2ModHelpers.cs",
+      "tests/GameServer.Core.Tests/MonsterHelpersPoe2Tests.cs"
+    ],
+    "test": "MonsterHelpersPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BOSS-75",
+    "title": "Catch moving allies once per growing regeneration wave",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "HelperWave keeps a taken set and checks current cells against each increasing radius. When the fixture is ready, MonsterHelpersPoe2Tests.A_healing_nova_leaves_out_an_ally_that_is_out_of_sight excludes a stationary ally out of sight.",
+    "task": "Construct a growing pulse. Move one ally through its expanding edge twice, another into a previously covered inner cell and a third beyond final reach. Follow grants through a second wave.",
+    "verify": "Each reachable ally receives one grant at its first qualifying step in each wave. Retreat and re-entry within a wave never refresh its timer and the distant control remains unchanged.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MonsterHelpers.cs",
+      "src/GameServer.Core/World/Poe2ModHelpers.cs",
+      "tests/GameServer.Core.Tests/MonsterHelpersPoe2Tests.cs"
+    ],
+    "test": "MonsterHelpersPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BOSS-76",
+    "title": "Compare healing nova dispatch with and without a matching helper",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "NovaTick skips a matching mod helper when helpers are enabled. RecoveryDebuffed also checks _spores. With the healing table loaded, MonsterHealsPoe2Tests.The_nova_slows_the_players_life_recovery_for_four_seconds measures the recovery penalty with the helpers switch set both ways.",
+    "task": "Pair synthetic native nova data with a matching helper, an unrelated helper and no helper. Record warnings, healing callbacks and effective life and shield recovery throughout one cast and expiry.",
+    "verify": "Show which path owns each cast and both recovery modifiers. A matching helper must not duplicate the native grant, and switching off helpers must leave a usable native cast.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MonsterRecovery.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MonsterHelpers.cs",
+      "src/GameServer.Core/World/Poe2MonsterHeals.cs",
+      "src/GameServer.Core/World/Poe2ModHelpers.cs",
+      "tests/GameServer.Core.Tests/MonsterHealsPoe2Tests.cs"
+    ],
+    "test": "MonsterHealsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BOSS-77",
+    "title": "Resume the weaker mana siphon after the strongest ring leaves",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "RingHolds chooses the largest damage rate, rebuilds one player effect and resets its mana fraction on change. When the fixture is ready, MonsterHelpersPoe2Tests.A_mana_siphon_ends_with_its_rare removes the single rare.",
+    "task": "Overlap two constructed rings with deliberately different damage and mana rates. Remove the stronger one midway through a fractional drain, then walk inside the remaining ring’s safe centre.",
+    "verify": "Exactly one active effect follows the strongest source. The remaining rate takes over without inherited fractional debt and both damage and drain stop in the centre.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MonsterHelpers.cs",
+      "src/GameServer.Core/World/Poe2ModHelpers.cs",
+      "tests/GameServer.Core.Tests/MonsterHelpersPoe2Tests.cs"
+    ],
+    "test": "MonsterHelpersPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BOSS-78",
+    "title": "Reuse the only dormant mirage without spending cooldown on a failed spawn",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "MirageOfHit sets ReadyAt only after finding a dormant matching clone. With clone varieties loaded, MonsterHelpersPoe2Tests.A_hit_brings_a_lightning_mirage supplies four clone entries for one rare.",
+    "task": "Use two constructed rares and one shared eligible clone. Force a second trigger while occupied, release the clone early and trigger on the waiting rare before the failed attempt’s nominal cooldown ends. Advance through the old expiry.",
+    "verify": "Exhaustion costs no successful spawn or cooldown. The clone can be reused immediately, the first expiry cannot remove the newer clone and only one live incarnation exists at each step.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MonsterHelpers.cs",
+      "src/GameServer.Core/World/Poe2ModHelpers.cs",
+      "tests/GameServer.Core.Tests/MonsterHelpersPoe2Tests.cs"
+    ],
+    "test": "MonsterHelpersPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BOSS-79",
+    "title": "Limit a moving helper blast to its first intersecting band",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "HelperBlast schedules geometric bands sharing a done flag. When the fixture is ready, MonsterHelpersPoe2Tests.Eight_seconds_after_the_rare_noticed_the_player_four_beams_and_four_blasts counts beam and blast messages.",
+    "task": "Drive a single synthetic expanding blast and a player path crossing two bands. Compare it with a player reaching only a later band and one entering behind the final band.",
+    "verify": "The first qualifying intersection sends one hit and one damage charge per blast. Later bands cannot repeat a hit and a late entrant behind the wave is untouched.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MonsterHelpers.cs",
+      "src/GameServer.Core/World/Poe2GeometryAttack.cs",
+      "tests/GameServer.Core.Tests/MonsterHelpersPoe2Tests.cs"
+    ],
+    "test": "MonsterHelpersPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BOSS-80",
+    "title": "Trace an essence orb’s remaining work after its helper vanishes",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "OrbComes schedules object clip events separately. OrbNova checks h.Gone before launch while its flight callback checks player life. With prison data loaded, EssencePrisonPoe2Tests.A_cold_essence_brings_its_helper_with_orbs_and_a_nova ends the rare after both novas.",
+    "task": "Using a synthetic orb definition, remove the helper before nova launch and again in a separate run just after launch. Follow its orb object and shots through scheduled expiry.",
+    "verify": "Provide clip, trigger, hit and removal timelines by object ID. Distinguish a lingering visual from a still-damaging flight and identify any event addressed to a removed helper.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.EssenceHelpers.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MonsterHelpers.cs",
+      "src/GameServer.Core/World/Poe2ModHelpers.cs",
+      "tests/GameServer.Core.Tests/EssencePrisonPoe2Tests.cs"
+    ],
+    "test": "EssencePrisonPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BOSS-81",
+    "title": "Aim an essence nova from a fixed orb at a moving bearer",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "HelperKeepsUp changes the helper cell while OrbNova computes its first angle from the placed orb to the helper at launch. With prison data loaded, EssencePrisonPoe2Tests.A_cold_essence_brings_its_helper_with_orbs_and_a_nova checks creation and trigger timing.",
+    "task": "Using synthetic geometry, move the bearer after placement, launch the nova and turn the bearer again in flight. Put stationary targets in separate runs along the old, launch and later bearings at distances that separate spokes.",
+    "verify": "The trigger retains the orb origin and launch-time aim. Contact follows that radial pattern through the later turn. A wall on a qualifying spoke blocks the hit.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.EssenceHelpers.cs",
+      "src/GameServer.Core/World/Poe2ModHelpers.cs",
+      "tests/GameServer.Core.Tests/EssencePrisonPoe2Tests.cs"
+    ],
+    "test": "EssencePrisonPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
   }
 ]

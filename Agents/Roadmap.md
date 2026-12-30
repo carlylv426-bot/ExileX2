@@ -536,6 +536,26 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [BOSS-59](https://ehco.github.io/ExileX2/#BOSS-59) | P2 | Regression | Swing Ekbab’s attacks along his own heading | — |
 | [BOSS-60](https://ehco.github.io/ExileX2/#BOSS-60) | P1 | Investigation | Read boss arena sizes from their rooms | — |
 | [BOSS-61](https://ehco.github.io/ExileX2/#BOSS-61) | P1 | Regression | Reach every Act 4 and Act 5 boss with a melee character | — |
+| [BOSS-62](https://ehco.github.io/ExileX2/#BOSS-62) | P1 | Regression | Choose a healing target by missing life share across unequal allies | — |
+| [BOSS-63](https://ehco.github.io/ExileX2/#BOSS-63) | P1 | Regression | Resolve a travelling heal after the caster dies | — |
+| [BOSS-64](https://ehco.github.io/ExileX2/#BOSS-64) | P1 | Regression | Integrate overlapping monster recovery effects through a late tick | — |
+| [BOSS-65](https://ehco.github.io/ExileX2/#BOSS-65) | P1 | Investigation | Measure monster recovery on a moving edge of consecrated ground | — |
+| [BOSS-66](https://ehco.github.io/ExileX2/#BOSS-66) | P1 | Regression | Clear freeze without shortening an unrelated monster action lock | — |
+| [BOSS-67](https://ehco.github.io/ExileX2/#BOSS-67) | P1 | Regression | Restart a healing nova warning after the player leaves its range | — |
+| [BOSS-68](https://ehco.github.io/ExileX2/#BOSS-68) | P1 | Regression | Keep a damaged shield’s recharge delay across an aura increase | — |
+| [BOSS-69](https://ehco.github.io/ExileX2/#BOSS-69) | P1 | Regression | Resume a partially recharged monster shield after leaving sight | — |
+| [BOSS-70](https://ehco.github.io/ExileX2/#BOSS-70) | P1 | Regression | Consume a corpse during its ground warning without targeting a missing object | — |
+| [BOSS-71](https://ehco.github.io/ExileX2/#BOSS-71) | P1 | Regression | Keep elemental hit feedback when a block removes the physical part | — |
+| [BOSS-72](https://ehco.github.io/ExileX2/#BOSS-72) | P1 | Regression | Consume a fallen pack member before the rare can revive it | — |
+| [BOSS-73](https://ehco.github.io/ExileX2/#BOSS-73) | P1 | Regression | Place a moving monster’s ground trail at the previous qualifying position | — |
+| [BOSS-74](https://ehco.github.io/ExileX2/#BOSS-74) | P1 | Investigation | Resolve immunity after two rare pulses choose the same ally | — |
+| [BOSS-75](https://ehco.github.io/ExileX2/#BOSS-75) | P1 | Regression | Catch moving allies once per growing regeneration wave | — |
+| [BOSS-76](https://ehco.github.io/ExileX2/#BOSS-76) | P1 | Investigation | Compare healing nova dispatch with and without a matching helper | — |
+| [BOSS-77](https://ehco.github.io/ExileX2/#BOSS-77) | P1 | Regression | Resume the weaker mana siphon after the strongest ring leaves | — |
+| [BOSS-78](https://ehco.github.io/ExileX2/#BOSS-78) | P1 | Regression | Reuse the only dormant mirage without spending cooldown on a failed spawn | — |
+| [BOSS-79](https://ehco.github.io/ExileX2/#BOSS-79) | P1 | Regression | Limit a moving helper blast to its first intersecting band | — |
+| [BOSS-80](https://ehco.github.io/ExileX2/#BOSS-80) | P1 | Investigation | Trace an essence orb’s remaining work after its helper vanishes | — |
+| [BOSS-81](https://ehco.github.io/ExileX2/#BOSS-81) | P1 | Regression | Aim an essence nova from a fixed orb at a moving bearer | — |
 
 ### [Vendors & stash](https://ehco.github.io/ExileX2/#TRADE)
 

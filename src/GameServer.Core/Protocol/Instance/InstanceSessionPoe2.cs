@@ -1493,7 +1493,7 @@ public sealed partial class InstanceSessionPoe2
         sent.AddRange(TalkTick(now));
         sent.AddRange(WaypointTick(now));
         sent.AddRange(CheckpointTick(now));
-        sent.AddRange(ReachedRefillTick(now));
+        sent.AddRange(WaypointRefillTick(now));
         sent.AddRange(ChestTick(now));
         sent.AddRange(StrongboxTick(now));
         sent.AddRange(ObeliskFightTick(now));

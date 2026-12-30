@@ -752,6 +752,13 @@ their names. In G2_3 the marker (855, 3925) is walkable but in a corridor below 
 at `entrance` (863, 3943) it is in full view (real client).
 
 A checkpoint may stand 7 to 11 cells from any ground; a player revived there lands on the first ring with ground, up to 20 cells away.
+
+**Checkpoints, waypoints and the well.** Recorded on the official server, 28 and 29 December 2026, 1.0.1. A checkpoint lights from 40 cells as the
+crow flies (41 cases, 36.8 to 40.1), the type CheckpointRadius60 from 60 (4 cases); some before a boss's arena lit from 134 to 139, why was not
+found. It refills life, mana, flasks and charms once, when it lights (14 of 14 with something missing), and not when the player comes by
+again (0 of 15). A town's waypoint refills nothing (0 of 10); outside a town one case did, once a visit here. The healing well plays its light
+on the player and its sound at every click (15 of 15, 7 with nothing missing; `0x2ff` pack 829, `0x2fe` the well, Well_UseAudio.ao), and is lit
+only while something is missing. `InstanceSessionPoe2.Checkpoints.cs`, `.Wells.cs`.
 `ArrivalCellsPoe2Tests` checks the arrivals of every campaign area on the real levels (`LE2_STAGE`; `LE2_ARRIVALS` writes the list).
 
 ### Riverbank to Clearfell Encampment

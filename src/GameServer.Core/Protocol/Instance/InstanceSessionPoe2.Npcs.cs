@@ -104,7 +104,7 @@ public sealed partial class InstanceSessionPoe2
         }
         if (_objects[ServerObjectIndex(t.Npc)!.Value].IsHealingWell)
         {
-            foreach (var m in UseHealingWell()) yield return m;   // InstanceSessionPoe2.Wells.cs
+            foreach (var m in UseHealingWell(t.Npc, now)) yield return m;   // InstanceSessionPoe2.Wells.cs
             yield break;
         }
         if (_objects[ServerObjectIndex(t.Npc)!.Value].IsStash)

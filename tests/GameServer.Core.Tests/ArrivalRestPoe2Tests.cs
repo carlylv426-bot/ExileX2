@@ -4,7 +4,8 @@ using GameServer.Core.World;
 namespace GameServer.Core.Tests;
 
 /// <summary>The monsters rest until the player's first act in the area (InstanceSessionPoe2.Monsters.cs, HoldMonsters).</summary>
-public class ArrivalRestPoe2Tests
+[Collection(SharedState.Name)]
+public class ArrivalRestPoe2Tests : SharedState
 {
     private static InstanceSessionPoe2 Entered()
     {
@@ -19,11 +20,11 @@ public class ArrivalRestPoe2Tests
     }
 
     // When the monster first does anything, looked at every 33 ms from 10 s to 16 s.
-    private static double FirstDeed(InstanceSessionPoe2 session, double actsAt)
+    private static double FirstDeed(InstanceSessionPoe2 session, double actsAt, double until = 16)
     {
         string monster = session.MonsterId(0).ToString("X8");
         bool acted = false;
-        for (double t = 10; t < 16; t += 0.033)
+        for (double t = 10; t < until; t += 0.033)
         {
             if (!acted && t >= actsAt) { acted = true; session.Handle(Convert.FromHexString("006300BF4C00000000"), t); }
             var sent = session.Tick(t);
@@ -37,8 +38,22 @@ public class ArrivalRestPoe2Tests
     [InlineData(12)]
     public void They_begin_with_her_first_step(double steps) => Assert.InRange(FirstDeed(Entered(), steps), steps, steps + 1.1);
 
+    // Recorded 29 Dec 2026: she stood for 48.82 s, the protection was gone 0.05 s after her first act.
     [Fact]
-    public void They_do_not_wait_for_ever_for_one_who_only_stands() => Assert.InRange(FirstDeed(Entered(), double.PositiveInfinity), 13, 14.1);
+    public void They_wait_for_one_who_only_stands()
+    {
+        Assert.True(double.IsNaN(FirstDeed(Entered(), double.PositiveInfinity, 58)));
+        Assert.InRange(FirstDeed(Entered(), 58.82, 61), 58.82, 59.92);
+    }
+
+    [Fact]
+    public void With_the_switch_off_they_wait_three_seconds()
+    {
+        bool was = InstanceSessionPoe2.RestsUntilHerAct;
+        InstanceSessionPoe2.RestsUntilHerAct = false;
+        try { Assert.InRange(FirstDeed(Entered(), double.PositiveInfinity), 13, 14.1); }
+        finally { InstanceSessionPoe2.RestsUntilHerAct = was; }
+    }
 
     // After a resurrection too.
     [Fact]

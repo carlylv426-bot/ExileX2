@@ -218,7 +218,7 @@ public sealed partial class InstanceSessionPoe2
     }
 
     // The one-time reward of a clicked object (Poe2GemRewards), as a chest gives its own.
-    private IEnumerable<byte[]> DropUseReward(ServerObjectPoe2 o, double now)
+    private IEnumerable<byte[]> DropUseReward(ServerObjectPoe2 o, double now, bool falls = true)
     {
         if (MapRun is null && Poe2GemRewards.Bells.FirstOrDefault(b => b.Bell == o.TypePath) is { } bell && _itemTypes.TryGetValue(bell.Item, out var orb))
         {
@@ -246,7 +246,33 @@ public sealed partial class InstanceSessionPoe2
             uint id = _nextItemId++;
             _groundItems[id] = ground;
             if (rewards.FirstOrDefault(r => ReferenceEquals(r.Item, item)).Flag is { } once) _gemRewards[id] = once;
-            foreach (var m in GroundItemMessage(id, ground)) yield return m;
+            foreach (var m in GroundItemMessage(id, ground, falls)) yield return m;
+        }
+    }
+
+    // What lay on the ground when its instance ended, and whose source does nothing a second time: the one-time reward of a used object (the
+    // urns' ring) and the coin of a passed test. It lies there again once the player is near, until the character has had it, as the Essence below.
+    // Ours: nothing recorded says what the official server does. Each once a visit. Not the hanged man's gem: its only flag is set as it falls
+    // (GallowsHangingBodyDropped), so nothing tells whether it was taken.
+    private readonly HashSet<string> _leftBehind = [];
+
+    private IEnumerable<byte[]> LeftBehindTick(double now)
+    {
+        if (MapRun is not null || _playerLife <= 0 || _pausedAt is not null) yield break;
+        var at = Walk.Cell(now);
+        for (int t = 0; t < ArenaTests.Count; t++)
+        {
+            var (test, x, y, _) = ArenaTests[t];
+            if (test.Drop is not { } drop || !_questFlags.Contains(test.Passed) || _leftBehind.Contains(drop) || Distance(at, (x, y)) > Poe2QuestObjects.DropRadius) continue;
+            _leftBehind.Add(drop);
+            foreach (var m in DropQuestItemAt(x, y, drop, falls: false)) yield return m;
+        }
+        // Of the three urns the nearest: which one was used, no flag tells.
+        foreach (var o in _objects.Where(o => Distance(at, (o.GridX, o.GridY)) <= Poe2QuestObjects.DropRadius).OrderBy(o => Distance(at, (o.GridX, o.GridY))).ToList())
+        {
+            if (Poe2QuestObjects.Uses.GetValueOrDefault(o.TypePath) is not { Sets.Length: > 0 } use || !use.Sets.All(_questFlags.Contains)
+                || Poe2GemRewards.FlagOf(_area?.Id, o.TypePath) is not { } flag || !_leftBehind.Add(flag)) continue;
+            foreach (var m in DropUseReward(o, now, falls: false)) yield return m;
         }
     }
 

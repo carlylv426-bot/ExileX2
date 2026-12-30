@@ -240,6 +240,26 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [WORLD-58](https://ehco.github.io/ExileX2/#WORLD-58) | P1 | Regression | Ignore an old connection closing after the same field was reassigned | — |
 | [WORLD-59](https://ehco.github.io/ExileX2/#WORLD-59) | P1 | Investigation | Trace a reconnect with an older town ticket after a field transfer | — |
 | [WORLD-60](https://ehco.github.io/ExileX2/#WORLD-60) | P1 | Regression | Keep the replacement login link when the first login is forgotten | — |
+| [WORLD-61](https://ehco.github.io/ExileX2/#WORLD-61) | P1 | Regression | Decode signed cell heights across palette boundaries | — |
+| [WORLD-62](https://ehco.github.io/ExileX2/#WORLD-62) | P1 | Regression | Align turned sub-tile height samples with their walking cells | — |
+| [WORLD-63](https://ehco.github.io/ExileX2/#WORLD-63) | P1 | Regression | Reuse one hull in different orientations without sharing a plane selection | — |
+| [WORLD-64](https://ehco.github.io/ExileX2/#WORLD-64) | P1 | Regression | Keep projectile passage when all four walking corners close | — |
+| [WORLD-65](https://ehco.github.io/ExileX2/#WORLD-65) | P1 | Regression | Combine crossing falloffs at an empty tile corner | — |
+| [WORLD-66](https://ehco.github.io/ExileX2/#WORLD-66) | P1 | Regression | Stamp a rotated hull extension into its neighbouring tile | — |
+| [WORLD-67](https://ehco.github.io/ExileX2/#WORLD-67) | P1 | Implementation | Reject incomplete hull planes before stamping any cells | — |
+| [WORLD-68](https://ehco.github.io/ExileX2/#WORLD-68) | P1 | Regression | Resolve layer and walk flags from different ancestors | — |
+| [WORLD-69](https://ehco.github.io/ExileX2/#WORLD-69) | P1 | Implementation | Stop cyclic base tiles before recursive field lookup | — |
+| [WORLD-70](https://ehco.github.io/ExileX2/#WORLD-70) | P1 | Implementation | Reject a recursive tile list without losing repeated includes | — |
+| [WORLD-71](https://ehco.github.io/ExileX2/#WORLD-71) | P1 | Regression | Intersect tile restrictions before indexing replacement candidates | — |
+| [WORLD-72](https://ehco.github.io/ExileX2/#WORLD-72) | P1 | Investigation | Trace a transition found only in the first mesh of a tile | — |
+| [WORLD-73](https://ehco.github.io/ExileX2/#WORLD-73) | P1 | Regression | Drop a spawner mirror only on a tile with unconstrained edges | — |
+| [WORLD-74](https://ehco.github.io/ExileX2/#WORLD-74) | P1 | Regression | Match nested sub-tile poses between object and doodad placement | — |
+| [WORLD-75](https://ehco.github.io/ExileX2/#WORLD-75) | P2 | Regression | Choose a reskin separately for each active mesh | — |
+| [WORLD-76](https://ehco.github.io/ExileX2/#WORLD-76) | P1 | Regression | Carry the room header’s monster exclusion into cell space | — |
+| [WORLD-77](https://ehco.github.io/ExileX2/#WORLD-77) | P1 | Regression | Read the overlap field across the room header layout change | — |
+| [WORLD-78](https://ehco.github.io/ExileX2/#WORLD-78) | P1 | Regression | Remove a turned tile from a covered cell and use the vacated area | — |
+| [WORLD-79](https://ehco.github.io/ExileX2/#WORLD-79) | P1 | Regression | Normalise tile heights inside an offset graph view | — |
+| [WORLD-80](https://ehco.github.io/ExileX2/#WORLD-80) | P2 | Regression | Respect locked ground vertices when ordinary checks are disabled | — |
 
 ### [Campaign & quests](https://ehco.github.io/ExileX2/#QUEST)
 

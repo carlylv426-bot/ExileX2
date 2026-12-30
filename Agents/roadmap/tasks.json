@@ -11274,5 +11274,384 @@
     "needs": [],
     "done": false,
     "proof": ""
+  },
+  {
+    "id": "WORLD-61",
+    "title": "Decode signed cell heights across palette boundaries",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "SubTileWalk.HeightAt selects one of three packed palette layouts by length and casts to sbyte. Poe2LaterActsTests.A_poe2_tile_over_a_base_tile_reads_its_own_fields_only checks a tile over a base.",
+    "task": "Encode the same asymmetric 23 by 23 height field in the one-, two- and four-bit formats and as raw cells. Include negative heights, the last partial byte and a constant tile.",
+    "verify": "Every decoded cell matches the independent signed reference, including cells straddling a packed byte and the last cell. A missing height map reads as zero.",
+    "files": [
+      "src/GameServer.Data/Terrain/Generation/Walkability.cs",
+      "src/GameServer.Data/Terrain/Generation/CellHeights.cs",
+      "tests/GameServer.Data.Tests/Poe2LaterActsTests.cs"
+    ],
+    "test": "Poe2LaterActsTests",
+    "suite": "Data",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-62",
+    "title": "Align turned sub-tile height samples with their walking cells",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "CellHeights.Sub and Walkability.Build independently select a sub-tile by transformed offsets. LevelGenerationTests.TurnedVertexLookupUndoesThePlacement follows vertices through orientation changes.",
+    "task": "Use a rectangular multi-tile fixture with a distinctive raised cell and a matching blocked cell per sub-tile. Apply every allowed rotation and reflection with a nonzero entry offset in height.",
+    "verify": "The elevated and blocked cells coincide at independently transformed coordinates. Only the height gains the entry offset. Missing sub-tile data leaves no neighbouring height in its place.",
+    "files": [
+      "src/GameServer.Data/Terrain/Generation/CellHeights.cs",
+      "src/GameServer.Data/Terrain/Generation/Walkability.cs",
+      "src/GameServer.Data/Terrain/Generation/TileGrid.cs",
+      "tests/GameServer.Data.Tests/LevelGenerationTests.cs"
+    ],
+    "test": "LevelGenerationTests",
+    "suite": "Data",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-63",
+    "title": "Reuse one hull in different orientations without sharing a plane selection",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Build caches decompressed bytes by sub-tile identity and selects the plane per placement. LevelGenerationTests.HullPlaneFollowsTheOrientationMasks checks Plane in isolation.",
+    "task": "Place the same sub-tile object twice with orientations selecting different masks. Encode different low and high nibbles and include an orientation served by the fallback mask.",
+    "verify": "Walk and projectile values at each transformed landmark match that placement's selected plane. Reversing placement order yields the same two grids.",
+    "files": [
+      "src/GameServer.Data/Terrain/Generation/Walkability.cs",
+      "src/GameServer.Data/Terrain/Generation/TileGrid.cs",
+      "tests/GameServer.Data.Tests/LevelGenerationTests.cs"
+    ],
+    "test": "LevelGenerationTests",
+    "suite": "Data",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-64",
+    "title": "Keep projectile passage when all four walking corners close",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Walkability.Build counts closed corners before deciding which channels of a hull to stamp. LevelGenerationTests.WalkHullBlocksBothPoe2Layers checks a doodad that blocks both channels.",
+    "task": "Close the fourth corner on a hull with a walkable centre and a separate projectile slit. Compare with a three-corner control and an adjacent open tile.",
+    "verify": "The fourth corner closes the walking centre and adds the expected walking margin. The projectile slit and its neighbours retain the hull values in both runs.",
+    "files": [
+      "src/GameServer.Data/Terrain/Generation/Walkability.cs",
+      "src/GameServer.Data/Terrain/Generation/TileGrid.cs",
+      "tests/GameServer.Data.Tests/LevelGenerationTests.cs"
+    ],
+    "test": "LevelGenerationTests",
+    "suite": "Data",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-65",
+    "title": "Combine crossing falloffs at an empty tile corner",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Blocked blends horizontal and vertical margins using RaiseColumn after SetRow. LevelGenerationTests.EmptyEntryBlocksAndFallsOffIntoItsNeighbour checks one straight boundary.",
+    "task": "Surround an empty cell of a tile grid with placed neighbours on perpendicular sides. Map the diagonal overlap of the two four-cell margins and repeat against the outer map edge.",
+    "verify": "The intersection uses the larger local falloff before combining with existing restrictions. It never increases an already lower cell value. Edge clipping leaves the opposite side unchanged.",
+    "files": [
+      "src/GameServer.Data/Terrain/Generation/Walkability.cs",
+      "src/GameServer.Data/Terrain/Generation/TileGrid.cs",
+      "tests/GameServer.Data.Tests/LevelGenerationTests.cs"
+    ],
+    "test": "LevelGenerationTests",
+    "suite": "Data",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-66",
+    "title": "Stamp a rotated hull extension into its neighbouring tile",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Stamp maps cells using X0 and Y0, including negative offsets, then clamps to grid bounds. LevelGenerationTests.EmptyEntryBlocksAndFallsOffIntoItsNeighbour checks generated margins without a hull extending across a seam.",
+    "task": "Use a supplied hull whose only blocker is in the extension beyond its left edge. Rotate it to face a neighbour with an existing, different blocker and place a second copy at a map edge.",
+    "verify": "Check exact affected cells in both layers against the transformed extension. The two blockers combine by minimum, and clamping at the map edge never wraps to another row.",
+    "files": [
+      "src/GameServer.Data/Terrain/Generation/Walkability.cs",
+      "tests/GameServer.Data.Tests/LevelGenerationTests.cs"
+    ],
+    "test": "LevelGenerationTests",
+    "suite": "Data",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-67",
+    "title": "Reject incomplete hull planes before stamping any cells",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "Stamp checks the selected plane length only when its index is nonzero. LevelGenerationTests.HullPlaneFollowsTheOrientationMasks checks mask choice without passing bytes to the stamper.",
+    "task": "Validate that a complete selected plane is available for every index. Build a small fixture with a valid compressed block containing fewer cells than its declared footprint, beside an exact-size control.",
+    "verify": "Both first and later incomplete planes produce a consistent data error before cell iteration. No array bounds exception escapes. An exact plane still produces the expected walk and projectile maps.",
+    "files": [
+      "src/GameServer.Data/Terrain/Generation/Walkability.cs",
+      "tests/GameServer.Data.Tests/LevelGenerationTests.cs"
+    ],
+    "test": "LevelGenerationTests",
+    "suite": "Data",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-68",
+    "title": "Resolve layer and walk flags from different ancestors",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "WalkFlags follows the base when the tile lacks its own hull. Layer consults LayerOf and may inherit independently. Poe2TileFileTests.A_tile_over_a_base_tile_keeps_its_own_vertices_whatever_follows_them tests vertex ownership through one overlay.",
+    "task": "Create a three-level in-memory tile chain where the middle tile owns a layer and the last owns only a hull. Repeat the lookups in several orders with a shared cache.",
+    "verify": "The final tile has its own walk flags, the middle layer and the inherited key. Looking up siblings first does not change any value and the base record remains unchanged.",
+    "files": [
+      "src/GameServer.Data/Terrain/Generation/TerrainCache.cs",
+      "src/GameServer.Data/Terrain/Generation/Walkability.cs",
+      "tests/GameServer.Data.Tests/Poe2TileFileTests.cs"
+    ],
+    "test": "Poe2TileFileTests",
+    "suite": "Data",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-69",
+    "title": "Stop cyclic base tiles before recursive field lookup",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "TerrainCache.Get stores a value after parsing it. ParseTile, Walk, WalkFlags and Layer can follow base paths recursively. Poe2TileFileTests.A_tile_over_a_base_tile_keeps_its_own_vertices_whatever_follows_them supplies a finite base.",
+    "task": "Detect revisits along an active inheritance chain in each entry point. Use two in-memory tiles that delegate to each other with a case change and two valid siblings sharing a base.",
+    "verify": "Every cyclic lookup stops with a diagnostic naming the repeated tile. After a failure the same cache can still resolve the valid siblings in either order.",
+    "files": [
+      "src/GameServer.Data/Terrain/Generation/TerrainCache.cs",
+      "src/GameServer.Data/Terrain/Generation/Walkability.cs",
+      "tests/GameServer.Data.Tests/Poe2TileFileTests.cs"
+    ],
+    "test": "Poe2TileFileTests",
+    "suite": "Data",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-70",
+    "title": "Reject a recursive tile list without losing repeated includes",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "TileList expands an include with AddRange on another call to TileList. Poe2DungeonStageTests.A_tile_lists_weight_may_touch_the_name reads a weighted line directly.",
+    "task": "Track the active list paths while expanding relative includes. Test a nested back edge and a diamond where both arms deliberately include the same leaf among local lines.",
+    "verify": "The back edge produces a bounded file error with its include chain. The diamond returns both leaf occurrences in source order with each weight and orientation mask intact.",
+    "files": [
+      "src/GameServer.Data/Terrain/Generation/TerrainCache.cs",
+      "tests/GameServer.Data.Tests/Poe2DungeonStageTests.cs"
+    ],
+    "test": "Poe2DungeonStageTests",
+    "suite": "Data",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-71",
+    "title": "Intersect tile restrictions before indexing replacement candidates",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "TileStore files ordinary tiles under each permitted turn and passes the combined mask separately to PostUnique. RandomDoodadsPoe2Tests.A_post_unique_tile_may_take_the_place_of_any_tile_of_its_key_in_the_rectangle exercises a replacement by key.",
+    "task": "Load a rectangular pair with overlapping and disjoint line and tile masks. Probe exact and flattened keys and try replacing a matching placement using the same masks.",
+    "verify": "Only orientations in the intersection are selectable by either route. A disjoint mask admits no replacement. An unrestricted tile keeps all turns allowed by its line.",
+    "files": [
+      "src/GameServer.Data/Terrain/Generation/TerrainCache.cs",
+      "src/GameServer.Data/Terrain/Generation/LevelGenerator.cs",
+      "src/GameServer.Data/Terrain/Generation/PostUniqueTiles.cs",
+      "tests/GameServer.Data.Tests/RandomDoodadsPoe2Tests.cs"
+    ],
+    "test": "RandomDoodadsPoe2Tests",
+    "suite": "Data",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-72",
+    "title": "Trace a transition found only in the first mesh of a tile",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "TileObjects assigns the result of each readable mesh file in turn. HasTransition searches that result and SecondObjects, while AreaObjects can enumerate sub-tiles by index. LevelGenerationTests.A_waypoint_a_tile_places_has_its_records_own_model places one waypoint.",
+    "task": "Give one active mesh a transition and another only decoration or an empty record list. Exchange mesh order together with slot indices to preserve the physical layout.",
+    "verify": "Tabulate detection, enumeration and placed coordinates for each order. Identify the first decision that drops or duplicates a transition, or show agreement with the active slots.",
+    "files": [
+      "src/GameServer.Data/Terrain/Generation/TerrainCache.cs",
+      "src/GameServer.Data/Terrain/Generation/AreaObjects.cs",
+      "src/GameServer.Data/Terrain/Generation/DoodadStage.cs",
+      "tests/GameServer.Data.Tests/LevelGenerationTests.cs"
+    ],
+    "test": "LevelGenerationTests",
+    "suite": "Data",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-73",
+    "title": "Drop a spawner mirror only on a tile with unconstrained edges",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Unmirrored searches both object lists and checks all four edges. Place clears the mirror bit before stamping entries and corners. LevelGenerationTests.PlacementCodesMapCells checks coordinate transforms alone.",
+    "task": "Place an asymmetric tile whose spawner is in the second file. Combine a turn and mirror with wildcard edges, then replace one edge with a real constraint and try a non-spawner control.",
+    "verify": "Only the unconstrained spawner loses the mirror. Entry offsets and labelled corner heights match the effective code, including the retained quarter turn.",
+    "files": [
+      "src/GameServer.Data/Terrain/Generation/TerrainCache.cs",
+      "src/GameServer.Data/Terrain/Generation/TileGrid.cs",
+      "tests/GameServer.Data.Tests/LevelGenerationTests.cs"
+    ],
+    "test": "LevelGenerationTests",
+    "suite": "Data",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-74",
+    "title": "Match nested sub-tile poses between object and doodad placement",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "SubTiles and SubTileDoodads each derive a span from continuation flags and swap its size for an odd slot code. LevelGenerationTests.A_waypoint_a_tile_places_has_its_records_own_model places an object without a nested span.",
+    "task": "Build a non-square span containing a marked object and a co-located doodad. Rotate the slot inside a reflected tile and include an empty slot and continuation slots pointing at the same mesh.",
+    "verify": "Each marker appears once at the independently composed world cell and facing. Continuations and the empty slot emit nothing. The doodad hull covers the expected transformed footprint.",
+    "files": [
+      "src/GameServer.Data/Terrain/Generation/AreaObjects.cs",
+      "src/GameServer.Data/Terrain/Generation/DoodadStage.cs",
+      "src/GameServer.Data/Terrain/Generation/Walkability.cs",
+      "tests/GameServer.Data.Tests/LevelGenerationTests.cs"
+    ],
+    "test": "LevelGenerationTests",
+    "suite": "Data",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-75",
+    "title": "Choose a reskin separately for each active mesh",
+    "priority": "P2",
+    "kind": "Regression",
+    "evidence": "SubTileObjects falls back to the normal object file when the alternate lookup returns null. LevelGenerationTests.Reskins_cache_the_mesh_records_but_resolve_each_tile_folder_separately resolves a cached alternate model in different tile folders.",
+    "task": "Use a tile with three occupied mesh slots. Supply one alternate list with a replacement, one empty alternate and one missing file. Query the ordinary and skinned variants through the same cache.",
+    "verify": "The skinned placement contains the replacement and the ordinary records for the missing alternate only. The empty alternate stays empty. The ordinary placement still has all three original lists.",
+    "files": [
+      "src/GameServer.Data/Terrain/Generation/TerrainCache.cs",
+      "src/GameServer.Data/Terrain/Generation/AreaObjects.cs",
+      "tests/GameServer.Data.Tests/LevelGenerationTests.cs"
+    ],
+    "test": "LevelGenerationTests",
+    "suite": "Data",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-76",
+    "title": "Carry the room header’s monster exclusion into cell space",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "HeaderNoMonsters looks between the tag and key for versions above 15. QuietOf converts placed room sizes to cells and reads killzone descriptions separately. Poe2RoomPointsTests.The_rooms_named_points_are_kept_with_their_lists checks point sections.",
+    "task": "Feed small modern and older room headers through the reader. Place a turned rectangular room away from the origin beside a room with only a killzone description and inspect the quiet-room records.",
+    "verify": "The qualifying header sets the exclusion independently of the killzone. Older or incomplete header fields do not set it. Each reported rectangle uses the placed dimensions and origin multiplied by 23.",
+    "files": [
+      "src/GameServer.Data/Terrain/Generation/TerrainCache.cs",
+      "src/GameServer.Data/Terrain/Generation/Poe2Level.cs",
+      "tests/GameServer.Data.Tests/Poe2RoomPointsTests.cs"
+    ],
+    "test": "Poe2RoomPointsTests",
+    "suite": "Data",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-77",
+    "title": "Read the overlap field across the room header layout change",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "HeaderOverlap advances one extra token before version 31. Overlays shrinks one exclusion mask when the tagged room agrees with the master. Poe2OverlayTests.ASpecialRoomLosesItsTagAndTakesOverlays uses a discarded special tag.",
+    "task": "Encode the same ordinary tagged room on both sides of the header change with distinct neighbouring numbers. Probe overlay eligibility at its rim and centre with matching and mismatching master values.",
+    "verify": "Both encodings give the same overlap. Only a match frees the rim under bit 4. Bit 8 still covers the whole room, and a mismatch keeps both masks full.",
+    "files": [
+      "src/GameServer.Data/Terrain/Generation/TerrainCache.cs",
+      "src/GameServer.Data/Terrain/Generation/Overlays.cs",
+      "tests/GameServer.Data.Tests/Poe2OverlayTests.cs"
+    ],
+    "test": "Poe2OverlayTests",
+    "suite": "Data",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-78",
+    "title": "Remove a turned tile from a covered cell and use the vacated area",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Remove subtracts the stored cell offsets and clears a rectangle using the oriented dimensions. LevelGenerationTests.PlacementCodesMapCells verifies the forward mapping.",
+    "task": "Surround a rotated rectangular tile with single tiles. Remove it through the far covered cell, remove the empty cell again and split the footprint between two smaller replacements.",
+    "verify": "Every old entry disappears and adjacent origins survive unchanged. The final entries and tile hash match a grid built directly with the replacements.",
+    "files": [
+      "src/GameServer.Data/Terrain/Generation/TileGrid.cs",
+      "tests/GameServer.Data.Tests/LevelGenerationTests.cs"
+    ],
+    "test": "LevelGenerationTests",
+    "suite": "Data",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-79",
+    "title": "Normalise tile heights inside an offset graph view",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "HeightLevels.Run picks the lowest origin in the view and SetHeight rewrites a whole footprint. Poe2TileFileTests.Outer_fill_tiles_take_the_masters_override_height checks a master override in the outer fill.",
+    "task": "Generate a sloping pair including a multi-cell tile in a local view and translate that view into a larger grid with a lower tile outside. Compare offsets, corners and covered entries after height fixing.",
+    "verify": "Both views have the same relative heights and a minimum origin offset of zero. Covered entries agree with their origin. Entries and corners strictly outside the view retain their previous values.",
+    "files": [
+      "src/GameServer.Data/Terrain/Generation/HeightLevels.cs",
+      "src/GameServer.Data/Terrain/Generation/TileGrid.cs",
+      "tests/GameServer.Data.Tests/Poe2TileFileTests.cs"
+    ],
+    "test": "Poe2TileFileTests",
+    "suite": "Data",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-80",
+    "title": "Respect locked ground vertices when ordinary checks are disabled",
+    "priority": "P2",
+    "kind": "Regression",
+    "evidence": "SetGround tests flag 4 independently of CheckGrounds and has wildcard and plain-ground exceptions. Poe2DungeonStageTests.A_room_gives_its_own_ground checks a room supplying its ground.",
+    "task": "Exercise ordinary and locked corners on a grid with checking disabled. Attempt incompatible ground, compatible plain pairs and a null write on a wildcard. Compare with an explicit forced clear.",
+    "verify": "An incompatible locked write fails without changing the vertex. The ordinary change and the compatible pairs succeed. An accepted null write preserves the old ground while an explicit forced clear removes it.",
+    "files": [
+      "src/GameServer.Data/Terrain/Generation/TileGrid.cs",
+      "tests/GameServer.Data.Tests/Poe2DungeonStageTests.cs"
+    ],
+    "test": "Poe2DungeonStageTests",
+    "suite": "Data",
+    "needs": [],
+    "done": false,
+    "proof": ""
   }
 ]

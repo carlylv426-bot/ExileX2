@@ -799,21 +799,31 @@ public class CosmeticLooksPoe2Tests : SharedState
         Assert.Equal((ushort)261, Poe2TownPortals.Of(who)!.Variation);
         Assert.Equal(AoA, Poe2TownPortals.Of(who)!.Model);
 
-        // Switching portal cosmetic live cleanly closes & removes the old portal and spawns a fresh one carrying AoB
-        // directly in Animated, with 0xb2 scheduled on the next tick.
+        // Switching portal cosmetic live immediately teleports off-screen, closes & removes the old portal (without
+        // spawning the new one on top of fading @orphan particles), then spawns the fresh portal carrying AoB after
+        // PortalSwapFadeSeconds with 0xb2 on the next tick.
         var switched = session.Handle(Pick(20, 12), 2);
-        uint nextPortalId = session.TownPortal!.Value.Id;
-        Assert.NotEqual(portalId, nextPortalId);
+        Assert.Null(session.TownPortal);
+        Assert.Contains(switched, m => m.SequenceEqual(InstanceMovementPoe2.Teleport(portalId, 0, 0)));
         Assert.Contains(switched, m => m.SequenceEqual(TownPortalPoe2.List([new(portalId, 0)])));
         Assert.Contains(switched, m => m.SequenceEqual(InstanceProtocolPoe2.RemoveObject(portalId)));
-        var expectedCreateB = InstanceProtocolPoe2.CreateObject(nextPortalId, InstanceEntities.ObjectTypeHash(PortalObjectPoe2.MetadataPath),
-            new PortalObjectPoe2(203, 200, PortalObjectPoe2.PlayerPortal, Look: PortalObjectPoe2.Opening, Model: AoB).Blob());
-        Assert.Contains(switched, m => m.SequenceEqual(expectedCreateB));
-        var afterSwap = new List<byte[]>();
-        for (double t = 2.033; t <= 2.2; t += 0.033) afterSwap.AddRange(session.Tick(t));
-        Assert.Contains(afterSwap, m => m.SequenceEqual(TownPortalPoe2.List([new(nextPortalId, camp, who, Variation: 203, Style: 0)])));
+        Assert.DoesNotContain(switched, m => Id(m) == InstanceProtocolPoe2.CreateObjectId);
         Assert.Equal((ushort)203, Poe2TownPortals.Of(who)!.Variation);
         Assert.Equal(AoB, Poe2TownPortals.Of(who)!.Model);
+
+        // Before the fade delay elapses, no portal is spawned yet; once elapsed, the new portal spawns with AoB on frame 0.
+        var beforeDue = new List<byte[]>();
+        for (double t = 1.25; t < 1.2 + InstanceSessionPoe2.PortalSwapFadeSeconds - 0.05; t += 0.1) beforeDue.AddRange(session.Tick(t));
+        Assert.DoesNotContain(beforeDue, m => Id(m) == InstanceProtocolPoe2.CreateObjectId);
+        var afterSwap = new List<byte[]>();
+        for (double t = 1.2 + InstanceSessionPoe2.PortalSwapFadeSeconds; t <= 1.4 + InstanceSessionPoe2.PortalSwapFadeSeconds; t += 0.033)
+            afterSwap.AddRange(session.Tick(t));
+        uint nextPortalId = session.TownPortal!.Value.Id;
+        Assert.NotEqual(portalId, nextPortalId);
+        var expectedCreateB = InstanceProtocolPoe2.CreateObject(nextPortalId, InstanceEntities.ObjectTypeHash(PortalObjectPoe2.MetadataPath),
+            new PortalObjectPoe2(203, 200, PortalObjectPoe2.PlayerPortal, Look: PortalObjectPoe2.Opening, Model: AoB).Blob());
+        Assert.Contains(afterSwap, m => m.SequenceEqual(expectedCreateB));
+        Assert.Contains(afterSwap, m => m.SequenceEqual(TownPortalPoe2.List([new(nextPortalId, camp, who, Variation: 203, Style: 0)])));
 
         // Town return portal also spawns with AoB directly in Animated on entry (zero default-portal flash in town).
         var townSession = new InstanceSessionPoe2(new PlayerObjectPoe2(200, 200, 100), walkSpeed: 10,

@@ -247,9 +247,10 @@ def main():
         look["portal"] = pid
         portals_count += 1
         poe2_native = bool(mtx_by_hash[h].get("_20"))
+        hideout_builtin = (mtx_by_hash[h].get("Id") or "").startswith("Metadata/Items/Hideout/")
         ao = r.get("AOFile") or r.get("MapAOFile") or ""
         ao_ok = bool(ao) and os.path.exists(dat.cached(ao))
-        if not poe2_native or not ao_ok:
+        if not poe2_native or hideout_builtin or not ao_ok:
             look["unsupported"] = True
             portals_unsupported += 1
         else:

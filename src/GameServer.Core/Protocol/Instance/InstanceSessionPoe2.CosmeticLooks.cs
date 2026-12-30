@@ -99,12 +99,8 @@ public sealed partial class InstanceSessionPoe2
         if (pickedSlot == Poe2CosmeticLooks.PortalSlot)
         {
             _stickyRandomPortal = 0;
-            if (TownPortalOn && _portal is { } standing)
-            {
-                ushort nextVar = ResolvePortalVariation();
-                if (nextVar != standing.Variation)
-                    foreach (var m in ReplaceStandingPortal(standing, nextVar)) yield return m;
-            }
+            if (TownPortalOn && (_portal is not null || _pendingPortalSwap is not null))
+                foreach (var m in ReplaceStandingPortal(ResolvePortalVariation())) yield return m;
         }
         if (SendEquipmentLook)
         {

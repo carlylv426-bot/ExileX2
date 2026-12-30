@@ -47,7 +47,7 @@ public class KnightOrdersPoe2Tests : SharedState
     }
 
     [Theory]
-    // Official server, 28 Dec 2026, 1.0.1: two cleaves struck, 0.994 and 1.076 s after their begin. Ours is told up to two frames before the contact (QueuedHitLeadSeconds).
+    // Official server, 28 Dec 2026, 1.0.1: two cleaves struck, 0.994 and 1.076 s after their begin. Ours is told up to a frame before the contact (MonsterHitLeadSeconds).
     [InlineData("SkeletalKnightCleave", 0.93, 1.10)]
     [InlineData("GASkeletalKnightShieldBash", 1.10, 1.23)]      // not in that recording: its clip's contact (1.164 s), read in the client
     public void A_knights_blow_lands_at_its_moment_in_either_form(string effect, double from, double to)

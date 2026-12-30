@@ -388,7 +388,7 @@ public sealed partial class InstanceSessionPoe2
             }
             // A queued hit is decided and sent two frames before its contact (InstanceSessionPoe2.AnimationClock.cs).
             // A throw's contacts that are all due by now release in one tick (a clip can have several at one moment).
-            while (s.Hit is double hitAt && now >= hitAt - (s.HitQueued ? QueuedHitLeadSeconds : 0))
+            while (s.Hit is double hitAt && now >= hitAt - (s.HitQueued ? HitLeadOf(i) : 0))
             {
                 using var ancestry = measure?.Enter(s.Trace);
                 s.Hit = null;
@@ -1004,7 +1004,7 @@ public sealed partial class InstanceSessionPoe2
                 InstanceSkillsPoe2.HitAngle(player.X - from.X, player.Y - from.Y), sequence: sequence,
                 applyNow: !held))).ToList();
             if (LastDefence == DefenceOutcome.Hit) foreach (var m in hit) StampPlayerPicture(m);
-            if (held && DeferredDamage && strikeAt is double strike)
+            if (held && DeferredDamage && HitLeadOf(i) > DeferredDamageLeadSeconds && strikeAt is double strike)      // (else it is due with the hit)
             {
                 var later = sent;
                 Schedule(strike - DeferredDamageLeadSeconds, _ => RefreshPlayerPools(later));

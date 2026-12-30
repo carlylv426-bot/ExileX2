@@ -108,14 +108,14 @@ public class MonsterShapesPoe2Tests
         Assert.Equal(dealt, Dealt(id, x, y));
 
     // The Burdened Wretch's two actions at a player 14 cells before it, at (206, 200), who walks from the start (dx, dy) cells a second. Both
-    // clips strike at 2.401 s, and the place is looked at then, not at the start. The swing's hit is sent two frames of 33 ms before that, at
-    // 2.401 - 0.066 = 2.335 s, for the client to play at its own contact (QueuedHitLeadSeconds); the wave's steps are not sent ahead.
+    // clips strike at 2.401 s, and the place is looked at then, not at the start. The swing's hit is sent a frame of 33 ms before that, at
+    // 2.401 - 0.033 = 2.368 s, for the client to play at its own contact (MonsterHitLeadSeconds); the wave's steps are not sent ahead.
     // The plain swing (0x1c8 flags 0x0488: it names its target) reaches 18 and a little: at 20 cells a second he is 62 away.
     // The slam (0x0408) is a wave: from x 197.5 its front runs 68 cells in 0.56 s, in steps of 66 ms. Straight away at 20 cells a second he
     // is at 206 - 20 x 2.401 = 158 as it starts, and the front 121.4 s has come to his near edge (x + 3) after s = 0.36: the sixth step,
     // 2.401 + 0.396 = 2.797 s. At 32 a second he is at x 111 when the wave ends at 129.5. Sideways he is out of its 11 cells long before.
     [Theory]
-    [InlineData("PLAIN", 0, 0, 2.335, 100)]
+    [InlineData("PLAIN", 0, 0, 2.368, 100)]
     [InlineData("PLAIN", -20, 0, 0, 0)]
     [InlineData("PLAIN", 0, 20, 0, 0)]
     [InlineData("STRIP", -20, 0, 2.797, 300)]

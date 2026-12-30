@@ -751,7 +751,8 @@ speed the clip plays at). A swing of the Melee class lands as its clip's damage 
 | Balbala attack_02 | 229 | 516 to 656, 729 to 820 | 529, 633, 793 (7) |
 | Werewolf Prowler attack_02 | 758 | 788 to 824, 832 to 894 | 788, 793, 820 (4) |
 
-The hit is told in the frame of the sweep or the one before it. The server tells it up to two frames before (`QueuedHitLeadSeconds`). The order
+The hit is told a median 7 ms before the sweep (562 queued hits; a quarter 31 ms or more before it, a third after), the life (`0x1cf`) in the same frame. The
+server tells both up to a frame before it, a boss's hit two and its life one as before (`HitLeadOf`; `Game_POE2_MONSTER_HIT_LEAD_FRAMES=2`: the hit up to two frames, the life one). The order
 (`0x1c8`) is no start of the swing: the monster may still have to walk (`0x1ca` begins it). `Poe2AnimationClips.SweepBeforeContact`; 116 plain swings of 85
 varieties have their event more than a frame outside every pattern.
 

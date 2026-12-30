@@ -64,7 +64,7 @@ public class SweepBeforeContactPoe2Tests : SharedState
         double? hit = null;
         for (int f = 1; hit is null && f < 36; f++) if (session.Tick(f / 30.0).Any(m => m[0] == 0x01 && m[1] == 0xcd)) hit = f / 30.0;
         Assert.NotNull(hit);
-        // Told up to two frames before the pattern's own time; the contact event's would be told at 0.27 to 0.31.
-        Assert.InRange(hit.Value, 0.481 - InstanceSessionPoe2.QueuedHitLeadSeconds, 0.605 + 1 / 30.0);
+        // Told up to a frame before the pattern's own time; the contact event's would be told at 0.31 to 0.34.
+        Assert.InRange(hit.Value, 0.481 - InstanceSessionPoe2.MonsterHitLeadSeconds, 0.605 + 1 / 30.0);
     }
 }

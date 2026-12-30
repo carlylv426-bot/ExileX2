@@ -94,13 +94,14 @@ public sealed partial class InstanceSessionPoe2
     {
         if (!CreationStanceTold) yield break;
         for (int i = 0; i < _monsters.Count; i++)
-        {
-            var s = _monsterStates[i];
-            if (!s.Aggro || s.FreeAt > now || _dormant[i] || _monsterLife[i] <= 0 || _bosses.ContainsKey(i) || WaitingToEmerge(i) || _stances.ContainsKey(_monsters[i])
-                || !LeavesItsWait(i) || !StandsInItsStance(i)) continue;
-            foreach (var m in PlayBasicAction(i, "ChangeToStance1", now, 0)) yield return m;
-        }
+            if (EndsItsWait(i, now))
+                foreach (var m in PlayBasicAction(i, "ChangeToStance1", now, 0)) yield return m;
     }
+
+    // Whether it has turned on her and still stands in its waiting stance. It takes no step before: a walk begun and stopped in the tick of the change
+    // reached the client with it, in all four of its crashes in a walk without a goal (1.0.1: 0x14220c533, live 2026-12-29).
+    private bool EndsItsWait(int i, double now) => CreationStanceTold && _monsterStates[i] is { Aggro: true } s && s.FreeAt <= now && !_dormant[i] && _monsterLife[i] > 0
+        && !_bosses.ContainsKey(i) && !WaitingToEmerge(i) && !_stances.ContainsKey(_monsters[i]) && LeavesItsWait(i) && StandsInItsStance(i);
 
     // Whether a boss's fight begins with the way out of his creation stance (BossIntroStanceChange).
     private bool LeavesItsStance(int i, BossState b) => b.Data?.SkillId(IntroStanceEffect) is not null

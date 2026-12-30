@@ -149,6 +149,27 @@ public class SummonedEmergePoe2Tests : IDisposable
         Assert.True(actions.Count == 1 || actions[1].At >= actions[0].At + up * 0.95, $"{up}: {string.Join(", ", actions)}");
     }
 
+    // Far from her it walked and stopped in the tick of the change: the client closed right after such a tick four times (live 2026-12-29).
+    [Theory]
+    [InlineData("BaneSapling")]
+    [InlineData("BloodBatherSwordPraying")]
+    [InlineData("VaalZealotDaggersColdPatrol")]
+    [InlineData("RockSlider")]
+    public void A_waiting_monster_takes_no_step_before_it_gets_up(string kind)
+    {
+        if (!HasEmerges || Varieties.Value.Keys.FirstOrDefault(k => k.EndsWith("/" + kind, StringComparison.Ordinal)) is not { } id || Clips.Value.VarietyOf(id) is not { StanceNumber: byte }
+            || Poe2Monsters.InArea([new(id, null, null, 235, 200, 0)], Varieties.Value, 10, Levels, []).SingleOrDefault() is not { } made) return;
+        var session = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 5_000_000, Skills: Poe2StartingSkills.For(Poe2Classes.Of(CharacterClass.Warrior))),
+            monsters: [made], random: new Random(1)) { AnimationClips = Clips.Value };
+        session.Handle(Convert.FromHexString("009A003533F5D53A64F181"), -InstanceSessionPoe2.ArrivalSeconds);
+        uint up = BossBasicActionsPoe2.SkillId("ChangeToStance1")!.Value;
+        List<string> order = [];
+        for (double t = 0; t < 20 && !(order.Contains("up") && order[^1] != "up"); t += 0.01)
+            order.AddRange(session.Tick(t).Select(m => ActionOf(m) == up ? "up" : ActionOf(m) is not null ? "action" : IsMove(m) ? "move" : null).OfType<string>());
+        Assert.True(order.Count > 1 && order[0] == "up", string.Join(", ", order));
+        static bool IsMove(byte[] m) => m.Length > 13 && m[0] == 0 && m[1] == InstanceMovementPoe2.DirectionMoveEchoId;
+    }
+
     // Recorded there: seven of seven stood frozen until she was within 30 cells, then came out for 3.7 s, their stance's clip (the default one has none).
     [Theory]
     [InlineData(31, false)]

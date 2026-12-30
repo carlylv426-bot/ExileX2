@@ -961,6 +961,13 @@ fixed then to Inventories 8 / Actor 9). No report followed in the later logs (ab
   step 3). She within 39 cells: `0x1ec` for row 2535 and `0x1d3` with stats 136, 715, 977, 1175, 5959, 6818, 6819, 10574, 14131 and 17885 to 0; farther: the ten to 1 and `0x1eb` again, no source; cause the
   helper, phase 0x0d. While they are 1 nothing is told of a hit on it. The bearer's death: the helper dies in that frame (`0x1cf` reason 29), `0x1c5` and `0x2fa` a frame later. On the server:
   `InstanceSessionPoe2.ProximalTangibility.cs`, `Game_POE2_PROXIMAL_TANGIBILITY` (off unless `1`); row 1865 and the helper's dying are left out.
+- **The client crash at `0x14220c533` (1.0.1), in a walk without a goal.** The function finds a walking object's way anew and reads the goal through Pathfinding +0x540 without a check. Known
+  crashes: 28 Dec 2026 11:30 (no log seen), 22:51 and 22:55, 29 Dec 23:33. In the last three the client fell silent right after a tick in which three or four monsters each got a walk (`0x64`), its
+  stop and `ChangeToStance1` (`0x1c8`). That it is this tick that ends the client is inferred: most such ticks passed, and how the goal is lost is not known. On the server a waiting monster takes
+  no step before it gets up (`EndsItsWait`), and a monster's walk that ends in the call that began it is not told (`InstanceSessionPoe2.UnbegunWalks.cs`, `Game_POE2_UNBEGUN_WALKS`).
+  Read in the client: an object that is created walking (third flag byte of the Actor's creation data, bit 0x02) has its action's goal; no creation of ours sets the bit. When the target of a
+  running action is removed, the client copies its place into the walk (`0x141c2ecd0`). The official server removed a target that another object's last action named 263 times in three recordings
+  and sent no stop or order for it, so ours sends none either.
 - Out of sight a monster stands still: none of 3158 had moved, and the 47 hurt ones kept their life. A buff's time stands still too, by one case.
 
 - Creations and removals are done at the end of the frame ("An object is made at the end of the client's frame", below).

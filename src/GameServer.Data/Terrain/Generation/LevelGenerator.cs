@@ -480,7 +480,8 @@ sealed class DungeonTiler(TerrainCache files, LevelRandom rng, List<string> note
                     int k = records.FindLastIndex(r => x >= r.X && x < r.X + r.W && y >= r.Y && y < r.Y + r.H);
                     grid.ScaleHeight(x, y, storeys[Math.Max(k, 0)]);
                 }
-        Records = [.. records.Select((r, i) => new DoodadRecord(r.X, r.Y, r.W, r.H, r.Master, r.MasterPath, roomsOf[i]))];
+        Records = [.. records.Select((r, i) => new DoodadRecord(r.X, r.Y, r.W, r.H, r.Master, r.MasterPath,
+            RoomFloors.InUnits(roomsOf[i], storeys[i])))];
         return grid;
     }
 
@@ -600,7 +601,7 @@ sealed class DungeonTiler(TerrainCache files, LevelRandom rng, List<string> note
             if (p.Room?.Def is { } def)
             {
                 var (w, h) = Orientation.Size(p.Orientation, def.Width, def.Height);
-                placed.Add(new PlacedRoom(def, _ox + step * p.X, _oy + step * p.Y, w, h, p.Descriptions, p.Orientation));
+                placed.Add(new PlacedRoom(def, _ox + step * p.X, _oy + step * p.Y, w, h, p.Descriptions, p.Orientation) { Floor = p.Level });
             }
         var overlayRooms = FillRecords(master, masterPath, placed, r.Parent <= 0);
         Wiggle();
@@ -869,7 +870,7 @@ sealed class DungeonTiler(TerrainCache files, LevelRandom rng, List<string> note
     void TiliseInjected(RoomDef room, int o, int x, int y, int height)
     {
         var (w, h) = Orientation.Size(o, room.Width, room.Height);
-        _injectedRooms.Add(new PlacedRoom(room, x, y, w, h, [], o));
+        _injectedRooms.Add(new PlacedRoom(room, x, y, w, h, [], o) { Floor = height });
         for (int v = 0; v < h; v++)
             for (int u = 0; u < w; u++)
             {

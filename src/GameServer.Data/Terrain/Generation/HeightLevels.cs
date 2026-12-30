@@ -71,8 +71,7 @@ sealed class HeightLevels(TileGrid grid, int offsetX, int offsetY, int width, in
                 x += Size(e).W;
             }
         FillVertices();
-        // 0x142118900 then gives every room of the subgraph the height of one of its tiles (room +0x18); nothing ported
-        // reads it yet.
+        // 0x142118900 then gives every room of the subgraph the height of one of its tiles (room +0x18): RoomFloors.Take.
     }
 
     /// <summary><c>0x142118100</c>: the walk from one tile. A tile with several candidate heights that cannot be

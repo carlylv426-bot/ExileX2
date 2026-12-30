@@ -24,7 +24,12 @@ sealed class NodePlacement
 /// (<c>0x1421225d0</c> → <c>0x1421203f0</c>), and the placed rooms are tilised (<c>0x142121610</c>).</summary>
 /// <summary>A tilised room as <c>0x141fea780</c> records it (0x38 bytes on the layout context's +0x58 list): the
 /// room, its footprint in map entries, the node's descriptions (+0x20) and its orientation code (+0x1b).</summary>
-public sealed record PlacedRoom(RoomDef Room, int X, int Y, int Width, int Height, IReadOnlyList<string> Descriptions, int Orientation = 0);
+public sealed record PlacedRoom(RoomDef Room, int X, int Y, int Width, int Height, IReadOnlyList<string> Descriptions, int Orientation = 0)
+{
+    /// <summary>The height the room stands at (+0x18, <see cref="RoomFloors"/>): in levels while its area is generated, in the
+    /// client's units in the area's records. Its lines' fixed heights count from it.</summary>
+    public int Floor { get; init; }
+}
 
 sealed class SpecialNodes(TerrainCache files, LevelRandom rng, List<string> notes, TileGraph graph, TileGrid grid,
     int offsetX, int offsetY, TileStore store, RoomSetIndex rooms)

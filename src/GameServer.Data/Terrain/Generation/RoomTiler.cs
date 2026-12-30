@@ -38,7 +38,7 @@ sealed class RoomTiler(LevelRandom rng, TileGrid grid, int offsetX, int offsetY,
                     }
         grid.CheckGrounds = check;
         var (w, h) = Orientation.Size(o, room.Width, room.Height);
-        Rooms.Add(new PlacedRoom(room, x0 + offsetX, y0 + offsetY, w, h, descriptions, o));
+        Rooms.Add(new PlacedRoom(room, x0 + offsetX, y0 + offsetY, w, h, descriptions, o) { Floor = height });
     }
 
     void TiliseSlots(RoomDef room, int x0, int y0, int o, bool fillGrounds, int height)

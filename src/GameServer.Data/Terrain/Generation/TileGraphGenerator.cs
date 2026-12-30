@@ -79,7 +79,7 @@ sealed class TileGraphGenerator(TerrainCache files, LevelRandom rng, List<string
                 if (grid[x, y] is { IsOrigin: true, HeightOffset: not 0 }) grid.ScaleHeight(x, y, storey);
         // The tile grid is final here (0x1420289a0 / 0x142028870 set grounds and entry flags only); the doodads
         // (0x1420425d0) run over the record afterwards (DoodadStage).
-        Records = [new DoodadRecord(0, 0, grid.Width, grid.Height, master, masterPath, Rooms)];
+        Records = [new DoodadRecord(0, 0, grid.Width, grid.Height, master, masterPath, RoomFloors.InUnits(Rooms, storey))];
         return grid;
     }
 
@@ -194,6 +194,7 @@ sealed class TileGraphGenerator(TerrainCache files, LevelRandom rng, List<string
         grounds.Flood();
         var heights = new HeightLevels(grid, _ox, _oy, Graph.Width, Graph.Height, files);
         heights.Run();
+        RoomFloors.Take(grid, special.Rooms, files);
         // 0x1420289a0: the primary subgraphs (generator +0x30 +9) and those whose master has +0x164.
         if (primary || master.ContainsKey("CountAsPrimary")) grounds.Walkability(ImpassableGround, files.HasTransition, Town);
         // 0x142110d60's levels: the master's +0x146 / +0x144 when set (not ported: no ported master sets them), else

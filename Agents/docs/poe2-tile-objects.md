@@ -131,6 +131,13 @@ in the same instance, and neither used switch took a second click. Not tried liv
 
 ## Off the terrain
 
+A room (`.arm`) line's fixed height counts from the floor of its room, not from the world's zero: world z = the line's − floor × 7.8125
+(client 1.0.1, `0x142452e50`; the floor is the room's level times StoreyHeight, `RoomFloors`). Without the floor, a line of a room that
+stands on a level lies under the ground. In The Abandoned Prison's chapel (`chapel_01.arm`, floor 64) the Goddess of Justice was 60 units
+under her dais: not to be seen, and a click on her did nothing, because the client walks first and the way to her fails. With it she
+stands on the dais and the click opens her window (lab 2026-12-30). A tile object's height counts from its tile in the same way
+(`AreaObjects`).
+
 A record has a height of its own. A tile NPC more than 20 world units off the terrain is served at it (`Game_POE2_TILE_HEIGHTS`,
 on; the same field as the cinders' and the boss objects'). That the real server does so too is inferred. All of them, from the
 generated levels of every served area (`TileNpcHeightsPoe2Tests.OffTheGround`, compared by `ServedModelsPoe2Tests`), with how far they are over the terrain:

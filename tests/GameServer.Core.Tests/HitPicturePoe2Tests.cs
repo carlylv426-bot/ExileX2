@@ -69,7 +69,7 @@ public sealed class HitPicturePoe2Tests : IDisposable
         int flags = U16(hit, StunPoe2.ActionHitFlagsAt), kind = hit[HitBuildupPoe2.KindAt], picture = U16(hit, InstanceSkillsPoe2.PictureAt(hit));
         Assert.Equal(0xb1, kind & 0xf7);
         Assert.Equal(InstanceGemsPoe2.GemSkillId(0), BinaryPrimitives.ReadUInt32BigEndian(hit.AsSpan(HitBuildupPoe2.KindAt + 4)));
-        Assert.True((picture >> 3 & 7) > 0, $"{Convert.ToHexString(hit)} threshold {_threshold} life {_life}");
+        Assert.True((picture >> 3 & 7) > 0, Convert.ToHexString(hit));
         Assert.NotEqual(0, flags & 1 << (picture & 7));       // the main type is one of those that did damage
         if (lightning) Assert.NotEqual(0, flags & 8);
 
@@ -79,9 +79,7 @@ public sealed class HitPicturePoe2Tests : IDisposable
         Assert.Equal(0, hit[HitBuildupPoe2.KindAt] & 0x80);
     }
 
-    private string _threshold = "", _life = "";
-
-    private byte[] FirstHit(Poe2Gems.Gem gem)
+    private static byte[] FirstHit(Poe2Gems.Gem gem)
     {
         Poe2Monster[] monsters = [new("Metadata/Monsters/Zombies/CourtGuardZombieUnarmed", 1736, 1,
             new MonsterObjectPoe2(230, 200, 1, MonsterObjectPoe2.BaseComponents) { Rarity = MonsterRarity.Normal })];
@@ -93,7 +91,6 @@ public sealed class HitPicturePoe2Tests : IDisposable
         s.Tick(0.999);
         List<byte[]> sent = [.. s.Handle(PresetWorldPoe2.UseOn(InstanceGemsPoe2.GemSkillId(0), s.MonsterId(0), 230, 200), 1), .. s.Handle(Convert.FromHexString("01AC00"), 1.0001)];
         for (double t = 1.005; t < 4; t += 0.005) sent.AddRange(s.Tick(t));
-        (_threshold, _life) = ($"{s.MonsterAilmentThreshold(0)} {s.StunBar}", string.Join(" ", sent.Where(m => U16(m, 0) == 0x1cf).Take(4).Select(Convert.ToHexString)));
         return sent.First(m => InstanceSkillsPoe2.PlayedNowOn(m) == s.MonsterId(0));
     }
 }

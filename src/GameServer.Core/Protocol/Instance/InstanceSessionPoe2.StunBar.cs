@@ -119,7 +119,7 @@ public sealed partial class InstanceSessionPoe2
     {
         if (skill != 0 && System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(hit.AsSpan(2)) == PlayerId) hit = HitPicturePoe2.WithSkill(hit, skill);
         if (StunBar) _trackedHits[monster] = (hit, now);
-        _hitToPicture = StunBar ? hit : null;
+        _hitToPicture = (hit, monster, now);
         return hit;
     }
 
@@ -154,14 +154,14 @@ public sealed partial class InstanceSessionPoe2
     }
 
     // The hit made last, until its damage is known: what else is dealt in the same frame (a shared fate, an impale) is no part of it.
-    private byte[]? _hitToPicture;
+    private (byte[] Hit, int Monster, double At)? _hitToPicture;
 
     // The types and the strength of the i-th monster's hit (HitPicturePoe2), once its damage is known.
     private void StampPicture(int i, DamagePoe2 dealt, double now)
     {
-        if (!_trackedHits.TryGetValue(i, out var t) || t.At != now || !ReferenceEquals(t.Hit, _hitToPicture)) return;
+        if (_hitToPicture is not { } made || made.Monster != i || made.At != now) return;
         _hitToPicture = null;
-        HitPicturePoe2.Stamp(t.Hit, dealt, HitTypes.AilmentThreshold(_monsters[i].Level) is > 0 and var level ? level : SpellMaximumLife(i), SpellMaximumLife(i));
+        HitPicturePoe2.Stamp(made.Hit, dealt, HitTypes.AilmentThreshold(_monsters[i].Level) is > 0 and var level ? level : SpellMaximumLife(i), SpellMaximumLife(i));
     }
 
     // Adds a share to one of the bytes of this frame's action hit on the i-th monster (none sent: nothing).

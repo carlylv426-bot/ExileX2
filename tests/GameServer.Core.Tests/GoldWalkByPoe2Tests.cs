@@ -1,3 +1,4 @@
+using GameServer.Core.Accounts;
 using GameServer.Core.Protocol.Instance;
 using GameServer.Core.World;
 
@@ -78,7 +79,7 @@ public class GoldWalkByPoe2Tests
     [Fact]
     public void A_roll_takes_it()
     {
-        var s = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 58, Skills: Poe2StartingSkills.For(Poe2Classes.Of(GameServer.Core.Accounts.CharacterClass.Ranger))),
+        var s = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 58, Skills: Poe2StartingSkills.For(Poe2Classes.Of(CharacterClass.Ranger))),
             gold: 5, itemTypes: new Dictionary<string, Poe2Items.ItemType> { [Coin.Id] = Coin });
         s.Handle(Convert.FromHexString("009A003533F5D53A64F181"), 0);
         s.Tick(0.1);

@@ -844,6 +844,13 @@ on, behind a hit that waited 5. The objects named in a frame go up by their numb
 skill (kind `0x80`) is there with every hit of an action, a monster's and a minion's own skill id as in its `0x1c8`, a triggered action's as in its `0x1f9` (404 of 405). A kill goes the same way: the hit, then the life of 0 at its place. `HitPlacesPoe2.PlaceAll` does this as a batch leaves
 (`Game_POE2_ALL_HITS_PLACED`, on). The steps differ with what the hit does on its way (3 to 25); only the commonest is written. Not seen in the client yet.
 
+**A boss's hit names its action by the same rule** (409 hits of 21 bosses on the player, official server, 28 and 29 Dec, 1.0.1; none without an action). His own action whose blow falls at once
+(melee, a charge, a GeometryAttack row whose ExpandMs is 0): kind `0x90`, component 7. A part told by `0x1f9` or `0x1fa` whose row does not grow: `0xb0`, the part's own sequence, clone 1,
+component 7, mostly step 6. Either with a row that grows (ExpandMs above 0): `0xb0`, clone 2, component 9. All 37 geometry skills seen keep to it. A projectile's or a mortar's: `0xb1`, clone 2 and on.
+Ours came by `BossHitPlayer`, which is told no action, so they were kind `0x01`, and neither the skill nor `0x1ce` was added: the client played a white burst where the Rust King's blade leaves a
+red cut. `InstanceSessionPoe2.BossHitNames.cs` (`Game_POE2_BOSS_HITS_NAMED`, on). Still `0x01`: a blow whose circle, cone or line is the script's own, and one of a daemon on its way.
+Not the same yet: a part that strikes from an object of its own names that object (component 0), ours the boss. Not seen in the client yet.
+
 **A hit the client works out as well waits, and `0x1ce` lets it go** (three recordings of the official server, 28 and 29 Dec, 1.0.1). Kind bit 0 set: played on arrival. Clear: the Actor keeps
 the hit in its list at `+0x298` (`0x1422279d0`) until the client's own strike looks for it (`0x142227f30`: sequence, clone, low five bits of the part, target) or `0x1ce` (wire `0x1e1`: the header,
 u16 sequence, u8 part, u8 clone, the target, u8 1 play or 0; `0x142227740`) plays it; nothing else does, so one that comes behind the contact without a `0x1ce` is never shown. A strike that finds

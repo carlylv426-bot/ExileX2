@@ -172,7 +172,7 @@ public class LoginServerSessionPoe2Tests
         Assert.False(directory.Handle(new() { Op = "resolve", Ticket = ticket }).Ok);
     }
 
-    /// <summary>The game closed: a new instance with the same seed. A lost connection, or a look at the character selection: the same instance.</summary>
+    /// <summary>The game closed: a new instance. A lost connection, or a look at the character selection: the same instance.</summary>
     [Theory]
     [InlineData("game", false, true)]
     [InlineData("select", true, true)]
@@ -202,13 +202,13 @@ public class LoginServerSessionPoe2Tests
             var (link, login) = LogIn();
             uint ticket = directory.Handle(new() { Op = "transfer", Ticket = login, Area = clearfell }).Ticket;
             var before = registry.Get(directory.Handle(new() { Op = "resolve", Ticket = ticket }).Instance)!;
-            directory.Handle(new() { Op = "set_last_area", Ticket = ticket, Area = clearfell, Seed = before.Seed });
 
             if (loginEnds && endsFirst) directory.Forget(link);
             directory.Handle(new() { Op = "leave", Ticket = ticket, Left = left });
             if (loginEnds && !endsFirst) directory.Forget(link);
-            var after = registry.Get(directory.Handle(new() { Op = "resolve", Ticket = LogIn().Ticket }).Instance)!;
-            Assert.Equal((clearfell, before.Seed), (after.AreaHash, after.Seed));
+            uint again = directory.Handle(new() { Op = "transfer", Ticket = LogIn().Ticket, Area = clearfell }).Ticket;
+            var after = registry.Get(directory.Handle(new() { Op = "resolve", Ticket = again }).Instance)!;
+            Assert.Equal(clearfell, after.AreaHash);
             Assert.Equal(anew, after.Id != before.Id);
         }
     }

@@ -190,6 +190,17 @@ public class LaterActsPoe2TestsCaravan : IDisposable
         Assert.Equal(open, RampLowered(caravan.Entry));   // 0.5.5's message was not read
     }
 
+    // ClientExpedition ends the client without the plugin ("ExpeditionPlugin not found!", live 2026-12-30); no other area is told it.
+    [Fact]
+    public void Plunders_Point_is_sent_with_the_expedition_plugin()
+    {
+        Poe2Areas.ServeLaterActs([new(Poe2DesertedPost.Area, 0x1c03, 50, []), new("G4_12", 0x5201, 50, [])]);
+        var told = Program.Poe2AreaInstance(Hash(Poe2DesertedPost.Area), 1, 5, [], _types).Plugin;
+        Assert.Equal(0x86a, told!.Id);
+        Assert.Equal([0, 0], told.Data);
+        Assert.All(["G1_town", "G4_12"], a => Assert.Null(Program.Poe2AreaInstance(Hash(a), 1, 5, [], _types).Plugin));
+    }
+
     // The scene of the 0x1e sent for an area: on 1.0 the client lowers the ramp by it on entering (seen live), and by the
     // message above only at the next flag change.
     byte SceneOf(string area, params string[] flags) => Program.Poe2AreaInstance(Hash(area), 1, 5, flags, _types).MiniQuestState;

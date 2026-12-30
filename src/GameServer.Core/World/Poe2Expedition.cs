@@ -8,7 +8,7 @@ namespace GameServer.Core.World;
 /// </summary>
 public static class Poe2Expedition
 {
-    /// <summary>On unless Game_POE2_EXPLOSIVES=0. Not seen in the real client yet.</summary>
+    /// <summary>On unless Game_POE2_EXPLOSIVES=0. Seen in the real client (lab 2026-12-30).</summary>
     public static bool Enabled { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_EXPLOSIVES") != "0";
 
     public const string Detonator = "Metadata/MiscellaneousObjects/Expedition/ExpeditionDetonatorTreasureIsland",
@@ -130,8 +130,16 @@ public static class Poe2Expedition
     /// row, ClientExpedition, names Plunder's Point in its radius function (0x1419da230).</summary>
     public const byte Ruleset = 51;
 
-    /// <summary>The number the messages name it by: ours, any but 0, which the client gives the rulesets it adds itself.</summary>
-    public const byte RulesetNumber = 1;
+    /// <summary>The area's terrain plugin of that name (TerrainPlugins' hash), which ClientExpedition looks for in the area when it is made (0x1419ee3fd): without it
+    /// the client ends with "ExpeditionPlugin not found!" (live 2026-12-30). WorldAreas gives Plunder's Point ShipPlugin only, so 0x1e has to name it.</summary>
+    public const ushort Plugin = 0x86a;
+
+    /// <summary>What the plugin is told, a u16 (0x14219e96c): its low byte's upper six bits are the ExpeditionFactions row (0x1422a2460), bit 1 stands for the areas of
+    /// a logbook (0x1422a26f2). Row 0 is ours: no file says whose Plunder's Point is.</summary>
+    public static readonly IReadOnlyList<byte> PluginData = [0, 0];
+
+    /// <summary>The u32 of 0x25: ours. It is not what the later messages name the ruleset by: those carry its row, 51 (0x1425210f3).</summary>
+    public const byte AddedNumber = 1;
 
     /// <summary>How many a player has: ours. No client file says it for Plunder's Point; web:maxroll.gg/poe2/resources/expedition (1.0,
     /// 2026-12-11) gives 15 for a Grand Expedition.</summary>

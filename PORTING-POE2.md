@@ -4787,6 +4787,9 @@ arc with the two stats is not seen live yet.
 for the sign of the cross product, 0 by more than 0 degrees. So from (1, 0) and (0, -1) it goes round by more than 0 and from (-1, 0) and (0, 1) by less: 7 of 7 in the lab
 (29 Dec); the server went by more than 0 in all of them and the two parted by up to 26 cells. `DirectionWalk.ClientTurnsBack` does the same
 (`Game_POE2_TURN_SIDE=0`: as before; `SprintPoe2Tests`, 1,000 turns). *Open:* straight back along a diagonal, where the half cell decides nothing.
+*The end's frame* (official server, 29 Dec, 1.0.1): `0x2e7` with 0, the sprint's last order of length 550 (67 of 81), then the stats. A direction sent between the key's
+release and that frame is answered in the frame after it (1 of 46 in the end's own), and the client runs out along the sprint's heading however far off the direction
+is. The server answered it in the end's frame, behind the stats, and the client ran out the new way (`Game_POE2_RUNOUT_ANSWERED_AFTER=0`: as before).
 
 Not done: the buff itself (S→C `0x1eb` with row 2737; the format is not decoded here).
 ### How the official server tells a sprint (recorded on the official server, 28 Dec, 1.0.1; 64 sprints)

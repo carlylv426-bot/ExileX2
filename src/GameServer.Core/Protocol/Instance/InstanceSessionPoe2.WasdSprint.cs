@@ -233,6 +233,14 @@ public sealed partial class InstanceSessionPoe2
 
     private sealed record SprintCoast((double X, double Y) From, (double X, double Y) Way, double Start);
 
+    /// <summary>Whether a direction pressed as the sprint ends is answered in the frame after the end's (env <c>Game_POE2_RUNOUT_ANSWERED_AFTER</c>, on
+    /// unless "0": in the end's own frame, behind the stats, and the client ran out the new way instead of the sprint's). Recorded on the official
+    /// server, 29 Dec 2026, 1.0.1: 1 of 46 directions sent between the key's release and the end was answered in the end's frame, and with
+    /// orders up to 180 degrees off the sprint's heading the client ran out along the heading in every case, 41 of 41.</summary>
+    public static bool RunoutAnsweredAfter { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_RUNOUT_ANSWERED_AFTER") != "0";
+
+    private bool _coastInEndFrame;      // the frame the sprint ended in has not gone out yet
+
     private SprintCoast? _coast;
     private ((int X, int Y) Cell, double At)? _coastSeen;             // the client's cell in its last message of the run-out
     private InstanceMovementPoe2.DirectionMove? _coastMove;           // the last direction pressed in it, still to be answered
@@ -250,6 +258,7 @@ public sealed partial class InstanceSessionPoe2
         var at = Walk.Cell(now);
         _coast = new(at, way, now);
         (_coastMove, _coastSeen) = (null, null);
+        _coastInEndFrame = true;
         Walk.PauseUntil(Math.Max(now + SprintCoastSeconds, WalkHeldUntil));
     }
 
@@ -291,6 +300,11 @@ public sealed partial class InstanceSessionPoe2
         var at = CoastCell(c, now);
         CoastTo(at, c.Start + SprintCoastSeconds, now);
         Walk.Turn(move.Dx, move.Dy, now);
+        if (RunoutAsRecorded && RunoutAnsweredAfter && _coastInEndFrame)
+        {
+            _coastMove = move;      // CoastTick answers it in the next frame
+            return [];
+        }
         _coastMove = move.IsStop || RunoutAsRecorded ? null : move;
         return RunoutAsRecorded ? [InstanceMovementPoe2.DirectionMoveEcho(PlayerId, move.Dx, move.Dy, at.X, at.Y, move.Flag != 0)]
             : move.IsStop ? [InstanceMovementPoe2.DirectionMoveEcho(PlayerId, 0, 0, at.X, at.Y, move.Flag != 0)] : [];
@@ -310,6 +324,12 @@ public sealed partial class InstanceSessionPoe2
         }
         if (_playerLife <= 0 || PlayerStunBlocks(now) || now >= c.Start + SprintCoastSeconds) return EndCoast(now);
         CoastTo(at, c.Start + SprintCoastSeconds, now);
+        if (_coastInEndFrame) _coastInEndFrame = false;
+        else if (RunoutAsRecorded && _coastMove is { } move)
+        {
+            _coastMove = null;
+            return [InstanceMovementPoe2.DirectionMoveEcho(PlayerId, move.Dx, move.Dy, at.X, at.Y, move.Flag != 0)];
+        }
         return [];
     }
 

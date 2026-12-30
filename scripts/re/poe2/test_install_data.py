@@ -408,7 +408,8 @@ class InstallDataTests(unittest.TestCase):
         made |= {f"poe2/{stem}.json" for stems in install_data.EXTRA_OUTPUTS.values() for stem in stems}
         self.assertEqual(set(), set(install_data.formats()) - made)
         listed = json.loads(install_data.FORMATS.read_text(encoding="utf-8"))
-        self.assertEqual([], [name for name, entry in listed.items() if entry["format"] < 2 or not entry["older"]])
+        # Format 1 is listed only for a file whose absence the Gateway names.
+        self.assertEqual([], [name for name, entry in listed.items() if not (entry.get("older") if entry["format"] > 1 else entry.get("missing"))])
 
     def test_the_clip_scripts_name_the_build_they_read(self):
         for name, build in (("animation_clips", "steam_build(Path(dat.BUNDLES))"), ("player_clips", "ac.BUILD")):

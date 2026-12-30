@@ -110,11 +110,31 @@ public sealed class DataStagePoe2Tests : IDisposable
     }
 
     [Fact]
+    public void A_file_that_is_not_there_is_named_with_what_goes_wrong()
+    {
+        var needed = new Dictionary<string, Program.Poe2DataFormat>(Needed) { ["camps.json"] = new(1, Missing: "no camps"), ["bodies.json"] = new(1, Missing: "no bodies") };
+        Assert.Empty(Program.Poe2MissingData(Data, needed));        // no data at all: other lines say so
+        Put("data/poe2/gems.json", "[1]");                          // no stamp
+        Assert.Equal(["WARNING: 2 files are missing in data/poe2. Run scripts/re/poe2/install_data.py and put its files in place. Until then:",
+            "  missing: bodies.json; no bodies", "  missing: camps.json; no camps"], Program.Poe2MissingData(Data, needed));
+        Stamp(new Dictionary<string, int> { ["poe2/gems.json"] = 3 });
+        Put("data/poe2/camps.json", "{}");
+        Assert.Equal(["WARNING: 1 file is missing in data/poe2. Run scripts/re/poe2/install_data.py and put its files in place. Until then:",
+            "  missing: bodies.json; no bodies"], Program.Poe2MissingData(Data, needed));
+        Put("data/poe2/bodies.json", "{}");
+        Assert.Empty(Program.Poe2MissingData(Data, needed));
+        Assert.Empty(Program.Poe2OlderData(Data, needed));          // a file with a sentence for its absence alone is never older
+        File.Delete(Path.Combine(Data, "poe2", "gems.json"));
+        Assert.Empty(Program.Poe2MissingData(Data, needed));        // it has no such sentence
+    }
+
+    [Fact]
     public void The_server_has_the_list_the_stage_is_stamped_with()
     {
         var formats = Program.Poe2DataFormats.Value;
         Assert.Contains("arrows start one cell too far out", formats["player-clips.json"].Older);
-        Assert.All(formats, f => Assert.True(f.Value.Format > 1 && f.Value.Older.Length > 0, f.Key));
+        Assert.All(formats, f => Assert.True(f.Value.Format > 1 && f.Value.Older.Length > 0 || f.Value is { Format: 1, Older: "", Missing.Length: > 0 }, f.Key));
+        Assert.Contains("old distance", formats["monster-bodies.json"].Missing);
     }
 
     [Fact]

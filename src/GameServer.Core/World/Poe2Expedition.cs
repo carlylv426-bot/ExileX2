@@ -29,6 +29,9 @@ public static class Poe2Expedition
     /// nothing, not even hide (0x1410e2339): shown at Plunder's Point, it then stands in every later area (live 2026-12-30).</summary>
     public const string PromptEnded = "CompletedFirstRemnantTutorial";
 
+    /// <summary>Set on entering Plunder's Point (WorldAreas FlagOnEntered).</summary>
+    public const string Visited = "Visited-G4_13";
+
     /// <summary>A blast's radius at Plunder's Point: the client's own (0x1419da230).</summary>
     public const int BlastCells = 37;
 

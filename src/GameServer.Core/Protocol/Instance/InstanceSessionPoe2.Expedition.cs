@@ -43,9 +43,10 @@ public sealed partial class InstanceSessionPoe2
         DetonatorIndex < 0 ? [] : [InstanceExpeditionPoe2.AddRuleset(Poe2Expedition.Ruleset, Poe2Expedition.AddedNumber)];
 
     // Told to the client on entering any area without a detonator, never kept: the prompt for the explosives ends there, whichever way she left them. The client
-    // itself drops the ruleset with the area (0x14187caae).
+    // itself drops the ruleset with the area (0x14187caae). Not before she has been at Plunder's Point: once told, the client does not show the prompt
+    // there either (live 2026-12-30).
     private IEnumerable<string> PromptFlags() =>
-        ExplosivesOn && DetonatorIndex < 0 && _quests.FlagRow(Poe2Expedition.PromptEnded) is not null
+        ExplosivesOn && DetonatorIndex < 0 && _questFlags.Contains(Poe2Expedition.Visited) && _quests.FlagRow(Poe2Expedition.PromptEnded) is not null
             && !_questFlags.Contains(Poe2Expedition.PromptEnded) ? [Poe2Expedition.PromptEnded] : [];
 
     // After them: where one may place, and what is placed.

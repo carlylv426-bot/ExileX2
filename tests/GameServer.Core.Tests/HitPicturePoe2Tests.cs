@@ -94,3 +94,24 @@ public sealed class HitPicturePoe2Tests : IDisposable
         return sent.First(m => InstanceSkillsPoe2.PlayedNowOn(m) == s.MonsterId(0));
     }
 }
+
+/// <summary>For the tests that look at a hit's other fields.</summary>
+static class HitBytes
+{
+    /// <summary>The hit without its skill and its picture, with the types a plain swing or spell of the server names.</summary>
+    public static byte[] Plain(byte[] hit, ushort? flags = null)
+    {
+        byte[] plain = [.. hit];
+        if ((plain[HitBuildupPoe2.KindAt] & 0x80) != 0)
+        {
+            byte kind = plain[HitBuildupPoe2.KindAt];
+            int at = HitBuildupPoe2.KindAt + 1 + ((kind & 0x10) != 0 ? 2 : 0) + ((kind & 0x20) != 0 ? 1 : 0) + ((kind & 0x40) != 0 ? 1 : 0);
+            plain = [.. plain[..at], .. plain[(at + 4)..]];
+            plain[HitBuildupPoe2.KindAt] &= 0x7f;
+        }
+        int picture = InstanceSkillsPoe2.PictureAt(plain);
+        plain[picture] = plain[picture + 1] = 0;
+        if (flags is { } told) (plain[StunPoe2.ActionHitFlagsAt], plain[StunPoe2.ActionHitFlagsAt + 1]) = ((byte)(told >> 8), (byte)told);
+        return plain;
+    }
+}

@@ -35,9 +35,10 @@ public sealed class Poe2GroundEffects
     public sealed record GroundType(int Row, string Id, int? Buff = null, int? Buff2 = null);
 
     /// <summary>A GroundEffects row: its GroundEffectTypes row, art variation (column _1), version (column _2: 2 is
-    /// PoE2's art), the art's radius in world units (column _4), its .ao files, loop animation and end effect.</summary>
+    /// PoE2's art), the art's radius in world units (column _4), its .ao files, loop animation and end effect, and whether it is
+    /// stretched flat, its height kept, or as a whole (column _16; null: a file written before it was read).</summary>
     public sealed record GroundArt(int Row, int Type, int Variation, int Version, double ArtRadius = 0,
-        IReadOnlyList<string>? Ao = null, string? Loop = null, string? End = null);
+        IReadOnlyList<string>? Ao = null, string? Loop = null, string? End = null, bool? Flat = null);
 
     sealed record File_(List<GroundType>? Types, List<GroundArt>? Effects);
 

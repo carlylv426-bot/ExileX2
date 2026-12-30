@@ -142,6 +142,50 @@ public class GroundEffectsPoe2Tests : SharedState
         Assert.Equal(1, new GroundEffectObjectPoe2(0, 0, 1, 0.2, 1).RadiusByte);
     }
 
+    // Official server, 29 Dec, 1.0.1: row, the art's radius and whether it is stretched flat, the radius byte, the three factors as sent.
+    [Theory]
+    [InlineData(200, true, 14, "0000803F" + "59C8423F" + "59C8423F")]     // 194, a husk's cloud
+    [InlineData(200, true, 15, "0000803F" + "17B2503F" + "17B2503F")]     // 33
+    [InlineData(175, true, 15, "0000803F" + "62826E3F" + "62826E3F")]     // 55, burning ground
+    [InlineData(185, true, 3, "0000803F" + "587E343E" + "587E343E")]      // 84, chilled ground
+    [InlineData(190, true, 20, "0000803F" + "FE73923F" + "FE73923F")]     // 115, shocked ground
+    [InlineData(130, false, 14, "31D5953F" + "0000803F" + "0000803F")]    // 62
+    [InlineData(160, false, 20, "BDE9AD3F" + "0000803F" + "0000803F")]    // 211, a poison cloud
+    [InlineData(145, false, 20, "70E7BF3F" + "0000803F" + "0000803F")]    // 381, living blood
+    [InlineData(175, false, 20, "97019F3F" + "0000803F" + "0000803F")]    // 405, a webbed ground
+    public void A_ground_is_drawn_as_wide_as_it_is(double artRadius, bool flat, int cells, string factors)
+    {
+        var blob = new GroundEffectObjectPoe2(10, 20, 1, cells, 3, "a.ao", Size: GroundEffectObjectPoe2.SizeOf(cells, artRadius, flat), Rotation: 1).Blob();
+        Assert.Equal("0A000000" + "14000000" + "0000803F" + "0000" + "200000" + factors + "01", Convert.ToHexString(blob.AsSpan(2, 30)));
+        Assert.Null(GroundEffectObjectPoe2.SizeOf(cells, 0, flat));
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(true, null)]        // a data file from before the column was read
+    [InlineData(false, true)]
+    public void A_laid_ground_says_its_size_and_turn_and_keeps_the_turn(bool told, bool? flat)
+    {
+        bool before = InstanceSessionPoe2.GroundSizeTold;
+        try
+        {
+            InstanceSessionPoe2.GroundSizeTold = told;
+            var s = Player(objects: true);
+            s.GroundEffectTable = new Poe2GroundEffects([new(0, "CausticCloud")], [new(7, 0, 0, 2, 200, ["a.ao"], "loop", "fadeout", flat)]);
+            byte[][] sent = [.. Enumerable.Range(0, 6).Select(n => Assert.Single(
+                s.LayGround(new GroundSpecPoe2("CausticCloud", 0, (200 + 40 * n, 200), 6, 5, Hostile: true, PerSecond: 8, Key: "test" + n), 0)))];
+            // Behind the 13 bytes of the message, the type's hash and the blob's two flag bytes: x, y, the angle, the team and the flags.
+            float[] turns = [.. sent.Select(m => BitConverter.ToSingle(m, 28))];
+            Assert.Equal(told ? 6 : 1, turns.Distinct().Count());
+            Assert.All(turns, t => Assert.InRange(t, 0, (float)Math.Tau));
+            Assert.All(sent, m => Assert.Equal(told ? 0 : 1, BitConverter.ToUInt16(m, 32)));
+            Assert.All(sent, m => Assert.Equal(told && flat is not null ? 0x20 : 0, m[34]));
+            if (told && flat is bool f) Assert.All(sent, m => Assert.Equal(6 / (0.092f * 200), BitConverter.ToSingle(m, f ? 41 : 37)));
+        }
+        finally { InstanceSessionPoe2.GroundSizeTold = before; }
+    }
+
     [Fact]
     public void A_monsters_ground_reserves_nightguard_with_Embrace_the_Night()
     {

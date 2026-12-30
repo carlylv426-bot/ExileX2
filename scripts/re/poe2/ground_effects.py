@@ -8,7 +8,8 @@
 - "effects": every GroundEffects row: its GroundEffectTypes row, its art variation (column _1: the value of a skill's
   ground_<kind>_art_variation stat, e.g. CGEMudBurrowerVomit's ground_caustic_art_variation 1000), its version (column _2:
   2 for PoE2's art, 1 for the old one), the art's radius (column _4, world units), the AOFile list, its loop animation
-  (column _8) and EndEffect ("fadeout"). The client's GroundEffect component reads the row as a u16 (0x141d8ae80, row
+  (column _8), EndEffect ("fadeout") and whether its art is stretched flat, its height kept, or as a whole (column _16; the
+  official creation records, 12 rows, 1.0.1: 1 flat, 0 whole). The client's GroundEffect component reads the row as a u16 (0x141d8ae80, row
   stride 0xeb) and plays the row's animations on the object's Animated (0x141d895a5).
 
 Files come from the Steam bundles through scripts/re/poe2/steamdump and are cached in Tools/re/out/poe2.
@@ -35,6 +36,7 @@ def main():
         effects.append({
             "row": r["_row"], "type": r["GroundEffectTypesKey"], "variation": r["_1"], "version": r["_2"],
             "artRadius": round(r["_4"], 3), "ao": r["AOFile"], "loop": (r["_8"] or [None])[0], "end": r["EndEffect"] or None,
+            "flat": bool(r["_16"]),
         })
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:

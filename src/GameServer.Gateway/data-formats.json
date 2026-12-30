@@ -5,6 +5,7 @@
  "crafting.json": {"format": 2, "older": "the runes of Aldur turn no modifier into another element's"},
  "essence-prisons.json": {"format": 2, "older": "the monsters round an essence have no small prisons"},
  "gems.json": {"format": 2, "older": "some triggered skills and the talismans' basic attacks are missing"},
+ "ground-effects.json": {"format": 2, "older": "burning, chilled and other grounds are drawn at their art's size and not as wide as they are"},
  "item-types.json": {"format": 2, "older": "crossbows reload without their own time"},
  "mods.json": {"format": 2, "older": "modifiers that only the runes of Aldur make are missing"},
  "monster-emerge.json": {"format": 2, "older": "monsters new in monster-varieties.json do not rise as they should"},

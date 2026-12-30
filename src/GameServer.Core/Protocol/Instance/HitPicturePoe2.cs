@@ -60,7 +60,7 @@ public static class HitPicturePoe2
         (hit[at], hit[at + 1]) = ((byte)(picture >> 8), (byte)picture);
     }
 
-    /// <summary>The action hit with the part of its skill (kind bit 0x40, a u8; the client's key, 1.0.1: 0x14197d780): bits 5-7 the skill's stat set, bits 0-4 how
+    /// <summary>The action hit with the part of its skill (kind bit 0x40, a u8; the client's strike looks for its low five bits, 1.0.1: 0x142227f30): bits 5-7 the skill's stat set, bits 0-4 how
     /// often this projectile or swing has struck before. Left out when both are 0. Recorded on the official server (28 and 29 Dec, 1.0.1, about 11,900 hits):
     /// Lightning Arrow's arrow has none, 0x01 where it struck again; its beams 0x20, those of its second contact 0x21; Lightning Rod's never.</summary>
     internal static byte[] WithPart(byte[] hit, int set, int before)

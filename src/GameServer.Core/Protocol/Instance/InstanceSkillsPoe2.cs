@@ -192,7 +192,7 @@ public static class InstanceSkillsPoe2
     /// action's own hit events. Decoded statically on Steam build 26744644 (2026-11-29); 0x1fb, noted as the hit before,
     /// is "clone detached action". With <paramref name="applyNow"/> false (a sequence required) bit 0 is clear: the
     /// client keeps the hit in the attacker's Actor +0x288 (0x141e56ccb) and plays it when that action reaches its own
-    /// hit (0x14197d780, from the contact event's 0x141a487a0 or the damage pattern's step 0x141a20110), else when the
+    /// hit (0x14197d780 of that build, from the contact event's 0x141a487a0 or the damage pattern's step 0x141a20110), else when the
     /// action ends (0x141e53890) or its detached clone goes (0x141e5a7c0).
     /// </summary>
     /// <param name="knockback">The hit knocks back (flag 0x800, handler 0x14221ca64) with this distance percent: kind bit
@@ -210,6 +210,22 @@ public static class InstanceSkillsPoe2
         w.U16(0).U8(angle).U32(0);
         if (knockback is { } percent) w.U16(unchecked((ushort)percent));
         return w.ToArray();
+    }
+
+    /// <summary>S→C 0x1ce (wire 0x1e1; 1.0.1: the Actor's case 0x142548a05 → 0x142227740): a hit that waits (0x1cd with kind bit 0 clear, kept in the attacker's Actor +0x298) is
+    /// played now, or dropped. The object header (the attacker), u16 sequence, u8 part (its low five bits count), u8 clone, the target, u8 1: played. A hit that the client's own
+    /// strike has taken from the list already is not played twice.</summary>
+    public const ushort HitReleasedId = 0x1ce;
+
+    /// <summary>The message that lets this waiting hit go, without its place in the frame.</summary>
+    internal static byte[] HitReleased(byte[] hit)
+    {
+        const int at = HitBuildupPoe2.KindAt;
+        byte kind = hit[at];
+        byte clone = (kind & 0x20) != 0 ? hit[at + 3] : (byte)0, part = (kind & 0x40) != 0 ? hit[at + 3 + ((kind & 0x20) != 0 ? 1 : 0)] : (byte)0;
+        var w = new LoginWriter().U16(HitReleasedId).Bytes(hit[2..13]).Bytes(hit[(at + 1)..(at + 3)]).U8(part).U8(clone);
+        CompactUInt(w, TargetOf(hit)!.Value);
+        return w.U8(1).ToArray();
     }
 
     // Where an action hit's target begins: behind what its kind byte announces.

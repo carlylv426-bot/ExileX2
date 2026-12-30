@@ -1337,7 +1337,9 @@ public sealed partial class InstanceSessionPoe2
         // `by`: a Living Lightning's hit, of its own action. The Reflection's hits are its own too, its actions unnumbered.
         bool mirrored = use?.Actor is { } copy && copy == _reflection?.Id;
         short? push = KnockbackOf(use, set, i, from);
-        yield return TrackHit(melee
+        yield return TrackHit(by is null && !mirrored && use is not null && StrikeClone(use, set) is { } own2
+            ? InFrame(InstanceSkillsPoe2.ActionHit(PlayerId, MonsterId(i), InstanceSkillsPoe2.MeleeHitFlags, angle, use.Sequence, own2.Clone, applyNow: false, knockback: push), PlayerId, own2.Component, own2.Step)
+            : melee
             ? InstanceSkillsPoe2.ActionHit(by ?? (mirrored ? use!.Actor!.Value : PlayerId), MonsterId(i), InstanceSkillsPoe2.MeleeHitFlags, angle,
                 by is not { } own ? mirrored ? NoActionSequence : use is { Unbound: true } ? null : (ushort?)_clientSequence : _actionSequences.TryGetValue(own, out ushort n) ? ActionSequence(n) : NoActionSequence, knockback: push)
             : ProjectileHitAction   // a projectile's: the cast while current, else its detached clone (PlayerProjectileHit)

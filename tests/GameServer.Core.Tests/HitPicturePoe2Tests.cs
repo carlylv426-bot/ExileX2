@@ -160,4 +160,8 @@ static class HitBytes
         if (flags is { } told) (plain[StunPoe2.ActionHitFlagsAt], plain[StunPoe2.ActionHitFlagsAt + 1]) = ((byte)(told >> 8), (byte)told);
         return plain;
     }
+
+    /// <summary>What lets a waiting hit go in its own frame: 0x1ce, one step on (official server, 28 and 29 Dec, 1.0.1; HitPlacesPoe2.Releases).</summary>
+    public static byte[] Released(byte[] hit) => At(InstanceSkillsPoe2.HitReleased(hit), System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(hit.AsSpan(6)),
+        hit[10], (ushort)((hit[11] << 8 | hit[12]) + 1));
 }

@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using GameServer.Core.World;
 
 namespace GameServer.Core.Protocol.Instance;
 

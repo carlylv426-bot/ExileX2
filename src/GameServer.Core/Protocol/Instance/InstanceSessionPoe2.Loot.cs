@@ -36,7 +36,7 @@ public sealed partial class InstanceSessionPoe2
         InstanceInventoriesPoe2.PlayerDefaults[MainInventoryRow].Width, InstanceInventoriesPoe2.PlayerDefaults[MainInventoryRow].Height);
 
     // The pickup in progress: the player walks up to the item, then takes it.
-    private sealed record PendingPickup(uint Item, GroundWay Way);
+    private sealed record PendingPickup(uint Item, GroundWay Way, bool Equips = false);
 
     private PendingPickup? _pickup;
 
@@ -166,7 +166,7 @@ public sealed partial class InstanceSessionPoe2
         var ground = _groundItems[id];
         var from = Walk.Cell(now);
         _pickup = new(id, WayInto(from, (ground.GridX, ground.GridY),
-            cell => InInteractionRange(cell, (ground.GridX, ground.GridY), ItemObjectSize, PickupReach), now));
+            cell => InInteractionRange(cell, (ground.GridX, ground.GridY), ItemObjectSize, PickupReach), now), WantsAutoEquip(use));
         return [.. GroundItemSeen(id), StartPlayerAction(from.X, from.Y, ground.GridX, ground.GridY, use.SkillId, use.Flags, id)];
     }
 
@@ -212,6 +212,14 @@ public sealed partial class InstanceSessionPoe2
             foreach (var gone in GroundItemGone(p.Item)) yield return gone;
             yield return GoldMessage();
             ProgressChanged();
+            yield break;
+        }
+        if (p.Equips && type is not null && AutoEquip(ground.Item, type) is { } worn)
+        {
+            foreach (var gone in GroundItemGone(p.Item)) yield return gone;
+            yield return worn;
+            foreach (var m in ItemTaken(p.Item, ground.Item)) yield return m;
+            foreach (var m in EquipmentChanged()) yield return m;
             yield break;
         }
         if (_mainInventory.Add(ground.Item, type?.Width ?? 1, type?.Height ?? 1, type?.MaxStack ?? 1) is not { } change)

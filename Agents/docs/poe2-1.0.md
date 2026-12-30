@@ -544,7 +544,14 @@ full. A stash item takes a free cell of a stash tab. A skill gem whose slot was 
 supports, a support whose socket was filled alone, on entering and while there is room (ours). The save names the gem that
 a support kept aside belongs to (`Host`), so another gem in the slot never gets it.
 
-The starting weapon and flasks go only to a character whose items were never saved (`Items` null).
+The starting weapon, the flasks and three Scrolls of Wisdom (the bag's last cell, 11/4) go only to a character whose items were never saved
+(`Items` null). The scrolls are measured: two new characters of the official server, a Ranger and a Titan, had them at the first look. The
+client's data has no table of starting items that names them.
+
+**Auto-equip** (`InstanceSessionPoe2.AutoEquip.cs`, `Game_POE2_AUTO_EQUIP`). The client's option auto_equip travels as bit 8 of a use's flags
+(0x1401ddc63), and the server puts the item into its slot; the client asks for nothing else. Official, 2 characters: 4 of 4 identified pieces with
+an empty slot were worn at once (bow, quiver, mace, shield), 9 of 9 unidentified ones with an empty slot went into the bag. Not recorded, and left
+to the bag: the other weapon set, a weapon for the off hand, a flask or charm for an empty place. That the item must be wearable is inferred.
 
 ## A held stack across a reconnect
 

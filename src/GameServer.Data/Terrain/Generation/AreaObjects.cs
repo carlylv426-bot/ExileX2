@@ -83,6 +83,8 @@ public static class AreaObjects
         Poe2SwitchDoors.CryptSwitch, Poe2SwitchDoors.CryptDoor, Poe2SwitchDoors.MausoleumSwitch, Poe2SwitchDoors.MausoleumDoor,
         // The way out of the Crowbell's last arena (G1_11).
         Poe2CrowbellArena.RootDoor,
+        // The Dreadnought's deck in the first arena of Jamanra, the Abomination (G2_12).
+        GameServer.Core.World.Poe2SecondArena.Deck, GameServer.Core.World.Poe2SecondArena.DeckFront,
         // What Draven and Asinia stand on (G1_8, G1_9): it starts their fights.
         GameServer.Core.Protocol.Instance.Act1BossScripts.DravensMedallion, GameServer.Core.Protocol.Instance.Act1BossScripts.AsiniasMedallion,
     };

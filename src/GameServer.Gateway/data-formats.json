@@ -17,7 +17,7 @@
  "monster-weapons.json": {"format": 2, "older": "monsters new in monster-varieties.json hold no weapons"},
  "passive-tree.json": {"format": 2, "older": "a class's own versions of passive nodes are missing"},
  "player-clips.json": {"format": 2, "older": "arrows start one cell too far out"},
- "quest-objects.json": {"format": 3, "older": "the icon of the merchant in Keth, the Blood Basin, the Crowbell's gates and the Executioner's way out are missing"},
+ "quest-objects.json": {"format": 3, "older": "the icon of the merchant in Keth, the deck of the Dreadnought's first arena, the Blood Basin, the Crowbell's gates and the Executioner's way out are missing"},
  "server-objects-later.json": {"format": 2, "older": "talks have no voice, and the injured Finn and Lily's crew on the ship have the wrong ones"},
  "server-objects.json": {"format": 2, "older": "the medallions, the fungal spawners and the tormented spirit are missing"},
  "strongboxes.json": {"format": 2, "older": "strongboxes do not know which guards belong to their area"},

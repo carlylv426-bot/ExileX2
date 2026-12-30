@@ -14,6 +14,12 @@ partial class Program
             var before = also;
             also = (x, y) => quiet.Any(r => x >= r.X && y >= r.Y && x < r.X + r.Width && y < r.Y + r.Height) || before?.Invoke(x, y) == true;
         }
+        // The Dreadnought's second arena, which nobody came to before: her fight there is with him alone (ours: its room does not say so).
+        if (Poe2SecondArena.Enabled && layout.Objects?.Any(o => o.Type == Poe2SecondArena.Middle) == true)
+        {
+            var others = also;
+            also = (x, y) => Poe2SecondArena.Within(layout.Telepads, Poe2SecondArena.Telepad, (x, y)) || others?.Invoke(x, y) == true;
+        }
         if (!Poe2MillerRoomClear || layout.Points.FirstOrDefault(p => p.Name == "mapboss" && p.Room.Contains("/Act1/1_1/Rooms/", StringComparison.OrdinalIgnoreCase)) is not { Ground: { Width: > 0 } room })
             return also;
         const int edge = Poe2MonsterPacks.PackRadius + 3;     // (a crowded pack spreads a little more)

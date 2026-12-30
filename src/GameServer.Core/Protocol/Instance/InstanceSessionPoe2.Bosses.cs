@@ -127,6 +127,8 @@ public sealed partial class InstanceSessionPoe2
         public double OutsideUntil = double.NegativeInfinity;
         // Bumped by a reset: a hit or a script step scheduled in an earlier attempt finds it changed and does nothing.
         public int Attempt;
+        // He fights in his second arena (InstanceSessionPoe2.SecondArena.cs).
+        public bool InSecondArena;
         // Its bar was taken away because the player is far off (BarByDistance).
         public bool BarAway;
         // The monsters this fight woke (summons, a hand-over): a reset puts them back (dormant, removed), killed ones too.
@@ -248,6 +250,11 @@ public sealed partial class InstanceSessionPoe2
                 if (now < b.NoticedAt + before) { s.NextDecision = Math.Min(s.NextDecision, b.NoticedAt + before); yield break; }
             }
             foreach (var m in StartFight(i, b, at, player, now)) yield return m;
+            yield break;
+        }
+        if (LeftSecondArena(b, player, now))
+        {
+            foreach (var m in ResetBoss(i, b, now)) yield return m;
             yield break;
         }
         // The arena: a player out of it for long resets the fight. Behind a raised field he is in it, however far he stands.
@@ -1357,7 +1364,7 @@ public sealed partial class InstanceSessionPoe2
     // drops it. So the change waits until he has finished, held at the threshold. (our client, 19:05:49: the Executioner's change to two hands
     // was sent 1.46 s before his axe was down; the slam after it came too early, by then she was far off and the client walked him 37 cells to her.)
     private bool PlaysItsAction(int i, BossPhasePoe2 phase) =>
-        phase.EnterEffect is not null || BossBasicActionsPoe2.ForPhase(_monsters[i].VarietyId, phase, CreationStance(i)) is not null;
+        phase.EnterEffect is not null || ChangesArena(phase) || BossBasicActionsPoe2.ForPhase(_monsters[i].VarietyId, phase, CreationStance(i)) is not null;
 
     // The phases whose thresholds his life has passed, one after the other as far as the first real change. One without a clip of its own that keeps him
     // busy ends the action in progress and the hits still to come of it; a step, or one that does not, leaves him to finish it (one with a clip: MayCut).
@@ -1469,6 +1476,7 @@ public sealed partial class InstanceSessionPoe2
             b.ActsUntil = s.FreeAt;
             if (b.Script.Phases.SelectMany(p => p.Moves).FirstOrDefault(m => m.Effect == effect && m.CooldownSeconds > 0) is { } used) StartsCooldown(b, used, now);
         }
+        if (ChangesArena(phase)) foreach (var m in ChangeArena(i, b, phase.Arena!, player, now)) yield return m;
         if (phase.OnEnter is { } onEnter) foreach (var m in onEnter(ctx, now)) yield return m;
     }
 
@@ -1573,6 +1581,7 @@ public sealed partial class InstanceSessionPoe2
         (b.UntargetableUntil, b.LeftCreationStance, b.BarAway, b.LifeStep) = (double.NegativeInfinity, false, false, 0);
         foreach (var m in EndTaper(i, b)) yield return m;
         b.Attempt++;   // what the attempt scheduled (hits, telegraphs, script steps) is dropped
+        b.InSecondArena = false;
         // Projectiles already in flight are advanced separately from the scheduled callbacks.
         _monsterShots.RemoveAll(shot => shot.Monster == i);
         b.Ready.Clear();

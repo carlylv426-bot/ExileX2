@@ -638,7 +638,9 @@ public sealed partial class InstanceSessionPoe2
             // still a guide's only.
             new BossPhasePoe2("Obsidian Shards", EnterBelow: 0.66)
             {
-                RealChange = true,   // "he severs the Dreadnought, teleporting the player to a new arena" (web:poe2wiki); the arena is open
+                RealChange = true,   // "he severs the Dreadnought, teleporting the player to a new arena" (web:poe2wiki)
+                // EASAbsoluteCartnage: slice_cart_01, 8533 ms, its events break_cart at 5690 and go_ham at 7757. That the picture goes black at go_ham is ours.
+                Arena = new("EASAbsoluteCartnage", 5.69, "destroy_cart_core", 7.757, "fade_out", "first_arena_complete", World.Poe2SecondArena.Telepad),
                 Moves =
                 [
                     BossMovePoe2.Circle("GSPerennialKingBasicLightningZap", radiusCells: 10, delaySeconds: 0.8, weight: 4, at: BossAim.Target) with { DamageMore = 0.658 /* spell, L31 */ },

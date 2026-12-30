@@ -726,9 +726,9 @@ public sealed partial class InstanceSessionPoe2
     // revive, then the teleport), and the monsters calm down and heal, the killed ones back in their places (Tips row 2:
     // "Dying in an area will send you back to your most recent checkpoint, respawning all enemies"; ClientStrings 7312).
     // The same for a living player, from the Escape menu ("Area progress will be reset", row 7573): its actions end.
-    // After a death the area is loaded again (ReloadsAfterDeath).
+    // After a death the area is loaded again (ReloadsAfterDeath), and when the fight has destroyed its first arena (_arenaLost).
     private IReadOnlyList<byte[]> Resurrect(double now) =>
-        ReloadsAfterDeath && _playerLife <= 0 && LeavingTo is null && _area is not null && PortalInstance != 0 && MapRun is null
+        ReloadsAfterDeath && (_playerLife <= 0 || _arenaLost) && LeavingTo is null && _area is not null && PortalInstance != 0 && MapRun is null
             ? ReloadAtCheckpoint(now) : ResurrectInPlace(now);
 
     /// <summary>Resurrect at Checkpoint after a death loads the area again: a change area (0x2f1) to the same area and seed, and the

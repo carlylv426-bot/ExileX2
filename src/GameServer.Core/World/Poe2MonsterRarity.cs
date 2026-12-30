@@ -239,7 +239,7 @@ public static class Poe2MonsterRarity
     /// <summary>Whether an affix can roll, with <paramref name="full"/> (<see cref="ModsOn"/>) also the ones the server
     /// plays beyond their stats (<see cref="Poe2MonsterModEffects.Supported"/>); and those whose helper acts
     /// (<see cref="Poe2ModHelper.Acts"/>).</summary>
-    public static bool CanRoll(Mod m, bool full) => CanRoll(m) || Poe2ModHelper.Acts(m.Id) || RevivesMinions(m.Id) && InstanceSessionPoe2.RevivesMinions || full && Poe2MonsterModEffects.Supported(m)
+    public static bool CanRoll(Mod m, bool full) => CanRoll(m) || Poe2ModHelper.Acts(m.Id) || Poe2ModHelper.Tangibility && m.Id == InstanceSessionPoe2.TangibilityMod || RevivesMinions(m.Id) && InstanceSessionPoe2.RevivesMinions || full && Poe2MonsterModEffects.Supported(m)
         && !m.Stats.Any(s => NeedsSystem.Contains(s.Stat));
 
     /// <summary>The affix whose pack stands up again; the session plays it (InstanceSessionPoe2.RevivesMinions.cs).</summary>

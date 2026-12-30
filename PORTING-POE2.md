@@ -3794,7 +3794,7 @@ Periodic Immunity (in no film), Mana Siphon (its ring did not show; repaired sin
   **Enraging** (MonsterPeriodicEnrage1 / 2): the buff `monster_mod_periodic_enrage` names its five stats, but no table gives their values, how
   long it lasts or how often it comes; the helper has no skill (`NoAi.ais`), the modifier no stats, BuffTemplates no row.
   **Proximal Tangibility**: the helper's shared state `invis_radius` tells the client how near the player must be, and the server sets it; no
-  table has the number. Searched for both: Mods, Stats, BuffDefinitions, BuffTemplates, GrantedEffects, the helpers' `.ot`.
+  table has the number. Recorded on 29 Dec 2026: 39 cells; built (`InstanceSessionPoe2.ProximalTangibility.cs`, Agents/docs/poe2-client-messages.md). Searched for both: Mods, Stats, BuffDefinitions, BuffTemplates, GrantedEffects, the helpers' `.ot`.
 
 ## Wave 80 — monsters that wait hidden emerge near the player (2026-11-30)
 

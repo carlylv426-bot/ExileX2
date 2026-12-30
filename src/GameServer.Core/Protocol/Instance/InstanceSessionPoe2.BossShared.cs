@@ -87,6 +87,7 @@ public sealed partial class InstanceSessionPoe2
     // with his object is inferred; no message for them was seen.
     private MonsterObjectPoe2 WithStunStats(int i, MonsterObjectPoe2 o)
     {
+        o = AsTangible(i, o);
         if (!RecordedBossesPoe2.StunStats || !StunBar || !_bosses.ContainsKey(i)) return o;
         int threshold = (int)Math.Floor(MonsterBarThreshold(i)), own = RecordedBossesPoe2.StunThreshold(_monsters[i].VarietyId);
         return o with

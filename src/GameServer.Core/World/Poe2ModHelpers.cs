@@ -130,6 +130,9 @@ public sealed record Poe2ModHelper(string Mod, Poe2Monster Monster, Poe2ModHelpe
     /// <summary>Whether a modifier's helper acts, and so the modifier may roll.</summary>
     public static bool Acts(string mod) => Enabled && Built.Contains(mod) && (All || !Unseen.Contains(mod));
 
+    /// <summary>Whether Proximal Tangibility rolls and works (env <c>Game_POE2_PROXIMAL_TANGIBILITY</c>, on unless "0"; InstanceSessionPoe2.ProximalTangibility.cs).</summary>
+    public static bool Tangibility { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_PROXIMAL_TANGIBILITY") != "0";
+
     /// <summary>The modifiers whose helper is built.</summary>
     public static readonly IReadOnlySet<string> Built = new HashSet<string> { "MonsterFlameBeacons1", "MonsterFrostBeacons1", "MonsterLightningBeacons1", "MonsterLightningStorms1",
         "MonsterVolatilePlants1", "MonsterVolatilePlants2", "MonsterCorpseExploder1",
@@ -199,12 +202,15 @@ public sealed record Poe2ModHelper(string Mod, Poe2Monster Monster, Poe2ModHelpe
         return helpers ?? (IReadOnlyList<Poe2ModHelper>)[];
     }
 
-    /// <summary>The monsters that announce a rare monster's nova and its grounds on death, by the modifier's Id: those whose .ot shows a
+    /// <summary>The helper of Proximal Tangibility, and the monsters that announce a rare monster's nova and its grounds on death, by the modifier's Id: those whose .ot shows a
     /// build-up on their owner (the shared state <c>epk</c>).</summary>
     public static IReadOnlyDictionary<string, Poe2Monster> WarnersOf(Poe2MonsterRarity.Rolled? rolled, byte level, IReadOnlyDictionary<string, Poe2Monsters.Variety> varieties,
         Poe2MonsterSkills? skills = null)
     {
         var warners = new Dictionary<string, Poe2Monster>();
+        if (Tangibility && rolled?.Affixes.FirstOrDefault(m => m.Id == InstanceSessionPoe2.TangibilityMod) is { Monster: { } near } ethereal && varieties.TryGetValue(near, out var radius)
+            && MonsterObjectPoe2.CanSerialize(radius.Components))
+            warners[ethereal.Id] = new(near, radius.Row, level, new MonsterObjectPoe2(0, 0, 1, radius.Components, SharedStates: radius.SharedStates), radius);
         foreach (var mod in rolled?.Affixes ?? [])
             if ((mod.Id == Poe2MonsterModEffects.HealingNova || Poe2MonsterModEffects.Grounds.GetValueOrDefault(mod.Id) is { OnDeath: true }) && mod.Monster is { } id
                 && varieties.TryGetValue(id, out var v) && v.SharedStates?.Contains("epk") == true && MonsterObjectPoe2.CanSerialize(v.Components))

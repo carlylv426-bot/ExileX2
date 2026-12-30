@@ -8,7 +8,7 @@ namespace GameServer.Core.Tests;
 [Collection(SharedState.Name)]
 public class BurntDeathsPoe2Tests : SharedState
 {
-    sealed class Always(double roll) : Random { public override double NextDouble() => roll; }
+    sealed class Always(double roll) : Random(1) { public override double NextDouble() => roll; }
 
     static ushort Id(byte[] m) => BinaryPrimitives.ReadUInt16BigEndian(m);
     static uint Object(byte[] m) => BinaryPrimitives.ReadUInt32BigEndian(m.AsSpan(2));

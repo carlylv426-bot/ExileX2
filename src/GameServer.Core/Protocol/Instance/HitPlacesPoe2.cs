@@ -121,6 +121,10 @@ public static class HitPlacesPoe2
     /// <summary>Whether a message has its place in the frame.</summary>
     internal static bool IsPlaced(byte[] m) => HasHeader(m) && U32(m, UpdatingAt) != 0;
 
+    // The same of any message about an object, whatever it says (a leap's 0x1da and 0x1ec); one at the frame's end waits for no object.
+    private static bool WaitsForAnObject(byte[] m) => IsPlaced(m) || m.Length >= HeaderLength && InstanceSessionPoe2.NamesItsObject((ushort)(m[0] << 8 | m[1]))
+        && U32(m, UpdatingAt) is not (0 or uint.MaxValue);
+
     /// <summary>What a placed hit brings its target goes with it, and what concerns others comes first: behind a placed message the client would play it
     /// only after its objects. Between the messages of one object nothing changes places.</summary>
     internal static IReadOnlyList<byte[]> WithTheirHits(IReadOnlyList<byte[]> batch, uint player = 0)
@@ -130,6 +134,8 @@ public static class HitPlacesPoe2
         List<byte[]> first = [], placed = [], last = [];
         // An object made behind a placed hit is made at the frame's end (InstanceSessionPoe2.BehindTheirCreation), and all about it stays behind its creation.
         var made = new HashSet<uint>();
+        // One made before them: whom the batch creates → the place of the last placed message about it. What follows without a place stays behind that one.
+        var created = new Dictionary<uint, byte[]?>();
         byte[] With(byte[] message, byte[] hit) => InstanceSessionPoe2.InFrame(message, U32(hit, UpdatingAt), hit[ComponentAt],
             InstanceSessionPoe2.DeathsBySide && InstanceCombatPoe2.IsDeath(message, out uint dead) && dead != player ? DeathStep
                 : (ushort)Math.Min(ushort.MaxValue, (hit[StepAt] << 8 | hit[StepAt + 1]) + ((hit[HitBuildupPoe2.KindAt] & 1) != 0 ? 4 : 5)));
@@ -139,6 +145,7 @@ public static class HitPlacesPoe2
             {
                 uint about = U32(message, ObjectAt);
                 if (placed.Count > 0 && (message[0] << 8 | message[1]) == InstanceProtocolPoe2.CreateObjectId) made.Add(about);
+                else if ((message[0] << 8 | message[1]) == InstanceProtocolPoe2.CreateObjectId) created[about] = null;
                 if (made.Contains(about))
                 {
                     last.Add(message);
@@ -155,12 +162,18 @@ public static class HitPlacesPoe2
                 else if (places.TryGetValue(target, out var with)) { placed.Add(With(message, with)); continue; }
                 (updating != 0 ? placed : first).Add(message);
             }
-            else if (updating != 0) placed.Add(message);
+            else if (updating != 0)
+            {
+                placed.Add(message);
+                if (created.ContainsKey(U32(message, ObjectAt))) created[U32(message, ObjectAt)] = message;
+            }
             else if (places.TryGetValue(U32(message, ObjectAt), out var by)) placed.Add(With(message, by));
+            else if (created.GetValueOrDefault(U32(message, ObjectAt)) is { } own)
+                placed.Add(InstanceSessionPoe2.InFrame(message, U32(own, UpdatingAt), own[ComponentAt], (ushort)(own[StepAt] << 8 | own[StepAt + 1])));
             else first.Add(message);
         }
         // The others that have no place (experience, icons) keep their order and hold up no hit: behind the placed ones.
-        return AllHits ? [.. first, .. ByObject([.. placed.Where(IsPlaced)]), .. placed.Where(m => !IsPlaced(m)), .. last] : [.. first, .. placed, .. last];
+        return AllHits ? [.. first, .. ByObject([.. placed.Where(WaitsForAnObject)]), .. placed.Where(m => !WaitsForAnObject(m)), .. last] : [.. first, .. placed, .. last];
     }
 
     // The placed messages by the number of the object they wait for, as the client goes through its objects; those of one object as they were. Two objects

@@ -1,3 +1,5 @@
+using GameServer.Core.World;
+
 namespace GameServer.Core.Protocol.Instance;
 
 // How a hit on a monster becomes a whole number: each type's part is rounded down once, after everything that changes it (resistances,

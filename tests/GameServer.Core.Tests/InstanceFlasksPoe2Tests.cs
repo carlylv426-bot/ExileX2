@@ -124,7 +124,7 @@ public class InstanceFlasksPoe2Tests
         var inSlot0 = session.Flasks.Single(f => f.X == 0);
 
         var drunk = session.Handle(Convert.FromHexString("008C0000000000"), 1);
-        Assert.Equal(["0297", "00DE"], Ids(drunk));
+        Assert.Equal(["0297", "00DE"], Ids(drunk).Take(2));
         Assert.Equal("0297" + "00" + LifeFlask.Hash.ToString("X8") + "000000000000000000000000", Convert.ToHexString(drunk[0]));   // its sound
         Assert.True(session.Flasks.Single(f => f.X == 0).Item.Charges < inSlot0.Item.Charges);
         Assert.Empty(session.Handle(Convert.FromHexString("008C0000000009"), 1));   // an empty slot
@@ -134,6 +134,7 @@ public class InstanceFlasksPoe2Tests
     public void A_flask_use_spends_charges_and_recovers_life_over_its_time()
     {
         var session = InWorld();
+        session.FlaskRates = false;            // each whole point told
         session.Tick(0);                       // the zombie swings
         session.Tick(1);                       // and hits for 40
         Assert.Equal(18, session.PlayerLife);
@@ -150,13 +151,79 @@ public class InstanceFlasksPoe2Tests
         Assert.Equal(49, session.PlayerLife);
     }
 
+    // The bodies of the official 0x1d3 of her own flasks (28 and 29 Dec, 1.0.1): the same flasks, 50 in 3 s and 50 in 2 s.
+    const string LifeOn = "048E52019BDF83E8A77D01AFF283E8", LifeOff = "048E52009BDF00A77D00AFF200",
+        ManaOn = "058E52019BE085DCA41001AFF585DCC066E785DC", ManaOff = "058E52009BE000A41000AFF500C066E700";
+
+    static List<string> StatBodies(IEnumerable<byte[]> sent) => [.. sent.Where(m => m[0] == 1 && m[1] == 0xd3).Select(m => Convert.ToHexString(m, 14, m.Length - 14))];
+    static readonly Poe2Buffs FlaskBuffs = new([new Poe2Buffs.Buff("flask_effect_life", 5, false, null, 1, false, []), new Poe2Buffs.Buff("flask_effect_mana", 12, false, null, 1, false, [])]);
+    static List<(int Current, float Part)> LifeTold(IEnumerable<byte[]> sent) => [.. sent.Select(InstanceCombatPoe2.ReadLifeUpdate)
+        .Where(u => u is { ObjectId: Player, Pool: InstanceCombatPoe2.LifePool }).Select(u => (u!.Value.Current, u.Value.Fraction))];
+
+    [Fact]
+    public void A_flask_tells_its_rate_as_recorded_and_the_client_fills_the_globe()
+    {
+        var session = InWorld();
+        session.Buffs = FlaskBuffs;
+        session.Tick(0);
+        session.Tick(1);
+        Assert.Equal(18, session.PlayerLife);
+        var reply = session.Handle(Use(FlaskBar, session.Flasks[0].Id), 1).ToList();
+        Assert.Contains(LifeOn, StatBodies(reply));
+        Assert.True(reply.FindIndex(m => m[0] == 1 && m[1] == 0xeb) is >= 0 and var buff && buff < reply.FindIndex(m => m[0] == 1 && m[1] == 0xd3));
+        // No whole points on the way: the client has the rate.
+        for (int k = 1; k < 59; k++)
+        {
+            var sent = session.Tick(1 + k / 30.0);
+            Assert.Empty(LifeTold(sent));
+            Assert.DoesNotContain(LifeOff, StatBodies(sent));
+        }
+        Assert.Equal(18 + 32, session.PlayerLife);
+        // The hit at 3 s says what is left with its part of a point: 18 + 33.33 - 40.
+        var (current, part) = LifeTold(session.Tick(3))[0];
+        Assert.Equal(11.333, current + part, 2);
+        Assert.InRange(part, 0.32, 0.35);
+        // After its 3 seconds it ends.
+        Assert.Contains(LifeOff, StatBodies(session.Tick(4.01)));
+    }
+
+    [Fact]
+    public void A_flask_that_fills_the_pool_ends_as_recorded_and_the_full_pool_is_told()
+    {
+        var session = InWorld(damage: 10);
+        session.Buffs = FlaskBuffs;
+        session.Tick(0);
+        session.Tick(1);
+        Assert.Equal(48, session.PlayerLife);
+        session.Handle(Use(FlaskBar, session.Flasks[0].Id), 1);
+        Assert.Empty(LifeTold(session.Tick(1.5)));
+        var full = session.Tick(1.7);
+        Assert.Equal([(58, 0f)], LifeTold(full));
+        Assert.Contains(LifeOff, StatBodies(full));
+        Assert.Contains("01EC", Ids(full));
+    }
+
+    [Fact]
+    public void A_mana_flask_tells_its_rate_as_recorded()
+    {
+        var session = InWorld(damage: 0);
+        session.Buffs = FlaskBuffs;
+        WornStats.Set(session, "_playerMana", 5);
+        session.Tick(0);
+        Assert.Contains(ManaOn, StatBodies(session.Handle(Use(FlaskBar, session.Flasks[1].Id), 0)));
+        for (int k = 1; k < 30; k++) Assert.DoesNotContain("01CF", Ids(session.Tick(k / 30.0)));
+        var rest = Enumerable.Range(30, 60).SelectMany(k => session.Tick(k / 30.0)).ToList();
+        Assert.Contains(ManaOff, StatBodies(rest));
+        Assert.Contains(InstanceCombatPoe2.LifeUpdate(Player, 48, InstanceCombatPoe2.ManaPool), rest);
+    }
+
     [Fact]
     public void A_mana_flask_refills_the_mana_the_server_keeps()
     {
         var session = InWorld(damage: 0);
         uint mana = session.Flasks[1].Id;
         // No mana is spent yet: a use at full mana spends charges and moves nothing.
-        Assert.Equal(["0297", "00DE"], Ids(session.Handle(Use(FlaskBar, mana), 0)));
+        Assert.Equal(["0297", "00DE"], Ids(session.Handle(Use(FlaskBar, mana), 0)).Take(2));
         Assert.DoesNotContain("01CF", Ids(session.Tick(3)));
         Assert.Equal(48, session.PlayerMana);
     }
@@ -167,6 +234,7 @@ public class InstanceFlasksPoe2Tests
         var session = InWorld(damage: 0);
         uint life = session.Flasks[0].Id;
 
+        session.FlaskRates = false;
         for (int use = 0; use < 6; use++)
         {
             Assert.Equal(["0297", "00DE"], Ids(session.Handle(Use(FlaskBar, session.Flasks[0].Id), use)));

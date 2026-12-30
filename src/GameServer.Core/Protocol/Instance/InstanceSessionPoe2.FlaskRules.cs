@@ -28,7 +28,7 @@ public sealed partial class InstanceSessionPoe2
 
     /// <summary>Whether a life or mana flask's use shows its BuffDefinitions <c>flask_effect_life</c> /
     /// <c>flask_effect_mana</c> buff (the flask's recovery per minute in its value), as PoE1's server does (env
-    /// Game_POE2_FLASK_BUFF=1). Off by default: not tried live.</summary>
+    /// Game_POE2_FLASK_BUFF=1). <see cref="FlaskRates"/> shows it too.</summary>
     public static bool FlaskEffectBuffDefault { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_FLASK_BUFF") == "1";
 
     public bool FlaskEffectBuff { get; set; } = FlaskEffectBuffDefault;
@@ -159,6 +159,7 @@ public sealed partial class InstanceSessionPoe2
             _recoveries.Add(recovery);
             if (RecoveryRuns(recovery)) sent.AddRange(ShowFlaskEffect(recovery, now));
         }
+        sent.AddRange(TellFlasks(now));   // InstanceSessionPoe2.FlaskRates.cs
         // The "costs" prefixes: mana for a life flask (Impairing … Sapping), life for a mana flask (Aged … Caustic).
         if (use.ManaCost >= 1 && _playerMana > 0)
         {
@@ -182,7 +183,7 @@ public sealed partial class InstanceSessionPoe2
     // The buff of a recovery that has just begun (FlaskEffectBuff), once.
     private IReadOnlyList<byte[]> ShowFlaskEffect(Recovery r, double now)
     {
-        if (!FlaskEffectBuff || r.Shown) return [];
+        if (!FlaskEffectBuff && !FlaskRates || r.Shown) return [];
         r.Shown = true;
         return [.. ApplyBuff(PlayerId, r.Pool == InstanceCombatPoe2.LifePool ? "flask_effect_life" : "flask_effect_mana", r.Seconds, now,
             values: [(int)Math.Round(r.Amount * 60 / r.Seconds)])];

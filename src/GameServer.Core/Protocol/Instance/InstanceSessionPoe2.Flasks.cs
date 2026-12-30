@@ -307,6 +307,7 @@ public sealed partial class InstanceSessionPoe2
         int before = _playerMana;
         _playerMana = Math.Min(_maximumMana, _playerMana + gain);
         measure?.Emit("pool", now, PlayerId, PlayerId, new { pool = "mana", cause = "regeneration", before, after = _playerMana, maximum = _maximumMana, gain });
+        if (_playerMana < _maximumMana && FlaskFills(InstanceCombatPoe2.ManaPool)) yield break;   // the client fills it: InstanceSessionPoe2.FlaskRates.cs
         yield return InstanceCombatPoe2.LifeUpdate(PlayerId, _playerMana, InstanceCombatPoe2.ManaPool);
     }
 
@@ -327,8 +328,12 @@ public sealed partial class InstanceSessionPoe2
         // Wave 95: charge generation, the death and stun watch (charges, charms).
         foreach (var m in FlaskRulesTick(now)) yield return m;
         AlwaysDrink(now);
-        if (_recoveries.Count == 0) yield break;
-        bool life = false, mana = false;
+        if (_recoveries.Count == 0)
+        {
+            foreach (var m in TellFlasks(now)) yield return m;
+            yield break;
+        }
+        bool life = false, mana = false, lifeByPoints = false, manaByPoints = false;
         foreach (var r in _recoveries)
         {
             if (!RecoveryRuns(r) || r.Start is not double start) continue;
@@ -355,6 +360,7 @@ public sealed partial class InstanceSessionPoe2
             if (isLife) foreach (var m in RecoverWard(give * S(CombatStatsLocked(now), "life_recovery_from_flasks_also_recovers_ward_%") / 100.0, now, "flask")) yield return m;
             if (isLife) foreach (var m in FlaskLifeToShield(give, now)) yield return m;
             int after = isLife ? _playerLife : _playerMana;
+            if (!ByRate(r)) (lifeByPoints, manaByPoints) = (lifeByPoints || isLife, manaByPoints || !isLife);
             measure?.Emit("pool", now, PlayerId, PlayerId, new { pool = isLife ? "life" : "mana", cause = "flask", before, after,
                 maximum = isLife ? _maximumLife : _maximumMana, due = give, cap_loss = isLife && _playerLife <= 0 ? (int?)null : give - (after - before) }, parent: r.Trace);
         }
@@ -364,8 +370,10 @@ public sealed partial class InstanceSessionPoe2
         foreach (var r in were.Except(_recoveries))
             foreach (var m in WardWhenFlaskEnds(r, now).Concat(LifeFlaskEnded(r, now)).Concat(ManaFlaskEnded(r, now))) yield return m;
         foreach (var m in FlaskChangesWindow()) yield return m;
-        if (life) yield return InstanceCombatPoe2.LifeUpdate(PlayerId, _playerLife);
-        if (mana) yield return InstanceCombatPoe2.LifeUpdate(PlayerId, _playerMana, InstanceCombatPoe2.ManaPool);
+        foreach (var m in TellFlasks(now)) yield return m;
+        // What the client fills by the rate (InstanceSessionPoe2.FlaskRates.cs) is told once, when the pool is full.
+        if (life && (lifeByPoints || _playerLife >= _maximumLife)) yield return InstanceCombatPoe2.LifeUpdate(PlayerId, _playerLife);
+        if (mana && (manaByPoints || _playerMana >= _maximumMana)) yield return InstanceCombatPoe2.LifeUpdate(PlayerId, _playerMana, InstanceCombatPoe2.ManaPool);
     }
 
     // Resurrecting refills the flasks and the mana, as a town visit does.

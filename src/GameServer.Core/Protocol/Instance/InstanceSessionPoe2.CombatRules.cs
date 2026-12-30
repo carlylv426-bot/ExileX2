@@ -868,7 +868,7 @@ public sealed partial class InstanceSessionPoe2
         if (_playerLife != before)
         {
             measure?.Emit("pool", now, PlayerId, PlayerId, new { pool = "life", cause = "regeneration", before, after = _playerLife, maximum = _maximumLife, gain });
-            yield return InstanceCombatPoe2.LifeUpdate(PlayerId, _playerLife);
+            if (_playerLife >= _maximumLife || !FlaskFills(InstanceCombatPoe2.LifePool)) yield return InstanceCombatPoe2.LifeUpdate(PlayerId, _playerLife);
         }
         if (zealot && excess > 0 && _playerEnergyShield < _maximumEnergyShield)
         {

@@ -19,7 +19,8 @@ public sealed partial class InstanceSessionPoe2
 
     private sealed record ManaRun(int Amount, double Start, double End, uint SkillId)
     {
-        public int Left(double now) => (int)Math.Ceiling(Amount * Math.Clamp((End - now) / (End - Start), 0, 1) - 1e-9);
+        public double Exact(double now) => Amount * Math.Clamp((End - now) / (End - Start), 0, 1);
+        public int Left(double now) => (int)Math.Ceiling(Exact(now) - 1e-9);
     }
 
     private ManaRun? _manaRun;

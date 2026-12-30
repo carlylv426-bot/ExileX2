@@ -46,7 +46,7 @@ public sealed partial class InstanceSessionPoe2
     // What leaves of a call's batch, behind what still waits.
     private IReadOnlyList<byte[]> AfterStarts(IReadOnlyList<byte[]> batch)
     {
-        var sent = WithTypesTold(HitPlacesPoe2.WithTheirHits(BehindStarts(TellingCosts(WithManaRun(GloryBehindStarts(BlowsAfterDeaths(WithHitStuns(WithOwedLetGo(batch, observationTime)), PlayerId)), observationTime))), PlayerId));   // InstanceSessionPoe2.StunBar.cs, InstanceSessionPoe2.Flasks.cs
+        var sent = WithTypesTold(HitPlacesPoe2.WithTheirHits(BehindStarts(WithParts(TellingCosts(WithManaRun(GloryBehindStarts(BlowsAfterDeaths(WithHitStuns(WithOwedLetGo(batch, observationTime)), PlayerId)), observationTime)), observationTime)), PlayerId));   // InstanceSessionPoe2.StunBar.cs, InstanceSessionPoe2.Flasks.cs
         CostsLeft();
         return InSight(sent);     // last: what waited is told or not by what the client has now (InstanceSessionPoe2.Sight.cs)
     }

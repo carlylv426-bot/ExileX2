@@ -632,6 +632,26 @@ build's; 1.0 (handler `0x1421f11f0`, a jump table) has 3 rage `+0x298`, **4 Runi
 6 `+0x2e0`. In the entity record the Life component's pools come in the order life, mana, energy shield, rage, `+0x2e0`, Runic
 Ward, divinity (reader `0x1421edba0`; rage and `+0x2e0` 14 bytes, the others 18).
 
+**The globes** (1.0.1, build 27643583; recorded on the official server on 28 and 29 Dec 2026). The client draws the player's pool with
+its part of a point (the float at `+0x30`) at every world beat and does not ease. It fills by itself: the life pool's frame
+(`0x1421f85a0`) and the mana pool's (`0x1421fc6f0`) add rate x time / 60 of the stats it was told:
+
+| key | stat | from |
+| --- | --- | --- |
+| 1402, 1403 | `life_` / `mana_recovery_per_minute` | regeneration |
+| 12274, 26343 | `total_life_recovery_per_minute_from_flasks`, `virtual_mana_recovery_per_minute_from_flasks` | a flask (reason 10) |
+| 13689 | `mana_spent_per_minute` | a use's cost, until its release |
+
+So the official server sends no `0x1cf` for regeneration, for a use's cost or for what a flask gives over time. A life flask's start is
+the buff `flask_effect_life` with the rate in its value and one `0x1d3`: 3666 `using_flask` (how many run), 7135, 10109 `using_life_flask`,
+12274; a mana flask's `flask_effect_mana` and 3666, 7136, 9232 `using_mana_flask`, 12277, 26343. The end, at the time or at the full pool, is
+the buff's removal and the same keys at 0. What a flask gives at once is a `0x1cf` before the buff, reason 10. We send the same
+(`Game_POE2_FLASK_RATES`); the regeneration's `0x1cf` still goes out for each whole point outside a flask, with its part, and one more when a pool is full.
+
+The fields of `0x1cf` (`0x1421f6b40`): the first u32 is the part of a point (seen from -0.98 to 0.99), the second the points reserved
+(`+0x18`), the u16 what is reserved in 1/10000 of the maximum (`+0x1c`). The reason byte is used only when the value falls or reaches 0;
+seen on the player: 0 a hit, 10 a flask, 25 a checkpoint, 27 a level gained, 29 life or mana that comes with her own hits.
+
 **Damage over time on the life bar** (1.0.1, read in the client; the drain seen there on 2026-12-25). The Life component's tick (`0x1421f6f00`,
 not run in a pause) calls the life pool's frame `0x1421f85a0`: each of these stats of the object × dt / 60 comes off the
 life, its value as sent by `0x1d3`:

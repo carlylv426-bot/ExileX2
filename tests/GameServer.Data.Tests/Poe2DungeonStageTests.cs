@@ -194,4 +194,32 @@ public class Poe2DungeonStageTests
 
         Assert.Throws<InvalidOperationException>(() => plugin.Project(upper, lower, Groups("abcd"), Groups("aabb")));
     }
+
+    // QUEST-32: Trial of Chaos hazard daemon markers inherit BaseEvents { server_only = true; no_serialise = true }.
+    [Fact]
+    public void Trial_of_chaos_hazard_markers_parse_as_server_only_non_serialized_objects()
+    {
+        const string BasePath = "Metadata/Terrain/Leagues/Ultimatum/Objects/Encounter/DaemonMarkerBase";
+        var ot = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            [BasePath + ".ot"] = "version 3\nextends \"nothing\"\n\nBaseEvents\n{\n\tserver_only = true\n\tno_serialise = true\n}\n\nPositioned\n{\n}\n",
+        };
+        string[] hazards =
+        [
+            "Metadata/Terrain/Leagues/Ultimatum/Objects/Encounter/DaemonMarkerTurret",
+            "Metadata/Terrain/Leagues/Ultimatum/Objects/Encounter/DaemonMarkerPetrify",
+            "Metadata/Terrain/Leagues/Ultimatum/Objects/Encounter/DaemonMarkerBloodFog",
+            "Metadata/Terrain/Leagues/Ultimatum/Objects/Encounter/DaemonMarkerAreaDenial",
+            "Metadata/Terrain/Leagues/Ultimatum/Objects/Encounter/DaemonMarkerCentralObject",
+        ];
+        foreach (string h in hazards)
+            ot[h + ".ot"] = $"version 3\nextends \"{BasePath}\"\n";
+
+        string? Read(string p) => ot.GetValueOrDefault(p);
+        foreach (string h in hazards)
+        {
+            Assert.True(Poe2Objects.IsServerType(h, Read), h);
+            Assert.Null(Poe2Objects.LeagueCategory(Read, h));
+        }
+    }
 }

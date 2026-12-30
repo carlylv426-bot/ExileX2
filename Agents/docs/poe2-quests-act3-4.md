@@ -92,6 +92,38 @@ Open: who hands them over (likely the boss's death or an NPC's generic reward op
   "[DNT] Endgame Transition" (G6_7) and the Library of Kamasa (G3_15: no connection, its access flag is NEVER_SET).
 - **Trials** (SanctumAscendancyTrialBegun, AscendancyDevice1Used, HaveAscendancy): the Trial of the Sekhemas and the
   Trial of Chaos are served as [local routes](poe2-trials-local.md); `Game_POE2_ASCENDANCY=1` sets an ascendancy by command (wave 101).
+
+### Trial of Chaos room hazards and boss parts (`QUEST-32`)
+
+Generated `G3_10` on seeds 1, 2, and 3 on Steam build `27643583` (`3726×828`, 39 generated objects per seed) and inspected
+the Trial of Chaos encounter rooms (`3_10/Rooms/encounter_*.arm`) and Trialmaster boss arena (`arena_trialmaster.arm`).
+
+#### Room hazards and encounter objects
+
+| Type | Rooms | Components (`.ot`) | Skill / state |
+|---|---|---|---|
+| `Metadata/Terrain/Leagues/Ultimatum/Objects/Encounter/DaemonMarkerTurret` | `encounter_idols_*`, `encounter_follow_*`, `encounter_cores_*`, `encounter_clear_*` | `BaseEvents` (`server_only`, `no_serialise`), `Positioned` (extends `DaemonMarkerBase`) | unknown (turret daemon spawned by active Trialmaster modifier) |
+| `Metadata/Terrain/Leagues/Ultimatum/Objects/Encounter/DaemonMarkerPetrify` | `encounter_idols_*`, `encounter_follow_*` | `BaseEvents` (`server_only`, `no_serialise`), `Positioned` (extends `DaemonMarkerBase`) | unknown (petrifying statue daemon marker) |
+| `Metadata/Terrain/Leagues/Ultimatum/Objects/Encounter/DaemonMarkerBloodFog` | `encounter_idols_*`, `encounter_follow_*` | `BaseEvents` (`server_only`, `no_serialise`), `Positioned` (extends `DaemonMarkerBase`) | unknown (blood globule / fog daemon marker) |
+| `Metadata/Terrain/Leagues/Ultimatum/Objects/Encounter/DaemonMarkerAreaDenial` | `encounter_*` | `BaseEvents` (`server_only`, `no_serialise`), `Positioned` (extends `DaemonMarkerBase`) | unknown (area-denial hazard daemon marker) |
+| `Metadata/Terrain/Leagues/Ultimatum/Objects/Encounter/DaemonMarkerCentralObject` | `encounter_idols_*`, `encounter_follow_*` | `BaseEvents` (`server_only`, `no_serialise`), `Positioned` (extends `DaemonMarkerBase`) | unknown (central hazard/altar daemon marker) |
+| `Metadata/Terrain/Leagues/Ultimatum/Objects/Encounter/SurviveSpawnerMarker` | `encounter_*` | `BaseEvents` (`server_only`, `no_serialise`), `Positioned` | unknown (wave spawner marker) |
+| `Metadata/Terrain/Leagues/Ultimatum/Objects/UltimatumChallengeInteractable` | `encounter_altar_*` | `BaseEvents` (`server_only`), `Animated`, `Positioned`, `Stats`, `Pathfinding`, `Buffs`, `Life`, `Actor`, `StateMachine`, `InteractionAction`, `MinimapIcon` | states: `encounter_started`, `encounter_finished` (0/1/2), `damaged` (0/1/2/3 at 66%/33%/death), `show_minimap_icon` (0/1) |
+| `Metadata/Terrain/Gallows/Act3/3_10/Objects/StatueEncounter/EncounterStatue` | `encounter_follow_*` | `Positioned`, `Animated`, `StateMachine` | unknown (escort statue following `StatuePathMarker` nodes) |
+| `Metadata/Terrain/Gallows/Act3/3_10/Objects/LiftButton` & `LiftMovementController_*` | `encounter_*` | `Positioned`, `InteractionAction`, `StateMachine` | unknown (room elevator controls) |
+| `Metadata/Terrain/Leagues/Ultimatum/Objects/Encounter/PlayerRespawnPosition` & `EncounterTelepadMarker` | `encounter_*` | `BaseEvents` (`server_only`, `no_serialise`), `Positioned` | none (entry / respawn markers) |
+
+#### Boss arena parts and reward/entrance objects (separate from room hazards)
+
+| Type | Rooms (seeds 1–3) | Components / role | Skill / state |
+|---|---|---|---|
+| `Metadata/Monsters/TrialMaster/Objects/ArenaMiddle` | `arena_trialmaster.arm`, `arena_trialmaster_pristine.arm` | boss arena centre marker | none (Trialmaster boss reference point) |
+| `Metadata/Terrain/Gallows/Act3/3_10/Objects/BossLiftTransitionTop` | `arena_trialmaster.arm` | boss arena lift top marker | none |
+| `Metadata/Terrain/Gallows/Act3/3_10/Objects/UltimatumTrialmasterPedestal` | `arena_trialmaster.arm` | boss arena shrine/pedestal | unknown |
+| `Metadata/MiscellaneousObjects/CameraZoom/TrialmasterBoss` | `arena_trialmaster.arm` | client camera zoom volume | none |
+| `Metadata/MiscellaneousObjects/AreaTransition_ArenaPortal` | `arena_trialmaster.arm` | arena exit (`entrance2`) | none |
+| `Metadata/Terrain/Gallows/Act3/3_10/Objects/TrialmasterMarker`, `UltimatumRewardChest`, `UltimatumTreasureRoomPedestalSpawner` | `passage_end_01_lowlevel.arm`, `passage_end_02_lowlevel.arm` | reward room Trialmaster / chest / pedestal markers | unknown |
+| `Metadata/MiscellaneousObjects/AreaTransition_Animate` | `entrance_01.arm`, `entrance_02.arm` | entrance transition | none |
 - Steps with a marker-like name and no marker in the rooms: Act4SingingCavernsEntranceSeen,
   Act4SolitaryConfinementEntranceSeen (Abandoned Prison has `IzarosPrisonProximityTrigger`, whose QuestFlags namesake
   is `VisitedIzarosPrisonAudio`, an audio flag, so it is not paired), HallsOfTheDeadEntranceSeen, RavineEntranceSeen.

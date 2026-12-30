@@ -8583,8 +8583,8 @@
     "test": "Poe2DungeonStageTests",
     "suite": "Data",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "PoE2 1.0.1 (build 27643583) · Agents/docs/poe2-quests-act3-4.md lists all Trial of Chaos (G3_10 seeds 1–3 and encounter_*.arm) room hazards and boss arena parts separately with rooms, .ot component lists, and skills/states or unknown; Poe2DungeonStageTests.Trial_of_chaos_hazard_markers_parse_as_server_only_non_serialized_objects passed."
   },
   {
     "id": "QUEST-33",

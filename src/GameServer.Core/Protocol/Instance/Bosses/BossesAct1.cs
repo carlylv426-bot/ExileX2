@@ -1402,6 +1402,12 @@ public static partial class Act1BossScripts
     public const string CourtWerewolf = "Metadata/Monsters/Baron/BaronWerewolfSummon";
     public const string TendrilProwler = "Metadata/Monsters/Baron/BaronWerewolfProwlerSummon";
 
+    /// <summary>Env <c>Game_POE2_COUNT_MUSIC</c>, on unless "0": the Count's state audio_param, his music's phase (BaronPhase): 1 from his making, 2 for his second
+    /// half, as recorded on the official server (29 Dec, 1.0.1). There the 2 comes with call_for_aid ("Open the cage"), 14 s after he became an ordinary wolf at 49 % of
+    /// his life; that part of the fight is not built, so here it comes as he turns into the Putrid Wolf. Not sent: 3 while the fog is there, and 2
+    /// again after it, for the server takes his object away by then.</summary>
+    public static bool CountMusic { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_COUNT_MUSIC") != "0";
+
     public static BossScriptPoe2 GeonorScript => new()
     {
         // His fight starts as every BossBase boss's: with BossBase.ot's starting effect CTS1BossFightStart (Actor
@@ -1415,7 +1421,7 @@ public static partial class Act1BossScripts
         // introsequence is server-side), so he is created standing and emerge_01 is not played: the 3 s are ours.
         Intro = new BossIntroPoe2
         {
-            TriggerCells = 45, Effect = InstanceSessionPoe2.IntroStanceEffect, Seconds = 3, StartStates = [("sitting", 1)],
+            TriggerCells = 45, Effect = InstanceSessionPoe2.IntroStanceEffect, Seconds = 3, StartStates = CountMusic ? [("sitting", 1), ("audio_param", 1)] : [("sitting", 1)],
         },
         Arena = new BossArenaPoe2 { RadiusCells = 80, ResetAfterSeconds = 8 },
         Adds = [(CourtWerewolf, 6), (TendrilProwler, 2)],
@@ -1472,9 +1478,9 @@ public static partial class Act1BossScripts
             new BossPhasePoe2("transform", EnterBelow: 0.5)
             {
                 UntargetableSeconds = 4,
-                OnEnter = (b, now) => Transform(b, now, PutridWolf, "EASBaronBossHumanTransformToCorruptWolf",
+                OnEnter = (b, now) => [.. CountMusic ? b.SetState("audio_param", 2) : [], .. Transform(b, now, PutridWolf, "EASBaronBossHumanTransformToCorruptWolf",
                     atStart: b.Session.BossStateValue(b.Index, "seen_phase_change") == 1 ? [("big_wolf_time", 3)]
-                        : [("big_wolf_time", 2), ("big_wolf_time", 3), ("seen_phase_change", 1)], atRemove: [("removed", 1)]),
+                        : [("big_wolf_time", 2), ("big_wolf_time", 3), ("seen_phase_change", 1)], atRemove: [("removed", 1)])],
                 Moves = [],
             },
         ],

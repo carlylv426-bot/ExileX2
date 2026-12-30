@@ -75,6 +75,10 @@ public static class Poe2ClientFunctions
     public const string VarekTutorial = "Metadata/NPC/League/Conquerors/VarekTutorial", VarekGrelwood = "Metadata/NPC/League/Conquerors/VarekGrelwood",
         VarekGrelwoodHeard = "ConquerorsGrelwoodVarekHeard";
 
+    /// <summary>The Hooded One in the Well of Souls: the official server calls his <c>musicinterlude_start</c> (his music) as his dialogue opens,
+    /// before the 0xa3 (29 Dec, 1.0.1, both times).</summary>
+    public const string AbyssHubMentor = "Metadata/NPC/Four_Act2/AbyssHub/HoodedMentorAbyssHub";
+
     public static readonly IReadOnlyList<Function> All =
     [
         new(VarekTutorial, "say_fight_callout", Argument.None, []),
@@ -83,6 +87,7 @@ public static class Poe2ClientFunctions
         new(VarekTutorial, "say_intro_a2", Argument.None, []),
         new(VarekGrelwood, "GrelwoodCallout", Argument.Player, []),
         new(VarekGrelwood, "GrelwoodGetMoving", Argument.Player, []),
+        new(AbyssHubMentor, "musicinterlude_start", Argument.None, []),
         new(LachlannGate, "bitterguy_interaction_start", Argument.None, []),
         new(Shambrin, "shambrin_interaction_start", Argument.None, []),
         // The server sends what these do itself (InstanceSessionPoe2.WoundedMan.cs); here for /geal.
@@ -130,7 +135,7 @@ public static class Poe2ClientFunctions
     /// <summary>The Function the server calls on an NPC of <paramref name="owner"/> when its dialogue opens
     /// (<see cref="InteractionStartSuffix"/>), or null.</summary>
     public static Function? InteractionStart(string owner) =>
-        All.FirstOrDefault(f => f.Name.EndsWith(InteractionStartSuffix, StringComparison.Ordinal)
+        All.FirstOrDefault(f => (f.Name.EndsWith(InteractionStartSuffix, StringComparison.Ordinal) || f.Owner == AbyssHubMentor)
             && string.Equals(f.Owner, owner, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Whether the server calls the interaction-start Function when a dialogue opens (env

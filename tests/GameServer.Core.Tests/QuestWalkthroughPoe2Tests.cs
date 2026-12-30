@@ -97,6 +97,7 @@ public class QuestWalkthroughPoe2Tests
     {
         Assert.Null(Poe2ClientFunctions.InteractionStart("Metadata/NPC/Four_Act1/Renly"));
         Assert.Equal("bitterguy_interaction_start", Poe2ClientFunctions.InteractionStart("metadata/npc/four_act1/bitterguygate")!.Name);
+        Assert.Equal("musicinterlude_start", Poe2ClientFunctions.InteractionStart(Poe2ClientFunctions.AbyssHubMentor)!.Name);   // recorded, 29 Dec 2026, 1.0.1
     }
 
     // --- Quest blockers -------------------------------------------------------------------------------------------------

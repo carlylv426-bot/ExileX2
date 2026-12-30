@@ -154,7 +154,7 @@ public class BossBodyMovesPoe2Tests(Xunit.Abstractions.ITestOutputHelper output)
     static readonly IReadOnlyList<GrantedSkillPoe2> WarriorSkills = Poe2StartingSkills.For(Poe2Classes.Of(CharacterClass.Warrior));
     static readonly Poe2Monsters.LevelStats Level = new(15, 134, 30, 10, 0, 0, 0);
     static readonly string[] States = ["boss_life_bar", "disable_life_bar", "first_aggro", "dead", "bb_visible", "bb_collidable",
-        "big_wolf_time", "seen_phase_change", "removed", "transform_dialogue_option", "sitting", "seen_intro"];
+        "big_wolf_time", "seen_phase_change", "removed", "transform_dialogue_option", "sitting", "seen_intro", "audio_param"];
 
     const string Melee = "{\"effect\":1199,\"id\":\"MeleeAtAnimationSpeedBoss\",\"active\":\"melee\",\"castMs\":1000,\"levels\":[[1,500,600]]}";
 
@@ -786,6 +786,7 @@ public class BossBodyMovesPoe2Tests(Xunit.Abstractions.ITestOutputHelper output)
         session.OverrideBoss(geonor, Act1BossScripts.GeonorScript);
         session.OverrideBoss(Wolf, Act1BossScripts.PutridWolfScript);
         session.Handle(AreaGenerated, -InstanceSessionPoe2.ArrivalSeconds);
+        Assert.Equal(1, session.BossStateValue(0, "audio_param"));       // his music waits, then turns with him
         Run(session, 0, 0.3);
         Assert.InRange(session.BossStateValue(0, "transform_dialogue_option") ?? 0, 1, 2);
 
@@ -804,6 +805,7 @@ public class BossBodyMovesPoe2Tests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(action.T, woke);                                    // the wolf wakes with his transform
         Assert.Equal(1, session.BossStateValue(0, "seen_phase_change"));
         Assert.Equal(3, session.BossStateValue(0, "big_wolf_time"));
+        Assert.Equal(2, session.BossStateValue(0, "audio_param"));
         Assert.Equal(1, session.BossStateValue(0, "removed"));
         // `removed` waited for remove_me (3434 ms): find the state update's time through the Count's StateMachine updates.
         var wolfActions = sent.Where(x => Is(x.M, InstanceSkillsPoe2.ActionStartedId) && BinaryPrimitives.ReadUInt32BigEndian(x.M.AsSpan(2)) == 0x1002).ToList();

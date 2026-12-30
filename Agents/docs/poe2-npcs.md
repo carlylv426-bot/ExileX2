@@ -566,10 +566,12 @@ starts: `GetSuppliesAudio` on the Conquerors' supplies chest right after its `0x
 strongbox, before its states at the click and after the `0x1e4` with its items; Varek at Clearfell's bridge (`say_fight_callout` when all his guards have turned,
 `say_kill_enemy` once per guard still alive at each death, `say_intro_a1` 1 s and `say_intro_a2` 5.44 s after the last) and in the Grelwood
 (`GrelwoodCallout` within 38 cells, `GrelwoodGetMoving` on leaving them); the Count's three encounters as she reaches his manor's markers (the second and third
-at 87 cells); `fog_poem_1` to `_4` 3.35 s into the Putrid Wolf's howl, in the same frame as `poem_selector`, which goes round from one drawn.
+at 87 cells); `fog_poem_1` to `_4` 3.35 s into the Putrid Wolf's howl, in the same frame as `poem_selector`, which goes round from one drawn;
+`musicinterlude_start` on the Hooded One in the Well of Souls as his dialogue opens; `PlayPillarAudio` as the fight at the first and at the second obelisk of the
+Red Vale begins (28 Dec, only its size kept).
 Recorded, but on objects the server does not have: `GetTreasureAudio` (TreasureDoor), `varek_guard_talk`, `guard_aggro` and `Varek_Tutorial_Music`
 (ClearfellEncounterController), `BalbalaDoorDialogue` (BossDoor), `BalbalaSeenComment` (BalbalaFog), `TastyAudio` (CountTastyAudio), `eat_corpse`
-(BeastCage), `interloper` and `fade_out` (the Countess), with her `listen_to_countess` (after the last miner's death). The chat command **`/geal <Function>`** (a test aid, `InstanceSessionPoe2.Geal.cs`)
+(BeastCage), `interloper` and `fade_out` (the Countess), with her `listen_to_countess` (after the last miner's death), `SendWellFirstSeen` (AbyssWellInteractable). The chat command **`/geal <Function>`** (a test aid, `InstanceSessionPoe2.Geal.cs`)
 calls one on the nearest object of the area that has it: its rolled variables (`0x2fe`), then the call with the player
 as `arg1` where it takes one. Not seen live.
 

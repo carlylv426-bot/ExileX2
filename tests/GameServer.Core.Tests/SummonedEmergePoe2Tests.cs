@@ -215,7 +215,7 @@ public class SummonedEmergePoe2Tests : IDisposable
     // The Actor's 14 bytes with flag 4 and the stance after them (1.0.1: 0x14254465f).
     private static bool HasStance(byte[] create, byte stance)
     {
-        byte[] part = [0x04, 0, .. new byte[12], stance, 0xff, .. new byte[8]];     // the stance, no weapon state, its two timers
+        byte[] part = [0x04, 0, 0, .. create[2..6].Reverse(), .. new byte[7], stance, 0, .. new byte[8]];     // its own number, the stance, the weapon at rest, its two timers
         return create.AsSpan().IndexOf(part) >= 0;
     }
 

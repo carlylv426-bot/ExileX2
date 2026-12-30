@@ -29,8 +29,9 @@ public sealed partial class InstanceSessionPoe2
     // Not through a wall (ours: no case of one was recorded). It runs before the tick's kills, so a heap is on the client before it is taken.
     private IEnumerable<byte[]> GoldTick(double now)
     {
-        var from = Walk.Cell(now);
-        bool moves = Walk.Walking || _goldFrom is { } before && before != from;
+        // Looked at, not walked to: a held skill's next swing pauses the walk later in this tick, and dated before it.
+        var (from, walking) = Walk.Peek(now);
+        bool moves = walking || _goldFrom is { } before && before != from;
         _goldFrom = from;
         if (_playerLife <= 0 || GoldWhileMoving && !moves || _groundItems.Count == 0 || !_itemTypes.TryGetValue(Poe2Items.GoldCoin, out var coin)) return [];
         List<byte[]>? sent = null, gone = null;

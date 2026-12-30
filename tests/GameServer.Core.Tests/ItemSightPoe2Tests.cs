@@ -117,6 +117,7 @@ public class ItemSightPoe2Tests
         uint id = s.GroundItems.Keys.Single();
         byte[] lying = Lying(s, id);
         To(s, 1, 1400);
+        s.Handle(HeldSkillsPoe2Tests.Move(180, 0), 1);      // who stands takes no gold
         var sent = Ticks(s, 1.05, 5);
         Assert.Empty(s.GroundItems);
         Assert.True(s.Gold > 0);

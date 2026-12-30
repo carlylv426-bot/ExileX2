@@ -406,10 +406,25 @@ class InstallDataTests(unittest.TestCase):
         steps = [*install_data.STEPS, *install_data.OPTIONAL_STEPS]
         made = {install_data.OUTPUTS.get(name) or f"poe2/{name.replace('_', '-')}.json" for name in steps}
         made |= {f"poe2/{stem}.json" for stems in install_data.EXTRA_OUTPUTS.values() for stem in stems}
+        made.add("poe2/client-tables.json")
         self.assertEqual(set(), set(install_data.formats()) - made)
+        # The servers need every other file too, but for: no weight change is measured in the first, the program beside the bundles gives the next
+        # two, and the step for the last does not run without the shop's catalogue. ExperienceLevels.json is asked for by name.
+        self.assertEqual({"poe2/mod-experiments.json", "poe2/side-stream.json", "poe2/client-constants.json", "poe2/mystery-boxes.json",
+                          "tables/ExperienceLevels.json"}, made - set(install_data.formats()))
         listed = json.loads(install_data.FORMATS.read_text(encoding="utf-8"))
-        # Format 1 is listed only for a file whose absence the Gateway names.
+        # Format 1 has no older file: the entry says what goes wrong without it.
         self.assertEqual([], [name for name, entry in listed.items() if not (entry.get("older") if entry["format"] > 1 else entry.get("missing"))])
+
+    def test_the_guides_have_the_commands_the_servers_print(self):
+        code = (install_data.REPO / "src/GameServer.Core/World/Poe2DataRequired.cs").read_text(encoding="utf-8")
+        listed = code.split("IReadOnlyList<string> Commands =", 1)[1].split("];", 1)[0]
+        commands = [json.loads(line.strip().rstrip(",")) for line in listed.splitlines() if line.strip().startswith('"')]
+        self.assertEqual(8, len(commands))
+        for guide in ("README.md", "Agents/GettingStarted.md", "Agents/docs/poe2-1.0.md"):
+            text = (install_data.REPO / guide).read_text(encoding="utf-8")
+            text = text[text.index("Step 1 after every update"):]
+            self.assertIn("```powershell\n" + "\n".join(commands) + "\n```", text, guide)
 
     def test_the_clip_scripts_name_the_build_they_read(self):
         for name, build in (("animation_clips", "steam_build(Path(dat.BUNDLES))"), ("player_clips", "ac.BUILD")):

@@ -33,7 +33,7 @@ public static class Poe2DataBuild
 
     private static string Message(string folder, string why) =>
         $"The game data in {Path.GetFullPath(folder)} {why}. Only client {Poe2Build.Profile} (Steam build {Poe2Build.SteamBuild}) is supported. " +
-        "Generate it again from that client (python scripts/re/poe2/install_data.py --stage artifacts/full) and put the stage's data in its place.";
+        "Make it again from that client with scripts/re/poe2/install_data.py and copy it over the folder, without replacing it (Agents/docs/poe2-1.0.md, \"Step 1 after every update\").";
 
     private static string? Read(string path, string field)
     {

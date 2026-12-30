@@ -12,8 +12,6 @@ if (GameServer.Core.Protocol.Poe2Build.Refusal(Environment.GetEnvironmentVariabl
     return 2;
 }
 
-ServerLog.Install("gateway");
-
 // dotnet run --project src/GameServer.Gateway -- poe2-gem-coverage <out.json> [gems.json]
 // Writes what the server does with each PoE2 gem (GemCoveragePoe2: each skill gem's path, each support stat's
 // modifier) for scripts/re/poe2/gem_coverage.py, without starting the servers.
@@ -24,6 +22,11 @@ if (args.Length > 1 && args[0].Equals("poe2-gem-coverage", StringComparison.Ordi
     Console.WriteLine($"[gateway] gem coverage: {table.Gems.Count()} gems -> {args[1]}");
     return 0;
 }
+
+// Before the first file of data/ is opened or made, and before every line gets its time: the commands are there to be copied.
+if (GameServer.Core.World.Poe2DataRequired.StopsStart(typeof(FeatureDefaults).Assembly, "gateway")) return 2;
+
+ServerLog.Install("gateway");
 
 int port = int.TryParse(Environment.GetEnvironmentVariable("Game_GATEWAY_PORT"), out var p) ? p : 6112;
 var keyring = InstanceKeyring.LoadOrCreate(Environment.GetEnvironmentVariable("Game_INSTANCE_SECRET")

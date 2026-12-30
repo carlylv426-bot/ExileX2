@@ -147,7 +147,7 @@ public sealed class DesertedPostPoe2Tests(ITestOutputHelper output, LocalBundles
                     .Where(c => Poe2Expedition.CanPlace(session.Explosives, end, c, layout.Walkable)).OrderByDescending(c => Math.Pow(c.X - at.X, 2) + Math.Pow(c.Y - at.Y, 2)).ToList();
                 Assert.NotEmpty(next);
                 string Le(int v) => Convert.ToHexString(BitConverter.GetBytes(v));
-                session.Handle(Convert.FromHexString("0310000001000B0000" + Le(next[0].X) + Le(next[0].Y) + "00"), k + 1);
+                session.Handle(Convert.FromHexString($"031000{(int)Poe2Expedition.Ruleset:X4}000B0000" + Le(next[0].X) + Le(next[0].Y) + "00"), k + 1);
                 Assert.Equal(k + 1, session.Explosives.Count);
                 end = next[0];
             }

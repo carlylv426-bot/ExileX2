@@ -31,6 +31,7 @@ Environment variables of the Gateway. The defaults are the merged code's.
 | `Game_POE2_UNIDENTIFIED_SKILLS` | on | `0` sends an unidentified wand, staff or sceptre without the skill of its base | – |
 | `Game_POE2_DROP_ONE_CELL` | on | `0` scatters the items of one source over cells of their own | – |
 | `Game_POE2_DROPS_IN_TURN` | on | `0` lets everything a boss, chest or strongbox drops fall at once | – |
+| `Game_POE2_MONSTER_CRIES` | on | `0`: monsters do not cry out when they go for the player (`0x35e`; needs `data/poe2/monster-cries.json`, `scripts/re/poe2/monster_cries.py`) | – |
 | `Game_POE2_FULL_BAG_FALLS` | on | `0` leaves an item there is no room for as it lies | – |
 | `Game_POE2_STRONGBOX_TIMER` | on | `0` makes a strongbox's packs wait until the last one is nearly dead | – |
 | `Game_POE2_ESSENCE_DAEMONS` | on | `0`: the monster out of a cold essence brings no helper with orbs and novas | – |

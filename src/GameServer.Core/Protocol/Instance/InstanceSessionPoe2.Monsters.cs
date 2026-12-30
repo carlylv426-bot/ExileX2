@@ -475,6 +475,7 @@ public sealed partial class InstanceSessionPoe2
             if (s.Barred is { } stone) foe = stone.Cell;
             foreach (var m in ModHelpersFollow(i, toPlayer, now)) yield return m;
             if (now < s.FreeAt || s.Throw && s.Hit is not null) continue;   // mid-swing, or a throw with a contact left
+            if (CriesAsItGoes(i) is { } cries) yield return cries;
             if (kit is not null)
             {
                 var (acted, kitSent) = KitDecide(i, kit, at, foe, player, now);
@@ -867,6 +868,7 @@ public sealed partial class InstanceSessionPoe2
         _shieldTook.Remove(i);
         _easyTargets.Remove(i);
         ForgetRegeneration(i);
+        ForgetCries(i);
         _monsterEvasion.Remove(i);
         _kitStates.Remove(i);
         _hidden.Remove(i);

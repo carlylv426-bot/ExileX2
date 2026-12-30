@@ -1395,7 +1395,7 @@ sections above.
 | `0x389` | `0x358` | main | `0x143521238` / `0x14217b9b0` | `1 1 *c140148120 ?c142189d60 *4 *4@28 *1@28 *c141f5c6c0` |  |  |
 | `0x38d` | `0x35c` | main | `0x1434fbac0` / `0x141f49e40` | `1 4 4@18 1@1c (= 10 bytes after the id)` |  |  |
 | `0x38e` | `0x35d` | main | `0x143520aa0` / `0x14217c0e0` | `1 2 1@18 ?c14218bfa0 *4@18 *4@18 *2@18` |  |  |
-| `0x38f` | `0x35e` | main | `0x143520d78` / `0x142177c50` | `1 2 1@18 4@18 (= 8 bytes after the id)` |  |  |
+| `0x38f` | `0x35e` | main | `0x143520d78` / `0x142177c50` | `1 2 1@18 4@18 (= 8 bytes after the id)` | InstanceSessionPoe2.MonsterCryId: a monster cries out as it goes for the player (u16 row of MonsterAggroAudio, i8 its spoken line, -1: its sound, u32 the monster; 1.0.1: reader `0x1425660f0`, case `0x1425213ae`, played by `0x1418dbe00`). Recorded 74 times (29 Dec 2026, 1.0.1), right before the monster's first attack order, by the chance of its row, and again at its first damage on the way | sent |
 | `0x391` | `0x360` | main | `0x143521648` / `0x14217ccd0` | `1 *cu32 *cu32 1 ?1 ?c141e00370 ?? ?c142184be0` |  |  |
 | `0x394` | `0x363` | main | `0x143521c88` / `0x14217cf70` | `1 cu32` |  |  |
 | `0x397` | `0x366` | main | `0x1435215a8` / `0x14217d210` | `1 4 4@18 4@1c 4@20 8@24 ?c141b9ead0 *4@38 *4@24 *4@24 *4@24 *c1401654a0 c140147a50` |  |  |

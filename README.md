@@ -36,12 +36,10 @@ dotnet build scripts/re/levelgen/LevelGen.csproj -c Release
 npm ci --prefix Tools/ooz --ignore-scripts --no-audit --no-fund
 Remove-Item artifacts/poe2-trial -Recurse -ErrorAction SilentlyContinue
 python -B scripts/re/poe2/install_data.py --stage artifacts/poe2-trial --later-acts --endgame --client-tables --late-bosses
-python -B scripts/re/poe2/install_data.py --verify artifacts/poe2-trial
-robocopy data data-before /E
-robocopy artifacts/poe2-trial/data data /E
+python -B scripts/re/poe2/install_data.py --verify artifacts/poe2-trial; if ($?) { robocopy data data-before /E; robocopy artifacts/poe2-trial/data data /E } else { 'NOT COPIED: the new data is not complete.' }
 ```
 
-Copy the new files over your old `data/`, as the last line does. Never delete or replace the folder: your characters, login keys and `uniques.json` are in it.
+Copy the new files over your old `data/`, as the last line does when they are complete. Never delete or replace the folder: your characters, login keys and `uniques.json` are in it.
 
 PoE2 1.0.1 is the only client the exporter, the tests and both servers accept, so leave `Game_POE2_BUILD` unset. Keep private data out of Git and bind local servers to loopback.
 

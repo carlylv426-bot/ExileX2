@@ -79,9 +79,7 @@ public static class Poe2DataRequired
         "npm ci --prefix Tools/ooz --ignore-scripts --no-audit --no-fund",
         "Remove-Item artifacts/poe2-trial -Recurse -ErrorAction SilentlyContinue",
         "python -B scripts/re/poe2/install_data.py --stage artifacts/poe2-trial --later-acts --endgame --client-tables --late-bosses",
-        "python -B scripts/re/poe2/install_data.py --verify artifacts/poe2-trial",
-        "robocopy data data-before /E",
-        "robocopy artifacts/poe2-trial/data data /E",
+        "python -B scripts/re/poe2/install_data.py --verify artifacts/poe2-trial; if ($?) { robocopy data data-before /E; robocopy artifacts/poe2-trial/data data /E } else { 'NOT COPIED: the new data is not complete.' }",
     ];
 
     public static string Refusal(Finding found) => $"""
@@ -96,8 +94,8 @@ public static class Poe2DataRequired
 
         {string.Join("\n", Commands.Select(c => "  " + c))}
 
-        The last line copies the new files OVER your old data folder. Do NOT delete or replace the folder: your characters, your login
-        keys and uniques.json are in it. The line before it keeps a copy in data-before.
+        The last line checks the new files and copies them OVER your old data folder. Do NOT delete or replace the folder: your characters, your login
+        keys and uniques.json are in it. It keeps a copy of the old one in data-before.
         If a line ends with an error, stop there. Then start the server again. More: Agents/docs/poe2-1.0.md, "Step 1 after every update".
         """.ReplaceLineEndings("\n") + string.Concat(Warnings(found).Select(w => "\n\n" + w));
 

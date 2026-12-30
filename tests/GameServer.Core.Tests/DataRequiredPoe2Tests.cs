@@ -148,7 +148,7 @@ public sealed class DataRequiredPoe2Tests : IDisposable
         Assert.Contains("NOT STARTED", text);
         Assert.Contains("Do NOT delete or replace", text);
         Assert.Contains(Poe2DataRequired.Commands, c => c.Contains("--later-acts --endgame --client-tables --late-bosses"));
-        Assert.Contains(Poe2DataRequired.Commands, c => c.StartsWith("robocopy"));
+        Assert.Contains(Poe2DataRequired.Commands, c => c.Contains("--verify artifacts/poe2-trial; if ($?) { robocopy data data-before /E;"));
         Assert.All(Poe2DataRequired.Commands, c => Assert.Contains(c, text));
         // test_install_data.py: the guides have the same commands.
     }

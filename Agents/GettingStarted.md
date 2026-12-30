@@ -10,12 +10,10 @@ dotnet build scripts/re/levelgen/LevelGen.csproj -c Release
 npm ci --prefix Tools/ooz --ignore-scripts --no-audit --no-fund
 Remove-Item artifacts/poe2-trial -Recurse -ErrorAction SilentlyContinue
 python -B scripts/re/poe2/install_data.py --stage artifacts/poe2-trial --later-acts --endgame --client-tables --late-bosses
-python -B scripts/re/poe2/install_data.py --verify artifacts/poe2-trial
-robocopy data data-before /E
-robocopy artifacts/poe2-trial/data data /E
+python -B scripts/re/poe2/install_data.py --verify artifacts/poe2-trial; if ($?) { robocopy data data-before /E; robocopy artifacts/poe2-trial/data data /E } else { 'NOT COPIED: the new data is not complete.' }
 ```
 
-Copy the new files over your old `data/`, as the last line does. Never delete or replace the folder: your characters, login keys and `uniques.json` are in it. [What the servers check, and the switch for developers](docs/poe2-1.0.md#step-1-after-every-update-make-the-game-data-again-required).
+Copy the new files over your old `data/`, as the last line does when they are complete. Never delete or replace the folder: your characters, login keys and `uniques.json` are in it. [What the servers check, and the switch for developers](docs/poe2-1.0.md#step-1-after-every-update-make-the-game-data-again-required).
 
 ## Offline checks
 

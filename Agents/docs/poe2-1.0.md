@@ -264,9 +264,7 @@ dotnet build scripts/re/levelgen/LevelGen.csproj -c Release
 npm ci --prefix Tools/ooz --ignore-scripts --no-audit --no-fund
 Remove-Item artifacts/poe2-trial -Recurse -ErrorAction SilentlyContinue
 python -B scripts/re/poe2/install_data.py --stage artifacts/poe2-trial --later-acts --endgame --client-tables --late-bosses
-python -B scripts/re/poe2/install_data.py --verify artifacts/poe2-trial
-robocopy data data-before /E
-robocopy artifacts/poe2-trial/data data /E
+python -B scripts/re/poe2/install_data.py --verify artifacts/poe2-trial; if ($?) { robocopy data data-before /E; robocopy artifacts/poe2-trial/data data /E } else { 'NOT COPIED: the new data is not complete.' }
 ```
 
 It needs the .NET 10 SDK, Python 3.11 or newer, Node.js with npm and an installed [client 1.0.1](../ClientBuild.md), whose files it only reads; the
@@ -275,8 +273,8 @@ codes below 8 are success.
 
 **Copy the new files over your old `data/`. Never delete or replace the folder:** the commands do not write everything that is in
 it. Lost would be your characters (`saves.db`), the login keys, the instance secret, `poe2/uniques.json` (no unique item is known
-then) and the shop's two files if the client has no shop catalogue cached. The last line adds and overwrites and deletes nothing; the one
-before it keeps a copy in `data-before`.
+then) and the shop's two files if the client has no shop catalogue cached. The last line first checks the new data and copies nothing if it is not complete. Then it keeps a
+copy of the old folder in `data-before` (Git ignores it: your characters and keys are in it), and adds and overwrites, but deletes nothing.
 
 Without an older `data/`, make `uniques.json` afterwards with `python -B scripts/re/poe2/uniques.py`, which loads one page for each unique from poe2db.tw
 ([more about it](#generate-the-echo-catalogue)).

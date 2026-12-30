@@ -420,7 +420,7 @@ class InstallDataTests(unittest.TestCase):
         code = (install_data.REPO / "src/GameServer.Core/World/Poe2DataRequired.cs").read_text(encoding="utf-8")
         listed = code.split("IReadOnlyList<string> Commands =", 1)[1].split("];", 1)[0]
         commands = [json.loads(line.strip().rstrip(",")) for line in listed.splitlines() if line.strip().startswith('"')]
-        self.assertEqual(8, len(commands))
+        self.assertEqual(6, len(commands))
         for guide in ("README.md", "Agents/GettingStarted.md", "Agents/docs/poe2-1.0.md"):
             text = (install_data.REPO / guide).read_text(encoding="utf-8")
             text = text[text.index("Step 1 after every update"):]

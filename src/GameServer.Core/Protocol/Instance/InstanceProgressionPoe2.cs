@@ -28,8 +28,27 @@ public static class InstanceProgressionPoe2
         return w.U8(component).Bytes(update).ToArray();
     }
 
+    /// <summary>The Player update's flag for the portrait border frame (1.0.1 reader <c>0x1420f6360</c>: u16 LE
+    /// <c>MicrotransactionSocialFrameVariations.Id</c> → <c>[Player + 0x208]</c>, fires PortraitFrameChanged).</summary>
+    public const ushort HasSocialFrame = 0x0004;
+
     /// <summary>The Player update's flag for the class byte (1.0: reader 0x1420e71f0, 0x1420e75ec → PlayerClass +0x158).</summary>
     public const ushort HasClass = 0x0020;
+
+    /// <summary>The Player update's flag for the character portrait (1.0.1 reader <c>0x1420f6360</c>: u16 LE
+    /// <c>MicrotransactionCharacterPortraitVariations._1</c> → <c>[Player + 0x20a]</c>, fires CharacterPortraitChanged).</summary>
+    public const ushort HasPortrait = 0x0040;
+
+    /// <summary>Live update of the player's portrait border frame and/or character portrait via S→C 0x2f9 to the Player
+    /// component (bits 2 and 6 in 1.0.1 <c>0x1420f6360</c>).</summary>
+    public static byte[] PlayerAppearance(uint playerId, ushort? socialFrame, ushort? portrait)
+    {
+        ushort flags = (ushort)((socialFrame.HasValue ? HasSocialFrame : 0) | (portrait.HasValue ? HasPortrait : 0));
+        var w = new BlobWriter().U16(flags);
+        if (socialFrame is { } frame) w.U16(frame);
+        if (portrait is { } p) w.U16(p);
+        return ComponentUpdate(playerId, PlayerComponent, w.ToArray());
+    }
 
     /// <summary>The player's class byte (<see cref="InstancePassivesPoe2.ClassByte"/>) after an ascendancy was chosen or changed: a Player update
     /// of u16 flags and the byte. The creation holds the same byte. Read from the client's code, not seen live.</summary>

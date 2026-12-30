@@ -16,6 +16,14 @@ public static class Poe2TownPortals
     {
         /// <summary>The waystone run it was cast in; null outside a map.</summary>
         public MapCast? FromMap { get; init; }
+
+        /// <summary>The <c>MicrotransactionPortalVariations.Id</c> (1–320, 0 for default) chosen when the portal opened, so
+        /// the portal back in town shows the exact same portal cosmetic.</summary>
+        public ushort Variation { get; init; }
+
+        /// <summary>The cosmetic portal's <c>AOFile</c> path, passed directly in <c>Animated</c> on spawn so the default
+        /// portal never flashes before 0xb2 arrives.</summary>
+        public string? Model { get; init; }
     }
 
     // Each cast is distinct, even when a second one opens at the same cell of the same run. A stale click

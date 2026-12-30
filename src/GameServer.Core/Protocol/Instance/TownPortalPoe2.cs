@@ -109,7 +109,7 @@ public static class TownPortalPoe2
 /// is <c>0x1420ecc60</c>.</para>
 /// </summary>
 public sealed record PortalObjectPoe2(int GridX, int GridY, byte PortalType = PortalObjectPoe2.PlayerPortal, float Rotation = 0,
-    byte Transition = 1, byte Look = PortalObjectPoe2.Standing)
+    byte Transition = 1, byte Look = PortalObjectPoe2.Standing, string? Model = null)
 {
     public const string MetadataPath = "Metadata/MiscellaneousObjects/MultiplexPortal";
     /// <summary>1.0's portal_state: 1 plays the opening (its end moves it to 2), 2 stands open.</summary>
@@ -144,9 +144,11 @@ public sealed record PortalObjectPoe2(int GridX, int GridY, byte PortalType = Po
         if (Owner is { } owner) w.U32(PortalOwnerKey).U8(1).U8(1).U8(0x0e).WStr32(owner);
         w.I32(GridX).I32(GridY).F32(Rotation).U16(0).U8(0).U8(0).U8(0);       // Positioned (the PoE2 17 bytes)
         // BaseEvents and Functions: no data. StateMachine: the shared states, no timers, each a compact value and u8 0x02
-        // (kept).
+        // (kept). Passing Model in Animated spawns the cosmetic .ao on frame 0 so the default portal2.ao never flashes
+        // before 0xb2 arrives (Portal::vtable+0xc8 skips SetAnimatedObject when Animated already holds the same .ao).
         int[] states = [PortalType, -1, 0, 1, Look, 0];
-        w.U8(0);    // Animated: the type's portal2.ao
+        if (string.IsNullOrEmpty(Model)) w.U8(0);
+        else w.U8(1).WStr32(Model);
         w.U8((byte)states.Length).U8(0);
         foreach (int v in states) w.CompactI(v).U8(ServerObjectPoe2.StateFlag);
         w.U8(PortalType);   // Portal

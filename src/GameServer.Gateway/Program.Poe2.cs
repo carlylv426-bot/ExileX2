@@ -637,8 +637,8 @@ partial class Program
                 // turns the owned lists and the worn table off again (the shop then works without them, no Equip).
                 session.SetUpCosmetics(ticket.Cosmetics, worn => SavePoe2Cosmetics(remote, inventorySaves, worn));
                 session.SendOwnedLists = Environment.GetEnvironmentVariable("Game_POE2_MTX_LISTS") != "0";
-                // Wave 94: the worn cosmetics drawn (skins, weapon effects, attachments, pets, stats), off unless
-                // Game_POE2_MTX_DRAW=1 (data/poe2/mtx-looks.json, scripts/re/poe2/mtx_looks.py).
+                // Wave 94: the worn cosmetics drawn (skins, weapon effects, attachments, footprints, frames, portraits, portals,
+                // pets, stats), on unless Game_POE2_MTX_DRAW=0 (data/poe2/mtx-looks.json, scripts/re/poe2/mtx_looks.py).
                 try
                 {
                     session.CosmeticSlotRules = Poe2CosmeticLooks.Current;

@@ -146,4 +146,23 @@ public class PlayerObjectPoe2Tests
         ReadList();
         Assert.Equal(42u, BinaryPrimitives.ReadUInt32LittleEndian(blob.AsSpan(at + 8)));     // Life, 8 bytes on, as in the empty blob (30 and 38)
     }
+
+    [Fact]
+    public void Social_frame_and_portrait_land_at_their_1_0_1_player_offsets_and_update_flags()
+    {
+        byte[] blob = new PlayerObjectPoe2(GridX: 0, GridY: 0, Life: 1, Name: "Exile", ClassRow: 1, Experience: 10)
+        {
+            SocialFrame = 376, Portrait = 4,
+        }.Blob();
+        int afterExp = PlayerObjectPoe2.PlayerOffset + 4 + 2 * "Exile".Length + 1 + 4;
+        Assert.Equal(376, BinaryPrimitives.ReadUInt16LittleEndian(blob.AsSpan(afterExp + 8)));
+        Assert.Equal(4, BinaryPrimitives.ReadUInt16LittleEndian(blob.AsSpan(afterExp + 10)));
+        Assert.Equal(PlayerObjectPoe2.BlobLength + 2 * "Exile".Length, blob.Length);
+
+        byte[] both = InstanceProgressionPoe2.PlayerAppearance(0x1000, 376, 4);
+        // Header (13 bytes) + compact length 7 (0x07) + component 6 + flags (0x0044 LE) + frame (376 LE) + portrait (4 LE).
+        Assert.Equal("0706" + "4400" + "7801" + "0400", Convert.ToHexString(both[13..]));
+        byte[] frameOnly = InstanceProgressionPoe2.PlayerAppearance(0x1000, 0, null);
+        Assert.Equal("0506" + "0400" + "0000", Convert.ToHexString(frameOnly[13..]));
+    }
 }

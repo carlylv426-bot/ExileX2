@@ -25,9 +25,9 @@ public sealed class Poe2CosmeticLooks
 {
     public const string DefaultPath = "data/poe2/mtx-looks.json";
 
-    /// <summary>Whether worn cosmetics are drawn (env <c>Game_POE2_MTX_DRAW=1</c>; off by default: the model, the
-    /// character screen and the world show no cosmetic, as before wave 94).</summary>
-    public static bool Enabled { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_MTX_DRAW") == "1";
+    /// <summary>Whether worn cosmetics are drawn (env <c>Game_POE2_MTX_DRAW</c>, on by default; set to <c>0</c> to turn
+    /// off model, preview, frame, portrait, portal and pet cosmetic drawing).</summary>
+    public static bool Enabled { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_MTX_DRAW") != "0";
 
     /// <summary>The visual slots only cosmetics fill (MicrotransactionSlot _7 values no Inventories row has).</summary>
     public static readonly IReadOnlySet<byte> CosmeticOnlySlots = new HashSet<byte> { 7, 18, 19, 20, 21, 22, 26 };
@@ -35,8 +35,16 @@ public sealed class Poe2CosmeticLooks
     /// <summary>The Cosmetics tab slots whose pick is one skill's (Skill Gem Effect): its stats are not the character's.</summary>
     public const byte SkillGemEffectSlot = 55;
 
-    /// <summary>The Pet slots (MicrotransactionSlot 18 and 19).</summary>
-    public const byte PetSlot1 = 18, PetSlot2 = 19;
+    /// <summary>Special MicrotransactionSlot Ids handled beyond item visual records.</summary>
+    public const byte PortraitSlot = 16, SocialFrameSlot = 17, PetSlot1 = 18, PetSlot2 = 19, PortalSlot = 20,
+        CursorSlot = 23, MerchantPageTabSlot = 61;
+
+    /// <summary>MicrotransactionSlotAdditionalDefaultOptions values for <see cref="PortalSlot"/> (slot 20 with recordId 0):
+    /// 1 = one random portal for every portal, 2 = random per portal, 3 = one random favourite, 4 = random favourite per portal.</summary>
+    public const byte RandomPortalOne = 1, RandomPortalEach = 2, RandomFavouritePortalOne = 3, RandomFavouritePortalEach = 4;
+
+    public static bool IsRandomPortalOption(byte option) => option is >= RandomPortalOne and <= RandomFavouritePortalEach;
+    public static bool IsStickyRandomPortalOption(byte option) => option is RandomPortalOne or RandomFavouritePortalOne;
 
     /// <summary>A Cosmetics tab slot: its MicrotransactionSlot Id, name, the visual slot it dresses (null: none), its
     /// group (column _11) and whether it holds a weapon effect (group 2: the record's second reference).</summary>
@@ -48,21 +56,33 @@ public sealed class Poe2CosmeticLooks
         IReadOnlyList<(string Name, int Default)> SharedStates, int SharedTimers = 0);
 
     /// <summary>One cosmetic's look (by its MtxTypes / MTXTypeGameSpecific HASH32): ItemVisualIdentity and
-    /// ItemVisualEffect HASH16s (0 for none), the slot groups it fits, its stats (client keys = Stats row + 1) and,
-    /// for a pet, the pet's object type. Unsupported: its models are still PoE1's, fitted to PoE1's bodies (mtx_looks.py): on a
-    /// PoE2 character they sit inside the body (Abyssal Lich Body Armour, live 2026-12-25), so they are not drawn.</summary>
+    /// ItemVisualEffect HASH16s (0 for none), the slot groups it fits, its stats (client keys = Stats row + 1), pet type,
+    /// unsupported flag (non-PoE2 armor, PoE1-fitted wearable, missing sprite/AO/.ot), portrait border frame Id (1–426),
+    /// character portrait Id (1–9), portal variation Id (1–320), exact allowed MicrotransactionSlot Ids, allowed character
+    /// class rows (for class-restricted sets such as Zodiac Dragon / Erlang Shen / Chang'e), and allowed item class types
+    /// (<c>ItemClasses row + 1</c>, matching <see cref="VisibleItem.Type"/>).</summary>
     public sealed record Look(uint Hash, ushort Visual, ushort Effect, IReadOnlyList<int> Groups,
-        IReadOnlyList<(uint Key, int Value)> Stats, PetType? Pet = null, bool Unsupported = false);
+        IReadOnlyList<(uint Key, int Value)> Stats, PetType? Pet = null, bool Unsupported = false,
+        ushort SocialFrame = 0, ushort Portrait = 0, ushort Portal = 0,
+        IReadOnlyList<byte>? Slots = null, IReadOnlyList<byte>? Characters = null, IReadOnlyList<byte>? ItemClasses = null,
+        string? PortalAo = null);
 
     readonly Dictionary<byte, Slot> _slots;
     readonly Dictionary<uint, Look> _looks;
+    readonly Dictionary<ushort, string> _portalAos;
 
     public Poe2CosmeticLooks(IEnumerable<Slot> slots, IEnumerable<Look> looks)
     {
         _slots = [];
         foreach (var s in slots) _slots.TryAdd(s.Id, s);
         _looks = [];
-        foreach (var l in looks) _looks.TryAdd(l.Hash, l);
+        _portalAos = [];
+        foreach (var l in looks)
+        {
+            _looks.TryAdd(l.Hash, l);
+            if (!l.Unsupported && l.Portal != 0 && !string.IsNullOrEmpty(l.PortalAo))
+                _portalAos.TryAdd(l.Portal, l.PortalAo);
+        }
     }
 
     public static readonly Poe2CosmeticLooks Empty = new([], []);
@@ -81,45 +101,83 @@ public sealed class Poe2CosmeticLooks
     /// <summary>The table in <see cref="DefaultPath"/>, loaded on first use.</summary>
     public static Poe2CosmeticLooks Current => Loaded.Value;
 
-    // Pet entries have no group list. Treating that as an unrestricted skin makes the panel
-    // say the pet is equipped in a slot that cannot spawn it. Leave unclassified effects alone.
-    private static bool Fits(Slot slot, Look look) => look.Pet is not null
-        ? slot.Id is PetSlot1 or PetSlot2
-        : look.Groups.Count == 0 || slot.Group < 0 || look.Groups.Contains(slot.Group);
+    // Prefer exact allowed MicrotransactionSlot Ids (MtxTypeGameSpecific._6) when present; else fall back to special-table
+    // slot bindings (Pet, SocialFrame, Portrait, Portal) and group matching.
+    private static bool Fits(Slot slot, Look look)
+    {
+        if (look.Slots is { Count: > 0 } allowed) return allowed.Contains(slot.Id);
+        if (look.Pet is not null) return slot.Id is PetSlot1 or PetSlot2;
+        if (look.SocialFrame != 0) return slot.Id == SocialFrameSlot;
+        if (look.Portrait != 0) return slot.Id == PortraitSlot;
+        if (look.Portal != 0) return slot.Id == PortalSlot;
+        return look.Groups.Count == 0 || slot.Group < 0 || look.Groups.Contains(slot.Group);
+    }
 
-    public bool CanWear(byte slot, uint hash) =>
-        SlotOf(slot) is not { } s || Of(hash) is not { } l || Fits(s, l);
+    private static bool FitsClass(Look look, byte? classRow) =>
+        classRow is null || look.Characters is not { Count: > 0 } allowed || allowed.Contains((byte)(classRow.Value & 0x1f));
+
+    public bool CanWear(byte slot, uint hash, byte? classRow = null) =>
+        SlotOf(slot) is not { } s || Of(hash) is not { } l || (Fits(s, l) && FitsClass(l, classRow));
+
+    /// <summary>Whether <paramref name="hash"/> is supported for PoE2 overall but restricted to other character classes.</summary>
+    public bool IsWrongClass(uint hash, byte? classRow) =>
+        classRow is not null && Of(hash) is { Unsupported: false } l && !FitsClass(l, classRow);
 
     /// <summary>The known look and slot of a wearable cosmetic, else null.</summary>
-    public (Slot Slot, Look Look)? Worn(byte slot, uint hash) =>
-        SlotOf(slot) is { } s && Of(hash) is { Unsupported: false } l && Fits(s, l) ? (s, l) : null;
+    public (Slot Slot, Look Look)? Worn(byte slot, uint hash, byte? classRow = null) =>
+        SlotOf(slot) is { } s && Of(hash) is { Unsupported: false } l && Fits(s, l) && FitsClass(l, classRow) ? (s, l) : null;
 
     /// <summary>
-    /// The model's records dressed in the worn cosmetics (MicrotransactionSlot Id â†’ MtxTypes HASH32): a skin or
-    /// attachment in the first reference of the item record in its visual slot, a weapon effect in the second; a
-    /// cosmetic-only visual slot gets a record of its own (the cosmetic's art as the record's and the skin's, type 1, no
-    /// stance). A skin needs an item in its slot: a slot whose record is missing or empty is left alone. With
-    /// <paramref name="emptied"/>, a record that takes each of those cosmetic-only slots off the model (they showed a
-    /// cosmetic that is no longer worn) is added.
+    /// The model's records dressed in the worn cosmetics (MicrotransactionSlot Id → MtxTypes HASH32): a skin or
+    /// attachment in the first reference of the item record in its visual slot, a weapon effect in the second (taking
+    /// precedence over a weapon skin's own visual effect); a cosmetic-only visual slot gets a record of its own (including
+    /// effect-only footprints in visual slot 19). A skin needs a compatible item in its slot: a slot whose record is
+    /// missing, empty or of an incompatible item class is left alone. With <paramref name="emptied"/>, a record that takes
+    /// each of those cosmetic-only slots off the model is added.
     /// </summary>
     public IReadOnlyList<VisibleItem> Dress(IReadOnlyList<VisibleItem> looks, IEnumerable<(byte Slot, uint Hash)> worn,
-        IEnumerable<byte>? emptied = null)
+        IEnumerable<byte>? emptied = null, byte? classRow = null)
     {
         var dressed = looks.ToList();
         var own = new SortedDictionary<byte, VisibleItem>();
+        var active = new List<(Slot Slot, Look Look, uint Hash)>();
         foreach (var (id, hash) in worn)
+            if (Worn(id, hash, classRow) is ({ } slot, { } look) && slot.Model is not null) active.Add((slot, look, hash));
+
+        // First pass: skins and cosmetic-only attachments/footprints; second pass: dedicated weapon effects (so a worn
+        // weapon effect always overrides a weapon skin's built-in VisualEffect).
+        foreach (var (slot, look, hash) in active.Where(a => !a.Slot.WeaponEffect))
         {
-            if (Worn(id, hash) is not ({ } slot, { } look) || slot.Model is not byte model) continue;
+            byte model = slot.Model!.Value;
             if (CosmeticOnlySlots.Contains(model))
             {
-                if (look.Visual != 0 && !slot.WeaponEffect)
-                    own[model] = new VisibleItem(model, look.Visual) { SkinVisual = look.Visual, SkinHash = hash };
+                if (look.Visual != 0 || look.Effect != 0)
+                    own[model] = new VisibleItem(model, look.Visual)
+                    {
+                        SkinVisual = look.Visual, SkinHash = look.Visual != 0 ? hash : 0u,
+                        EffectVisual = look.Effect, EffectHash = look.Effect != 0 ? hash : 0u,
+                    };
                 continue;
             }
             int at = dressed.FindIndex(v => v.Slot == model);
             if (at < 0 || dressed[at] is not { VisualIdentity: not 0, Type: not 0 } item) continue;
-            if (slot.WeaponEffect) { if (look.Effect != 0) dressed[at] = item with { EffectVisual = look.Effect, EffectHash = hash }; }
-            else if (look.Visual != 0) dressed[at] = item with { SkinVisual = look.Visual, SkinHash = hash };
+            if (look.ItemClasses is { Count: > 0 } classes && !classes.Contains(item.Type)) continue;
+            if (look.Visual != 0)
+                dressed[at] = item with
+                {
+                    SkinVisual = look.Visual, SkinHash = hash,
+                    EffectVisual = look.Effect != 0 && item.EffectVisual == 0 ? look.Effect : item.EffectVisual,
+                    EffectHash = look.Effect != 0 && item.EffectVisual == 0 ? hash : item.EffectHash,
+                };
+        }
+        foreach (var (slot, look, hash) in active.Where(a => a.Slot.WeaponEffect))
+        {
+            byte model = slot.Model!.Value;
+            if (CosmeticOnlySlots.Contains(model) || look.Effect == 0) continue;
+            int at = dressed.FindIndex(v => v.Slot == model);
+            if (at < 0 || dressed[at] is not { VisualIdentity: not 0, Type: not 0 } item) continue;
+            if (look.ItemClasses is { Count: > 0 } classes && !classes.Contains(item.Type)) continue;
+            dressed[at] = item with { EffectVisual = look.Effect, EffectHash = hash };
         }
         foreach (byte gone in emptied ?? [])
             if (CosmeticOnlySlots.Contains(gone) && !own.ContainsKey(gone)) own[gone] = VisibleItem.Empty(gone);
@@ -131,31 +189,84 @@ public sealed class Poe2CosmeticLooks
     /// same record as the model's) dressed in a saved character's worn cosmetics when <see cref="Enabled"/>; else as
     /// they are. Last, quivers and arrows go to the slots the client gives them (<see cref="Poe2QuiverLooks"/>). The account's ownership is not checked again: a pick is only saved for an owned cosmetic.</summary>
     public static IReadOnlyList<VisibleItem> DressPreview(IReadOnlyList<VisibleItem> preview, IEnumerable<Accounts.SavedCosmeticPoe2>? worn,
-        Poe2CosmeticLooks? table = null, Poe2QuiverLooks? quivers = null)
+        Poe2CosmeticLooks? table = null, Poe2QuiverLooks? quivers = null, byte? classRow = null)
     {
         var pairs = table is null && !Enabled ? [] : (worn ?? []).Select(w => (w.Slot, w.Hash)).ToList();
         return (quivers ?? Poe2QuiverLooks.Current).Place(
-            pairs.Count == 0 || preview.Count == 0 ? preview : (table ?? Current).Dress(preview, pairs));
+            pairs.Count == 0 || preview.Count == 0 ? preview : (table ?? Current).Dress(preview, pairs, classRow: classRow));
     }
 
+    /// <summary>The equipped portrait border frame Id (<c>MicrotransactionSocialFrameVariations.Id</c>, 1–426; 0 for none).</summary>
+    public ushort SocialFrame(IEnumerable<(byte Slot, uint Hash)> worn)
+    {
+        foreach (var (slot, hash) in worn)
+            if (slot == SocialFrameSlot && Worn(slot, hash) is (_, { SocialFrame: not 0 } look)) return look.SocialFrame;
+        return 0;
+    }
+
+    /// <summary>The equipped character portrait Id (<c>MicrotransactionCharacterPortraitVariations._1</c>, 1–9; 0 for default).</summary>
+    public ushort Portrait(IEnumerable<(byte Slot, uint Hash)> worn)
+    {
+        foreach (var (slot, hash) in worn)
+            if (slot == PortraitSlot && Worn(slot, hash) is (_, { Portrait: not 0 } look)) return look.Portrait;
+        return 0;
+    }
+
+    /// <summary>The character screen's portrait border frame and portrait Ids (0x15 <c>U44</c> / <c>U46</c>) when
+    /// <see cref="Enabled"/>, else (0, 0).</summary>
+    public static (ushort SocialFrame, ushort Portrait) PreviewFrameAndPortrait(IEnumerable<Accounts.SavedCosmeticPoe2>? worn,
+        Poe2CosmeticLooks? table = null)
+    {
+        if (table is null && !Enabled) return (0, 0);
+        if (worn is null) return (0, 0);
+        var pairs = worn.Select(w => (w.Slot, w.Hash)).ToList();
+        if (pairs.Count == 0) return (0, 0);
+        var looks = table ?? Current;
+        return (looks.SocialFrame(pairs), looks.Portrait(pairs));
+    }
+
+    /// <summary>Resolves the <c>MicrotransactionPortalVariations.Id</c> (1–320, 0 for default) for a portal opened with
+    /// the given worn slots and owned hashes, supporting both explicit portal picks and the 4 Random Portal modes.</summary>
+    public ushort PortalVariation(IEnumerable<(byte Slot, uint Hash, byte Option)> worn, IEnumerable<uint> ownedHashes,
+        Random? random = null, ushort stickyRandom = 0)
+    {
+        foreach (var (slot, hash, option) in worn)
+        {
+            if (slot != PortalSlot) continue;
+            if (hash != 0)
+                return Worn(PortalSlot, hash) is (_, { Portal: not 0 } look) ? look.Portal : (ushort)0;
+            if (!IsRandomPortalOption(option)) return 0;
+            var pool = ownedHashes.Select(Of).Where(l => l is { Unsupported: false, Portal: not 0 })
+                .Select(l => l!.Portal).Distinct().Order().ToList();
+            if (pool.Count == 0) return 0;
+            if (IsStickyRandomPortalOption(option) && stickyRandom != 0 && pool.Contains(stickyRandom)) return stickyRandom;
+            return pool[(random ?? ServerRandom.Create()).Next(pool.Count)];
+        }
+        return 0;
+    }
+
+    /// <summary>The <c>MicrotransactionPortalVariations.AOFile</c> for a supported portal variation Id, or null for the
+    /// default portal.</summary>
+    public string? PortalAo(ushort variation) => variation != 0 ? _portalAos.GetValueOrDefault(variation) : null;
+
     /// <summary>The cosmetic-only visual slots the worn cosmetics fill (what <see cref="Dress"/> adds a record for).</summary>
-    public IReadOnlySet<byte> CosmeticSlotsFilled(IEnumerable<(byte Slot, uint Hash)> worn)
+    public IReadOnlySet<byte> CosmeticSlotsFilled(IEnumerable<(byte Slot, uint Hash)> worn, byte? classRow = null)
     {
         var filled = new HashSet<byte>();
         foreach (var (id, hash) in worn)
-            if (Worn(id, hash) is ({ } slot, { } look) && slot.Model is byte model && !slot.WeaponEffect && look.Visual != 0
-                && CosmeticOnlySlots.Contains(model))
+            if (Worn(id, hash, classRow) is ({ } slot, { } look) && slot.Model is byte model && !slot.WeaponEffect
+                && (look.Visual != 0 || look.Effect != 0) && CosmeticOnlySlots.Contains(model))
                 filled.Add(model);
         return filled;
     }
 
     /// <summary>The stats the worn cosmetics give the character, summed per key (a Skill Gem Effect's are its skill's,
     /// not the character's: left out).</summary>
-    public IReadOnlyList<(uint Key, int Value)> Stats(IEnumerable<(byte Slot, uint Hash)> worn)
+    public IReadOnlyList<(uint Key, int Value)> Stats(IEnumerable<(byte Slot, uint Hash)> worn, byte? classRow = null)
     {
         var sums = new SortedDictionary<uint, int>();
         foreach (var (id, hash) in worn)
-            if (id != SkillGemEffectSlot && Worn(id, hash) is (_, { } look))
+            if (id != SkillGemEffectSlot && Worn(id, hash, classRow) is (_, { } look))
                 foreach (var (key, value) in look.Stats) sums[key] = sums.GetValueOrDefault(key) + value;
         return [.. sums.Select(s => (s.Key, s.Value))];
     }
@@ -163,7 +274,8 @@ public sealed class Poe2CosmeticLooks
     /// <summary>The worn pets: (Pet slot, pet type) for each Pet slot that wears one with a known object type.</summary>
     public IReadOnlyList<(byte Slot, PetType Pet)> Pets(IEnumerable<(byte Slot, uint Hash)> worn) =>
         [.. worn.Where(w => w.Slot is PetSlot1 or PetSlot2).OrderBy(w => w.Slot)
-            .Select(w => (w.Slot, Pet: Of(w.Hash)?.Pet)).Where(p => p.Pet is not null).Select(p => (p.Slot, p.Pet!))];
+            .Select(w => (w.Slot, Look: Of(w.Hash))).Where(p => p.Look is { Unsupported: false, Pet: not null })
+            .Select(p => (p.Slot, p.Look!.Pet!))];
 
     /// <summary>The table in <paramref name="path"/>, or <see cref="Empty"/> without the file.</summary>
     public static Poe2CosmeticLooks Load(string path = DefaultPath)
@@ -196,6 +308,13 @@ public sealed class Poe2CosmeticLooks
             (ushort)(l.TryGetProperty("effect", out var e) ? e.GetInt32() : 0),
             l.TryGetProperty("groups", out var gs) ? [.. gs.EnumerateArray().Select(x => x.GetInt32())] : [],
             l.TryGetProperty("stats", out var sts) ? [.. sts.EnumerateArray().Select(x => ((uint)x[0].GetInt32(), x[1].GetInt32()))] : [],
-            pet, l.TryGetProperty("unsupported", out var un) && un.ValueKind == JsonValueKind.True);
+            pet, l.TryGetProperty("unsupported", out var un) && un.ValueKind == JsonValueKind.True,
+            (ushort)(l.TryGetProperty("socialFrame", out var sf) ? sf.GetInt32() : 0),
+            (ushort)(l.TryGetProperty("portrait", out var pt) ? pt.GetInt32() : 0),
+            (ushort)(l.TryGetProperty("portal", out var pv) ? pv.GetInt32() : 0),
+            l.TryGetProperty("slots", out var sl) ? [.. sl.EnumerateArray().Select(x => (byte)x.GetInt32())] : null,
+            l.TryGetProperty("characters", out var ch) ? [.. ch.EnumerateArray().Select(x => (byte)x.GetInt32())] : null,
+            l.TryGetProperty("itemClasses", out var ic) ? [.. ic.EnumerateArray().Select(x => (byte)x.GetInt32())] : null,
+            l.TryGetProperty("portalAo", out var pao) && pao.ValueKind == JsonValueKind.String ? pao.GetString() : null);
     }
 }

@@ -498,7 +498,7 @@ public class MtxShopPoe2Tests
     [InlineData(18, 101u + 1)]   // no row behind the record
     [InlineData(18, 6217u + 1)]  // a microtransaction not owned
     [InlineData(0, 6216u)]       // no slot 0
-    [InlineData(61, 6216u)]      // past the client's table
+    [InlineData(62, 6216u)]      // past the 1.0.1 client's 0x3e worn table (slots 1..61)
     public void A_pick_that_cannot_be_worn_changes_nothing_and_answers_the_table_as_it_was(byte slot, uint record)
     {
         var session = InWorld(0, owned: [Otter.Hash]);
@@ -509,6 +509,39 @@ public class MtxShopPoe2Tests
 
         Assert.Equal([new InstanceShopPoe2.WornCosmetic(19, 6216, Otter.Hash)], worn.Worn);
         Assert.Empty(saved);
+    }
+
+    [Fact]
+    public void Slot_61_merchant_page_tab_and_random_portal_default_options_are_accepted()
+    {
+        var tab = new Poe2Microtransactions.Mtx("MerchantPageSkin", 8428, 0x51515151, "Flame Wukong Merchant Page Skin");
+        var regional = new Poe2Microtransactions.Mtx("", 30, 0x30303030, "Tencent Grading Frame 1");
+        var table = new Poe2Microtransactions([Otter, tab, regional]);
+        Assert.Null(table.Find(""));
+        Assert.Equal(regional, table.ByHash(regional.Hash));
+        Assert.Equal(3, table.Count);
+
+        var session = InWorld(0, owned: [tab.Hash, regional.Hash], table: table);
+        var saved = new List<IReadOnlyList<SavedCosmeticPoe2>>();
+        session.SetUpCosmetics(null, saved.Add);
+
+        // Slot 61 (Merchant Page Tab) is valid in 1.0.1 (WornSlotCount = 0x3e).
+        var tabWorn = WornOf(Assert.Single(session.Handle(Pick(Poe2CosmeticLooks.MerchantPageTabSlot, 8429), 1)));
+        Assert.Equal([new InstanceShopPoe2.WornCosmetic(61, 8429, tab.Hash)], tabWorn.Worn);
+
+        // Empty-shop-id regional cosmetics are still listed in 0x227 and wearable in 0x226.
+        var frameWorn = WornOf(Assert.Single(session.Handle(Pick(Poe2CosmeticLooks.SocialFrameSlot, 31), 2)));
+        Assert.Contains(new InstanceShopPoe2.WornCosmetic(17, 31, regional.Hash), frameWorn.Worn);
+
+        // Random Portal mode (slot 20, recordId 0, option 1..4) is kept with hash 0 and emits no record for id 0.
+        var randomPortal = WornOf(Assert.Single(session.Handle(Pick(Poe2CosmeticLooks.PortalSlot, 0, Poe2CosmeticLooks.RandomPortalEach), 3)));
+        Assert.Contains(new InstanceShopPoe2.WornCosmetic(20, 0, 0, Poe2CosmeticLooks.RandomPortalEach), randomPortal.Worn);
+        Assert.DoesNotContain(randomPortal.Records, r => r.Id == 0);
+        Assert.Contains(new SavedCosmeticPoe2(20, 0, Poe2CosmeticLooks.RandomPortalEach), saved[^1]);
+
+        // Clearing slot 20 (recordId 0, option 0) removes the random portal mode.
+        var cleared = WornOf(Assert.Single(session.Handle(Pick(Poe2CosmeticLooks.PortalSlot, 0, 0), 4)));
+        Assert.DoesNotContain(cleared.Worn, w => w.Slot == Poe2CosmeticLooks.PortalSlot);
     }
 
     [Fact]

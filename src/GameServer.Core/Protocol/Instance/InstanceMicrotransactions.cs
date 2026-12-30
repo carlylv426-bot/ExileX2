@@ -15,6 +15,11 @@ public static class InstanceMicrotransactions
     public sealed record Record(uint MtxTypeHash, uint Id, string Name = "", string Description = "",
         ulong Qword = 0, byte Flags8 = 0, byte Flags9 = 0);
 
+    /// <summary><see cref="Record.Flags8"/> of a microtransaction disabled for the current character (e.g. class-restricted
+    /// armour on another class). PoE2 1.0.1 (0x140a76db8): bit 3 greys Equip with "Unavailable" without claiming the item is
+    /// unsupported in this game version.</summary>
+    public const byte Unavailable = 0x08;
+
     /// <summary><see cref="Record.Flags8"/> of a microtransaction this game version cannot show. PoE2 1.0.1 (0x140a76bb0): bit 3
     /// greys its Equip, and with bit 6 the text is ClientStrings MtxOptionDisabledBecauseNotImplemented, "This microtransaction
     /// is not supported in this game version." (0x140a7d1a0; without it "Unavailable").</summary>

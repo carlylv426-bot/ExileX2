@@ -193,13 +193,14 @@ public static class InstanceShopPoe2
         m.Length == PickCosmeticLength && BinaryPrimitives.ReadUInt16BigEndian(m) == PickCosmeticId
             ? (m[3], BinaryPrimitives.ReadUInt32BigEndian(m[4..]), m[8]) : null;
 
-    /// <summary>One worn cosmetic: its MicrotransactionSlot Id (1–60; the pets are 18 and 19), the owned record's id, its
-    /// MtxTypes HASH32 (the MTXTypeGameSpecific row's, the same value) and the 0x22c's option byte.</summary>
+    /// <summary>One worn cosmetic: its MicrotransactionSlot Id (1–61; the pets are 18 and 19, Merchant Page Tab is 61),
+    /// the owned record's id (0 for a default option such as Random Portal), its MtxTypes HASH32 (0 for a default option)
+    /// and the 0x22c's option byte.</summary>
     public sealed record WornCosmetic(byte Slot, uint RecordId, uint Hash, byte Option = 0);
 
-    /// <summary>Slots the client's worn table holds (0x3d entries of 24 bytes at +0x7b38 of the object dispatcher
-    /// 0x1421160a0 runs on; an entry from slot 0x3d up is skipped). MicrotransactionSlot has 60 rows, Ids 1 to 60.</summary>
-    public const int WornSlotCount = 0x3d;
+    /// <summary>Slots the client's worn table holds (1.0.1 0x1424e610b / 0x142501de4: <c>cmp al, 0x3e; jae</c>, 0x3e entries
+    /// of 24 bytes; MicrotransactionSlot has 61 rows, Ids 1 to 61).</summary>
+    public const int WornSlotCount = 0x3e;
 
     /// <summary>The flags byte's default: the client's own (0x142114fb2 sets +0x8120 to 1, +0x8121 and +0x8122 to 0).</summary>
     public const byte WornDefaultFlags = 1;
@@ -276,6 +277,15 @@ public static class InstanceShopPoe2
     /// line.</summary>
     public static (PointsAction Action, uint Amount, string? Error)? ParseGoldCommand(string text) =>
         ParseAmountCommand(text, "/gold", "gold");
+
+    /// <summary>True for the offline <c>/mtx all</c> chat command that grants all supported cosmetics (including regional,
+    /// Tencent, console, and promo entries that have no web-shop catalogue id).</summary>
+    public static bool IsUnlockAllMtxCommand(string text)
+    {
+        var parts = text.Trim().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length == 2 && parts[0].Equals("/mtx", StringComparison.OrdinalIgnoreCase)
+            && parts[1].Equals("all", StringComparison.OrdinalIgnoreCase);
+    }
 
     private static (PointsAction Action, uint Amount, string? Error)? ParseAmountCommand(string text, string word, string unit)
     {

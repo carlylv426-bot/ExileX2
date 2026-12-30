@@ -196,6 +196,8 @@ public sealed partial class InstanceSessionPoe2
                 return PointsCommand(command.Action, command.Amount, command.Error);
             if (InstanceShopPoe2.ParseGoldCommand(text) is { } gold)
                 return GoldCommand(gold.Action, gold.Amount, gold.Error);
+            if (InstanceShopPoe2.IsUnlockAllMtxCommand(text))
+                return UnlockAllMtxCommand();
             if (text.TrimStart().StartsWith('/'))
                 return ShopReturnChat(text);
         }
@@ -236,14 +238,29 @@ public sealed partial class InstanceSessionPoe2
     public Poe2CosmeticLooks? CosmeticSlotRules { get; set; }
 
     private bool FitsCosmeticSlot(byte slot, uint hash) =>
-        (CosmeticSlotRules ?? CosmeticLooks)?.CanWear(slot, hash) ?? true;
+        (CosmeticSlotRules ?? CosmeticLooks)?.CanWear(slot, hash, BaseClassRow) ?? true;
 
-    // The worn slots the client can be told of: an owned microtransaction the table knows (its record id is its row + 1).
-    private List<InstanceShopPoe2.WornCosmetic> WornEntries() =>
-        [.. _worn.Where(w => _ownedMtx.Contains(w.Value.Hash) && !Unsupported(w.Value.Hash) && FitsCosmeticSlot(w.Key, w.Value.Hash))
-            .Select(w => (w.Key, w.Value.Option, Mtx: _mtxTable.ByHash(w.Value.Hash)))
-            .Where(w => w.Mtx is not null)
-            .Select(w => new InstanceShopPoe2.WornCosmetic(w.Key, (uint)w.Mtx!.Row + 1, w.Mtx.Hash, w.Option))];
+    private bool WrongClass(uint hash) =>
+        (CosmeticSlotRules ?? CosmeticLooks)?.IsWrongClass(hash, BaseClassRow) ?? false;
+
+    // The worn slots the client can be told of: an owned microtransaction the table knows (its record id is its row + 1),
+    // plus Portal slot additional default options (Random Portal modes 1–4, sent with recordId 0 and hash 0).
+    private List<InstanceShopPoe2.WornCosmetic> WornEntries()
+    {
+        var list = new List<InstanceShopPoe2.WornCosmetic>();
+        foreach (var (slot, (hash, option)) in _worn)
+        {
+            if (hash == 0)
+            {
+                if (slot == Poe2CosmeticLooks.PortalSlot && Poe2CosmeticLooks.IsRandomPortalOption(option))
+                    list.Add(new(slot, 0, 0, option));
+                continue;
+            }
+            if (!_ownedMtx.Contains(hash) || Unsupported(hash) || !FitsCosmeticSlot(slot, hash)) continue;
+            if (_mtxTable.ByHash(hash) is { } mtx) list.Add(new(slot, (uint)mtx.Row + 1, mtx.Hash, option));
+        }
+        return list;
+    }
 
     // A cosmetic PoE2 cannot show (Poe2CosmeticLooks.Look.Unsupported): offered greyed, never worn or drawn. None without the
     // table: then no cosmetic is drawn.
@@ -255,7 +272,7 @@ public sealed partial class InstanceSessionPoe2
     private byte[] WornMessage()
     {
         var worn = WornEntries();
-        var ids = worn.Select(w => w.RecordId).ToHashSet();
+        var ids = worn.Where(w => w.RecordId != 0).Select(w => w.RecordId).ToHashSet();
         return InstanceShopPoe2.Worn([.. OwnedRecords().Where(r => ids.Contains(r.Id))], worn);
     }
 
@@ -267,9 +284,9 @@ public sealed partial class InstanceSessionPoe2
         if (SendOwnedLists) foreach (var m in CosmeticDrawMessages(null)) yield return m;
     }
 
-    // The Equip / Unequip of a cosmetic (0x22c): record 0 empties the slot; any other must be an owned microtransaction's
-    // record (its MtxTypes row + 1). The answer is always the whole worn table (0x226), so a refused pick leaves the
-    // client as it was.
+    // The Equip / Unequip of a cosmetic (0x22c): record 0 empties the slot (except Portal slot Random Portal modes 1–4,
+    // which keep hash 0 and option 1–4); any other must be an owned microtransaction's record (its MtxTypes row + 1).
+    // The answer is always the whole worn table (0x226), so a refused pick leaves the client as it was.
     private IReadOnlyList<byte[]> PickCosmetic(byte slot, uint recordId, byte option)
     {
         IReadOnlyList<byte[]> Refuse(string reason, string english, string chinese)
@@ -286,7 +303,15 @@ public sealed partial class InstanceSessionPoe2
             return Refuse("slot", "Unavailable cosmetic slot.", "这个外观栏位暂不可用，原搭配已保留。");
         bool had = _worn.TryGetValue(slot, out var was);
         bool changed;
-        if (recordId == 0) changed = _worn.Remove(slot);
+        if (recordId == 0)
+        {
+            if (slot == Poe2CosmeticLooks.PortalSlot && Poe2CosmeticLooks.IsRandomPortalOption(option))
+            {
+                changed = !had || was != (0u, option);
+                _worn[slot] = (0u, option);
+            }
+            else changed = _worn.Remove(slot);
+        }
         else
         {
             var item = _ownedMtx.Select(h => _mtxTable.ByHash(h)).FirstOrDefault(m => m is not null && (uint)m.Row + 1 == recordId);
@@ -296,6 +321,8 @@ public sealed partial class InstanceSessionPoe2
                 return Refuse("decoration", "Hideout decorations cannot be worn.", "藏身处装饰只能收藏，无法装备到角色身上。");
             if (Unsupported(item.Hash))
                 return Refuse("model", "This model is incompatible.", "当前版本不支持这件外观，原搭配已保留。");
+            if (WrongClass(item.Hash))
+                return Refuse("class", "This cosmetic is not usable by this class.", "当前职业无法使用这件外观，原搭配已保留。");
             if (!FitsCosmeticSlot(slot, item.Hash))
                 return Refuse("fit", "This cosmetic does not fit this slot.", "这件外观与栏位不匹配，原搭配已保留。");
             changed = !had || was != (item.Hash, option);
@@ -318,12 +345,56 @@ public sealed partial class InstanceSessionPoe2
         var updates = new List<byte[]> { WornMessage() };
         if (changed) updates.AddRange(CosmeticDrawMessages(slot));
         if (changed && recordId != 0 && ExplainOfflineShopFailures && CosmeticLooks is { } looks
-            && looks.Worn(slot, _worn[slot].Hash) is (var target, var look) && look.Pet is null
+            && looks.Worn(slot, _worn[slot].Hash, BaseClassRow) is (var target, var look)
+            && look.Pet is null && look.SocialFrame == 0 && look.Portrait == 0 && look.Portal == 0
+            && slot is not (Poe2CosmeticLooks.CursorSlot or Poe2CosmeticLooks.MerchantPageTabSlot)
             && (slot == Poe2CosmeticLooks.SkillGemEffectSlot || (look.Stats.Count == 0
-                && (target.Model is null || (target.WeaponEffect ? look.Effect : look.Visual) == 0))))
+                && (target.Model is not byte model || (Poe2CosmeticLooks.CosmeticOnlySlots.Contains(model)
+                    ? look.Visual == 0 && look.Effect == 0
+                    : (target.WeaponEffect ? look.Effect : look.Visual) == 0)))))
             updates.Add(PanelNotice("Selection saved. This effect is not drawn on the character model by the offline server.",
                 "已保存外观选择，离线服务端暂不能在角色模型上显示此效果。可输入 /shopback 查看可退商品。"));
         return updates;
+    }
+
+    // /mtx all: grants every supported cosmetic across all regions, consoles, Tencent, promo and PoE2 tables (excluding
+    // non-PoE2 armors, broken/unsupported entries, and collection-only hideout decorations) and refreshes 0x227 live.
+    private IReadOnlyList<byte[]> UnlockAllMtxCommand()
+    {
+        if (_mtxTable.Count == 0)
+            return [InstanceShopPoe2.ChatLine("Cosmetics catalogue is not loaded.")];
+        var rules = CosmeticSlotRules ?? CosmeticLooks;
+        int added = 0;
+        var granted = new List<uint>();
+        foreach (var mtx in _mtxTable.All)
+        {
+            if (_ownedMtx.Contains(mtx.Hash) || HideoutDecoration(mtx.Id)) continue;
+            if (rules is not null)
+            {
+                if (rules.Of(mtx.Hash) is not { Unsupported: false }) continue;
+            }
+            else if (Unsupported(mtx.Hash)) continue;
+            _ownedMtx.Add(mtx.Hash);
+            granted.Add(mtx.Hash);
+            added++;
+        }
+        if (added > 0)
+        {
+            try { _onShop?.Invoke(_shopPoints, [.. _ownedMtx]); }
+            catch (Exception e) when (e is IOException or InvalidOperationException or UnauthorizedAccessException)
+            {
+                foreach (uint h in granted) _ownedMtx.Remove(h);
+                return [InstanceShopPoe2.ChatLine("Could not save unlocked cosmetics.")];
+            }
+            ShopLog?.Invoke($"/mtx all: granted {added} supported cosmetics ({_ownedMtx.Count} total owned)");
+        }
+        var reply = new List<byte[]>();
+        if (SendOwnedLists && added > 0)
+            reply.AddRange(InstanceShopPoe2.AnswerLists(InstanceMicrotransactions.Lists.Records, OwnedRecords()));
+        reply.Add(InstanceShopPoe2.ChatLine(added > 0
+            ? $"Unlocked {Number((uint)added)} supported cosmetics ({Number((uint)_ownedMtx.Count)} total owned)."
+            : $"All {Number((uint)_ownedMtx.Count)} supported cosmetics are already unlocked."));
+        return reply;
     }
 
     private IReadOnlyList<InstanceMicrotransactions.Record> GuildOwnedRecords() =>
@@ -332,7 +403,11 @@ public sealed partial class InstanceSessionPoe2
 
     private IReadOnlyList<InstanceMicrotransactions.Record> OwnedRecords() =>
         [.. _ownedMtx.Select(h => _mtxTable.ByHash(h)).OfType<Poe2Microtransactions.Mtx>().OrderBy(m => m.Row).Select(m => Poe2Microtransactions.Record(m) with
-            { Flags8 = Unsupported(m.Hash) ? InstanceMicrotransactions.NotSupported : (byte)0 }), .. MysteryBoxRecords()];
+            {
+                Flags8 = Unsupported(m.Hash) ? InstanceMicrotransactions.NotSupported
+                    : WrongClass(m.Hash) ? InstanceMicrotransactions.Unavailable
+                    : (byte)0
+            }), .. MysteryBoxRecords()];
 
     // These personal offers in the 1.0.1 catalogue share their hash with a Guild-named row.
     // Require both identifiers. Never infer aliases for unrelated guild offers.

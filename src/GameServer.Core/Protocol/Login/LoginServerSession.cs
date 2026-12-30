@@ -58,6 +58,10 @@ public sealed class LoginServerSession(AccountService accounts)
     /// <summary>What a PoE2 character's screen shows it wearing (<see cref="CharacterPreviewPoe2"/>); null shows none.</summary>
     public Func<Character, IReadOnlyList<VisibleItem>>? Poe2Preview { get; init; }
 
+    /// <summary>A PoE2 character's portrait border frame (<c>U44</c>) and character portrait (<c>U46</c>) on the character
+    /// selection screen; null sends (0, 0).</summary>
+    public Func<Character, (ushort SocialFrame, ushort Portrait)>? Poe2FrameAndPortrait { get; init; }
+
     /// <summary>Called with what went wrong that the client cannot be told (GameServer.Auth: logs it).</summary>
     public Action<string>? Notice { get; init; }
 
@@ -133,8 +137,12 @@ public sealed class LoginServerSession(AccountService accounts)
         _listed = [.. characters.Select(c => c.Id)];
         byte selected = LastPlayedIndex();
         return new(recordId,
-            [.. characters.Select(c => new CharacterEntryPoe2(c.Name, c.League,
-                0, 0, (byte)Math.Clamp(c.Level, 0, 255), 0, Poe2ListClass(c), 0, 0, 0, 0, 0, 0))],
+            [.. characters.Select(c =>
+            {
+                var (frame, portrait) = Poe2FrameAndPortrait?.Invoke(c) ?? (0, 0);
+                return new CharacterEntryPoe2(c.Name, c.League,
+                    0, 0, (byte)Math.Clamp(c.Level, 0, 255), 0, Poe2ListClass(c), frame, portrait, 0, 0, 0, 0);
+            })],
             selected, Poe2CharacterSlots(), 0, 0,
             selected < characters.Count ? Preview(characters[selected]) : [], [], 0, 0);
     }

@@ -40,7 +40,9 @@ public sealed record LoginResultPoe2(uint U32_10, ushort Result, string AccountN
 
 /// <summary>
 /// One character on the PoE2 selection screen. Names follow the PoE2 struct offsets.
-/// Level is at +0x4c and B4e selects the class row. B4d and U46 are unverified.
+/// Level is at +0x4c, B4e selects the class row, U44 is the portrait border frame
+/// (<c>MicrotransactionSocialFrameVariations.Id</c>, 1.0.1 <c>0x1407ed40e</c>), and U46 is the character portrait
+/// (<c>MicrotransactionCharacterPortraitVariations._1</c>, 1.0.1 <c>0x1407ed3fb</c>). B4d is unverified.
 /// </summary>
 public sealed record CharacterEntryPoe2(string Name, string League, byte B4d, byte B51, byte Level, uint U40, byte B4e,
     ushort U44, ushort U46, ushort U48, ushort U4a, byte B4f, byte B50, byte ExtraFlags = 0)

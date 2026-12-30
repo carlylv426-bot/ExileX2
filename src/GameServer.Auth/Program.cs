@@ -208,10 +208,11 @@ static async Task HandleConnection(TcpClient tcp, LoginServerKeys keys, AccountS
                 SteamAccount = poe2.Account, SteamCharacter = poe2.Character,
                 Notice = text => Console.WriteLine($"[auth] {peer} {text}"),
                 // Auth runs separately from Gateway, so the character screen also needs its own unique art lookup.
-                // Wave 94: dressed in the worn cosmetics with Game_POE2_MTX_DRAW=1 (data/poe2/mtx-looks.json).
+                // Wave 94: dressed in the worn cosmetics when Game_POE2_MTX_DRAW != 0 (data/poe2/mtx-looks.json).
                 Poe2Preview = c => GameServer.Core.World.Poe2CosmeticLooks.DressPreview(
                     GameServer.Core.World.Poe2Equipment.Preview(c.Items, Poe2ItemTypeCache.ByHash.Value,
-                        Poe2ItemTypeCache.Uniques.Value), c.Poe2Cosmetics),
+                        Poe2ItemTypeCache.Uniques.Value), c.Poe2Cosmetics, classRow: LoginServerSession.Poe2ClassRow(c.Class)),
+                Poe2FrameAndPortrait = c => GameServer.Core.World.Poe2CosmeticLooks.PreviewFrameAndPortrait(c.Poe2Cosmetics),
             };
             link = new InstanceDirectory.LoginLink(stream, ciphers, session, peer);
             byte[] rest = buf[used..have];

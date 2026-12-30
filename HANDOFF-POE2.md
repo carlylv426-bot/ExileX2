@@ -122,6 +122,7 @@ Environment variables of the Gateway. The defaults are the merged code's.
 | `Game_POE2_HIDDEN_APPROACH` | on | `0`: the Knight-Gaunt walks up in the open, its Submerge does nothing | the Knight-Gaunt |
 | `Game_POE2_PLAYER_CLIENT_REACH` | on | `0` goes back to the weapon range in world units + 2 cells for the player's melee walk-up and reach, instead of the client's range test with the player's Melee maximum (hands' distance + `attack_maximum_action_distance_+`), the step distance and the bodies (player 0/4/3, the monster's ObjectSize) | PORTING-POE2.md, "The player", *The player's melee reach* |
 | `Game_POE2_CAMP_PORTAL` | on | `0`: no portal opens in the first areas of acts 2, 3 and 5 either; on, it leads to the camp inside the area and back (recorded in G2_1) | areas |
+| `Game_POE2_PORTAL_BACK_TYPE` | on | `0`: the portal back in the town has type 1 as the field's, not the recorded type 2 | areas |
 | `Game_POE2_PORTAL_PARENT_TOWN` | on | `0`: a town portal also opens where the client knows no parent town (The Riverbank and the first area of every act); the client ends there at `0x19a7827` | areas |
 | `Game_POE2_CHECKPOINT_CURRENT` | off | `1` sends the current checkpoint (S→C `0x6b`) | 86 |
 | `Game_POE2_CHECKPOINT_TRAVEL` | on | `0` turns off checkpoint travel on the area map (the list `0x355`, the map `0x98` kind `0x2a`, the pick `0x356`) | 86 |

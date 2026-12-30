@@ -5,7 +5,7 @@ using Xunit;
 
 namespace GameServer.Core.Tests;
 
-/// <summary>The town portal of an area with a camp and no parent town, as recorded in G2_1 on 29 Dec 2026 (InstanceSessionPoe2.CampPortal.cs).</summary>
+/// <summary>The town portal of an area with a camp and no parent town, as recorded in G2_1 on 29 Dec 2026 (InstanceSessionPoe2.CampPortal.cs), and the type of the portal back in a town.</summary>
 [Collection(SharedState.Name)]
 public sealed class CampPortalPoe2Tests : IDisposable
 {
@@ -13,7 +13,7 @@ public sealed class CampPortalPoe2Tests : IDisposable
     static readonly uint PortalType = InstanceEntities.ObjectTypeHash(PortalObjectPoe2.MetadataPath);
     static byte[] Click(uint id) => Convert.FromHexString("01A5" + "00" + "2000C266" + "0400" + "FF" + "08" + id.ToString("X8") + "000000D2" + "000000C8");
 
-    public void Dispose() => InstanceSessionPoe2.CampPortalOn = true;
+    public void Dispose() => (InstanceSessionPoe2.CampPortalOn, InstanceSessionPoe2.BackPortalOfTown) = (true, true);
 
     static ushort Id(byte[] m) => BinaryPrimitives.ReadUInt16BigEndian(m);
     static uint Of(byte[] m) => BinaryPrimitives.ReadUInt32BigEndian(m.AsSpan(2));
@@ -116,5 +116,26 @@ public sealed class CampPortalPoe2Tests : IDisposable
         Assert.Equal("0202" + "98F6C760" + "000101" + "18080000" + "43F7F494" + "01010E" + "03000000" + "410062006300", Data(portal with { Partner = 0x818, InCamp = true, Owner = "Abc" }));
         Assert.Equal("0200", Data(new PortalObjectPoe2(10, 20)));
         Assert.EndsWith("0100" + "0100" + "0000" + "05" + "82" + "00" + "01" + "00", Hex((portal with { Partner = 1 }).Blob()));   // two states and the last, then as recorded
+    }
+
+    // Recorded: 02 at each of ten arrivals in the town, 01 in the field.
+    [Theory]
+    [InlineData(true, PortalObjectPoe2.TownPortal)]
+    [InlineData(false, PortalObjectPoe2.PlayerPortal)]
+    public void The_portal_back_in_the_town_has_its_own_type(bool on, byte type)
+    {
+        InstanceSessionPoe2.BackPortalOfTown = on;
+        string who = "PortalBackType" + Guid.NewGuid();
+        var town = Poe2Areas.ById("G1_town")!;
+        Poe2TownPortals.Set(who, new(Poe2Areas.ById("G1_2")!.Hash, 7, 300, 310, town.Hash));
+        try
+        {
+            var s = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 100), walkSpeed: 10, area: town)
+            { TownPortalOn = true, PortalCharacter = who, PortalInstance = 1, TownPortalSpot = (306, 250, 4.6f) };
+            s.Handle(AreaGenerated, 0);
+            var made = Assert.Single(Run(s, 0, 1), m => IsPortal(m.M)).M;
+            Assert.EndsWith(Hex(new PortalObjectPoe2(306, 250, type, 4.6f).Blob()), Hex(made));
+        }
+        finally { Poe2TownPortals.Close(who); }
     }
 }

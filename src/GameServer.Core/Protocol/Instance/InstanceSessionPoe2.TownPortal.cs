@@ -32,6 +32,10 @@ public sealed partial class InstanceSessionPoe2
     /// Portal Scroll portal; 5 is "Camp Teleport", labelled with the area and the owner).</summary>
     public byte TownPortalType { get; init; } = PortalObjectPoe2.PlayerPortal;
 
+    /// <summary>Whether the portal back in the town has type 2 (Town), as recorded on the official server at each of ten arrivals (29 Dec 2026, 1.0.1; the field's has type 1): env
+    /// <c>Game_POE2_PORTAL_BACK_TYPE</c>, on unless "0". A type set by Game_POE2_PORTAL_TYPE is for both.</summary>
+    public static bool BackPortalOfTown { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_PORTAL_BACK_TYPE") != "0";
+
     /// <summary>The portals' owner: the name the client's portal list gets.</summary>
     public string? PortalCharacter { get; init; }
 
@@ -215,7 +219,7 @@ public sealed partial class InstanceSessionPoe2
         PortalLog?.Invoke($"{(p.Back ? "the portal back" : "the town portal")} 0x{p.Id:x} stands at ({p.X}, {p.Y}), to 0x{p.LeadsTo:x4}");
         yield return ListPortal(p);   // before its create: it shows idle, not opening
         yield return InstanceProtocolPoe2.CreateObject(p.Id, InstanceEntities.ObjectTypeHash(PortalObjectPoe2.MetadataPath),
-            new PortalObjectPoe2(p.X, p.Y, TownPortalType, rotation).Blob());
+            new PortalObjectPoe2(p.X, p.Y, p.Back && BackPortalOfTown && TownPortalType == PortalObjectPoe2.PlayerPortal ? PortalObjectPoe2.TownPortal : TownPortalType, rotation).Blob());
         ScheduleBehindThis(() => _portal == p ? [ListPortal(p)] : []);
     }
 

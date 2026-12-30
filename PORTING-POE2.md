@@ -12420,7 +12420,8 @@ Gateway `Program.Poe2TownPortal.cs` (switches, the arrival), with hooks in `Inst
   each act (G1_1, G2_1, G3_1, G4_ship, G5_1, G6_7), 98 of 111 hideouts, Abyss_Depths1 to 3, Abyss_Boss1 and 2, IncursionTemple, IncursionTemplePresent and IncursionHub; all 254 maps,
   the Sanctum, the citadels and the league bosses have one, so nobody is shut in there. A portal that was opened in such an area before is closed on entering it. That the others end the client too is inferred from the
   same code. Where the level has no camp either, the button does nothing on our server.
-- Recorded on the official server (28 and 29 Dec 2026): a field portal has type 1, the portal back in the town type 2, in ten of ten arrivals (ours sends 1 for both).
+- Recorded on the official server (28 and 29 Dec 2026): a field portal has type 1, the portal back in the town type 2, in ten of ten arrivals; ours the same
+  (`Game_POE2_PORTAL_BACK_TYPE=0`: 1 for both).
 - **The camp portal** (`InstanceSessionPoe2.CampPortal.cs`, `Game_POE2_CAMP_PORTAL`). In G2_1 the official button works although the area has no parent town (two uses, 29 Dec 2026): at the
   cast's contact a portal of type 5 (Camp Teleport) opens beside the player, without `0xb2`. 0.2 s after it is taken comes `0x1dd` to the first TownPortal marker of the caravan's camp (the
   level tool places it at (1484, 629) for the recorded seed, the cell of the message) and in the same frame the camp's own portal, type 5. The two name each other in their base data

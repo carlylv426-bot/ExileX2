@@ -46,4 +46,21 @@ public sealed partial class InstanceSessionPoe2
         NoteStance(k, "ChangeToStance4");
         b.Schedule(now + seconds, _ => MonsterAliveInWorld(k) ? TellStance(k, 4) : []);
     }
+
+    /// <summary>Whether her revive wave is told with its event and its own object (env <c>Game_POE2_BEIRA_REVIVE_WAVE</c>, on unless "0": the part alone, without its event).</summary>
+    public static bool ReviveWaveAsRecorded { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_BEIRA_REVIVE_WAVE") != "0";
+
+    // MiscAnimated CarrionCroneReviveWave, and how long its object stays.
+    private const string ReviveWaveArt = "Metadata/Effects/Spells/monsters_effects/Act1_FOUR/CarrionCrone/magic_wave.ao";
+    private const double ReviveWaveSeconds = 2;
+
+    // Her raise_freeze_01's event revive_wave, as the message names it.
+    private static readonly ClipEventPoe2 ReviveWaveEvent = new(0x1d, 3.6342299f, 0xbaad);
+
+    // The i-th monster is she: the part, set off by the event and aimed at herself, and the wave.
+    internal byte[][] ReviveWave(int i, string effect, (int X, int Y) at, double now) =>
+    [
+        InstanceSkillsPoe2.TriggeredAtEvent(MonsterId(i), BossSkillId(i, effect), NextActionSequence(MonsterId(i)), ReviveWaveEvent, at.X, at.Y, MonsterId(i)),
+        ShowEffect(ReviveWaveArt, at, now, ReviveWaveSeconds),
+    ];
 }

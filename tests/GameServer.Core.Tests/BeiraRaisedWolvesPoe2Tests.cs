@@ -147,4 +147,23 @@ public class BeiraRaisedWolvesPoe2Tests : SharedState
             Assert.InRange(stance.T - born.T, 2.49, 2.52);
         }
     }
+
+    [Fact]
+    public void Her_revive_wave_names_its_event_and_has_an_object_of_its_own()
+    {
+        var (_, sent, wolves) = OneSummon();
+        var part = Assert.Single(sent, x => Is(x.M, InstanceSkillsPoe2.TriggeredAtEventId) && ObjectOf(x.M) == BossId);
+        Assert.InRange(part.T, 3.634, 3.65);
+        Assert.Equal(Table.Find(Beira)!.SkillId(Act1BossScripts.BeiraReviveEffect), BinaryPrimitives.ReadUInt32BigEndian(part.M.AsSpan(13)));
+        // As recorded: flags 0x2a1, herself as the target, then clip 0x1d at 3.634 s and the event's name.
+        Assert.Equal(0x2a1, BinaryPrimitives.ReadUInt16BigEndian(part.M.AsSpan(19)));
+        Assert.Equal(BossId, BinaryPrimitives.ReadUInt32BigEndian(part.M.AsSpan(25)));
+        Assert.Equal(Convert.FromHexString("0000001D40689739BAAD"), part.M[29..39]);
+
+        var wave = Assert.Single(sent, x => Is(x.M, InstanceProtocolPoe2.CreateObjectId) && !wolves.Contains(ObjectOf(x.M)));
+        Assert.Equal(part.T, wave.T);
+        Assert.True(wave.M.AsSpan().IndexOf(System.Text.Encoding.Unicode.GetBytes("CarrionCrone/magic_wave.ao")) > 0);
+        Assert.InRange(sent.Single(x => Is(x.M, InstanceProtocolPoe2.RemoveObjectId) && ObjectOf(x.M) == ObjectOf(wave.M)).T - wave.T, 1.99, 2.02);
+        Assert.DoesNotContain(sent, x => Is(x.M, InstanceSkillsPoe2.TriggeredActionId) && ObjectOf(x.M) == BossId);
+    }
 }

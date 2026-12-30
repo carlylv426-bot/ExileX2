@@ -299,7 +299,9 @@ public static partial class Act1BossScripts
         string effect = cast.Move.Effect ?? cast.Move.Name;
         if (!TriggeredPartActions || b.SkillData(BeiraReviveEffect) is null || b.SkillEventSeconds(effect, "revive_wave") is not [var wave, ..])
             return [];
-        b.Schedule(cast.Start + wave, t => b.MonsterAlive(b.Index) ? [b.TriggeredAction(BeiraReviveEffect, b.Cell(t), atPlayer: false).Message] : []);
+        b.Schedule(cast.Start + wave, t => !b.MonsterAlive(b.Index) ? []
+            : InstanceSessionPoe2.ReviveWaveAsRecorded ? b.Session.ReviveWave(b.Index, BeiraReviveEffect, b.Cell(t), t)
+            : [b.TriggeredAction(BeiraReviveEffect, b.Cell(t), atPlayer: false).Message]);
         return [];
     }
 

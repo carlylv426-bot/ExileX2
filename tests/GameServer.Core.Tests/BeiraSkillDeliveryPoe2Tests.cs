@@ -119,7 +119,7 @@ public class BeiraSkillDeliveryPoe2Tests : SharedState
         var (start, _) = sent.First(x => Is(x.M, 0x1c8) && ObjectOf(x.M) == BossId && SkillOf(x.M) == summon);
 
         // Five wolves (the clip's five contacts), one at each contact 400..800 ms; the sixth stays back.
-        var created = sent.Where(x => Is(x.M, InstanceProtocolPoe2.CreateObjectId) && ObjectOf(x.M) > BossId).ToList();
+        var created = sent.Where(x => Is(x.M, InstanceProtocolPoe2.CreateObjectId) && ObjectOf(x.M) > BossId && ObjectOf(x.M) <= BossId + 6).ToList();
         Assert.Equal(5, created.Count);
         Assert.Equal([0.4, 0.5, 0.6, 0.7, 0.8], created.Select(x => Math.Round(x.T - start, 2)));
         Assert.True(session.IsDormant(6));

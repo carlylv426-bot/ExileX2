@@ -14772,6 +14772,8 @@ and what the client did with it:
     summon, 3 of 3.
   - *They rise in their creation* (env `Game_POE2_BEIRA_WOLVES_RISE`, on unless `0`: created buried, then a 0x2f9 and a 0x1c8). *Recorded* (10 of 10): `raising` is 1 in it and the Actor's data begins ChangeToStance4 (flags 0x0800,
     aimed at itself); 2.5 s after it S→C 0x1da says stance 4 (15 of 15). *Ours:* `raising` has the flag 2 as every state the server sets (recorded: 0).
+  - *Her revive wave* (env `Game_POE2_BEIRA_REVIVE_WAVE`, on unless `0`: a plain 0x1f9). *Recorded* (3 of 3): S→C 0x1fa with the event of her clip (number 0x1d, 3.634 s) and herself as the target, and in the same frame an object at
+    her cell with magic_wave.ao for 2.0 s. *Ours:* the object is a PermanentServerEffect, as her corpses' pale ball (recorded: a ServerEffect that names the row CarrionCroneReviveWave of MiscAnimated).
 - *Traced 2026-12-04* (Agents/docs/poe2-act1-bosses.md, "Beira of the Rotten Pack"): HagExpandingConeTest
   (`expanding_cone_waves`: the client's ExpandingConeWaves action draws its waves from the `0x1c8`);
   GTCarrionCroneFrostWaves (GeometryTrigger 518 → MDCarrionCroneWave, `move_daemon` → MoveDaemon row 38 → the daemon

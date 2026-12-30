@@ -15853,5 +15853,385 @@
     "needs": [],
     "done": false,
     "proof": ""
+  },
+  {
+    "id": "SKILL-60",
+    "title": "Update the casting gem when two capture gems share a type",
+    "priority": "P0",
+    "kind": "Implementation",
+    "evidence": "BindSpectre and Capture locate the held entry by the first matching hash. RenewSlottedGem takes both the entry ID and slot. With spectre data loaded, BindSpectrePoe2Tests.The_spirit_of_a_corpse_is_in_the_gem binds a single gem.",
+    "task": "Select the inventory entry by casting slot as well as type. Test binding and beast capture using two synthetic gems of the same type and hash at different levels in separate slots, casting from the later entry. Reverse saved order.",
+    "verify": "Only the chosen cell, skill and saved gem convert. Its level and supports stay with it. The other item's stored bytes stay unchanged and it remains usable after re-entry in both orders.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TameBeast.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.BindSpectre.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Gems.cs",
+      "tests/GameServer.Core.Tests/BindSpectrePoe2Tests.cs"
+    ],
+    "test": "BindSpectrePoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-61",
+    "title": "Bind beside an ineligible corpse with a valid neighbour",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "PickSpectre filters corpse candidates, looks up the clicked ID and otherwise chooses by distance to the aim. With spectre data loaded, BindSpectrePoe2Tests.A_living_a_unique_and_an_unbindable_monster_leave_the_gem_as_it_is provides one monster at a time.",
+    "task": "Simulate clicking an unbindable corpse with a bindable one inside the pick radius. Compare the same aim without a target, with the valid ID, and with the neighbour outside the radius.",
+    "verify": "Report the chosen corpse ID, mana cost, consumed body and stored variety. Identify any silent retargeting of an explicit request and confirm only one corpse can be consumed.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.BindSpectre.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MinionSkills.cs",
+      "tests/GameServer.Core.Tests/BindSpectrePoe2Tests.cs"
+    ],
+    "test": "BindSpectrePoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-62",
+    "title": "Replace a marked beast's capture gem before it dies",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Engulf stores a skill ID and expiry. Capture looks up the gem in that slot after death. With the beast table loaded, TameBeastPoe2Tests.A_rare_beast_that_dies_in_the_wisps_is_in_the_gem varies death time with the original gem installed.",
+    "task": "Mark a synthetic rare beast. Remove the gem before death and insert another Tame Beast of a different level in its place. Compare a vacant slot and reinserting the original item.",
+    "verify": "Trace the item identity, skill record, supports and beast metadata through death, conversion and save. Determine whether a later occupant inherits the old cast and whether the removed gem changes.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TameBeast.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.GemSlots.cs",
+      "tests/GameServer.Core.Tests/TameBeastPoe2Tests.cs"
+    ],
+    "test": "TameBeastPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-63",
+    "title": "Resolve two marked beasts dying for the same gem in one update",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "BeastDied queues captures by monster and CaptureTick processes the list before clearing it. With the beast table loaded, TameBeastPoe2Tests.Without_the_skill_a_dead_beast_changes_nothing checks a death without capture.",
+    "task": "Mark two eligible synthetic beasts with distinct varieties and modifier lists from one gem. Queue both deaths before draining captures. Reverse death order, then try again with separate gems.",
+    "verify": "Each source gem converts at most once with one complete beast record and one skill-list change. No later tick overwrites a result. Independent gems each receive their own beast.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TameBeast.cs",
+      "tests/GameServer.Core.Tests/TameBeastPoe2Tests.cs"
+    ],
+    "test": "TameBeastPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-64",
+    "title": "Separate the capture deadline from overlapping hinder durations",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Engulf combines hinder magnitude and expiry by maxima but stores the capture deadline separately. With the beast table loaded, TameBeastPoe2Tests.A_rare_beast_that_dies_in_the_wisps_is_in_the_gem varies capture time.",
+    "task": "In a simulated capture, apply a long weak hinder before short strong capture wisps. Reverse the effects and sample movement after the shorter duration. Kill during the interval when only one effect should remain.",
+    "verify": "Report movement, displayed magnitude, individual deadlines and capture outcome. Show whether the strongest slow outlives its source and confirm an unrelated hinder cannot extend capture.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TameBeast.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Hinder.cs",
+      "tests/GameServer.Core.Tests/TameBeastPoe2Tests.cs"
+    ],
+    "test": "TameBeastPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-65",
+    "title": "Resolve unequal copies of a tamed aura for player and minion",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "TamedAurasTick takes maxima per player stat. TamedAuraOn returns the first applicable value for an ally. TameBeastPoe2Tests.The_same_aura_from_two_companions_is_one_bonus_and_leaves_with_the_last_bearer overlaps two bearers of the same aura.",
+    "task": "Use synthetic bearers with unequal values of the same aura and a third, unbuffed minion. Reverse spawn order, then move the stronger bearer outside both ranges and back.",
+    "verify": "Compare the owner and third minion at every step. Identify order dependence, any stacking and how quickly a departed source is replaced. Keep the recipients at identical positions.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TameBeast.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TamedAuras.cs",
+      "tests/GameServer.Core.Tests/TameBeastPoe2Tests.Auras.cs"
+    ],
+    "test": "TameBeastPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-66",
+    "title": "Reconcile two unique beast gems when the earlier slot becomes eligible",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "CompanionsFull has an onlyBefore mode for active reservations and a separate unique-beast check. With the beast table loaded, TameBeastPoe2Tests.Only_one_unique_beast_is_out compares rarity pairs.",
+    "task": "Use synthetic records for two different captured unique beasts. Supply enough Spirit and companion slots for both. Make the earlier slot temporarily ineligible, activate the later one and restore eligibility. Toggle the incumbent off and back on, then reload.",
+    "verify": "Every settled state has at most one active unique with exactly its own reservation and modifiers. The remaining legal slot can activate without a stale occupied entry or duplicate actor.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Companions.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Buffs.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TameBeast.cs",
+      "tests/GameServer.Core.Tests/TameBeastPoe2Tests.cs"
+    ],
+    "test": "TameBeastPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-67",
+    "title": "Reserve a percentage-based beast with a flat support cost",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "TamedReservation rounds the proportional share against unlocked Spirit and adds a separately adjusted SupportSpirit cost. With the beast table loaded, TameBeastPoe2Tests.It_reserves_its_share_and_an_empty_gem_nothing compares a captured and empty gem.",
+    "task": "Equip a synthetic support with a flat Spirit component and a reservation multiplier. Choose values for which rounding the combined price would differ. Add efficiency and reserve another skill first.",
+    "verify": "Derive the price from each term independently. Exactly that much free Spirit permits activation, one less does not, and releasing the beast restores the pool without touching the other reservation.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TameBeast.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Buffs.cs",
+      "tests/GameServer.Core.Tests/TameBeastPoe2Tests.cs"
+    ],
+    "test": "TameBeastPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-68",
+    "title": "Coordinate a cleric and a spectre claiming the same fallen skeleton",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "SpectreTends and the cleric share _tended and RaiseFallenSkeleton. With bindable varieties loaded, SpectreSkillsPoe2Tests.A_necromancer_revives_only_a_reserved_skeleton_in_sight_and_cannot_duplicate_it tests one necromancer with an optional interruption.",
+    "task": "In a simulated fight, give both healers sight of one reserved skeleton's corpse on the same decision tick. Interrupt the first claimant before contact and allow the second to finish before natural revival. Repeat without interruption.",
+    "verify": "Only one active claim names the corpse at a time. The winning contact removes it once, restores one skeleton and cannot be followed by a duplicate at the passive revival deadline.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.SpectreRevival.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MinionSkills.cs",
+      "tests/GameServer.Core.Tests/SpectreSkillsPoe2Tests.cs"
+    ],
+    "test": "SpectreSkillsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-69",
+    "title": "Match a cleric's chosen corpse to the remaining revival cost",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "RaiseFallenSkeleton selects a corpse by ID but removes the first waiting entry for its skill. GrimResurrection charges the stored life of each waiting minion. When the fixture is ready, CasterSpellsPoe2Tests.A_cleric_revives_fallen_skeletons_where_they_fell checks where skeletons rise.",
+    "task": "Use two skeletons from one synthetic skill with different maximum life at death. Give a cleric access only to the later corpse. Before the shared revival deadline, offer Grim Resurrection a budget between their life totals.",
+    "verify": "Correlate corpse IDs, remaining life costs and actors restored. Identify whether the untouched corpse is priced from its own maximum life. The shared deadline must never duplicate a raised skeleton.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MinionSkills.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.RemnantGems.cs",
+      "tests/GameServer.Core.Tests/CasterSpellsPoe2Tests.cs"
+    ],
+    "test": "CasterSpellsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-70",
+    "title": "Cancel a pending revival when the requested skeleton count drops",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "RaiseFallenSkeleton rechecks active capacity at contact. With bindable varieties loaded, SpectreSkillsPoe2Tests.A_necromancer_revives_only_a_reserved_skeleton_in_sight_and_cannot_duplicate_it interrupts the healer itself.",
+    "task": "Start a revival in a simulated encounter. Reduce the reserved count to the number still alive while leaving the healer intact. Wait beyond the original deadline and increase the requested count again.",
+    "verify": "No excess skeleton or stale reserved count appears while capacity is full. Reopening one slot restores at most one actor and a consistent deployment count with no second revival from the old action.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.SpectreRevival.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MinionSkills.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MinionCount.cs",
+      "tests/GameServer.Core.Tests/SpectreSkillsPoe2Tests.cs"
+    ],
+    "test": "SpectreSkillsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-71",
+    "title": "Route a command around a nearer frozen minion",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Commandable excludes frozen actors before Obey chooses the nearest to the aim. When the fixture is ready, MinionCommandsPoe2Tests.The_client_is_told_which_minion_obeys checks one recipient and its cooldown.",
+    "task": "Deploy two actors for one synthetic command. Freeze the one nearest the aim and issue the command. Thaw it while its partner cools down, then issue the next legal command. Include a state with both frozen.",
+    "verify": "ActionStarted, CommandData and the cooldown all point to the same eligible actor on each order. With neither eligible, no order is emitted or mana spent.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MinionCommands.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MinionAilments.cs",
+      "tests/GameServer.Core.Tests/MinionCommandsPoe2Tests.cs"
+    ],
+    "test": "MinionCommandsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-72",
+    "title": "Cancel a minion command's contact when its actor is gone",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Obey emits an action and schedules its effect only if the same minion is alive and present at contact. When the fixture is ready, MinionCommandsPoe2Tests.A_command_takes_its_time_and_its_rest measures normal action and rest times.",
+    "task": "Simulate ordering a sniper's gas arrow and unsummon that actor after the action starts but before contact. Redeploy from the same gem immediately. Compare a control removed after firing.",
+    "verify": "The cancelled order creates no late impact or gas and cannot run on the replacement. The completed control fires once and the new actor can answer its own order without a stale callback.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MinionCommands.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Minions.cs",
+      "tests/GameServer.Core.Tests/MinionCommandsPoe2Tests.cs"
+    ],
+    "test": "MinionCommandsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-73",
+    "title": "Resolve Explosive Demise when the selected victim heals",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "ExplosiveDemise builds its eligible list at contact and falls back from the targeted ID to a nearby candidate. When the fixture is ready, MinionCommandsPoe2Tests.Explosive_demise_detonates_a_weak_minion preselects a fixed life threshold.",
+    "task": "Order a detonation on a weakened synthetic minion, heal it during the windup and leave a different weak minion inside the search circle. Move that substitute outside for a control. Give them distinct maximum life values.",
+    "verify": "Identify which actor dies, whose life sets the damage, the origin of the burst and what the command announced. No run should consume two actors or damage from a missing victim.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MinionCommands.cs",
+      "tests/GameServer.Core.Tests/MinionCommandsPoe2Tests.cs"
+    ],
+    "test": "MinionCommandsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-74",
+    "title": "Enrage fresh reavers without resetting the older group",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Enrage skips actors with EnragedAt already set. EnrageTick advances a separate escalating payment count for each. When the fixture is ready, MinionCommandsPoe2Tests.Enrage_costs_life_and_gives_rage follows a single activation.",
+    "task": "In a simulated encounter, start Enrage, add another reaver from the same gem later, then command again as soon as legal. Cross several payment boundaries in one update and compare with small time steps.",
+    "verify": "The veteran keeps its original loss schedule and Rage. The newcomer starts from the first payment. Both schedules deduct the same cumulative life as stepped updates and stop at death.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MinionCommands.cs",
+      "tests/GameServer.Core.Tests/MinionCommandsPoe2Tests.cs"
+    ],
+    "test": "MinionCommandsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-75",
+    "title": "Keep Emergency Aid recovery attached to its original companion",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "EmergencyAid stores noninstant recovery by actor ID. CompanionRecoveryTick clears all recoveries only when no companions remain or entries expire. When the fixture is ready, CompanionStatsPoe2Tests.Emergency_Aid_gives_the_companion_what_the_flask_gives_the_player compares flask amounts.",
+    "task": "Start a timed heal from a synthetic flask, remove its recipient mid-effect and resummon from the same slot while a second hurt companion stays present. Disable shared recovery and compare with an uninterrupted recipient.",
+    "verify": "Only the original actor receives the pre-removal ticks. Neither survivor nor replacement inherits the rest. One flask use is charged and the control receives the full configured recovery.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Companions.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Minions.cs",
+      "tests/GameServer.Core.Tests/CompanionStatsPoe2Tests.cs"
+    ],
+    "test": "CompanionStatsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-76",
+    "title": "Measure overlapping companion leech across a change of strongest rate",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "CompanionRecoveryTick takes the maximum of the elapsed amounts from shared recoveries after clipping each to its remaining time. When the fixture is ready, CompanionStatsPoe2Tests.Leeched_life_goes_to_companions_too measures one leech source.",
+    "task": "Simulate an expiring high-rate leech overlapping a fresh, slower one. Advance past the first expiry in one step and in steps split exactly there. Keep the recipient below its cap and isolate shared leech.",
+    "verify": "Report both rates, per-interval amounts and final life. Quantify any update-size dependence after accounting for fractional healing and compare with each isolated source.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Companions.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.CombatRules.cs",
+      "tests/GameServer.Core.Tests/CompanionStatsPoe2Tests.cs"
+    ],
+    "test": "CompanionStatsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-77",
+    "title": "Find a riding weapon when only the third set qualifies",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "RidingSet checks the active set first and then iterates Poe2Equipment.WeaponSets. WeaponSetCount can expand. When the fixture is ready, RhoaRidePoe2Tests.Without_a_bow_or_a_spear_he_cannot_mount_with_one_in_the_other_set_he_swaps finds a valid weapon in the other normal set.",
+    "task": "In a synthetic loadout, enable a third set with the only bow, start on a melee set and request a mount. Compare manually selecting the third set first and losing the extra set before the animation ends.",
+    "verify": "Record lookup, swap, mount buffs, final active hand and ridden actor for each route. Distinguish discovery of a usable set from continued eligibility once selected.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.RhoaRide.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Equipment.cs",
+      "tests/GameServer.Core.Tests/RhoaRidePoe2Tests.cs"
+    ],
+    "test": "RhoaRidePoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-78",
+    "title": "Release a held Rhoa after the approach route fails",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "BeginMount holds the companion before RideTick checks Way.Reaches at arrival. When the fixture is ready, RhoaRidePoe2Tests.He_walks_up_mounts_and_rides_when_the_clip_has_ended completes a clear approach.",
+    "task": "Block the approach cell using a synthetic walk grid and supply a valid mount clip. Let the partial route finish, clear the obstruction and request the mount again.",
+    "verify": "The failed approach creates no rider, clears the mounting indicator and releases the bird to act. The retry completes once without teleporting across the old obstruction or retaining a stale hold.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.RhoaRide.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.WalkUps.cs",
+      "tests/GameServer.Core.Tests/RhoaRidePoe2Tests.cs"
+    ],
+    "test": "RhoaRidePoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-79",
+    "title": "Retire an obsolete mounting action when the Rhoa is resummoned",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "RideTick checks membership of the specific mounting actor and defers indicator cleanup through _mountingGone. When the fixture is ready, RhoaRidePoe2Tests.A_pause_holds_the_mounting_up pauses with the same bird present.",
+    "task": "Remove the companion after reaching it but before the mount clip finishes. Summon a replacement from the same slot, then start a new attempt before deferred cleanup drains. Use synthetic clip timing.",
+    "verify": "The old completion cannot mount the new actor or grant immunity. Its cleanup clears only the old indicator. The new request can mount and dismount with one matching pair of rider updates.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.RhoaRide.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Minions.cs",
+      "tests/GameServer.Core.Tests/RhoaRidePoe2Tests.cs"
+    ],
+    "test": "RhoaRidePoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
   }
 ]

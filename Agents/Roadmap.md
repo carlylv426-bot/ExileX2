@@ -402,6 +402,26 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [SKILL-57](https://ehco.github.io/ExileX2/#SKILL-57) | P1 | Investigation | Check fallback when the first ready mortar cannot reach a target | — |
 | [SKILL-58](https://ehco.github.io/ExileX2/#SKILL-58) | P1 | Investigation | Track Dark Effigy aggro on nearby enemies with no eligible debuff | — |
 | [SKILL-59](https://ehco.github.io/ExileX2/#SKILL-59) | P1 | Investigation | Observe summon bonuses when Spirit blocks a meta totem | — |
+| [SKILL-60](https://ehco.github.io/ExileX2/#SKILL-60) | P0 | Implementation | Update the casting gem when two capture gems share a type | — |
+| [SKILL-61](https://ehco.github.io/ExileX2/#SKILL-61) | P1 | Investigation | Bind beside an ineligible corpse with a valid neighbour | — |
+| [SKILL-62](https://ehco.github.io/ExileX2/#SKILL-62) | P1 | Investigation | Replace a marked beast's capture gem before it dies | — |
+| [SKILL-63](https://ehco.github.io/ExileX2/#SKILL-63) | P1 | Regression | Resolve two marked beasts dying for the same gem in one update | — |
+| [SKILL-64](https://ehco.github.io/ExileX2/#SKILL-64) | P1 | Investigation | Separate the capture deadline from overlapping hinder durations | — |
+| [SKILL-65](https://ehco.github.io/ExileX2/#SKILL-65) | P1 | Investigation | Resolve unequal copies of a tamed aura for player and minion | — |
+| [SKILL-66](https://ehco.github.io/ExileX2/#SKILL-66) | P1 | Regression | Reconcile two unique beast gems when the earlier slot becomes eligible | — |
+| [SKILL-67](https://ehco.github.io/ExileX2/#SKILL-67) | P1 | Regression | Reserve a percentage-based beast with a flat support cost | — |
+| [SKILL-68](https://ehco.github.io/ExileX2/#SKILL-68) | P1 | Regression | Coordinate a cleric and a spectre claiming the same fallen skeleton | — |
+| [SKILL-69](https://ehco.github.io/ExileX2/#SKILL-69) | P1 | Investigation | Match a cleric's chosen corpse to the remaining revival cost | — |
+| [SKILL-70](https://ehco.github.io/ExileX2/#SKILL-70) | P1 | Regression | Cancel a pending revival when the requested skeleton count drops | — |
+| [SKILL-71](https://ehco.github.io/ExileX2/#SKILL-71) | P1 | Regression | Route a command around a nearer frozen minion | — |
+| [SKILL-72](https://ehco.github.io/ExileX2/#SKILL-72) | P1 | Regression | Cancel a minion command's contact when its actor is gone | — |
+| [SKILL-73](https://ehco.github.io/ExileX2/#SKILL-73) | P1 | Investigation | Resolve Explosive Demise when the selected victim heals | — |
+| [SKILL-74](https://ehco.github.io/ExileX2/#SKILL-74) | P1 | Regression | Enrage fresh reavers without resetting the older group | — |
+| [SKILL-75](https://ehco.github.io/ExileX2/#SKILL-75) | P1 | Regression | Keep Emergency Aid recovery attached to its original companion | — |
+| [SKILL-76](https://ehco.github.io/ExileX2/#SKILL-76) | P1 | Investigation | Measure overlapping companion leech across a change of strongest rate | — |
+| [SKILL-77](https://ehco.github.io/ExileX2/#SKILL-77) | P1 | Investigation | Find a riding weapon when only the third set qualifies | — |
+| [SKILL-78](https://ehco.github.io/ExileX2/#SKILL-78) | P1 | Regression | Release a held Rhoa after the approach route fails | — |
+| [SKILL-79](https://ehco.github.io/ExileX2/#SKILL-79) | P1 | Regression | Retire an obsolete mounting action when the Rhoa is resummoned | — |
 
 ### [Combat & movement](https://ehco.github.io/ExileX2/#COMBAT)
 

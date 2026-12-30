@@ -9745,5 +9745,384 @@
     "needs": [],
     "done": false,
     "proof": ""
+  },
+  {
+    "id": "TRADE-38",
+    "title": "Reserve room for the whole price in merchant earnings",
+    "priority": "P0",
+    "kind": "Implementation",
+    "evidence": "SellListed removes an item before Earn clamps the balance to uint.MaxValue. StashTabsPoe2Tests.A_price_beyond_any_stack_stops_no_other_sale starts without a balance in the high-priced currency.",
+    "task": "Add a full-credit check before removing a listing. Run one batch with a sale that exactly fills a balance, another in that currency and one in a different currency.",
+    "verify": "Only the first and third items sell. The second retains its note and has no receipt. Withdraw enough, retry and reconcile both balances, all three receipts and the stash after reload.",
+    "files": [
+      "src/GameServer.Core/World/Poe2MerchantLedger.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Merchant.cs",
+      "tests/GameServer.Core.Tests/StashTabsPoe2Tests.cs"
+    ],
+    "test": "StashTabsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "TRADE-39",
+    "title": "Bound sales history before the first sale of a new visit",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "The ledger constructor copies every saved sale. Add applies HistoryLength only on insertion. StashTabsPoe2Tests.A_ledger_goes_on_from_its_saved_sales_and_keeps_an_item_the_data_does_not_know restores one unknown item and appends a sale before asking for history.",
+    "task": "Load more than a page of numbered sales with an unresolvable item inside the newest page. Ask for history immediately, sell another item and reopen with every definition available.",
+    "verify": "Storage retains the newest 100 including the unknown entry. The first reply omits that entry without backfilling older sales. The new sale evicts one oldest record and follows the last number.",
+    "files": [
+      "src/GameServer.Core/World/Poe2MerchantLedger.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Merchant.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceAsyncTradePoe2.cs",
+      "tests/GameServer.Core.Tests/StashTabsPoe2Tests.cs"
+    ],
+    "test": "StashTabsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "TRADE-40",
+    "title": "Recover the confirmed prefix of a queue of merchant receipts",
+    "priority": "P0",
+    "kind": "Regression",
+    "evidence": "OpenVisit searches pending snapshots backwards and credits every batch through the match. Poe2InventorySavesTestsOverlap.A_superseded_visit_cannot_append_a_late_receipt_twice supersedes a visit with one pending receipt.",
+    "task": "Queue three distinct snapshots with outstanding replies, including a multi-sale batch. Reopen on a deserialized copy of the middle snapshot with nested item data and finish the old replies late.",
+    "verify": "The first two batches appear once in order, including both sales in the middle one. The last stays absent across another visit. Matching only the final backpack with a different stash cannot confirm it.",
+    "files": [
+      "src/GameServer.Core/World/Poe2MerchantLedger.cs",
+      "tests/GameServer.Gateway.Tests/Poe2InventorySavesTestsOverlap.cs"
+    ],
+    "test": "Poe2InventorySavesTestsOverlap",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "TRADE-41",
+    "title": "Trace a price set on the cursor before the item is placed",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "SetItemPrice replaces a held item directly. Its tab branch also calls ItemsChanged. StashTabsPoe2Tests.An_item_is_priced_into_a_merchants_tab_saved_with_its_note_and_sold_to_the_local_buyer sends the price change to a tab after placement.",
+    "task": "Set a price on a held item. Compare an immediate disconnect with placements in a merchant tab and an ordinary bag. Follow the replacement ID and the note through save and restore.",
+    "verify": "Show which saved snapshot each path uses. Account for exactly one item and demonstrate that only a completed merchant placement can result in a sale. Record any discrepancy in the returned cursor update.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Merchant.cs",
+      "src/GameServer.Core/Protocol/Instance/Poe2Inventory.cs",
+      "tests/GameServer.Core.Tests/StashTabsPoe2Tests.cs"
+    ],
+    "test": "StashTabsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "TRADE-42",
+    "title": "Find a listing space by the entire item footprint",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "PriceAndMoveItem checks overlaps then falls back to FreeCell. StashTabsPoe2Tests.An_item_is_priced_into_a_merchants_tab_saved_with_its_note_and_sold_to_the_local_buyer uses a free requested position.",
+    "task": "Price a multi-cell item onto an apparently empty cell whose far edge overlaps a listing. Repeat with only isolated holes, then free a rectangle and retry the same source ID.",
+    "verify": "The fallback uses a complete rectangle without changing its neighbour. Refusal leaves the bag and saves untouched. A successful retry persists one note at the chosen fallback position.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Merchant.cs",
+      "src/GameServer.Core/Protocol/Instance/Poe2Inventory.cs",
+      "tests/GameServer.Core.Tests/StashTabsPoe2Tests.cs"
+    ],
+    "test": "StashTabsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "TRADE-43",
+    "title": "Compare currency order after emptying and refilling earnings",
+    "priority": "P2",
+    "kind": "Investigation",
+    "evidence": "Take leaves a zero value in the dictionary while Saved includes only positive earnings. StashTabsPoe2Tests.The_earnings_and_the_sales_history_are_saved_with_the_items_and_paid_out_once empties a single currency without earning it again.",
+    "task": "Earn A then B, exhaust A and earn it again. Compare a continuous visit to one reloaded while A is empty. Decode both currency lists and compare with the first-earned order described on Earnings.",
+    "verify": "Report the exact hash sequence before and after each step and establish whether a reload changes it. The visible and saved amounts must agree with no duplicate or zero entry.",
+    "files": [
+      "src/GameServer.Core/World/Poe2MerchantLedger.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceAsyncTradePoe2.cs",
+      "tests/GameServer.Core.Tests/StashTabsPoe2Tests.cs"
+    ],
+    "test": "StashTabsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "TRADE-44",
+    "title": "Withdraw a saved balance after its currency definition returns",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "WithdrawEarnings looks up the requested type before moving currency and always sends the balances. StashTabsPoe2Tests.A_withdrawal_fills_the_stacks_of_a_full_inventory limits withdrawals using available inventory space with a known type.",
+    "task": "Load two balances while omitting one type. Request the missing one, withdraw the known one and reload the resulting save with both types present.",
+    "verify": "The first request returns unchanged balances and no item write. The second persists the unresolved amount. Restoring its type allows exactly that amount to be taken once.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Merchant.cs",
+      "src/GameServer.Core/World/Poe2MerchantLedger.cs",
+      "tests/GameServer.Core.Tests/StashTabsPoe2Tests.cs"
+    ],
+    "test": "StashTabsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "TRADE-45",
+    "title": "Switch the payout destination with unclaimed earnings on file",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "An account ledger supplies history even when EarningsOn is off. StashTabsPoe2Tests.The_merchant_panels_own_requests_are_read_whole_and_never_move_currency checks a disabled withdrawal after a backpack sale without a prior claimable balance.",
+    "task": "Make one sale to earnings, reopen with backpack payouts and make a second sale for the same currency. Try a withdrawal before and after switching earnings back on.",
+    "verify": "Both receipts survive. The disabled visit delivers just its own price and cannot touch the first balance. The enabled visit pays only that balance and a final reload has nothing due.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Merchant.cs",
+      "src/GameServer.Core/World/Poe2MerchantLedger.cs",
+      "tests/GameServer.Core.Tests/StashTabsPoe2Tests.cs"
+    ],
+    "test": "StashTabsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "TRADE-46",
+    "title": "Reject a stale price edit after replacing the listing",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "ReadSetPrice masks off the high bit and uses it to determine whether a note is present. StashTabsPoe2Tests.Price_notes_are_the_dialogs_and_name_item_note_codes decodes an unlist. Replacing the listing gives it a fresh ID.",
+    "task": "Reprice a listing, deliver a delayed unlist using the old ID, then send the current ID with a clear presence bit and nonempty text. Split the old edit inside the wide string, then deliver its suffix with the next edit.",
+    "verify": "Only the valid current edits replace the item and write the stash. The clear bit removes the note even with text. The partial edit changes nothing. Reassembly processes the current edit exactly once.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceAsyncTradePoe2.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Merchant.cs",
+      "tests/GameServer.Core.Tests/StashTabsPoe2Tests.cs"
+    ],
+    "test": "StashTabsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "TRADE-47",
+    "title": "Attach vendor stock to an account when its roster first arrives",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "Poe2VendorStockStore.Of stores the account only when creating an entry for a known ID. ShopPoe2TestsIdentity.A_deleted_characters_stock_goes_when_its_account_enters_again starts with account information at the first visit.",
+    "task": "Create stock by ID with no account supplied, then provide the account and roster for the same ID. Associate the retained entry with its first known owner so later roster cleanup reaches it.",
+    "verify": "The first complete visit sees the very same depleted stock and history. After deletion the owner's next roster removes that ID. Another account's update cannot remove it.",
+    "files": [
+      "src/GameServer.Core/World/Poe2VendorStockStore.cs",
+      "tests/GameServer.Core.Tests/ShopPoe2TestsIdentity.cs"
+    ],
+    "test": "ShopPoe2TestsIdentity",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "TRADE-48",
+    "title": "Ignore a late purchase rollback after a stock refresh",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "PutBack compares the stored stock level with the level captured by Take. Poe2InventorySavesTestsOverlap.A_line_sold_once_is_offered_again_when_its_purchase_was_not_saved drains failed purchases against the original stock.",
+    "task": "Delay the save response for the last line of a tab. Install a refreshed higher-level stock for that row before delivering the failure. Keep an unchanged row as a control.",
+    "verify": "Compare all refreshed tabs, line references and prices before and after the failure. No retired tab returns. An unsuccessful purchase on the unchanged row still restores its line at the original position.",
+    "files": [
+      "src/GameServer.Core/World/Poe2VendorStocks.cs",
+      "src/GameServer.Core/World/Poe2Shops.cs",
+      "tests/GameServer.Gateway.Tests/Poe2InventorySavesTestsOneWrite.cs"
+    ],
+    "test": "Poe2InventorySavesTestsOverlap",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "TRADE-49",
+    "title": "Isolate vendor stock by explicit shop row after a purchase",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "StockOf indexes by the resolved NPCShop row even though Stock keeps the NPC path. ShopPoe2Tests.A_line_bought_on_one_visit_is_gone_on_the_next repeats one vendor. A_vendor_s_stock_outlives_the_area_visit compares two Act 1 paths before purchase.",
+    "task": "In NpcShops, assign two synthetic paths to one later-act shop row and a third of the same vendor class to another row. Buy through the first, switch to the second and visit the third. Restore the mapping after the test.",
+    "verify": "Both aliases show the same remaining rolls and prices. The separate row owns its own lines. Changes made through the second alias are visible through the first.",
+    "files": [
+      "src/GameServer.Core/World/Poe2Shops.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Shops.cs",
+      "src/GameServer.Core/World/Poe2VendorStocks.cs",
+      "tests/GameServer.Core.Tests/ShopPoe2Tests.cs"
+    ],
+    "test": "ShopPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "TRADE-50",
+    "title": "Resolve a one-off purchase from two overlapping shop windows",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "BuyFromShop places an item before Take checks reference ownership in the shared stock. A missing line yields an empty undo action. Poe2InventorySavesTestsOverlap.A_line_sold_once_is_offered_again_when_its_purchase_was_not_saved buys distinct lines from one session.",
+    "task": "Give consecutive sessions the same stock and keep both windows open. Interleave selections of one line with the earlier session's save refusal and the later session's commit in both orders.",
+    "verify": "Track both grants, stored inventory, gold and the next stock. Establish whether a refused write can restore a line paid for by the current owner. Require one durable purchase and no paid line left for resale.",
+    "files": [
+      "src/GameServer.Core/World/Poe2VendorStocks.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Shops.cs",
+      "src/GameServer.Gateway/Poe2InventorySaves.cs",
+      "tests/GameServer.Gateway.Tests/Poe2InventorySavesTestsOneWrite.cs"
+    ],
+    "test": "Poe2InventorySavesTestsOverlap",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "TRADE-51",
+    "title": "Reveal a hidden buyback line when a repurchase frees grid space",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "BuybackChange skips a footprint that cannot fit but continues looking for smaller items. ShopPoe2Tests.A_buyback_out_of_the_middle_makes_room_for_one_sale_before_the_oldest_goes exercises chronological eviction using single-cell stacks.",
+    "task": "Stay under the entry limit but crowd the visible grid with large items. Leave an older large entry hidden and a smaller one visible. Repurchase a large visible item and decode the rebuilt tab.",
+    "verify": "The small item remains selectable. The newly fitting entry reappears at its saved quote and roll. Replaced IDs cannot buy any of the relaid entries.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Shops.cs",
+      "tests/GameServer.Core.Tests/ShopPoe2Tests.cs"
+    ],
+    "test": "ShopPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "TRADE-52",
+    "title": "Validate a purchase aimed at the Titan chest as the passive changes",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "BuyFromShop validates the named inventory with IsBag, which includes the expanded grid only while ChestOpen. ShopPoe2Tests.A_buy_pays_gold_and_puts_the_item_in_the_cell_chosen targets the regular inventory.",
+    "task": "Keep a priced line available while removing access to the expanded grid. Send the previously prepared chest destination, then restore the passive and send it again.",
+    "verify": "The closed grid request does not debit, deliver to the main bag or remove stock. The open request puts the item in the chosen chest cells and persists its inventory ID with the debit.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Shops.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TitanChest.cs",
+      "tests/GameServer.Core.Tests/ShopPoe2Tests.cs"
+    ],
+    "test": "ShopPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "TRADE-53",
+    "title": "Keep the gambling omen active when the rolled item cannot fit",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "BuyFromShop rolls the item before placement and consults the omen afterwards. ShopPoe2Tests.An_omen_of_gambling_makes_half_the_gambles_free counts free and paid successful purchases.",
+    "task": "Activate the omen in a bag with no rectangle for the only eligible outcome. Attempt the gamble, then clear a fitting rectangle and force the paid outcome on retry.",
+    "verify": "Refusal leaves the active flag, omen quantity, line, gold and trade writes unchanged. The paid retry delivers one roll, debits the quote and consumes one omen.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Shops.cs",
+      "src/GameServer.Core/World/Poe2Shops.cs",
+      "tests/GameServer.Core.Tests/ShopPoe2Tests.cs"
+    ],
+    "test": "ShopPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "TRADE-54",
+    "title": "Pack the recorded vendor grids around the reserved scroll",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Laid and OpenShop independently place a corner scroll and pack columns. VendorWindowPoe2Tests.A_vendor_s_tabs_have_no_names_and_buyback_comes_with_the_first_sale checks window counts and the first buyback grid at a weapons vendor.",
+    "task": "Use a synthetic recorded caster stock with tall and wide bases that spill to a second grid. Rebuild the occupied cells from the emitted inventories, then buy the last item of each grid.",
+    "verify": "The scroll occupies just the first grid's upper right cell. Every generated line is visible once, in bounds and without overlap. Each selected ID delivers the matching priced item.",
+    "files": [
+      "src/GameServer.Core/World/Poe2Shops.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Shops.cs",
+      "tests/GameServer.Core.Tests/VendorWindowPoe2Tests.cs"
+    ],
+    "test": "VendorWindowPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "TRADE-55",
+    "title": "Exercise the separate retention rule for recorded flasks",
+    "priority": "P2",
+    "kind": "Regression",
+    "evidence": "RecordedStock chooses KeptFlaskPercent or KeptPercent after filtering item levels. RecordedDropsPoe2Tests.A_level_up_keeps_two_fifths_and_none_out_of_the_range samples only the weapons vendor using staged data.",
+    "task": "Use synthetic caster offers and controlled draws between the two cutoffs. Include an eligible flask, ordinary gear and an out-of-range flask, then replenish the grid from a small public fixture.",
+    "verify": "Only the eligible flask survives by reference at that draw. The old low-level flask is excluded even on a favourable draw. Refresh fills vacant lines and leaves just one restocking scroll.",
+    "files": [
+      "src/GameServer.Core/World/Poe2Shops.cs",
+      "tests/GameServer.Core.Tests/RecordedDropsPoe2Tests.cs"
+    ],
+    "test": "RecordedDropsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "TRADE-56",
+    "title": "Distinguish adjacent sale windows that reuse a quote revision",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "OpenSale creates two new offer inventories and cycles their IDs. AcceptSale compares a supplied revision to the current vendor inventory. SalePoe2TestsRevision.The_same_items_offered_again_need_a_new_confirmation changes an offer within one window.",
+    "task": "Close a quoted sale, open a new sale with a different item and the same number of updates, then deliver the previous window's confirmation. Include a full cycle of inventory IDs.",
+    "verify": "List the wire fields, inventory IDs, revisions, item identities and debits. Determine whether a prior acceptance can be distinguished, and document the smallest reproducible collision or the guard that prevents one.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Sale.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceNpcsPoe2.cs",
+      "tests/GameServer.Core.Tests/SalePoe2TestsRevision.cs"
+    ],
+    "test": "SalePoe2TestsRevision",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "TRADE-57",
+    "title": "Compare the visible payout grid with a quote too large to display",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Quote adds a gold stack only if the vendor grid accepts it. SaleTotal is computed from the player's offer. SalePoe2Tests.An_offered_item_leaves_the_inventory_and_the_vendor_offers_gold reads a quote that fits.",
+    "task": "Give gold a small synthetic maximum stack and offer gear whose value needs more cells than the vendor grid. Decode the visible sum and attempt acceptance beside an exactly fitting control.",
+    "verify": "Report the grid capacity, displayed sum, computed quote, actual payment and item disposition. Establish whether an incomplete display permits acceptance. No refused transaction may remove the gear.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Sale.cs",
+      "src/GameServer.Core/Protocol/Instance/Poe2Inventory.cs",
+      "tests/GameServer.Core.Tests/SalePoe2Tests.cs"
+    ],
+    "test": "SalePoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
   }
 ]

@@ -481,6 +481,26 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [TRADE-35](https://ehco.github.io/ExileX2/#TRADE-35) | P1 | Regression | Recompute the remaining prize pool between consecutive openings | TRADE-34 |
 | [TRADE-36](https://ehco.github.io/ExileX2/#TRADE-36) | P2 | Investigation | Trace an unopened box with no positive prize weight | — |
 | [TRADE-37](https://ehco.github.io/ExileX2/#TRADE-37) | P1 | Regression | Bring back guild stash items whose cell no longer fits their special tab | — |
+| [TRADE-38](https://ehco.github.io/ExileX2/#TRADE-38) | P0 | Implementation | Reserve room for the whole price in merchant earnings | — |
+| [TRADE-39](https://ehco.github.io/ExileX2/#TRADE-39) | P1 | Regression | Bound sales history before the first sale of a new visit | — |
+| [TRADE-40](https://ehco.github.io/ExileX2/#TRADE-40) | P0 | Regression | Recover the confirmed prefix of a queue of merchant receipts | — |
+| [TRADE-41](https://ehco.github.io/ExileX2/#TRADE-41) | P1 | Investigation | Trace a price set on the cursor before the item is placed | — |
+| [TRADE-42](https://ehco.github.io/ExileX2/#TRADE-42) | P1 | Regression | Find a listing space by the entire item footprint | — |
+| [TRADE-43](https://ehco.github.io/ExileX2/#TRADE-43) | P2 | Investigation | Compare currency order after emptying and refilling earnings | — |
+| [TRADE-44](https://ehco.github.io/ExileX2/#TRADE-44) | P1 | Regression | Withdraw a saved balance after its currency definition returns | — |
+| [TRADE-45](https://ehco.github.io/ExileX2/#TRADE-45) | P1 | Regression | Switch the payout destination with unclaimed earnings on file | — |
+| [TRADE-46](https://ehco.github.io/ExileX2/#TRADE-46) | P1 | Regression | Reject a stale price edit after replacing the listing | — |
+| [TRADE-47](https://ehco.github.io/ExileX2/#TRADE-47) | P1 | Implementation | Attach vendor stock to an account when its roster first arrives | — |
+| [TRADE-48](https://ehco.github.io/ExileX2/#TRADE-48) | P1 | Regression | Ignore a late purchase rollback after a stock refresh | — |
+| [TRADE-49](https://ehco.github.io/ExileX2/#TRADE-49) | P1 | Regression | Isolate vendor stock by explicit shop row after a purchase | — |
+| [TRADE-50](https://ehco.github.io/ExileX2/#TRADE-50) | P1 | Investigation | Resolve a one-off purchase from two overlapping shop windows | — |
+| [TRADE-51](https://ehco.github.io/ExileX2/#TRADE-51) | P1 | Regression | Reveal a hidden buyback line when a repurchase frees grid space | — |
+| [TRADE-52](https://ehco.github.io/ExileX2/#TRADE-52) | P1 | Regression | Validate a purchase aimed at the Titan chest as the passive changes | — |
+| [TRADE-53](https://ehco.github.io/ExileX2/#TRADE-53) | P1 | Regression | Keep the gambling omen active when the rolled item cannot fit | — |
+| [TRADE-54](https://ehco.github.io/ExileX2/#TRADE-54) | P1 | Regression | Pack the recorded vendor grids around the reserved scroll | — |
+| [TRADE-55](https://ehco.github.io/ExileX2/#TRADE-55) | P2 | Regression | Exercise the separate retention rule for recorded flasks | — |
+| [TRADE-56](https://ehco.github.io/ExileX2/#TRADE-56) | P1 | Investigation | Distinguish adjacent sale windows that reuse a quote revision | — |
+| [TRADE-57](https://ehco.github.io/ExileX2/#TRADE-57) | P1 | Investigation | Compare the visible payout grid with a quote too large to display | — |
 
 ### [Atlas & waystones](https://ehco.github.io/ExileX2/#ATLAS)
 

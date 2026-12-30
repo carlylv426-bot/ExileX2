@@ -2292,6 +2292,7 @@ public sealed class BossContextPoe2
                 var c = ((int)Math.Round(around.X + Math.Cos(angle) * r), (int)Math.Round(around.Y + Math.Sin(angle) * r));
                 if (Walkable(c.Item1, c.Item2)) { cell = c; break; }
             }
+            if (variety == Act1BossScripts.BeiraWolf) _session.NamesHer(pool[n], Id);
             sent.AddRange(_session.WakeDormant(pool[n], _session.StandingCell(pool[n], cell, now), now, emerge: onWoken is null));
             _session.NoteWoken(Index, pool[n]);
             if (skill?.NoRewards == true) _session.NoRewards(pool[n]);

@@ -79,7 +79,7 @@ sealed class ClientObjectReader(ClientObjectTypes.ClientType type, byte[] data, 
         {
             uint key = U32();
             bool text = key == 0x94f4f743 && type.Components.Contains("Portal");
-            if (!text && key != MonsterObjectPoe2.OwnerKey && !(key is 0x8df1aebf or 0x60c7f698 && type.Components.Contains("Portal")))
+            if (!text && key is not (MonsterObjectPoe2.OwnerKey or MonsterObjectPoe2.TargetKey) && !(key is 0x8df1aebf or 0x60c7f698 && type.Components.Contains("Portal")))
                 throw new InvalidDataException($"base data 0x{key:x8} is not described");
             U8();
             if ((U8(), U8()) is var form && form != (1, text ? 0x0e : 1)) throw new InvalidDataException($"the value of base data 0x{key:x8} has the form {form}");

@@ -1,0 +1,116 @@
+using System.Buffers.Binary;
+using GameServer.Core.Accounts;
+using GameServer.Core.Protocol.Instance;
+using GameServer.Core.World;
+
+namespace GameServer.Core.Tests;
+
+/// <summary>Beira's wolf summon message by message, as three summons on the official server show it (28 and 29 Dec 2026, 1.0.1).</summary>
+[Collection(SharedState.Name)]
+public class BeiraRaisedWolvesPoe2Tests : SharedState
+{
+    static readonly byte[] AreaGenerated = Convert.FromHexString("009A003533F5D53A64F181");
+    static readonly Poe2Monsters.LevelStats Level2 = new(2, 20, 10, 10, 0, 0, 0);
+    const string Beira = Act1BossScripts.Beira, Wolf = Act1BossScripts.BeiraWolf, Summon = "GTCarrionCroneWolfSummon";
+    const uint BossId = 0x1001;
+
+    static readonly Poe2Bosses Table = Poe2Bosses.Parse("""
+        {"bosses": [
+         {"id":"Metadata/Monsters/Hags/UrchinHagBoss","row":237,"name":"Beira of the Rotten Pack","areas":[{"area":"G1_2","level":2}],
+          "killFlag":"G1_2UrchinHagBossKilled","bar":true,
+          "skills":[
+           {"effect":1198,"id":"MeleeAtAnimationSpeedUnique","active":"melee","castMs":1000,"levels":[[1,500,600]]},
+           {"effect":7420,"id":"GTCarrionCroneWolfSummon","active":"geometry_trigger","castMs":1000,"levels":[[1,503,603]],"animation":"RaiseSpectre",
+            "cooldownMs":25000,"skillId":1166,
+            "trigger":{"row":510,"effect":2317,"effectId":"SSMCarrionCroneRaiseWolves","waves":5,"durationMs":0,"shape":4,"origin":2,"outer":80,
+             "inner":30,"arc":0,"direction":4,"turn":0,"mode":3,"angle":{"type":1,"mirror":false,"count":1,"growth":0.0,"step":0},
+             "distance":{"type":2,"mirror":false,"count":1,"growth":0.0,"step":0},"exponent":0.0,"delayMs":0,"addOuter":false,"jitter":0,
+             "statScaled":false,"noReachCheck":false,"retry":true,"offset":[0,0],"randomOffset":0,"followsSpeed":false,"ahead":0}},
+           {"effect":2317,"id":"SSMCarrionCroneRaiseWolves","active":"summon_specific_monsters_on_target","castMs":1000,"levels":[[1,504,604]],
+            "animation":"RaiseSpectre","stats":{"alternate_minion":1051,"number_of_monsters_to_summon":1}},
+           {"effect":7016,"id":"EGCarrionCroneRevive","active":"execute_geal","castMs":1000,"levels":[[1,505,605]],"skillId":1108}
+          ]}
+        ]}
+        """);
+
+    // Her raise_freeze_01 and her wolves' raise_01 and revive_01, with their events.
+    static readonly Poe2AnimationClips Clips = new(
+        new Dictionary<string, Poe2AnimationClips.Variety>
+        {
+            [Beira] = new(["Metadata/Monsters/Hags/Carrion_Crone.ao"], false, true,
+                new Dictionary<string, Poe2AnimationClips.Key> { ["RaiseSpectre"] = new([new Poe2AnimationClips.Entry("raise_freeze_01")]) }, Stance: "stance2"),
+            [Wolf] = new(["Metadata/Monsters/Wolves/WolfZombie.ao"], false, true,
+                new Dictionary<string, Poe2AnimationClips.Key> { ["ChangeToStance4"] = new([new Poe2AnimationClips.Entry("raise_01")]) }, Stance: "stance5"),
+        },
+        new Dictionary<string, Poe2AnimationClips.Rig>
+        {
+            ["Metadata/Monsters/Hags/Carrion_Crone.ao"] = new("Art/Models/MONSTERS/Hags/rig.amd", new()
+            {
+                ["raise_freeze_01"] = new(4200, new()
+                {
+                    ["contact"] = [400, 500, 600, 700, 800], ["stop_tracking"] = [828], ["stop_beams"] = [2424], ["revive_wave"] = [3634],
+                }),
+            }),
+            ["Metadata/Monsters/Wolves/WolfZombie.ao"] = new(null, new() { ["raise_01"] = new(2500), ["revive_01"] = new(3000) }),
+        },
+        []);
+
+    static Poe2Monster Monster(string id, ushort row, string[] states, uint life, bool dormant = false)
+    {
+        var v = new Poe2Monsters.Variety(id, row, [.. MonsterObjectPoe2.BaseComponents, "StateMachine"], SharedStates: states,
+            AttackSpeed: 1500, MaximumAttackDistance: 6, MovementSpeed: 30, ObjectSize: 3, MaxAgroRange: 60, AttackEffect: 1, AttackLevels: [[1, 500, 600]]);
+        var attack = Poe2Monsters.AttackOf(v, Level2);
+        IReadOnlyList<GrantedSkillPoe2> skills = Table.Find(id) is { } boss ? Poe2Bosses.SkillsFor(boss, 2, attack) : [Poe2Monsters.Skill(attack!)];
+        return new Poe2Monster(id, row, 2, new MonsterObjectPoe2(215, 200, life, v.Components, SharedStates: states, Skills: skills), v, Level2, attack) { Dormant = dormant };
+    }
+
+    // One summon of hers from its 0x1c8 to the end of the wolves' revival: the messages by their time after it.
+    static (InstanceSessionPoe2 Session, List<(double T, byte[] M)> Sent, List<uint> Wolves) OneSummon()
+    {
+        var monsters = new List<Poe2Monster> { Monster(Beira, 237, ["boss_life_bar", "disable_life_bar", "first_aggro", "dead", "intro", "raising_wolves"], 1000) };
+        for (int n = 0; n < 5; n++) monsters.Add(Monster(Wolf, 386, ["raising"], 50, dormant: true));
+        var session = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 50000,
+            Skills: Poe2StartingSkills.For(Poe2Classes.Of(CharacterClass.Warrior))), monsters: monsters, random: new Random(1)) { BossTable = Table, AnimationClips = Clips };
+        var move = Act1BossScripts.BeiraByGuides.Phases[1].Moves.First(m => m.Effect == Summon);
+        session.OverrideBoss(Beira, new BossScriptPoe2 { Phases = [new BossPhasePoe2("one") { Moves = [move] }] });
+        session.Handle(AreaGenerated, -InstanceSessionPoe2.ArrivalSeconds);
+        var sent = new List<(double T, byte[] M)>();
+        for (int n = 0; n <= 1200; n++) foreach (var m in session.Tick(n * 0.01)) sent.Add((n * 0.01, m));
+        double start = sent.First(x => Is(x.M, InstanceSkillsPoe2.ActionStartedId) && ObjectOf(x.M) == BossId && SkillOf(x.M) == Table.Find(Beira)!.SkillId(Summon)).T;
+        sent = [.. sent.Where(x => x.T >= start && x.T < start + 7.2).Select(x => (Math.Round(x.T - start, 3), x.M))];
+        return (session, sent, [.. sent.Where(x => Is(x.M, InstanceProtocolPoe2.CreateObjectId) && ObjectOf(x.M) > BossId && ObjectOf(x.M) <= BossId + 5).Select(x => ObjectOf(x.M))]);
+    }
+
+    static bool Is(byte[] m, ushort id) => BinaryPrimitives.ReadUInt16BigEndian(m) == id;
+    static uint ObjectOf(byte[] m) => BinaryPrimitives.ReadUInt32BigEndian(m.AsSpan(2));
+    static uint SkillOf(byte[] m) => BinaryPrimitives.ReadUInt32BigEndian(m.AsSpan(m.Length - 7));
+    static byte[] Creation(List<(double T, byte[] M)> sent, uint id) => sent.Single(x => Is(x.M, InstanceProtocolPoe2.CreateObjectId) && ObjectOf(x.M) == id).M;
+    static byte[] Little(uint v) => BitConverter.GetBytes(v);
+
+    // The base data of a recorded wolf: two entries, owner = her, target = itself.
+    static byte[] Names(uint wolf) => [0x02, 0x02, 0x9c, 0xfc, 0xf0, 0x40, 0, 1, 1, .. Little(BossId), 0x3a, 0xac, 0x50, 0xb3, 0, 1, 1, .. Little(wolf)];
+
+    [Fact]
+    public void Each_wolf_names_her_as_its_owner_and_itself_as_its_target()
+    {
+        var (_, sent, wolves) = OneSummon();
+        Assert.Equal(5, wolves.Count);
+        Assert.All(wolves, w => Assert.True(Creation(sent, w).AsSpan().IndexOf(Names(w)) > 0));
+
+        InstanceSessionPoe2.WolvesNameHer = false;
+        try
+        {
+            (_, sent, wolves) = OneSummon();
+            Assert.All(wolves, w => Assert.True(Creation(sent, w).AsSpan().IndexOf(Little(MonsterObjectPoe2.OwnerKey)) < 0));
+        }
+        finally { InstanceSessionPoe2.WolvesNameHer = true; }
+    }
+
+    [Fact]
+    public void A_wolfs_body_names_neither()
+    {
+        var wolf = new MonsterObjectPoe2(215, 200, 50, MonsterObjectPoe2.BaseComponents) { Owner = BossId, Target = BossId + 1 };
+        Assert.Equal(2, wolf.Blob()[1]);
+        Assert.Equal(0, (wolf with { Dead = true }).Blob()[1]);
+    }
+}

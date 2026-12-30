@@ -98,6 +98,13 @@ public sealed record MonsterObjectPoe2(int GridX, int GridY, uint Life, IReadOnl
     /// <summary>The base data key <c>owner</c>: MurmurHash2 of the name's UTF-16 form.</summary>
     public const uint OwnerKey = 0x40f0fc9c;
 
+    /// <summary>The object its base data names as <see cref="TargetKey"/>, after its owner. Recorded on the official server (29 Dec 2026, 1.0.1): each of the ten wolves
+    /// Beira raised named her as owner and itself as target; created again as bodies, none named an owner.</summary>
+    public uint? Target { get; init; }
+
+    /// <summary>The base data key <c>target</c>, as <see cref="OwnerKey"/>.</summary>
+    public const uint TargetKey = 0xb350ac3a;
+
     /// <summary>Components a type may add after the base list that this blob can write. On 1.0 also the Preload and the
     /// ControlZone of <see cref="NoDataExtras"/>: many pack monsters have them (Clearfell's Rotten Wolves), not only bosses.
     /// PlayerClass (Demon Magus, Keeper of the Flame) has no data, as in the player's own object (<see cref="PlayerObjectPoe2"/>).</summary>
@@ -237,8 +244,11 @@ public sealed record MonsterObjectPoe2(int GridX, int GridY, uint Life, IReadOnl
         w.U8(0x02);         // object flags: bit 1, in the wake zone (outside it the object is neither drawn nor updated)
         // Base data (1.0: 0x1421a1ee0): the entry count, then per entry its u32 key, a u8 (0, as the client's own setter
         // 0x1416de5b0 passes) and the value (0x1421b3720): a u8 count, a u8 type (1 = objects) and that many u32 ids.
-        if (Owner is uint owner) w.U8(1).U32(OwnerKey).U8(0).U8(1).U8(1).U32(owner);
-        else w.U8(0);
+        List<(uint Key, uint Id)> named = [];
+        if (Owner is uint owner && !(Dead && Target is not null)) named.Add((OwnerKey, owner));
+        if (Target is uint target && !Dead) named.Add((TargetKey, target));
+        w.U8((byte)named.Count);
+        foreach (var (key, id) in named) w.U32(key).U8(0).U8(1).U8(1).U32(id);
         foreach (string c in Components)
         {
             switch (c)

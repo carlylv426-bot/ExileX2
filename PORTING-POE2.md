@@ -14764,6 +14764,10 @@ and what the client did with it:
   `revive_wave`, and it fights after revive_01. One wave per contact is the data's: GeometryTrigger 510 has mode 3
   (one wave per contact event, `0x141a0a3e0`) and five waves; which event the server's AI ties the beam and revive
   steps to is inferred from the event names and order (the AI file is server-side).
+- *Her wolves as recorded* (2026-12-30; `InstanceSessionPoe2.RaisedWolves.cs`). *Recorded on the official server, 28 and 29 Dec, 1.0.1*: three summons message by message, two more (27 Dec) on film. The five
+  wolves stand 30, 40, 50, 60 and 70 cells from her, as ours did.
+  - *Whose they are* (env `Game_POE2_BEIRA_WISPS`, on unless `0`). *Recorded* (the ten of 29 Dec): the creation's base data names her as `owner` (0x40f0fc9c) and the wolf itself as `target` (0xb350ac3a). *Read:* the type's
+    script sends the ribbons to `owner.GetBonePosition( 'wolf_head' )`, the head in her hand; with no owner they flew away from her (seen in our client). A wolf created again as a body names no owner (9 of 9).
 - *Traced 2026-12-04* (Agents/docs/poe2-act1-bosses.md, "Beira of the Rotten Pack"): HagExpandingConeTest
   (`expanding_cone_waves`: the client's ExpandingConeWaves action draws its waves from the `0x1c8`);
   GTCarrionCroneFrostWaves (GeometryTrigger 518 → MDCarrionCroneWave, `move_daemon` → MoveDaemon row 38 → the daemon

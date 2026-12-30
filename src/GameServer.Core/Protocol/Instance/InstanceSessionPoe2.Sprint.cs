@@ -82,6 +82,7 @@ public sealed partial class InstanceSessionPoe2
         // that nor a click on the ground or its release takes the key back.
         // The same with WASD for the button of an attack held all along: it waits until the sprint is over; a new press ends the sprint.
         if ((ClicksToMove || _wasd) && (_sprinting || _rollHeldSince is not null) && (IsMoveButton(message) || IsHeldUseReleased(message))) return sent;
+        if (IsHeldRoll(message)) return sent;
         if (InstanceSkillsPoe2.ReadUseSkill(message, out _) is { } use)
         {
             sent.AddRange(EndCoast(now));
@@ -204,11 +205,16 @@ public sealed partial class InstanceSessionPoe2
         return _sprintKeyToldUp < r.Began && now < SprintStartOf(r) ? r.Began : null;
     }
 
-    // The roll's button held on through a sprint: a gamepad's client asks for the roll again, without the press flag, once
-    // its own roll action has ended (live 2026-12-24, 2.2 and 2.6 s after the press). Only a new press rolls.
-    private bool RepeatsRollWhileSprinting(ReadOnlySpan<byte> message) =>
-        _sprinting && InstanceSkillsPoe2.ReadUseSkill(message, out _) is { SkillId: Poe2StartingSkills.DodgeRollId } use
-        && (use.Flags & InstanceHeldPoe2.PressFlag) == 0;
+    /// <summary>Whether the roll's key held down rolls again and again (env <c>Game_POE2_HELD_KEY_ROLLS=1</c>). Off: recorded on the official
+    /// server, 29 Dec, 1.0.1, 100 uses of the roll without the press flag started none, sprinting or not; each roll had a press of its own.</summary>
+    public static bool HeldKeyRolls { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_HELD_KEY_ROLLS") == "1";
+
+    // The roll's button held on: the client asks for the roll again, without the press flag, once its own roll action has ended (a gamepad
+    // in a sprint, live 2026-12-24, 2.2 and 2.6 s after the press; the keyboard after any roll). Only a new press rolls.
+    private static bool IsHeldRoll(ReadOnlySpan<byte> message) => !HeldKeyRolls && HoldsRoll(message);
+
+    private static bool HoldsRoll(ReadOnlySpan<byte> message) =>
+        InstanceSkillsPoe2.ReadUseSkill(message, out _) is { SkillId: Poe2StartingSkills.DodgeRollId } use && (use.Flags & InstanceHeldPoe2.PressFlag) == 0;
 
     // The sprint starts at the roll's sprint_start while the key is held and the player walks; it ends at death. With click-to-move it
     // starts out of any roll: the client names its way to the cursor (0x63) only once it has is_sprinting.

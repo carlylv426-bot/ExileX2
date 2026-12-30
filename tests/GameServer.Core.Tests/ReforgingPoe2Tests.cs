@@ -48,10 +48,13 @@ public class ReforgingPoe2Tests : SharedState
         ItemWorldPoe2.Item(type, mods.Select(m => ItemWorldPoe2.Mod(m))) with { X = (byte)x, ItemLevel = (byte)level, Rarity = (byte)rarity };
 
     static InstanceSessionPoe2 Session(string? bench, IEnumerable<SavedItem> items, Action<IReadOnlyList<SavedItem>>? onItems = null, int seed = 1,
-        params string[] flags)
+        params string[] flags) => Session(bench, items, ItemWorldPoe2.Types, onItems, seed, flags);
+
+    static InstanceSessionPoe2 Session(string? bench, IEnumerable<SavedItem> items, IReadOnlyDictionary<string, Poe2Items.ItemType> types,
+        Action<IReadOnlyList<SavedItem>>? onItems = null, int seed = 1, params string[] flags)
     {
         var session = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 100, Mana: 30, ClassRow: 6), walkSpeed: 10,
-            levelStarts: [0, 1, 2], itemTypes: ItemWorldPoe2.Types, items: items, onItems: onItems, mods: Mods, gemTable: PresetWorldPoe2.Gems,
+            levelStarts: [0, 1, 2], itemTypes: types, items: items, onItems: onItems, mods: Mods, gemTable: PresetWorldPoe2.Gems,
             serverObjects: bench is null ? [] : Poe2Benches.WithTransitions([Poe2ServerObjects.Of(Poe2Benches.Types.First(t => t.Id == bench), 210, 200)]),
             questFlags: flags, quests: Poe2Quests.Empty, area: Poe2Areas.ById("G1_town"))
         { Benches = true, CraftingData = CraftingData, BenchRandom = new Random(seed) };
@@ -612,11 +615,12 @@ public class ReforgingPoe2Tests : SharedState
     static InstanceSessionPoe2? Speaking(string person, IEnumerable<SavedItem> items, Action<IReadOnlyList<SavedItem>>? onItems, uint gold, params string[] flags) =>
         Speaking(person, items, onItems, gold, null, flags);
 
-    static InstanceSessionPoe2? Speaking(string person, IEnumerable<SavedItem> items, Action<IReadOnlyList<SavedItem>>? onItems, uint gold, Action<uint, uint>? onProgress, string[] flags, Action<SavedWithItems>? together = null)
+    static InstanceSessionPoe2? Speaking(string person, IEnumerable<SavedItem> items, Action<IReadOnlyList<SavedItem>>? onItems, uint gold, Action<uint, uint>? onProgress, string[] flags, Action<SavedWithItems>? together = null,
+        IReadOnlyDictionary<string, Poe2Items.ItemType>? types = null)
     {
         if (Poe2ServerObjects.LoadLater(PresetWorldPoe2.Table("server-objects-later.json")).FirstOrDefault(t => t.Id == person) is not { } type) return null;
         var session = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 100, Mana: 30, ClassRow: 6), walkSpeed: 10,
-            levelStarts: [0, 1, 2], itemTypes: ItemWorldPoe2.Types, items: items, onItems: onItems, mods: Mods, gemTable: PresetWorldPoe2.Gems,
+            levelStarts: [0, 1, 2], itemTypes: types ?? ItemWorldPoe2.Types, items: items, onItems: onItems, mods: Mods, gemTable: PresetWorldPoe2.Gems,
             serverObjects: [Poe2ServerObjects.Of(type, 210, 200)], questFlags: flags, quests: Poe2Quests.Empty, area: Poe2Areas.ById("G1_town"), gold: gold, onProgress: onProgress)
         { Benches = true, CraftingData = CraftingData, OnWithItems = together };
         session.Handle(AreaGenerated, 0);
@@ -656,9 +660,10 @@ public class ReforgingPoe2Tests : SharedState
 
     static InstanceSessionPoe2? Reshaper(uint gold, Action<IReadOnlyList<SavedItem>>? onItems, params SavedItem[] items) => Reshaper(gold, onItems, null, items);
 
-    static InstanceSessionPoe2? Reshaper(uint gold, Action<IReadOnlyList<SavedItem>>? onItems, Action<uint, uint>? onProgress, SavedItem[] items)
+    static InstanceSessionPoe2? Reshaper(uint gold, Action<IReadOnlyList<SavedItem>>? onItems, Action<uint, uint>? onProgress, SavedItem[] items,
+        IReadOnlyDictionary<string, Poe2Items.ItemType>? types = null)
     {
-        if (Speaking(Mentor, items, onItems, gold, onProgress, ["UnaFindTheSeedSeen"]) is not { } session) return null;
+        if (Speaking(Mentor, items, onItems, gold, onProgress, ["UnaFindTheSeedSeen"], types: types) is not { } session) return null;
         Assert.Contains(session.Handle(Option(12), 2), m => Convert.ToHexString(m).StartsWith("00980057", StringComparison.Ordinal));
         Assert.Equal(InstanceBenchesPoe2.GemReshapingUi, session.BenchUi);
         return session;
@@ -760,6 +765,68 @@ public class ReforgingPoe2Tests : SharedState
         before = Json(left.SavedItems);
         left.Handle(Reshape, 5);
         Assert.Equal((before, 100_000u), (Json(left.SavedItems), left.Gold));
+    }
+
+    // ---- Something in a socket that the server's tables do not know (ItemSocket.Unresolved) ----
+
+    static Dictionary<string, Poe2Items.ItemType> Without(uint hash) => ItemWorldPoe2.Types.Where(t => t.Value.Hash != hash).ToDictionary();
+
+    // The gem with a support in its second socket, once the support's type is not in the tables: laid in now, and found in the
+    // window after a login. It is not reshaped; with the tables whole again the support is in the same socket.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_gem_whose_support_is_not_known_is_never_reshaped(bool lay)
+    {
+        if (!Ready || CraftingData.UncutGold.Count == 0) return;
+        var (gem, support) = (GemOf("Fireball"), PresetWorldPoe2.Gems.Gems.First(g => g.Kind == Poe2Gems.SupportKind && ItemWorldPoe2.Types.Values.Any(t => t.Hash == g.Hash)));
+        var types = Without(support.Hash);
+        SavedItem Of(uint inventory, params int[] sockets) => LooseGem(gem, 13, new SavedCraft(GemSockets: 2,
+            InherentSupports: sockets.ToDictionary(i => i, _ => LooseGem(support, 1)))) with { InventoryId = inventory };
+        var saved = Of(lay ? Main : Reshaping, 1);
+        if (Reshaper(100_000, null, null, [saved], types) is not { } session) return;
+        if (lay) session.Handle(ToReshape(Bag(session)[0]), 3);
+        else Assert.True(Assert.Single(session.BenchItems).Entry.Item.HasUnresolvedSocket);
+
+        Assert.Empty(session.Handle(Reshape, 4));
+
+        Assert.Equal(100_000u, session.Gold);
+        var kept = Assert.Single(session.SavedItems);
+        Assert.Equal(gem.Hash, kept.TypeHash);
+        var whole = Reshaper(100_000, null, null, [kept])!;
+        var back = whole.BenchItems.Select(b => b.Entry).Concat(whole.MainInventory).Single().Item;
+        Assert.Equal([null, support.Hash], back.Sockets.Select(s => s.Gem?.TypeHash));
+        // The same tables, nothing in the sockets: reshaped.
+        var empty = Reshaper(100_000, null, null, [Of(Reshaping)], types)!;
+        Assert.Equal(2, empty.Handle(Reshape, 4).Count);
+        Assert.True(empty.Gold < 100_000);
+    }
+
+    // Three rare gloves are one recipe. The middle pair has a rune the tables do not know in its second socket.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Three_to_one_never_takes_an_item_with_an_unknown_insert(bool lay)
+    {
+        if (!Ready) return;
+        var (gloves, rune) = (ItemWorldPoe2.Plain("Gloves"), ItemWorldPoe2.Types.Values.First(t => t.Id.StartsWith("Metadata/Items/SoulCores/Rune", StringComparison.Ordinal)));
+        var types = Without(rune.Hash);
+        uint input = InstanceInventoriesPoe2.InventoryId(InstanceBenchesPoe2.ThreeToOneInputRow);
+        SavedItem[] Of(uint second) => [.. Enumerable.Range(0, 3).Select(i => Gear(gloves, i * 2, 60, ItemRarity.Rare, "Strength1", "IncreasedLife1") with
+            { InventoryId = lay ? Main : input, Craft = i == 1 ? new SavedCraft(Sockets: [0, second]) : null })];
+        InstanceSessionPoe2 Bench(SavedItem[] items, IReadOnlyDictionary<string, Poe2Items.ItemType> known) =>
+            Session(Poe2Benches.ForgemastersBenchPath, items, known, flags: Poe2Benches.VaalHammerUsed);
+        var session = Bench(Of(rune.Hash), types);
+
+        Assert.Null(Made(session));
+
+        var kept = session.SavedItems;
+        Assert.Equal(3, kept.Count(i => i.TypeHash == gloves.Hash));
+        var whole = Bench([.. kept], ItemWorldPoe2.Types);
+        var item = Assert.Single(whole.BenchItems.Select(b => b.Entry).Concat(whole.MainInventory), e => e.Item.Sockets.Count > 0).Item;
+        Assert.Equal([null, rune.Hash], item.Sockets.Select(s => s.Gem?.TypeHash));
+        // The same tables, empty sockets: one pair comes of the three.
+        Assert.NotNull(Made(Bench(Of(0), types)));
     }
 
     // ---- Instilling ---------------------------------------------------------------------------------------------------

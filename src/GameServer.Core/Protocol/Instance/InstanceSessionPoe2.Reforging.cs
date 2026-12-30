@@ -267,7 +267,7 @@ public sealed partial class InstanceSessionPoe2
     // that an uncut gem can be cut into, of its own level; a support gem's is its tier, a spirit gem's starts at 4.
     private Poe2Gems.Uncut? Reshaped(Item item)
     {
-        if (item.Corrupted || item.Mirrored || item.Sockets.Any(s => s.Gem is not null) || _gemTable.FindHash(item.TypeHash) is not { } gem) return null;
+        if (item.Corrupted || item.Mirrored || item.HasUnresolvedSocket || item.Sockets.Any(s => s.Gem is not null) || _gemTable.FindHash(item.TypeHash) is not { } gem) return null;
         int lowest = gem.CraftingLevel >= 0 ? gem.CraftingLevel : gem.SupportData?.CraftingLevel ?? 0;
         if (lowest <= 0) return null;
         int tier = gem.Kind == Poe2Gems.SupportKind ? Math.Clamp(lowest, 1, 5) : Math.Clamp(LevelOf(gem, item), gem.Kind == Poe2Gems.SpiritKind ? 4 : 1, 20);

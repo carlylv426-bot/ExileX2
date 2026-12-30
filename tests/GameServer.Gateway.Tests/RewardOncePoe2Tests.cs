@@ -44,9 +44,16 @@ public sealed class RewardOncePoe2Tests(ITestOutputHelper output) : SharedState
             walkSpeed: 100, monsters: [foe], itemTypes: w.Types, gemTable: w.Gems, mods: w.Mods, random: new Random(3), quests: w.Quests, questFlags: before.Flags, items: before.Bag,
             area: area, onQuestFlags: all => after.Flags = [.. all]) { BossTapers = false, BossTable = data, LaterActsTravel = true };
         s.Handle(AreaGenerated, -InstanceSessionPoe2.ArrivalSeconds);
-        _ = ((IEnumerable<byte[]>)typeof(InstanceSessionPoe2).GetMethod("DamageMonsterQuietly", Inner)!.Invoke(s, [0, 100_000_000, 0.1])!).Count();
-        double t = 0.15;
-        for (; t < 30; t += 0.25) s.Tick(t);
+        // Blow after blow: one alone does not kill who is held at the share of his life where he changes (the Crowbell takes his bell).
+        var hit = typeof(InstanceSessionPoe2).GetMethod("DamageMonsterQuietly", Inner)!;
+        double t = 0.1;
+        for (; t < 60 && s.MonsterLife(0) > 0; t += 0.25)
+        {
+            _ = ((IEnumerable<byte[]>)hit.Invoke(s, [0, 100_000_000, t])!).Count();
+            s.Tick(t + 0.1);
+        }
+        Assert.True(s.MonsterLife(0) == 0, $"{area.Id} {boss} still has {s.MonsterLife(0)} life after {t:0} s");
+        for (double until = t + 30; t < until; t += 0.25) s.Tick(t);
         var marked = (Dictionary<uint, string>)typeof(InstanceSessionPoe2).GetField("_gemRewards", Inner)!.GetValue(s)!;
         var fell = s.GroundItems.Where(g => once.Contains(g.Value.Item.TypeHash) && (w.Types.Values.First(i => i.Hash == g.Value.Item.TypeHash).Id.Contains("/QuestItems/") || marked.ContainsKey(g.Key))).ToList();
         after.OneTime = [.. fell.Select(g => g.Value.Item.TypeHash)];

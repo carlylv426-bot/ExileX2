@@ -113,13 +113,16 @@ public class LostRocksPoe2Tests
         return "";
     }
 
-    // What it does, by frame.
+    // What it does, by frame, and whether its run ended in that one.
     static List<(double At, string What, bool Ending)> Watch(InstanceSessionPoe2 s, double seconds)
     {
         var seen = new List<(double, string, bool)>();
         for (double t = 0; t < seconds; t += 0.05)
+        {
+            bool ran = s.ChargeOf(0) is { Began: true, Ending: false };
             foreach (var m in s.Tick(t))
-                if (Kind(s, m) is { Length: > 0 } what) seen.Add((t, what, s.ChargeOf(0) is { Ending: true }));
+                if (Kind(s, m) is { Length: > 0 } what) seen.Add((t, what, ran && s.ChargeOf(0) is null or (_, true)));
+        }
         return seen;
     }
 

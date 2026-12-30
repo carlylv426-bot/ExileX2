@@ -12,7 +12,8 @@ namespace GameServer.Core.Protocol.Instance;
 public sealed partial class InstanceSessionPoe2
 {
     /// <summary>Whether they sink. Off: he has four hyenas in all, and a new call takes the oldest bodies away at once.</summary>
-    public static bool SinkingBodies { get; } = Environment.GetEnvironmentVariable("Game_POE2_SINKING_BODIES") != "0";
+    // (Asked each time: his script, another file's static, reads it before a value kept here would be set.)
+    public static bool SinkingBodies => Environment.GetEnvironmentVariable("Game_POE2_SINKING_BODIES") != "0";
 
     internal const string RathbreakersHyena = "Metadata/Monsters/HyenaMonster/HyenaMonsterBossMinion", SinkBuff = "monster_corpse_sink_override_hash";
     internal const int BodiesLeft = 29;

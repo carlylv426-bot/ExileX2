@@ -20,9 +20,12 @@ public class MoveProtectionPoe2Tests : SharedState
 
     static ushort Kind(byte[] m) => (ushort)(m[0] << 8 | m[1]);
     static readonly ushort Added = InstanceBuffsPoe2.AddBuffId, Removed = InstanceBuffsPoe2.RemoveBuffId;
-    static bool Grace(byte[] m) => Kind(m) == Added && m[15] == 0 && m[16] == 6;
+    static bool Grace(byte[] m) => m.Length > 16 && Kind(m) == Added && m[15] == 0 && m[16] == 6;
 
     static byte[] Stats(int value) => InstanceCombatPoe2.StatsUpdate(InstanceSessionPoe2.DefaultPlayerId, [.. InstanceSessionPoe2.GraceStats.Select(s => (s, value))]);
+
+    /// <summary>The messages without the protection that follows a move (tests of the move itself).</summary>
+    internal static byte[][] Without(IEnumerable<byte[]> sent) => [.. sent.Where(m => !Grace(m) && !(m.Length > 13 && m[13..].SequenceEqual(Stats(1)[13..])))];
 
     [Fact]
     public void The_move_gives_the_recorded_buff_and_stats()

@@ -325,7 +325,7 @@ sealed class ClientObjectReader(ClientObjectTypes.ClientType type, byte[] data, 
 
     /// <summary>What is wrong with any message the server sends in the world, by its id: the world factory's are about an object.</summary>
     public string? SentFault(Func<uint, ClientObjectTypes.ClientType?> typeOf) =>
-        BinaryPrimitives.ReadUInt16BigEndian(data) is 0x64 or 0xa3 or (>= 0x1c0 and <= 0x1ff) or 0x2ba or (>= 0x2f7 and <= 0x300) or 0x30e or 0x324
+        BinaryPrimitives.ReadUInt16BigEndian(data) is 0x64 or 0xa3 or (>= 0x1c0 and <= 0x1ff and not 0x1f4) or 0x2ba or (>= 0x2f7 and <= 0x300) or 0x30e or 0x324
             ? MessageFault(typeOf) : RouteFault();
 
     void Block() => Take(Big16());

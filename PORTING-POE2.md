@@ -8409,12 +8409,16 @@ those ordered in the same second within 40 cells; ours is the pack of thirty of 
 | 9 to 15 | 7.3 (29 %) | 5.3 (0 %) | 21.5 (91 %) | 16.9 and 14.7 (83 and 74 %) |
 | 16 or more | 10.3 (41 %) | 7.2 (14 %) | 27.4 (97 %) | 23.8 (91 %) |
 
-Ours are not blocked more often than the official ones. The 5 to 7 that stood here before came from 28 Dec alone, whose packs were small: 7 monsters and 2 s with more than 15 together. The test's
-limit (7 a second, mean over 9.4 s of walking and 4.6 s of standing) was taken from it and is still red with 8.4. The kinds, their sizes and the ground differ between the recordings and the test.
+Ours are not blocked more often than the official ones. The 5 to 7 that stood here before came from 28 Dec alone, whose packs were small: 7 monsters and 2 s with more than 15 together. The kinds,
+their sizes and the ground differ between the recordings and the test. The measure is weak: it hangs on how many are blocked, and 16 or more together are 52 monsters and 82 s, only 10 s of it
+walking. Another count (per second in which a monster got any order) gives 13.0 walking and 13.5 standing in 20261229-181535, but 3.9 and 4.1 in a fourth session, 20261229-201458. Certain is only
+that 7 is no official maximum and that a blocked monster is told in nearly every frame.
+One that is not blocked keeps to the low rate: orders between which its cell changed came 4.8 times a second with up to 3 together, 5.1 up to 8, 5.6 up to 15 and 6.8 with 16 or more (all four
+sessions; the last 188 orders in 28 s). Ours: 6.5. `A_pack_of_thirty_gets_no_more_orders_than_recorded` holds the pack to 10.3 walking, 27.4 standing and 6.8 unblocked (expectation changed: it
+was 7 for all). Told again every 4 frames instead of 6, ours would break only the last of the three.
 
-**Open.** (1) The limit of `A_pack_of_thirty_sends_no_more_orders_each_than_one_of_six` contradicts the table above.
-(2) With the recorded cell a monster one and a half times as fast as a player who runs straight away never comes into range, here and in the tests' client alike; the recording has 1.6 s of
-such a chase, so whether the official ones do is not known. (3) After a blow has begun 66 % of 891 official monsters stand on their cell's middle, as ours do; the rest is not explained.
+**Open.** (1) With the recorded cell a monster one and a half times as fast as a player who runs straight away never comes into range, here and in the tests' client alike; the recording has 1.6 s of
+such a chase, so whether the official ones do is not known. (2) After a blow has begun 66 % of 891 official monsters stand on their cell's middle, as ours do; the rest is not explained.
 
 **Beside the recording.** 112 approaches of 28 Dec played through the server (each alone, without the others round it, its stance chosen by its recorded
 speed): one never strikes; the blow begins 1 frame early in the middle, within 3 frames for 55, and 10 % each are over 13 early or 17 late; 836 of 1142

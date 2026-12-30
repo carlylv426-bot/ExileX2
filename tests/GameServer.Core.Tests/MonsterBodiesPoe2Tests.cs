@@ -242,7 +242,7 @@ public class MonsterBodiesPoe2Tests
     // walking orders sent about the monsters.
     static (double Closest, int Orders, InstanceSessionPoe2 Session) Watch((int X, int Y, int Size)[] pack, (int X, int Y)[] route,
         double seconds, Func<int, int, bool>? open = null, double from = 0, double leaves = 0, int reach = 9, bool line = false, List<(int Monster, (int X, int Y) At)>? starts = null,
-        bool? byOrder = null, List<double>? blows = null)
+        bool? byOrder = null, List<double>? blows = null, List<(uint Id, double T, (int X, int Y) At)>? chaseOrders = null)
     {
         const int W = 8 * 23;
         bool Open(int x, int y) => x is >= 0 and < W && y is >= 0 and < W && (open?.Invoke(x, y) ?? true);
@@ -279,6 +279,11 @@ public class MonsterBodiesPoe2Tests
             session.Walk.Place((int)Math.Round(x), (int)Math.Round(y), t);
             var sent = session.Tick(t);
             orders += sent.Count(m => m[0] == 1 && m[1] == 0xc8);
+            // (Flags 0x80: an order at a target; a Move order has none.)
+            foreach (var m in sent)
+                if (chaseOrders is not null && m[0] == 1 && m[1] == 0xc8 && m[13] == 0 && m[14] == 0x80 && (uint)(m[2] << 24 | m[3] << 16 | m[4] << 8 | m[5]) is var id
+                    && Enumerable.Range(0, pack.Length).Where(i => session.MonsterId(i) == id).Select(i => (int?)i).FirstOrDefault() is { } who)
+                    chaseOrders.Add((id, t, session.MonsterCell(who, t)));
             if (session.PlayerLife < life) blows?.Add(t);
             life = session.PlayerLife;
             for (int i = 0; i < pack.Length; i++)
@@ -365,14 +370,40 @@ public class MonsterBodiesPoe2Tests
         Assert.True(closest > -1, $"{closest}");
     }
 
-    // Recorded on the official server, 28 Dec, 1.0.1: a chasing monster gets 5.0 orders a second with up to 3 together, 6.0 up to 8, 5.7 up to 15 and 6.9 up to 25 (that one
-    // in 2 s only), and 4 to 21 % of them in the very next frame. Ours are blocked more often and get 8.6 here, 11.0 in the lab: red until that is repaired.
-    [Fact]
-    public void A_pack_of_thirty_sends_no_more_orders_each_than_one_of_six()
+    // The chase orders of a run by the recordings' count: between two orders of one monster at most 1 s apart, while 16 or more were ordered in the same second within 40 cells of it.
+    // Orders a second and monster, and the monster seconds counted.
+    static (double Rate, double Seconds) PackRate(List<(uint Id, double T, (int X, int Y) At)> orders, double from, double to, bool unblockedOnly = false)
     {
-        (int, int)[] walk = [(90, 80), (150, 80), (150, 130), (60, 130), (60, 60), (150, 60), (100, 100)];
-        double six = Watch(Pack(6, 3), walk, 14, byOrder: true).Orders / 14.0 / 6, thirty = Watch(Pack(30, 3), walk, 14, byOrder: true).Orders / 14.0 / 30;
-        Assert.True(six > 0.5 && thirty <= 1000.0 / (6 * InstanceSessionPoe2.FrameMs) + 2, $"{six:0.0} and {thirty:0.0} a second and monster");
+        var second = orders.ToLookup(o => (int)o.T);
+        var (count, seconds) = (0, 0.0);
+        foreach (var one in orders.GroupBy(o => o.Id))
+            foreach (var (a, b) in one.Zip(one.Skip(1)))
+            {
+                if (b.T - a.T > 1 || b.T < from || b.T >= to || unblockedOnly && a.At == b.At) continue;
+                if (second[(int)a.T].Where(o => Apart(o.At, a.At) < 40).Select(o => o.Id).Distinct().Count() < 16) continue;
+                (count, seconds) = (count + 1, seconds + b.T - a.T);
+            }
+        return (count / Math.Max(seconds, 1e-9), seconds);
+    }
+
+    // Recorded on the official server, 28 and 29 Dec 2026, 1.0.1. A blocked monster (its cell is the last order's) is told again in nearly every frame, so a pack gets many orders.
+    // With 16 or more together, orders a second and monster (sessions 20261228-202951, 20261229-165534, 20261229-181535; 52 monsters, 82 s, nearly all of the third): 10.3 while she walks
+    // (10 s only), 27.4 while she stands (56 s). A weak measure: it hangs on how many are blocked. Another count (per second in which a monster got any order) gives 13.0 and 13.5 in
+    // 20261229-181535 and 3.9 and 4.1 in 20261229-201458. Certain is only that 7, the limit here before, is no official maximum.
+    // The third bound is for a flood that is no blocked monster's: orders between which the monster's cell changed came 6.8 times a second (all four sessions: 188 orders, 28 s; one session 7.2;
+    // 5.6 with 9 to 15 together, 387 s).
+    [Fact]
+    public void A_pack_of_thirty_gets_no_more_orders_than_recorded()
+    {
+        const double Walks = 10.3, Stands = 27.4, Unblocked = 6.8;
+        (int X, int Y)[] route = [(90, 80), (150, 80), (150, 130), (60, 130), (60, 60), (150, 60), (100, 100)];
+        double arrives = route.Zip(route.Skip(1), (a, b) => Apart(a, b)).Sum() / 45;
+        List<(uint Id, double T, (int X, int Y) At)> orders = [];
+        Watch(Pack(30, 3), route, 14, byOrder: true, chaseOrders: orders);
+        var (walks, stands, free) = (PackRate(orders, 0, arrives), PackRate(orders, arrives, 14), PackRate(orders, 0, 14, unblockedOnly: true));
+        string text = $"walks {walks.Rate:0.0} ({walks.Seconds:0} s), stands {stands.Rate:0.0} ({stands.Seconds:0} s), unblocked {free.Rate:0.0} ({free.Seconds:0} s)";
+        Assert.True(walks.Seconds > 20 && stands.Seconds > 20 && free.Seconds > 20, text);
+        Assert.True(walks.Rate <= Walks && stands.Rate <= Stands && free.Rate <= Unblocked, text);
     }
 
     [Fact]

@@ -362,6 +362,17 @@ public sealed partial class InstanceSessionPoe2
         return TriggerCharms(Poe2FlaskRules.TriggerOf(ailment), now, null, ailment, cause: cause);
     }
 
+    /// <summary>Whether a charm that goes off is heard (env <c>Game_POE2_CHARM_SOUND</c>, on unless "0").</summary>
+    public static bool CharmsHeard { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_CHARM_SOUND") != "0";
+
+    private const string CharmTypes = "Metadata/Items/Flasks/FourCharm";
+
+    /// <summary>The row of SoundEffects of a charm, null for one without. Recorded (29 Dec, 1.0.1): 0x1f4 comes with each of 16 uses, behind the buffs; its bytes
+    /// were not kept. The row is the client's: 963 to 974 are FourThawingCharm to FourGoldenCharm, the twelve types FourCharm1 to 12 by name and in their order,
+    /// and nothing in the client plays them by itself. The Cleansing Charm (13) has none.</summary>
+    public static ushort? CharmSound(string type) => CharmsHeard && type.StartsWith(CharmTypes, StringComparison.Ordinal)
+        && int.TryParse(type.AsSpan(CharmTypes.Length), out int n) && n is >= 1 and <= 12 ? (ushort)(962 + n) : null;
+
     // Every charm in the flask bar whose trigger this is, with the charges and its effect not on, is used.
     private List<byte[]> TriggerCharms(Poe2FlaskRules.CharmTrigger trigger, double now, Dictionary<string, int>? stats,
         PlayerAilmentPoe2? ailment = null, (int X, int Y)? only = null, bool gratis = false, int? cause = null)
@@ -410,6 +421,7 @@ public sealed partial class InstanceSessionPoe2
                     if (ailment == immune) CleansePlayerAilment(immune, now, sent);
                 }
             }
+            if (CharmSound(type.Id) is { } sound) sent.Add(InstanceProtocolPoe2.SoundEffect(sound));
             if (!kept)
             {
                 sent.AddRange(PassOnCharges(use.PerUse, charm: true, stats));

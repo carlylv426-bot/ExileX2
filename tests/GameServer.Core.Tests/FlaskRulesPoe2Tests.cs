@@ -237,6 +237,7 @@ public class FlaskRulesPoe2Tests
         var used = session.OnPlayerAilment(PlayerAilmentPoe2.Freeze, 1);
 
         Assert.Contains(used, m => Convert.ToHexString(m, 0, 2) == "00DE");
+        Assert.Equal("01F4000000000003C30000", Convert.ToHexString(Assert.Single(used, m => Convert.ToHexString(m, 0, 2) == "01F4")));     // row 963, FourThawingCharm
         Assert.Equal(0, session.Flasks.Single().Item.Charges);
         Assert.True(session.CharmActive(2, 0, 3.9));
         Assert.True(session.PlayerAilmentImmune(PlayerAilmentPoe2.Freeze, 3.9));

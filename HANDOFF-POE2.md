@@ -121,6 +121,7 @@ Environment variables of the Gateway. The defaults are the merged code's.
 | `Game_POE2_PLAYER_AILMENTS` | off | `1` splits monster hits on the player by type and applies chill, freeze, shock, ignite, poison and bleed | 92 |
 | `Game_POE2_MTX_DRAW` | off | `1` draws worn cosmetics (skins, effects, attachments, pets, stats); set it for the Gateway and Auth | 94 |
 | `Game_POE2_CHARMS` | on | `0` keeps charms from triggering (kill charges for charms come either way) | 95 |
+| `Game_POE2_CHARM_SOUND` | on | `0`: a charm that goes off is not heard (`0x1f4`, SoundEffects 963 to 974; the message is recorded, the row is the client's by name) | - |
 | `Game_POE2_FLASK_BUFF` | off | `1` sends the `flask_effect_life` / `flask_effect_mana` buff on a flask use also with `Game_POE2_FLASK_RATES=0` | 95 |
 | `Game_POE2_TOWN_REFILL` | off | `1` keeps life, mana, energy shield and the flasks full in a town every tick (the behaviour before the healing well); off, the well does it (ClientStrings 7528, 888, 889) | healing well |
 | `Game_POE2_CONTAGION_DEBUFF` | off | `1` sends Contagion's debuff (`0x1eb` row 499) with the 8 implementation values its client object reads; off, no buff whose implementation reads that list is sent (the empty list crashed the client) | Contagion crash, Buff list lengths on 1.0 |

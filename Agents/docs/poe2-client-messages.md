@@ -1293,7 +1293,7 @@ sections above.
 | `0x2b2` | `0x292` | main | `0x1434fb900` / `0x141f54a50` | `1 4 2@18 (= 7 bytes after the id)` |  |  |
 | `0x2b5` | `0x295` | world | `0x143522b78` / `0x141f79b80` | `hdr 4 4@24 1@20 (= 20 bytes after the id)` |  |  |
 | `0x2b6` | `0x296` | world | `0x1434fe5a0` / `0x141f78570` | `hdr 4 (= 15 bytes after the id)` |  |  |
-| `0x2b7` | `0x297` | main | `0x143520ef8` / `0x142174c90` | `1 4 4@18 4@1c 4@20 (= 17 bytes after the id)` |  |  |
+| `0x2b7` | `0x297` | main | `0x143520ef8` / `0x142174c90` | `1 4 4@18 4@1c 4@20 (= 17 bytes after the id)` | InstanceSessionPoe2.ItemUsedId: an item was used (u32 type hash, u32, u32, u32 error string); the client plays the type's SoundEffect | sent |
 | `0x2ba` | `0x29a` | main | `0x14339fd58` / `0x1415ecb60` | `1 1 (= 2 bytes after the id)` |  |  |
 | `0x2bb` | `0x29b` | main | `0x143521158` / `0x14217f9a0` | `1 1 (= 2 bytes after the id)` |  |  |
 | `0x2bc` | `0x29c` | main | `0x143520bd8` / `0x14217ff90` | `1 c14217fcd0` |  |  |

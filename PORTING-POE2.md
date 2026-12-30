@@ -14768,6 +14768,8 @@ and what the client did with it:
   wolves stand 30, 40, 50, 60 and 70 cells from her, as ours did.
   - *Whose they are* (env `Game_POE2_BEIRA_WISPS`, on unless `0`). *Recorded* (the ten of 29 Dec): the creation's base data names her as `owner` (0x40f0fc9c) and the wolf itself as `target` (0xb350ac3a). *Read:* the type's
     script sends the ribbons to `owner.GetBonePosition( 'wolf_head' )`, the head in her hand; with no owner they flew away from her (seen in our client). A wolf created again as a body names no owner (9 of 9).
+  - *Where the ribbons go* (env `Game_POE2_BEIRA_WISPS`). *Recorded*: S→C 0x2ba calls the type's Function `update_beam_position` for every wolf that is there, in each server frame from the first wolf to the fifth: 35 calls a
+    summon, 3 of 3.
 - *Traced 2026-12-04* (Agents/docs/poe2-act1-bosses.md, "Beira of the Rotten Pack"): HagExpandingConeTest
   (`expanding_cone_waves`: the client's ExpandingConeWaves action draws its waves from the `0x1c8`);
   GTCarrionCroneFrostWaves (GeometryTrigger 518 → MDCarrionCroneWave, `move_daemon` → MoveDaemon row 38 → the daemon

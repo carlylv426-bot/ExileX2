@@ -113,4 +113,15 @@ public class BeiraRaisedWolvesPoe2Tests : SharedState
         Assert.Equal(2, wolf.Blob()[1]);
         Assert.Equal(0, (wolf with { Dead = true }).Blob()[1]);
     }
+
+    [Fact]
+    public void The_ribbons_are_sent_to_her_hand_in_every_frame_until_the_fifth_wolf_is_there()
+    {
+        var (_, sent, wolves) = OneSummon();
+        var calls = sent.Where(x => Is(x.M, InstanceGealPoe2.CallFunctionId)).ToList();
+        // As recorded, 3 of 3: 13, 10, 7, 4 and 1.
+        Assert.Equal([13, 10, 7, 4, 1], wolves.Select(w => calls.Count(x => x.M.AsSpan().SequenceEqual(InstanceGealPoe2.CallFunction(w, "update_beam_position")))));
+        Assert.Equal(35, calls.Count);
+        Assert.All(calls, x => Assert.InRange(x.T, 0.4, 0.83));
+    }
 }

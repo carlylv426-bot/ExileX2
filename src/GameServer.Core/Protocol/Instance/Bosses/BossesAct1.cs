@@ -406,6 +406,10 @@ public static partial class Act1BossScripts
         double beamsEnd = b.SkillEventSeconds(effect, "stop_beams") is [var stop, ..] ? cast.Start + stop : now + raise;
         double reviveAt = Math.Max(now + raise, b.SkillEventSeconds(effect, "revive_wave") is [var wave, ..] ? cast.Start + wave : now + raise);
         double revive = b.ClipSeconds(k, WolfReviveClip) ?? InstanceSessionPoe2.BasicActionSeconds;
+        if (InstanceSessionPoe2.WolvesNameHer && b.SkillEventSeconds(effect, "contact") is { Count: > 0 } contacts)
+            for (int n = 0; now + n * InstanceSessionPoe2.OfficialFrame <= cast.Start + contacts[^1] + InstanceSessionPoe2.OfficialFrame / 2; n++)
+                if (n == 0) sent.Add(b.Session.BeamGoesToHerHand(k));
+                else b.Schedule(now + n * InstanceSessionPoe2.OfficialFrame, _ => b.MonsterAlive(k) ? [b.Session.BeamGoesToHerHand(k)] : []);
         b.MonsterBusy(k, reviveAt + revive);
         b.Schedule(Math.Max(now, beamsEnd), t => b.MonsterAlive(k) ? b.SetMonsterState(k, "raising", 0) : []);
         b.Schedule(reviveAt, t => b.MonsterAlive(k) ? b.BasicAction(k, "ChangeToStance2", t, revive) : []);

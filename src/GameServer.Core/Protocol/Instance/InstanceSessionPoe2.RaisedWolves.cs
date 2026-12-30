@@ -15,4 +15,13 @@ public sealed partial class InstanceSessionPoe2
     {
         if (WolvesNameHer) _addObjects[k] = CurrentObject(k) with { Owner = her, Target = MonsterId(k) };
     }
+
+    /// <summary>The Function of her wolves' type that sends the ribbons to the wolf's head in her hand, where it is now.</summary>
+    public const string BeamFunction = "update_beam_position";
+
+    /// <summary>A frame of the official server (seconds).</summary>
+    public const double OfficialFrame = 1 / 30.0;
+
+    // It is called for each wolf that is there in every server frame from the first wolf to the fifth, the frame it comes in counted too: 35 calls a summon.
+    internal byte[] BeamGoesToHerHand(int k) => InstanceGealPoe2.CallFunction(MonsterId(k), BeamFunction);
 }

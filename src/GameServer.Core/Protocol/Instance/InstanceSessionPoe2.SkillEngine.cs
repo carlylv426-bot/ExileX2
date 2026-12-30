@@ -585,15 +585,19 @@ public sealed partial class InstanceSessionPoe2
     /// </summary>
     internal byte[] PlayerProjectileHit(uint skillId, uint target, ushort flags, byte angle, double now, short? knockback = null, ushort? use = null) =>
         // With its skill told, a hit needs no action to have its effect, and it names the clone that owns its projectile, as the recorded ones do (99 of 100).
-        !(HitPicturePoe2.Enabled && _hitClone is not null) && ProjectileHitCast && _clientActionSkill == skillId && now < _clientActionEnds
+        !(HitPicturePoe2.Enabled && (_hitClone ?? _beamClone) is not null) && ProjectileHitCast && _clientActionSkill == skillId && now < _clientActionEnds
             ? HitPlacesPoe2.Placed(InstanceSkillsPoe2.ActionHit(PlayerId, target, flags, angle, _clientSequence, knockback: knockback), use ?? _clientSequence, PlayerId, _hitClone)
             : ShotHit(PlayerId, target, flags, angle, knockback, use ?? _clientSequence);
 
     // The clone that owns the projectile whose hit is being dealt; null: not known (a fork's, a hit without a projectile).
     private byte? _hitClone;
+    // The clone of the beam whose hit is being dealt: it has no projectile for the client to wait for (HitPlacesPoe2: the attacker, its clones).
+    private byte? _beamClone;
+    // How often the projectile whose contact is being dealt had struck before it, for its beams too (HitPicturePoe2.WithPart).
+    private int _struckBefore;
 
     private byte[] ShotHit(uint attacker, uint target, ushort flags, byte angle, short? knockback, ushort sequence) =>
-        HitPlacesPoe2.Placed(InstanceSkillsPoe2.ProjectileHit(attacker, target, flags, angle, knockback, sequence, HitPlacesPoe2.Enabled ? _hitClone : null), sequence, attacker, _hitClone);
+        HitPlacesPoe2.Placed(InstanceSkillsPoe2.ProjectileHit(attacker, target, flags, angle, knockback, sequence, HitPlacesPoe2.Enabled ? _hitClone ?? _beamClone : null), sequence, attacker, _hitClone);
 
     // Hooks for one generic pass over a cast's supports (K4's InstanceSessionPoe2.Supports.cs may implement them; an
     // unimplemented one is a no-op): the cast before it runs (more projectiles, damage, radius, action time), a hit's

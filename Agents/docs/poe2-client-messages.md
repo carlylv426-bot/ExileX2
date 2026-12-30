@@ -767,7 +767,12 @@ types whose own strength is at least 1. A strength is floor(14 × the part / a m
 and the most life for the physical part; the recorded hits fit but for one or two at the edge of a step. The flags' bits 0-4 name the types that did damage. The client takes from it the
 effect with its sound (`0x1419c9b20`), and the flinch's weight, max(0.35, strength / 7 × 10), at most 1. `HitPicturePoe2` writes it when the damage is known; `Game_POE2_HIT_PICTURE=0` leaves type
 and strength at 0, as before. The kind's bit `0x80` names the skill. On film (29 Dec, single arrows at 20 to 50 cells) the flash came 1 to 2 pictures after the arrow
-in both games, but the official one was three times as large and stayed twice as long, with other picture settings. Open: the skill part (kind `0x40`), a film with it.
+in both games, but the official one was three times as large and stayed twice as long, with other picture settings. Open: a film with it.
+
+**The part of the skill, on `0x1cd`** (kind bit `0x40`, a u8 between the clone and the skill; official server, 28 and 29 Dec, 1.0.1, about 11,900 hits; the client's key `0x14197d780`): bits 5-7
+are the stat set of the skill, bits 0-4 how often this projectile or this swing has struck before; bit and byte are left out when both are 0. Lightning Arrow: the arrow's first hit has none, its
+second (it pierced) `0x01`, both of clone 2; each beam `0x20`, those of the second contact `0x21`, each of the next clone (3, 4, 5 ...) and at the attacker, component 9. Lightning Rod's
+hits have none (6,500). `HitPicturePoe2.WithPart` writes it for the player's attacks. Open: her spells, her swings that strike more than once, and monsters (their plain swings count 0, 1, 2 over the contacts).
 
 **Block, on `0x1cd`**: flag `0x40`; the type bits name only what did damage, none when nothing passes, and the stun bytes come in full.
 

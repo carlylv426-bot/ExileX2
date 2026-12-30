@@ -310,6 +310,16 @@ public sealed partial class InstanceSessionPoe2
         var rods = new HashSet<GroundRod>();
         if (struckRod is not null) rods.Add(struckRod);
         var (min, max) = use.Damage(set);
+        int before = _struckBefore;       // the arrow's, at the contact that set them off
+
+        // Each beam's hit is of the next clone of the action (recorded: 3, 4, 5 ... behind the arrow's 2).
+        List<byte[]> Strike(int monster, (int X, int Y) from, double t)
+        {
+            var outer = (_beamClone, _struckBefore);
+            (_beamClone, _struckBefore) = (use.Clones.Next(), before);
+            try { return [.. HitMonster(monster, min, max, 0, from, melee: false, t, use, set)]; }
+            finally { (_beamClone, _struckBefore) = outer; }
+        }
 
         void Mark((GroundRod? Rod, int Monster, (int X, int Y) Cell) target)
         {
@@ -324,7 +334,7 @@ public sealed partial class InstanceSessionPoe2
             else
             {
                 at = MonsterCell(target.Monster, t);
-                foreach (var m in HitMonster(target.Monster, min, max, 0, from, melee: false, t, use, set)) yield return m;
+                foreach (var m in Strike(target.Monster, from, t)) yield return m;
             }
             if (left <= 0 || BeamTargets(at, radius, 1, monsters, rods, t) is not [var next]) yield break;
             Mark(next);

@@ -53,6 +53,12 @@ public sealed class HitPicturePoe2Tests : IDisposable
         Assert.Equal("01CD" + "00000001" + "00000000" + "00" + "0000" + "4A0E" + "B9" + "8123" + "03" + "86010040" + "812C" + "003B" + "07" + "00000000" + "0032", Convert.ToHexString(told));
         Assert.Equal((300u, (byte?)7, true), (InstanceSkillsPoe2.PlayedNowOn(told), InstanceSkillsPoe2.AngleOf(told), InstanceSkillsPoe2.OfDetachedClone(told)));
         Assert.Same(told, HitPicturePoe2.WithSkill(told, 5));
+        // The part between the clone and the skill, whichever is told first: the set in the upper three bits, the strikes before in the others.
+        byte[] beam = HitPicturePoe2.WithSkill(HitPicturePoe2.WithPart(hit, 1, 1), 0x86000040);
+        Assert.Equal("F9" + "8123" + "03" + "21" + "86000040" + "812C", Convert.ToHexString(beam, 15, 11));
+        Assert.Equal(300u, InstanceSkillsPoe2.PlayedNowOn(beam));
+        Assert.Equal(beam, HitPicturePoe2.WithPart(HitPicturePoe2.WithSkill(hit, 0x86000040), 1, 1));
+        Assert.Same(hit, HitPicturePoe2.WithPart(hit, 0, 0));
         HitPicturePoe2.Enabled = false;
         Assert.Same(hit, HitPicturePoe2.WithSkill(hit, 0x86010040));
     }
@@ -92,6 +98,34 @@ public sealed class HitPicturePoe2Tests : IDisposable
         List<byte[]> sent = [.. s.Handle(PresetWorldPoe2.UseOn(InstanceGemsPoe2.GemSkillId(0), s.MonsterId(0), 230, 200), 1), .. s.Handle(Convert.FromHexString("01AC00"), 1.0001)];
         for (double t = 1.005; t < 4; t += 0.005) sent.AddRange(s.Tick(t));
         return sent.First(m => InstanceSkillsPoe2.PlayedNowOn(m) == s.MonsterId(0));
+    }
+}
+
+/// <summary>The part of its skill that a hit tells (HitPicturePoe2.WithPart), as recorded on the official server for Lightning Arrow, 29 Dec, 1.0.1.</summary>
+public class HitPartsPoe2Tests
+{
+    [Fact]
+    public void The_beams_of_an_arrow_are_of_the_second_set_and_of_the_next_clones_and_its_own_hit_tells_no_part()
+    {
+        if (!PresetWorldPoe2.Ready || PresetWorldPoe2.Gems.Gems.FirstOrDefault(g => g.Kind == Poe2Gems.SkillKind && g.Effect.Id == "LightningArrowPlayer") is not { } gem) return;
+        Poe2Monster At(int x, int y) => new("Metadata/Monsters/Zombies/CourtGuardZombieUnarmed", 1736, 1,
+            new MonsterObjectPoe2(x, y, 1_000_000, MonsterObjectPoe2.BaseComponents) { Rarity = MonsterRarity.Normal });
+        var s = PresetWorldPoe2.WithTree(CharacterClass.Ranger, [], 90, [new SavedGem(gem.Hash, 1, 0)], [At(230, 200), At(236, 206), At(236, 194)]);
+        s.PlayerClips = PresetWorldPoe2.Clips;
+        s.CombatRandom = new Random(1);
+        s.Arrange("wear", 0.01, "Metadata/Items/Weapons/TwoHandWeapons/Bows/FourBow1");
+        s.Arrange("mana", 0.01, "on");
+        s.Tick(0.999);
+        List<byte[]> sent = [.. s.Handle(PresetWorldPoe2.UseOn(InstanceGemsPoe2.GemSkillId(0), s.MonsterId(0), 230, 200), 1), .. s.Handle(Convert.FromHexString("01AC00"), 1.0001)];
+        for (double t = 1.005; t < 3; t += 0.005) sent.AddRange(s.Tick(t));
+        // Kind, clone, part.
+        var hits = sent.Where(m => InstanceSkillsPoe2.TargetOf(m) is not null).Select(m => (Kind: (int)m[15], Clone: (int)m[18], Part: (m[15] & 0x40) != 0 ? (int)m[19] : -1,
+            Placed: System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(m.AsSpan(6)), Phase: (int)m[10])).ToList();
+        Assert.Equal((0xb1, 2, -1, 0), (hits[0].Kind, hits[0].Clone, hits[0].Part, hits[0].Phase));
+        Assert.True(hits[0].Placed >> 31 == 1);
+        Assert.True(hits.Count > 1, "no beam");
+        Assert.All(hits.Skip(1), h => Assert.Equal((0xf1, 0x20, s.PlayerId, 9), (h.Kind, h.Part, h.Placed, h.Phase)));
+        Assert.Equal(Enumerable.Range(3, hits.Count - 1), hits.Skip(1).Select(h => h.Clone));
     }
 }
 

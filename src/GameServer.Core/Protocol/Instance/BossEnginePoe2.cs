@@ -33,6 +33,9 @@ public sealed record BossMovePoe2(string Name)
     /// <summary>The skill (GrantedEffects Id) that deals its damage when that is not <see cref="Effect"/>: it has the hit's
     /// damage types.</summary>
     public string? HitEffect { get; init; }
+    /// <summary>The part told to the client whose blow the move's hit is, where its shape is the script's own: the hit names that part
+    /// (<see cref="InstanceSessionPoe2.BossHitsNamed"/>).</summary>
+    public string? BlowOf { get; init; }
     /// <summary>The part that is sent and strikes for it with <see cref="BossShownPartsPoe2.Enabled"/>, where the ids alone do not name it: the
     /// skill whose damage its script gives it, or the one a map copy of the boss fires for it. Without that switch it changes nothing.</summary>
     public string? Shown { get; init; }

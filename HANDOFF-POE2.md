@@ -27,6 +27,10 @@ Tests and tools that only load the code get them with `1`.
 | `Game_POE2_BLOOD_BASIN` | on | `0`: the Blood Basin of G1_8 is scenery: no Sanguar Acolyte, no Reforging Hammer | – |
 | `Game_POE2_STRONGBOX_CULTURE` | on | `0`: a strongbox calls any group of guards, not one of its area's cultures | – |
 | `Game_POE2_ALL_TOWN_GATES` | on | `0`: the Clearfell Encampment has its east gate to Clearfell only, not all three | – |
+| `Game_POE2_CLOSED_GAME_RESETS` | on | Auth. `0`: the character's area instances live their 8 to 15 minutes after the game was closed too (`Agents/docs/poe2-1.0.md`, "Leaving and coming back") | – |
+| `Game_POE2_PACKS_AFTER_DEATH` | on | `0`: after a death the same packs stand at the same places, alive again. On, as recorded, others elsewhere (`Agents/docs/poe2-1.0.md`, "Death") | – |
+| `Game_POE2_ALL_STAYS_AFTER_DEATH` | off | `1`: opened chests and items on the ground stay through a death. Off, as recorded: normal chests closed, items gone, magic chests open | – |
+| `Game_POE2_ENTRY_CLEAR` | on | `0`: packs begin 60 cells from where the player comes in, not 150 as recorded | – |
 | `Game_POE2_PACK_SPREAD` | on | `0` keeps a pack within 6 cells of its middle, not up to about 28 as recorded | – |
 | `Game_POE2_RECORDED_RARITY` | on | `0` goes back to the areas' weights for the affixes of magic and rare monsters up to level 13 (recorded: one and two), and leaves the Red Vale and the Grim Tangle without a rare | – |
 | `Game_POE2_REVIVES_MINIONS` | on | `0`: the pack of a rare monster that revives its minions stays dead | – |
@@ -41,6 +45,7 @@ Tests and tools that only load the code get them with `1`.
 | `Game_POE2_COUNT_SPEAKS` | on | `0`: Count Geonor does not speak as she reaches Ogham Manor's three markers | – |
 | `Game_POE2_FOG_POEM` | on | `0`: Geonor, the Putrid Wolf, does not say the poem of his fog | – |
 | `Game_POE2_COUNT_MUSIC` | on | `0`: Count Geonor's music does not follow his fight (state `audio_param`) | – |
+| `Game_POE2_BOSS_HITS_NAMED` | on | `0`: a boss's blows on the player name no action (only his projectiles do), and the client plays them without their skill's effect | – |
 | `Game_POE2_RUST_KING_EFFECTS` | on | `0`: the Rust King's cascade, his army and his death send his clips only, without claws, beams and the music's last phase | – |
 | `Game_POE2_RUST_KING_ENTRANCE` | on | `0`: the Rust King stands beside the last obelisk with the click, without the heap of rust he comes out of | – |
 | `Game_POE2_OBELISK_MUSIC` | on | `0`: the first two obelisks of the Red Vale have no music of their own (`PlayPillarAudio`) | – |

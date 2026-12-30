@@ -65,6 +65,9 @@ public static class HitPlacesPoe2
     /// hits have their 0x1ce, 9 of 10 in the same frame, mostly one step on. What the server alone decides (projectiles, beams, a rod's bursts) has bit 0.</summary>
     public static bool Releases { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_HITS_RELEASED") != "0";
 
+    /// <summary>Whether a hit can wait: it is let go in its own batch, so none is lost.</summary>
+    internal static bool CanWait => Enabled && Releases && AllHits && HitPicturePoe2.Enabled;
+
     // Played on arrival, of an action and of no clone: what must wait instead. (Without HitPicturePoe2 a projectile's hit names no clone and looks the same.)
     private static bool MustWait(byte[] hit) => Releases && AllHits && HitPicturePoe2.Enabled && (hit[HitBuildupPoe2.KindAt] & 0x31) == 0x11;
 
@@ -82,7 +85,8 @@ public static class HitPlacesPoe2
             var m = sent[n];
             bool hit = m.Length > HitBuildupPoe2.KindAt + 1 && (m[0] << 8 | m[1]) == InstanceSkillsPoe2.ActionHitId && U32(m, UpdatingAt) != 0;
             bool turned = hit && MustWait(m);
-            if (!turned && !(hit && (m[HitBuildupPoe2.KindAt] & 0x11) == 0x10 && U32(m, ObjectAt) == player)) { all?.Add(m); continue; }
+            // (A monster's of a clone that waits is a boss's: InstanceSessionPoe2.BossHitNames.cs.)
+            if (!turned && !(hit && (m[HitBuildupPoe2.KindAt] & 0x11) == 0x10 && (U32(m, ObjectAt) == player || (m[HitBuildupPoe2.KindAt] & 0x20) != 0))) { all?.Add(m); continue; }
             all ??= [.. sent.Take(n)];
             if (turned) (m = (byte[])m.Clone())[HitBuildupPoe2.KindAt] &= 0xfe;
             all.Add(m);
@@ -104,7 +108,7 @@ public static class HitPlacesPoe2
         public void Note(byte[] started)
         {
             // A triggered action has its skill and its number behind the header, the others at the end.
-            int skill = (started[0] << 8 | started[1]) == InstanceSkillsPoe2.TriggeredActionId ? HeaderLength : started.Length - 7;
+            int skill = (started[0] << 8 | started[1]) is InstanceSkillsPoe2.TriggeredActionId or InstanceSkillsPoe2.TriggeredAtEventId ? HeaderLength : started.Length - 7;
             var key = (U32(started, ObjectAt), (ushort)(started[skill + 4] << 8 | started[skill + 5]));
             if (key.Item2 == 0xffff) return;
             if (!_skills.ContainsKey(key)) _order.Enqueue(key);
@@ -125,7 +129,8 @@ public static class HitPlacesPoe2
             var m = batch[n];
             if (m.Length < HeaderLength) continue;
             int id = m[0] << 8 | m[1];
-            if (id is InstanceSkillsPoe2.ActionStartedId or InstanceSkillsPoe2.TriggeredActionId) { skills.Note(m); continue; }
+            if (id is InstanceSkillsPoe2.ActionStartedId or InstanceSkillsPoe2.TriggeredActionId
+                || id == InstanceSkillsPoe2.TriggeredAtEventId && InstanceSessionPoe2.BossHitsNamed) { skills.Note(m); continue; }
             if (id != InstanceSkillsPoe2.ActionHitId || m.Length <= HitBuildupPoe2.KindAt + 1) continue;
             byte kind = m[HitBuildupPoe2.KindAt];
             uint attacker = U32(m, ObjectAt);
@@ -134,7 +139,9 @@ public static class HitPlacesPoe2
                 told = HitPicturePoe2.WithSkill(told, skill);
             if (U32(m, UpdatingAt) == 0)
             {
-                var (at, phase, step) = (kind & 0x20) != 0 ? (attacker, DetachedPhase, HitStep)
+                // (A waiting one of clone 1, of a boss's part whose shape does not grow, is where the attacker's own action has its hits, mostly at step 6.)
+                var (at, phase, step) = (kind & 0x31) == 0x30 && attacker != player && m[HitBuildupPoe2.KindAt + 3] == 1 ? (attacker, ActionPhase, (ushort)6)
+                    : (kind & 0x20) != 0 ? (attacker, DetachedPhase, HitStep)
                     : (kind & 0x10) != 0 ? (attacker, attacker == player ? PlayerActionPhase : ActionPhase, (ushort)2)
                     : InstanceSkillsPoe2.TargetOf(m) is { } target && target != 0 ? (target, target == player ? PlayerActionPhase : ActionPhase, (ushort)7) : (0u, (byte)0, (ushort)0);
                 if (at != 0) told = InstanceSessionPoe2.InFrame(told, at, phase, step);

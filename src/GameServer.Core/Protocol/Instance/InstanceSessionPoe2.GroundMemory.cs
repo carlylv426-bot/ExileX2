@@ -24,6 +24,9 @@ public sealed partial class InstanceSessionPoe2
             _dropsToCome.Clear();
             List<WorldItemObjectPoe2> left = [.. _groundItems.OrderBy(g => g.Key).Where(g => !GivenAgain(g.Key, g.Value.Item))
                 .Select(g => OnceItemsKept && _gemRewards.TryGetValue(g.Key, out var flag) ? g.Value with { Once = flag } : g.Value)];
+            // A one-time item stays: its boss stays beaten and drops no second one (ours).
+            if (LosesByDeath)
+                left.RemoveAll(i => i.Once is null && !(_itemTypesByHash.GetValueOrDefault(i.Item.TypeHash) is { } type && _quests.QuestItemOf(type.Id) is not null));
             _groundItems.Clear();
             _gemRewards.Clear();
             _unseenItems.Clear();

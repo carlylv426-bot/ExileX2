@@ -1231,7 +1231,8 @@ public sealed partial class InstanceSessionPoe2
             case BossShape.Melee:
                 IEnumerable<byte[]> Strike(double t, double share) => cast.IsOf(b.Current) && MonsterAlive(i) && !IsMonsterFrozen(i, t) && !IsTimeStopped(i, t)
                     ? Landed(cast, BossHitPlayer(i, p => Distance(HitsFrom(i, cast).From, p) <= MonsterReach(i) + DodgeSlack, ShareOf(cast.Damage, share), t,
-                        shape: new("melee", "reach", HitsFrom(i, cast).From, MonsterReach(i) + DodgeSlack), action: cast.Sequence, skill: move.HitEffect ?? move.Effect)) : [];
+                        shape: new("melee", "reach", HitsFrom(i, cast).From, MonsterReach(i) + DodgeSlack), action: cast.Sequence, skill: move.HitEffect ?? move.Effect,
+                        of: ActionOf(i, b.Data?.Skills.FirstOrDefault(s => s.Id == move.Effect), cast))) : [];
                 // A swept one strikes when one of its sweeps comes to where the player is then (SweptSwing).
                 if (cast.Sweep is { } sweep)
                     ScheduleSweep(i, sweep, at - (cast.HitAt - cast.Start), 0, MonsterReach(i) + DodgeSlack, ctx.Schedule,
@@ -1261,8 +1262,8 @@ public sealed partial class InstanceSessionPoe2
                         : ShotLineClear(cast.From, Walk.Cell(t)) ? null : "blocked";
                     int before = _playerLife;
                     List<byte[]> hits = refusal is not null ? [] : Landed(cast, cast.Body is { Landing: { } landing } course
-                        ? ctx.HitLine(course.From, course.Target ?? landing, move.WidthCells, cast.Damage, t)
-                        : ctx.HitLine(cast.From, BossToward(cast.From, cast.AimNow, move.RadiusCells), move.WidthCells, cast.Damage, t));
+                        ? ctx.HitLine(course.From, course.Target ?? landing, move.WidthCells, cast.Damage, t, move.BlowOf)
+                        : ctx.HitLine(cast.From, BossToward(cast.From, cast.AimNow, move.RadiusCells), move.WidthCells, cast.Damage, t, move.BlowOf));
                     if (move.ChargeLine && measure is not null)
                     {
                         var boss = MonsterCell(i, t);
@@ -1874,15 +1875,15 @@ public sealed partial class InstanceSessionPoe2
 
     // The i-th boss runs one of its skills as a triggered part at a point (S→C 0x1f9 with a sequence of its own).
     internal byte[] BossTriggeredPart(int i, string effect, (int X, int Y) at, (int X, int Y)? start = null) =>
-        InstanceSkillsPoe2.TriggeredAction(MonsterId(i), BossSkillId(i, effect), NextActionSequence(MonsterId(i)), at.X, at.Y,
-            TriggeredPartFlags, start: start);
+        NotePart(i, effect, InstanceSkillsPoe2.TriggeredAction(MonsterId(i), BossSkillId(i, effect), NextActionSequence(MonsterId(i)), at.X, at.Y,
+            TriggeredPartFlags, start: start));
 
     // The same as the official server tells a boss's part: 0x281, with a start 0x2000 and with a target object 0x20 besides (recorded, 28 Dec, 1.0.1).
     internal byte[] BossRecordedPart(int i, string effect, (int X, int Y) at, uint? target = null, (int X, int Y)? start = null) =>
-        InstanceSkillsPoe2.TriggeredAction(MonsterId(i), BossSkillId(i, effect), NextActionSequence(MonsterId(i)), at.X, at.Y, 0x81, target, start: start, block: true);
+        NotePart(i, effect, InstanceSkillsPoe2.TriggeredAction(MonsterId(i), BossSkillId(i, effect), NextActionSequence(MonsterId(i)), at.X, at.Y, 0x81, target, start: start, block: true));
 
     internal byte[] BossPartAtEvent(int i, string effect, ClipEventPoe2 on, (int X, int Y) at) =>
-        InstanceSkillsPoe2.TriggeredAtEvent(MonsterId(i), BossSkillId(i, effect), NextActionSequence(MonsterId(i)), on, at.X, at.Y);
+        NotePart(i, effect, InstanceSkillsPoe2.TriggeredAtEvent(MonsterId(i), BossSkillId(i, effect), NextActionSequence(MonsterId(i)), on, at.X, at.Y));
 
     // The skill (GrantedEffects Id) whose damage types the boss hits made or scheduled now have; null: the boss's own attack.
     private string? _bossHitEffect;
@@ -1902,9 +1903,10 @@ public sealed partial class InstanceSessionPoe2
 
     // A boss hit on the player when it stands in the area at time t: the action hit (0x1cd from the boss) and the damage
     // (energy shield, life, the death screen). With shotSequence (a projectile skill's hit) the 0x1cd names that action's
-    // first detached clone (MonsterProjectileHit), else no action (kind 0x01).
+    // first detached clone (MonsterProjectileHit), with `of` that action (InstanceSessionPoe2.BossHitNames.cs), else none (kind 0x01).
     internal IEnumerable<byte[]> BossHitPlayer(int i, Func<(int X, int Y), bool> inside, (int Min, int Max) damage, double now,
-        ushort? shotSequence = null, BlowShape? shape = null, ushort? action = null, string? skill = null, byte clone = InstanceSkillsPoe2.FirstDetachedClone)
+        ushort? shotSequence = null, BlowShape? shape = null, ushort? action = null, string? skill = null, byte clone = InstanceSkillsPoe2.FirstDetachedClone,
+        StrikingAction? of = null)
     {
         if (_playerLife <= 0 || !MonsterAlive(i) || CutShort) yield break;
         var player = Walk.Cell(now);
@@ -1921,6 +1923,7 @@ public sealed partial class InstanceSessionPoe2
         byte angle = InstanceSkillsPoe2.HitAngle(player.X - from.X, player.Y - from.Y);
         var hit = shotSequence is ushort sequence
             ? MonsterProjectileHit(i, sequence, angle, clone)
+            : of is { } striking ? NamedBossHit(i, striking, angle)
             : InstanceSkillsPoe2.ActionHit(MonsterId(i), PlayerId, MonsterShotHitFlags, angle, sequence: null);
         var sent = HitOnPlayer(hit, DamagePlayer(Weakened(i, attack, now) with { Sequence = action ?? shotSequence }, now, i));
         TraceBlow(i, skill ?? _bossHitEffect, action ?? shotSequence, shape ?? new("shape", "other", from, 0), now, inside: true);
@@ -2144,14 +2147,15 @@ public sealed class BossContextPoe2
     }
 
     /// <summary>The same on the segment <paramref name="from"/> â†’ <paramref name="to"/>, <paramref name="widthCells"/> either side.</summary>
-    public IEnumerable<byte[]> HitLine((int X, int Y) from, (int X, int Y) to, double widthCells, (int Min, int Max) damage, double at) =>
+    public IEnumerable<byte[]> HitLine((int X, int Y) from, (int X, int Y) to, double widthCells, (int Min, int Max) damage, double at, string? blowOf = null) =>
         _session.BossHitPlayer(Index, p =>
         {
             double sx = to.X - from.X, sy = to.Y - from.Y, l2 = sx * sx + sy * sy;
             double t = l2 == 0 ? 0 : Math.Clamp(((p.X - from.X) * sx + (p.Y - from.Y) * sy) / l2, 0, 1);
             double cx = from.X + sx * t - p.X, cy = from.Y + sy * t - p.Y;
             return cx * cx + cy * cy <= widthCells * widthCells;
-        }, damage, at, shape: new("shape", "line", from, Dist(from, to), 2 * widthCells, Way: Dist(from, to) is > 0 and var l ? ((to.X - from.X) / l, (to.Y - from.Y) / l) : default));
+        }, damage, at, shape: new("shape", "line", from, Dist(from, to), 2 * widthCells, Way: Dist(from, to) is > 0 and var l ? ((to.X - from.X) / l, (to.Y - from.Y) / l) : default),
+            of: blowOf is null ? null : _session.ActionOf(Index, SkillData(blowOf), null));
 
     /// <summary>
     /// A geometry skill's hit in the client's shape (<see cref="Poe2GeometryAttack"/>; PORTING-POE2.md, "GeometryAttack
@@ -2164,10 +2168,11 @@ public sealed class BossContextPoe2
     /// <param name="contactAt">Where the contact event of the action's clip is, when known (<see cref="BossMoveCastPoe2.ContactAt"/>).</param>
     /// <param name="takes">Asked when the shape has the player: false spares him.</param>
     /// <param name="of">The cast whose own hit it is: marked when it reaches the player (<see cref="BossMoveCastPoe2.Landed"/>).</param>
+    /// <param name="part">The number of the part told to the client whose hit it is.</param>
     public bool HitGeometry(Poe2Bosses.Skill? skill, (int X, int Y) from, (int X, int Y) to, (int Min, int Max) damage, double contact,
         ushort? shotSequence = null, StrikePlace? contactAt = null, (int X, int Y)? start = null, bool seen = false,
         (double X, double Y)? facing = null, string? rule = null, Func<double, bool>? takes = null, BossMoveCastPoe2? of = null,
-        byte clone = InstanceSkillsPoe2.FirstDetachedClone)
+        byte clone = InstanceSkillsPoe2.FirstDetachedClone, ushort? part = null)
     {
         if (!Poe2GeometryAttack.HitsEnabled || skill?.GeometryShape is not { } geometry) return false;
         double scale = Monster.Variety is { ModelSizeMultiplier: > 0 } v ? v.ModelSizeMultiplier / 100.0 : 1;
@@ -2196,7 +2201,7 @@ public sealed class BossContextPoe2
                 }
                 // (A skill that deals nothing only pushes: InstanceSessionPoe2.PlayerPushes.cs.)
                 var hit = damage.Max <= 0 ? _session.BossPushesPlayer(Index, skill.Id, t) : _session.WithBossHit(rule ?? skill.Id, () => _session.BossHitPlayer(Index, _ => true, damage, t, shotSequence,
-                    InstanceSessionPoe2.BlowShape.Of(cast, seconds), of?.Sequence, rule ?? skill.Id, clone));
+                    InstanceSessionPoe2.BlowShape.Of(cast, seconds), of?.Sequence, rule ?? skill.Id, clone, _session.ActionOf(Index, skill, of, part)));
                 if (of is not null && hit.Count > 0) of.Landed = true;
                 return hit;
             });

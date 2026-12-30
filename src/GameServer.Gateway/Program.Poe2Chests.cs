@@ -33,6 +33,24 @@ partial class Program
     internal static void Poe2KeepOpened(string instanceKey, IReadOnlyList<ChestObjectPoe2> chests, IEnumerable<int> opened) =>
         Poe2OpenedChests[instanceKey] = [.. opened.Select(i => Poe2ChestAt(chests[i]))];
 
+    // Those that stayed open through a death, per instance.
+    static readonly ConcurrentDictionary<string, HashSet<(string Type, int X, int Y)>> Poe2ChestsOpenSinceDeath = new();
+
+    /// <summary>A death closes the instance's normal chests (urns too, ours) and leaves the others open
+    /// (<see cref="InstanceSessionPoe2.StaysOpenAfterDeath"/>).</summary>
+    internal static void Poe2CloseChestsAfterDeath(string instanceKey, IReadOnlyList<ChestObjectPoe2> chests)
+    {
+        if (!Poe2OpenedChests.TryGetValue(instanceKey, out var opened)) return;
+        var stay = chests.Where(InstanceSessionPoe2.StaysOpenAfterDeath).Select(Poe2ChestAt).Where(opened.Contains).ToHashSet();
+        Poe2OpenedChests[instanceKey] = stay;
+        Poe2ChestsOpenSinceDeath[instanceKey] = [.. stay];
+    }
+
+    /// <summary>The chests with those marked that a death left open.</summary>
+    internal static IReadOnlyList<ChestObjectPoe2> Poe2OpenSinceDeath(string instanceKey, IReadOnlyList<ChestObjectPoe2> chests) =>
+        !Poe2ChestsOpenSinceDeath.TryGetValue(instanceKey, out var open) ? chests
+            : [.. chests.Select(c => open.Contains(Poe2ChestAt(c)) ? c with { OpenSinceDeath = true } : c)];
+
     static (string, int, int) Poe2ChestAt(ChestObjectPoe2 c) => (c.TypePath, c.GridX, c.GridY);
 
     // An area instance in this process's memories. When it was made is in it because an Auth that started again counts its

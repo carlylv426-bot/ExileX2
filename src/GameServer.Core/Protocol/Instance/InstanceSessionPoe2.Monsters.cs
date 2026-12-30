@@ -748,10 +748,25 @@ public sealed partial class InstanceSessionPoe2
     /// until then.</summary>
     public static bool ReloadsAfterDeath { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_DEATH_RELOADS") != "0";
 
+    /// <summary>Whether the player leaves the area to wake in it again after a death: the next entry finds new packs
+    /// (<see cref="World.Poe2InstanceMonsters.AnewAfterDeath"/>). Not in the endgame's areas, where no death was recorded.</summary>
+    public bool LeavingByDeath { get; private set; }
+
+    /// <summary>Whether that death also closes the normal chests and takes the items off the ground. Recorded on the official server, 29 Dec,
+    /// 1.0.1, G1_14: five items of five that lay before the death were gone, one normal chest was closed again, one magic chest still open.
+    /// <c>Game_POE2_ALL_STAYS_AFTER_DEATH=1</c>: all chests and items stay as they were.</summary>
+    public bool LosesByDeath => LeavingByDeath && !Poe2ProgressionRules.AllStaysAfterDeath;
+
+    /// <summary>The chests a death leaves open: the magic one was recorded; rare ones, strongboxes and quest chests are ours (a quest chest
+    /// opens anew by its own rule, InitChests).</summary>
+    public static bool StaysOpenAfterDeath(ChestObjectPoe2 chest) =>
+        chest.Rarity > 0 || chest.Strongbox is not null || chest.QuestDrop is not null || chest.TakenFlag is not null;
+
     // What the respawn in place does to the area (the enemies back, the fights at their start) is what the next entry into this
     // instance finds; its messages are for a client that stays.
     private IReadOnlyList<byte[]> ReloadAtCheckpoint(double now)
     {
+        LeavingByDeath = _playerLife <= 0 && _area!.Act < Poe2ProgressionRules.EndgameAct;
         ResurrectInPlace(now);
         if (Poe2InstanceFlags.Enabled) foreach (var _ in ClearQuestFlags([.. Poe2InstanceFlags.LostByDeath])) { }   // the next entry sends them
         (LeavingBy, LeavingTo, LeavingAtWaypoint, LeavingByPortal) = (null, _area!.Hash, false, new PortalTravel(PortalInstance, RespawnCell()));

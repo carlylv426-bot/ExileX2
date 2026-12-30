@@ -120,6 +120,25 @@ public sealed class InstanceRegistry(TimeProvider? clock = null)
         }
     }
 
+    /// <summary>The character's game was closed: its next entry into an area makes a new instance. Towns, and the endgame's areas (an open map is
+    /// the Atlas's), stay. An instance somebody else is in goes on without it. Returns how many were left behind.</summary>
+    public int Reset(string character, string? identity = null)
+    {
+        lock (_lock)
+        {
+            string id = (identity ?? character).ToUpperInvariant();
+            var left = _last.Where(l => l.Key.Character == id && !IsTown(l.Key.Area) && Poe2Areas.ByHash(l.Key.Area) is not { Act: >= Poe2ProgressionRules.EndgameAct }).ToList();
+            foreach (var (key, number) in left)
+            {
+                _last.Remove(key);
+                if (!_instances.TryGetValue(number, out var inst)) continue;
+                inst.Players.Remove(character);
+                if (inst.Players.Count == 0) _instances.Remove(number);
+            }
+            return left.Count;
+        }
+    }
+
     /// <summary>Every player leaves every instance, which starts the expiry of the ones they were in: a Gateway that
     /// restarted lost its connections without sending "leave". Returns how many players were removed.</summary>
     public int LeaveAll()

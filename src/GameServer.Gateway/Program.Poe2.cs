@@ -377,11 +377,12 @@ partial class Program
                 // The tour only waits for the client's capture: no monsters on the way.
                 // Wave 107: a map's instance, with Game_POE2_PROGRESSION_RULES=1 every one, keeps its monsters (the killed ones stay dead).
                 if (prepared is not null) Poe2KeepPlaced(PreparedKey(area, ticket.Seed), instanceKey);
+                string populationKey = Poe2PopulationKey(instanceKey);
                 (IReadOnlyList<Poe2Monster> monsters, Poe2InstanceMonsters.Visit? monsterVisit) = tour is not null
                     ? ([], null) : attempt
                     ? (Poe2AreaMonsters(remote, area, seed, objects, layout, spawn, exits, instanceKey, mapRun, sessionArea?.Level, ticket.Class, serverObjects), null)
                     : Poe2InstanceMonstersFor(remote, areaRow, instanceKey, ticket.Lifetime, () => prepared?.Monsters ??
-                        [.. Poe2AreaMonsters(remote, area, seed, objects, layout, spawn, exits, instanceKey, mapRun, areaRow?.Level, ticket.Class, serverObjects),
+                        [.. Poe2AreaMonsters(remote, area, seed, objects, layout, spawn, exits, instanceKey, mapRun, areaRow?.Level, ticket.Class, serverObjects, populationKey),
                             .. Poe2BuriedMonsters(remote, area, Poe2BuriedTargets(area, seed, instance, objects, layout), layout, areaRow?.Level)],
                         keepForMap: prepared is not null);
                 spawn = Poe2SecondArena.Entry(Poe2AreaId(area), spawn, layout.Telepads, monsters);
@@ -414,7 +415,8 @@ partial class Program
                     chests = [.. chests, .. (Poe2PlacedStrongboxes.GetValueOrDefault(instanceKey) ?? []).Select(b => Poe2Strongboxes.ObjectOf(b, Poe2ChestTable.Value)).OfType<ChestObjectPoe2>().Select(b => b with { Blocking = Poe2StrongboxWalls })];
                 int levels = serverObjects.Count();
                 if (chaosRooms?.Chest is { } chaosChest) chests = [.. chests, chaosChest];
-                if (tour is null) serverObjects = [.. serverObjects, .. Poe2PrisonObjects(instanceKey)];
+                chests = Poe2OpenSinceDeath(instanceKey, chests);
+                if (tour is null) serverObjects = [.. serverObjects, .. Poe2PrisonObjects(populationKey)];
                 if (tour is null) serverObjects = [.. serverObjects, .. Poe2ShrineObjects(remote, Poe2AreaId(area), instanceKey, layout, [spawn, .. exits.Select(e => (e.GridX, e.GridY))],
                     [.. monsters.Where(m => !m.Dormant).Select(m => (m.Object.GridX, m.Object.GridY)), .. serverObjects.Select(o => (o.GridX, o.GridY)), .. chests.Select(c => (c.GridX, c.GridY))])];
                 // What was placed since the level's own were closed, before the session takes the grids.
@@ -508,12 +510,12 @@ partial class Program
                     OnSwitchUsed = type => Poe2UsedSwitches[(instanceKey, type)] = true,
                     StashLayouts = Poe2StashLayoutTable.Value,
                     Mods = Poe2Mods,
-                    EssencePrisons = Poe2PlacedPrisons.GetValueOrDefault(instanceKey) ?? [],
+                    EssencePrisons = Poe2PlacedPrisons.GetValueOrDefault(populationKey) ?? [],
                     FungalBurst = Poe2FungalBurst(objects, areaRow?.Level ?? 1),
                     SpiritPlace = tour is null ? Poe2SpiritPlace(objects) : null,
                     Shrines = Poe2PlacedShrines.GetValueOrDefault(instanceKey) ?? [], ShrineTable = Poe2ShrinesServed(instanceKey).Shrines,
                     OnShrineUsed = shrine => Poe2UsedShrines[(instanceKey, shrine)] = true,
-                    OnPrisonEmptied = prison => Poe2EmptiedPrisons[(instanceKey, prison)] = true,
+                    OnPrisonEmptied = prison => Poe2EmptiedPrisons[(populationKey, prison)] = true,
                     StrongboxStates = Poe2StrongboxStates(instanceKey), StrongboxTable = Poe2StrongboxesServed(instanceKey),
                     OnStrongbox = state => Poe2OpenedStrongboxes[(instanceKey, state.Box)] = state,
                     SkillSwitches = ticket.SkillSwitches, OnSkillSwitches = switches => SavePoe2SkillSwitches(remote, inventorySaves, switches),
@@ -608,6 +610,7 @@ partial class Program
                 leaveInstance = saved =>
                 {
                     Poe2LeaveInstance(monsterVisit, session);   // wave 107
+                    if (session.LosesByDeath) Poe2CloseChestsAfterDeath(instanceKey, session.Chests);
                     Poe2GroundItems.Leave(groundVisit, keep: saved);
                 };
                 await Poe2LayGroundItems(remote, groundVisit, ticket.Lifetime, session);
@@ -1542,15 +1545,19 @@ partial class Program
         }
         return Poe2MonsterPacks.Place(packs, walkable, layout.Width, layout.Height, count, [spawn, .. exits.Select(e => (e.GridX, e.GridY)), .. clear ?? []],
             random, packOf, packRows, Poe2PacksKeepOut(layout, Poe2IntroClear.KeepOut([.. layout.Objects ?? [], .. layout.QuestTiles], walkable, layout.Width, layout.Height)),
-            variety => Poe2Varieties.Value.GetValueOrDefault(variety)?.Body.Size ?? 0, companions, monsters);
+            variety => Poe2Varieties.Value.GetValueOrDefault(variety)?.Body.Size ?? 0, companions, monsters,
+            Poe2MonsterPacks.ClearOfEntry && run is null ? spawn : null);
     }
 
     // The monsters the area's capture (or generation) places, and the packs the server spreads over its walk map (data/poe2/monster-packs.json),
     // of the varieties in data/poe2/monster-varieties.json.
-    static IReadOnlyList<Poe2Monster> Poe2AreaMonsters(string remote, ushort hash, uint seed, IReadOnlyList<Poe2Areas.PlacedObject> objects,
+    internal static IReadOnlyList<Poe2Monster> Poe2AreaMonsters(string remote, ushort hash, uint seed, IReadOnlyList<Poe2Areas.PlacedObject> objects,
         ServerLevelsPoe2.AreaData layout, (int X, int Y) spawn, IReadOnlyList<AreaTransitionObjectPoe2> exits, string? instanceKey = null,
-        Poe2Waystones.MapRun? run = null, byte? areaLevel = null, CharacterClass? @class = null, IReadOnlyList<ServerObjectPoe2>? sent = null)
+        Poe2Waystones.MapRun? run = null, byte? areaLevel = null, CharacterClass? @class = null, IReadOnlyList<ServerObjectPoe2>? sent = null,
+        string? populationKey = null)
     {
+        populationKey ??= instanceKey;
+        var ofLevel = objects.Select(o => (o.Type, o.X, o.Y)).ToHashSet();   // before the packs and bosses are added
         string id = Poe2AreaId(hash);
         if (Poe2Varieties.Value.Count == 0)
         {
@@ -1615,20 +1622,22 @@ partial class Program
         monsters = [.. monsters, .. Poe2RitualGuards(remote, objects, level, walkable, random, notes)];
         if (Poe2EssencePrisons.Enabled && instanceKey is not null && walkable is not null)
         {
-            var imprisoned = Poe2PrisonMonsters(Poe2PrisonsOf(remote, id, instanceKey, level, layout, [spawn, .. exits.Select(e => (e.GridX, e.GridY))],
+            var imprisoned = Poe2PrisonMonsters(Poe2PrisonsOf(remote, id, populationKey!, level, layout, [spawn, .. exits.Select(e => (e.GridX, e.GridY))],
                 [.. objects.Select(o => (o.X, o.Y)), .. monsters.Where(m => !m.Dormant).Select(m => (m.Object.GridX, m.Object.GridY)),
                     .. (Poe2PlacedStrongboxes.GetValueOrDefault(instanceKey) ?? []).Select(b => (b.X, b.Y))]),
                 Poe2Packs.Value.GetValueOrDefault(id) ?? [], Poe2Varieties.Value, level, Poe2MonsterLevels.Value, Poe2MonsterMods.Value, walkable, random, notes,
                 Poe2PrisonTable.Value.VarietyHashes);
             monsters = [.. monsters, .. imprisoned];
-            Poe2PlacedPrisons[instanceKey] = Poe2PrisonsWith(Poe2PlacedPrisons[instanceKey], imprisoned);
+            Poe2PlacedPrisons[populationKey!] = Poe2PrisonsWith(Poe2PlacedPrisons[populationKey!], imprisoned);
         }
         monsters = [.. monsters, .. Poe2CampMonsters(remote, id, layout, monsters, level, random)];
         monsters = Poe2SkilledMonsters(remote, id, monsters, @class);   // wave 96, Game_POE2_MONSTER_SKILLS=1
         monsters = Poe2EmergeMonsters(remote, id, monsters);
+        int beforeRooms = monsters.Count;
         if (Poe2RoomMonsters.Enabled)
             monsters = Poe2WithRoomMonsters(remote, id, monsters, [.. layout.Points.Select(p => new Poe2Bosses.RoomPoint(p.Name, p.X, p.Y, p.Angle, p.Room)), .. waiting.Select(o => new Poe2Bosses.RoomPoint(o.Type, o.X, o.Y, o.Rotation, o.Room ?? ""))],
                 level, Poe2MonsterEmerge.Enabled ? Poe2RoomMonsters.Sleepers : Poe2RoomMonsters.Sleeping.None);
+        if (populationKey != instanceKey) monsters = Poe2DeadNearWaking(monsters, i => i >= beforeRooms || ofLevel.Contains((monsters[i].VarietyId, monsters[i].Object.GridX, monsters[i].Object.GridY)), spawn);
         if (Poe2RoomSpawners.Enabled && Poe2MonsterEmerge.Enabled) monsters = Poe2WithSpawned(remote, id, monsters, [.. layout.Objects ?? [], .. layout.TileSpawners], level);
         monsters = Poe2WithPigs(remote, id, monsters, [.. layout.Objects ?? [], .. layout.TileSpawners], level);
         foreach (var note in notes) Console.WriteLine($"[gateway] {remote} {id}: {note}");

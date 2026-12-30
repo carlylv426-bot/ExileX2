@@ -103,6 +103,22 @@ Act 1 on seeds 1 to 50 (17 areas, 850 levels, Steam build 27491293): 848 generat
 | G1_7 and G1_8: an in-area way that cannot be walked to | 100 | the optional secret rooms, closed at the start; the script that opens them is not served |
 | Two townspeople in the camp 18 and 23 cells from the ground | 50 | scenery |
 
+## Comparing before and after
+
+For every change of the level generator. There is no saved baseline: the same areas and seeds are made with the code before the change and
+with the code after it (the campaign on seeds 1 to 3, every other area on seed 1; about 800 levels, four minutes each side). It needs the
+[private stage](../poe2-1.0.md#run-the-clearfell-route). Run it in both checkouts, with another file each time:
+
+```powershell
+$env:LE2_LEVELS_OUT = 'C:/temp/before.tsv'
+dotnet test tests/GameServer.Gateway.Tests -c Release --filter FullyQualifiedName~LevelComparisonPoe2Tests
+python -B scripts/re/levelgen/compare_levels.py C:/temp/before.tsv C:/temp/after.tsv
+```
+
+It compares the tile hash, the walkable ground, the projectile grid, the ground's heights, the objects with their places and turns, the room
+points and the rooms, and names what differs. Fixed heights of objects are listed by type and are no failure: read them. The files hold game
+data and stay out of the repository.
+
 ## The later acts as the Gateway serves them
 
 A Gateway test, off without `LE2_LATER_SEEDS`, makes every later area on the seeds named and enters it as a login does (the

@@ -53,6 +53,7 @@ For data tools, walkmaps and contributor queue changes, run the following with P
 ```powershell
 python -B -m unittest discover -s scripts/re/poe2 -p "test_*.py"
 python -B -m unittest discover -s scripts/walkmaps -p "test_*.py"
+python -B -m unittest discover -s scripts/re/levelgen -p "test_*.py"
 python -B scripts/dev/test_poe2_work.py
 python -B scripts/dev/test_slow_tests.py
 ```

@@ -130,8 +130,8 @@ public sealed record Poe2ModHelper(string Mod, Poe2Monster Monster, Poe2ModHelpe
     /// <summary>Whether a modifier's helper acts, and so the modifier may roll.</summary>
     public static bool Acts(string mod) => Enabled && Built.Contains(mod) && (All || !Unseen.Contains(mod));
 
-    /// <summary>Whether Proximal Tangibility rolls and works (env <c>Game_POE2_PROXIMAL_TANGIBILITY</c>, on unless "0"; InstanceSessionPoe2.ProximalTangibility.cs).</summary>
-    public static bool Tangibility { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_PROXIMAL_TANGIBILITY") != "0";
+    /// <summary>Whether Proximal Tangibility rolls and works (env <c>Game_POE2_PROXIMAL_TANGIBILITY</c>, only with "1" while the client crash at 0x14220c533 is not explained; InstanceSessionPoe2.ProximalTangibility.cs).</summary>
+    public static bool Tangibility { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_PROXIMAL_TANGIBILITY") == "1";
 
     /// <summary>The modifiers whose helper is built.</summary>
     public static readonly IReadOnlySet<string> Built = new HashSet<string> { "MonsterFlameBeacons1", "MonsterFrostBeacons1", "MonsterLightningBeacons1", "MonsterLightningStorms1",

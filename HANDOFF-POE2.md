@@ -96,7 +96,7 @@ Environment variables of the Gateway. The defaults are the merged code's.
 | `Game_POE2_ROCKS_BY_THE_ROLL` | on | `0`: a Boulder Ant strikes or rolls with its boulder as it likes and loses it before its first blow, not as its roll ends or at its death | Boulder Ant |
 | `Game_POE2_CLIFF_ANTS` | on | `0`: no Boulder Ant comes out of the cliffs of the Halani Gates | G2_3; needs a restart |
 | `Game_POE2_SINKING_BODIES` | on | `0`: the bodies of Rathbreaker's hyenas do not sink past 29; he has four in all, and a call takes the oldest away at once | G2_1; needs a restart |
-| `Game_POE2_PROXIMAL_TANGIBILITY` | on | `0`: the modifier Proximal Tangibility ("Ethereal": nothing touches its bearer until she is within 39 cells) rolls on no monster | areas from level 16; needs a restart |
+| `Game_POE2_PROXIMAL_TANGIBILITY` | off | `1`: the modifier Proximal Tangibility ("Ethereal": nothing touches its bearer until she is within 39 cells) rolls on monsters. Off while the client crash at `0x14220c533` is not explained: its helper was in the scene of one of them | areas from level 16; needs a restart |
 | `Game_POE2_SHOTS_BY_ORDER` | on | `0`: a shooter or caster walks into its range by direction moves and is told its shot there, instead of being ordered to it from afar | a chase by orders of shooters and casters |
 | `Game_POE2_STANDS_ITS_GROUND` | on | `0`: a shooter or caster steps back from a player nearer than 35 % of its range | shooters and casters, at any distance |
 | `Game_POE2_CLASS_RANGE` | on | `0`: shots and spells begin from 50 cells and their stat instead of the range of the client's class | needs a restart; the `hand` and `beam.cells` entries of `monster-skills.json` |

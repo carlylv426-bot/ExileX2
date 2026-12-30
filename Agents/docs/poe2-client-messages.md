@@ -944,7 +944,7 @@ fixed then to Inventories 8 / Actor 9). No report followed in the later logs (ab
   `MonsterMods/ProximalTangibility` is made in the same batch, owned by the bearer, with the state `invis_radius` 39 (flag 0), and gets `0x1dd` with the bearer's cell in every frame (cause itself, phase 9,
   step 3). She within 39 cells: `0x1ec` for row 2535 and `0x1d3` with stats 136, 715, 977, 1175, 5959, 6818, 6819, 10574, 14131 and 17885 to 0; farther: the ten to 1 and `0x1eb` again, no source; cause the
   helper, phase 0x0d. While they are 1 nothing is told of a hit on it. The bearer's death: the helper dies in that frame (`0x1cf` reason 29), `0x1c5` and `0x2fa` a frame later. On the server:
-  `InstanceSessionPoe2.ProximalTangibility.cs`, `Game_POE2_PROXIMAL_TANGIBILITY`; row 1865 and the helper's dying are left out.
+  `InstanceSessionPoe2.ProximalTangibility.cs`, `Game_POE2_PROXIMAL_TANGIBILITY` (off unless `1`); row 1865 and the helper's dying are left out.
 - Out of sight a monster stands still: none of 3158 had moved, and the 47 hurt ones kept their life. A buff's time stands still too, by one case.
 
 - Creations and removals are done at the end of the frame ("An object is made at the end of the client's frame", below).

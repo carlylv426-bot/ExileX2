@@ -40,7 +40,7 @@ public sealed partial class InstanceSessionPoe2
 
     // Before the objects: the detonator's own file tells the ruleset when it is made (DispatchRulesetEvent( expedition_marker )).
     private IEnumerable<byte[]> ExpeditionRuleset() =>
-        DetonatorIndex < 0 ? [] : [InstanceExpeditionPoe2.AddRuleset(Poe2Expedition.Ruleset, Poe2Expedition.RulesetNumber)];
+        DetonatorIndex < 0 ? [] : [InstanceExpeditionPoe2.AddRuleset(Poe2Expedition.Ruleset, Poe2Expedition.AddedNumber)];
 
     // After them: where one may place, and what is placed.
     private IEnumerable<byte[]> ExpeditionState()
@@ -58,8 +58,8 @@ public sealed partial class InstanceSessionPoe2
         var (x, y) = (_objects[i].GridX, _objects[i].GridY);
         // The rectangle: as far as the whole chain can go from the detonator (ours; the file that has the dig site's is not known).
         const int far = Poe2Expedition.ReachCells * Poe2Expedition.Explosives;
-        yield return InstanceExpeditionPoe2.Bounds(Poe2Expedition.RulesetNumber, (Math.Max(0, x - far), Math.Max(0, y - far)), (x + far, y + far));
-        yield return InstanceExpeditionPoe2.State(Poe2Expedition.RulesetNumber, (x, y), ChainEnd(i), Poe2Expedition.Explosives, PlacedExplosives());
+        yield return InstanceExpeditionPoe2.Bounds(Poe2Expedition.Ruleset, (Math.Max(0, x - far), Math.Max(0, y - far)), (x + far, y + far));
+        yield return InstanceExpeditionPoe2.State(Poe2Expedition.Ruleset, (x, y), ChainEnd(i), Poe2Expedition.Explosives, PlacedExplosives());
     }
 
     private (int X, int Y) ChainEnd(int detonator) => _explosives.Count > 0 ? _explosives[^1].Cell : (_objects[detonator].GridX, _objects[detonator].GridY);
@@ -67,7 +67,7 @@ public sealed partial class InstanceSessionPoe2
     private IReadOnlyList<byte[]>? HandleExpedition(ReadOnlySpan<byte> message, double now)
     {
         if (DetonatorIndex is var i && i < 0 || InstanceExpeditionPoe2.ReadInput(message) is not { } input) return null;
-        if (input.Ruleset != Poe2Expedition.RulesetNumber || input.Site != 0 || Detonated) return [];
+        if (input.Ruleset != Poe2Expedition.Ruleset || input.Site != 0 || Detonated) return [];
         var sent = new List<byte[]>();
         if (input.At is { } at)
         {
@@ -84,7 +84,7 @@ public sealed partial class InstanceSessionPoe2
             _explosives.RemoveAt(_explosives.Count - 1);
         }
         // The chain as it is now, a refused one too: the client's preview goes back to it.
-        sent.Add(InstanceExpeditionPoe2.Placements(Poe2Expedition.RulesetNumber, ChainEnd(i), PlacedExplosives()));
+        sent.Add(InstanceExpeditionPoe2.Placements(Poe2Expedition.Ruleset, ChainEnd(i), PlacedExplosives()));
         // "Ready" (its own text) once something is placed: inferred from the state's name.
         sent.AddRange(SetObjectState(i, "explosives_placed", _explosives.Count > 0 ? 1 : 0));
         // Step 475, "Return to Dannig to Detonate the Explosives": with the last one placed (inferred from the flag's name; the first one's is
@@ -101,7 +101,7 @@ public sealed partial class InstanceSessionPoe2
         // The plunger and the watchtower's wall change with the flag (Poe2QuestObjects.ServerRules), and the way down opens.
         foreach (var m in SetQuestFlags([Poe2Expedition.Primed, Poe2Expedition.Detonated])) yield return m;
         // Any state but 1 ends the placing: the client empties its chain (0x1419dc3df).
-        yield return InstanceExpeditionPoe2.Closed(Poe2Expedition.RulesetNumber, (_objects[i].GridX, _objects[i].GridY));
+        yield return InstanceExpeditionPoe2.Closed(Poe2Expedition.Ruleset, (_objects[i].GridX, _objects[i].GridY));
         for (int e = 0; e < _explosives.Count; e++) _blasts.Enqueue((now + (e + 1) * Poe2Expedition.FuseSeconds, e));
     }
 

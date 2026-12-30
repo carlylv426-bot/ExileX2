@@ -66,7 +66,7 @@ static class Poe2
     public static int Run(string[] args)
     {
         // The Gateway's switch for the objects of its own league (Poe2Objects.LeagueTypes).
-        Poe2Objects.LeagueObjectsOn = Environment.GetEnvironmentVariable("Game_POE2_DESERTED_POST") == "1";
+        Poe2Objects.LeagueObjectsOn = Environment.GetEnvironmentVariable("Game_POE2_DESERTED_POST") != "0";
         switch (args.FirstOrDefault())
         {
             case "files":

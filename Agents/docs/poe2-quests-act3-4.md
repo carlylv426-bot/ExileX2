@@ -483,11 +483,11 @@ sub-scene, beside the ship's (`telepad1`).
   (`Poe2Transitions.Link`), arriving at the room's telepad nearest to the transition, or its `default` point. Before, the server read the
   room's `teleport1` as this transition's way and sent the player to the ship.
 - **It opens** with `Act4TreasureDestinationExpeditionEncounterDetonated` (`Poe2ScriptedWays`; inferred from the wall's state
-  `expedition_detonated`). Only the detonation sets that flag (`Game_POE2_EXPLOSIVES`), so it stays shut in normal play. The way up is always open.
+  `expedition_detonated`). Only the detonation sets that flag (`Game_POE2_EXPLOSIVES`). The way up is always open.
 - **The last room** has objects of three leagues at the same places, by `league_category`: "Standard" (`VerisiumObjectAct4` in
   `WellVerisiumAct4`), "ForbiddenRites" (the same two again) and "Expedition2" (the tome and the knowledge stone, steps 469 to 467). The
-  server stands for Standard (`Poe2Objects.League`) and creates its two types (and the summon point with Farrow, which carry no league) with `Game_POE2_DESERTED_POST=1`, off until the real client
-  has shown them. They are the only two "Standard" types of the client's 10,397 `.ot` files. The area message must name
+  server stands for Standard (`Poe2Objects.League`) and creates its two types (and the summon point with Farrow, which carry no league) (`Game_POE2_DESERTED_POST`, on since the real client
+  has shown them, lab 2026-12-30). They are the only two "Standard" types of the client's 10,397 `.ot` files. The area message must name
   that league too (`AreaInstancePoe2.LeagueOf`): a type that is in none of the client's tables is known to it only when its own level
   holds an object of it, and it leaves out those of another league. With 0x3c (no league) the well ended the client: "Unknown object type
   serialized by server: 1309605550" (2026-12-27). What else the client does with a level of that league is not checked.
@@ -504,16 +504,20 @@ sub-scene, beside the ship's (`telepad1`).
   Act 1's dungeon are the tomes', the other league's). Open: nothing sets `Act4PlundersPointDungeonComplete`, which shows the boat for
   the way back; the way up works without it.
 - **The explosives** (steps 476 to 474): placing, taking back and the detonation are built (`Game_POE2_EXPLOSIVES`, on; `Poe2Expedition`,
-  `InstanceExpeditionPoe2`, `InstanceSessionPoe2.Expedition.cs`), off until the real client has shown them. Ours:
-  15 explosives (web:maxroll.gg/poe2/resources/expedition gives 15 for a Grand Expedition), number 1, and the rectangle.
+  `InstanceExpeditionPoe2`, `InstanceSessionPoe2.Expedition.cs`) and seen in the real client (lab 2026-12-30). Ours:
+  15 explosives (web:maxroll.gg/poe2/resources/expedition gives 15 for a Grand Expedition) and the rectangle.
+  **ClientExpedition needs the area's ExpeditionPlugin** (TerrainPlugins' hash `0x86a`; the constructor looks for it at `0x1419ee3fd`). Plunder's
+  Point's WorldAreas row has only ShipPlugin, so S→C `0x1e` names the plugin with a u16 of data (`0x14219e96c`: ExpeditionFactions row in the
+  upper six bits, a logbook's areas in bit 1; both 0 here, the faction is ours). Without it the client ends with "ExpeditionPlugin not found!"
+  as soon as the ruleset arrives (live 2026-12-30).
   The chain lasts as long as the session; the fuse between two explosives is not drawn. C→S code id `0x337` (sender `0x142536850`, writer `0x1421704c0`): u8 route, u16
-  ruleset number, u16 length, then for placing u8 0, u8 player index, i32 x, i32 y, u8 explosives left (`0x1419eeeb0`), for taking back
+  the ruleset's row, u16 length, then for placing u8 0, u8 player index, i32 x, i32 y, u8 explosives left (`0x1419eeeb0`), for taking back
   u8 2, u8 player index, u8 explosives left (`0x1419eeda0`). The server's side
-  (1.0 wire ids, factory `0x14255a7c0`, dispatcher `0x1425094f0`): `0x25` (reader `0x14253b710`: u8 route, u8 Rulesets row, u32 the
-  ruleset's number; case `0x14250a9ed`) adds a ruleset by its Rulesets row (`ExpeditionRules` 51,
-  `Expedition2Rules` 95; Plunder's Point's own is 75, `SailAwayRules`), and `0x336` (reader `0x142170710`: u8 route, u8 the number,
+  (1.0 wire ids, factory `0x14255a7c0`, dispatcher `0x1425094f0`): `0x25` (reader `0x14253b710`: u8 route, u8 Rulesets row, u32
+  a number, ours is 1; case `0x14250a9ed`) adds a ruleset by its Rulesets row (`ExpeditionRules` 51,
+  `Expedition2Rules` 95; Plunder's Point's own is 75, `SailAwayRules`), and `0x336` (reader `0x142170710`: u8 route, u8 the row,
   u16 length, bytes; case `0x14250ca90`) hands its bytes to the ruleset of
-  the number it names, for `ClientExpedition` the reader `0x1419dc2b0`. It keeps a list of
+  the row it names (`0x1425210f3`; named by 0x25's number they reach none, and no explosive can be placed), for `ClientExpedition` the reader `0x1419dc2b0`. It keeps a list of
   dig sites (0x70 bytes each); the client takes the one whose end of the chain is nearest to the player (`0x1419d9ed0`), and that is the u8
   after the kind in its own messages. Places are two little-endian i32, x and y in cells.
   - kind 0, the full state: u8 sites; each u8 state (1 = placing), place, u8 A, u8 B, and in state 1: place = end of the chain, u8
@@ -558,13 +562,9 @@ sub-scene, beside the ship's (`telepad1`).
   rooms are not created; no blast hurts the player (no source); the monsters are of normal rarity. A visit left in the middle does not come
   back: at the next entry nothing is buried and the step is done (ours).
 
-  To be seen with the real client before the switch goes on (`Game_POE2_QUEST_OBJECTS`, `Game_POE2_DESERTED_POST`,
-  `Game_POE2_EXPLOSIVES` and `Game_POE2_BOSSES` = 1, the last because without it no Unearthed Soldier and no Black Scythe Arbalest is
-  made (their types have a Preload) and a marker of theirs is empty; quest-objects.json made anew, for the marker and the wall; a character whose
-  flag `Act4TreasureDestinationExpeditionEncounterDetonated` is not set, and flag `Act4DannigExpeditionTreasureIslandSeen` is):
-  the area loads (if not, stop); placing and taking back; the markers show and light up inside the circle (their places are in the Gateway's
-  log, "monsters buried; markers: …"); the plunger goes down and the explosives go off in order; monsters rise out of the dust; a chest comes
-  up and opens; the wall at the watchtower falls and the way down opens; the tracker says "Survive…" and then "Enter the Deserted Post".
+  **Seen in the real client** (lab 2026-12-30): the area loads; 15 explosives; one placed; the plunger goes down and it goes off; the monsters
+  rise and die; "Survive…", then "Enter the Deserted Post"; the way down by the fallen wall; the summon point, Farrow and his scene; "The
+  Runeseeker: Travel to Kingsmarch". Not seen yet: all 15 placed, one taken back, a chest opened, the talk in Kingsmarch.
   Seed 2: detonator (1019, 1063), stand at (1019, 1080); way down (977, 1169).
 
   Open: what kinds 2 to 5 and 7 mean, and the meaning of `ExpeditionBalancePerLevel` (its first row, level 53, is the island's level: 22, 13,

@@ -70,8 +70,7 @@ public static class Poe2Objects
         "Metadata/Terrain/Gallows/Leagues/Expedition/SubArea_Kalguur/Objects/WellVerisiumAct4",
     };
 
-    /// <summary>Whether <see cref="LeagueTypes"/> are created (the Gateway's Game_POE2_DESERTED_POST; off until the real client has
-    /// shown them).</summary>
+    /// <summary>Whether <see cref="LeagueTypes"/> are created (the Gateway sets it from Game_POE2_DESERTED_POST).</summary>
     public static bool LeagueObjectsOn { get; set; }
 
     /// <summary>Whether a type is one the server creates: not client-only, and no object of a league (<see cref="LeagueCategory"/>)

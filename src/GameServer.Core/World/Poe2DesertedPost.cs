@@ -8,8 +8,8 @@ namespace GameServer.Core.World;
 /// </summary>
 public static class Poe2DesertedPost
 {
-    /// <summary>Whether its objects are served: Game_POE2_DESERTED_POST=1. Off until the real client has shown them.</summary>
-    public static bool Enabled { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_DESERTED_POST") == "1";
+    /// <summary>Whether its objects are served: Game_POE2_DESERTED_POST, on unless 0 (seen in the real client, lab 2026-12-30).</summary>
+    public static bool Enabled { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_DESERTED_POST") != "0";
 
     /// <summary>The area whose level holds it, and its own WorldAreas row, whose MonsterPacks are its monsters.</summary>
     public const string Area = "G4_13", SubArea = "ExpeditionSubArea_Kalguur_Act4";

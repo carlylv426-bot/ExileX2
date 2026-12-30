@@ -10,8 +10,8 @@ public class ExpeditionPoe2Tests
     static readonly byte[] AreaGenerated = Convert.FromHexString("009A003533F5D53A64F181");
     static string Hex(byte[] b) => Convert.ToHexString(b);
     static string Le(int v) => Convert.ToHexString(BitConverter.GetBytes(v));
-    static byte[] Place(int x, int y) => Convert.FromHexString("0310" + "00" + "0001" + "000B" + "00" + "00" + Le(x) + Le(y) + "0F");
-    static readonly byte[] TakeBack = Convert.FromHexString("0310" + "00" + "0001" + "0003" + "02" + "00" + "0E");
+    static byte[] Place(int x, int y) => Convert.FromHexString("0310" + "00" + "0033" + "000B" + "00" + "00" + Le(x) + Le(y) + "0F");
+    static readonly byte[] TakeBack = Convert.FromHexString("0310" + "00" + "0033" + "0003" + "02" + "00" + "0E");
     static bool Ready => PresetWorldPoe2.Ready && Types.ContainsKey(Poe2Expedition.Explosive);
     static IReadOnlyDictionary<string, Poe2ServerObjects.ObjectType> Types => Poe2QuestObjects.Load(PresetWorldPoe2.Table("quest-objects.json"));
 
@@ -28,12 +28,12 @@ public class ExpeditionPoe2Tests
     public void The_messages_are_as_the_client_reads_them()
     {
         Assert.Equal("0020" + "00" + "33" + "00000001", Hex(InstanceExpeditionPoe2.AddRuleset(51, 1)));
-        Assert.Equal("030F" + "00" + "01" + "0011" + "08" + Le(1) + Le(2) + Le(3) + Le(4), Hex(InstanceExpeditionPoe2.Bounds(1, (1, 2), (3, 4))));
-        Assert.Equal("030F" + "00" + "01" + "001F" + "00" + "01" + "01" + Le(5) + Le(6) + "0000" + Le(7) + Le(8) + "0F" + "01" + Le(7) + Le(8),
-            Hex(InstanceExpeditionPoe2.State(1, (5, 6), (7, 8), 15, [(7, 8)])));
-        Assert.Equal("030F" + "00" + "01" + "0015" + "01" + "01" + "0000" + Le(7) + Le(8) + "01" + Le(7) + Le(8), Hex(InstanceExpeditionPoe2.Placements(1, (7, 8), [(7, 8)])));
-        Assert.Equal(new InstanceExpeditionPoe2.Input(1, 0, (1100, 1000)), InstanceExpeditionPoe2.ReadInput(Place(1100, 1000)));
-        Assert.Equal(new InstanceExpeditionPoe2.Input(1, 0, null), InstanceExpeditionPoe2.ReadInput(TakeBack));
+        Assert.Equal("030F" + "00" + "33" + "0011" + "08" + Le(1) + Le(2) + Le(3) + Le(4), Hex(InstanceExpeditionPoe2.Bounds(51, (1, 2), (3, 4))));
+        Assert.Equal("030F" + "00" + "33" + "001F" + "00" + "01" + "01" + Le(5) + Le(6) + "0000" + Le(7) + Le(8) + "0F" + "01" + Le(7) + Le(8),
+            Hex(InstanceExpeditionPoe2.State(51, (5, 6), (7, 8), 15, [(7, 8)])));
+        Assert.Equal("030F" + "00" + "33" + "0015" + "01" + "01" + "0000" + Le(7) + Le(8) + "01" + Le(7) + Le(8), Hex(InstanceExpeditionPoe2.Placements(51, (7, 8), [(7, 8)])));
+        Assert.Equal(new InstanceExpeditionPoe2.Input(51, 0, (1100, 1000)), InstanceExpeditionPoe2.ReadInput(Place(1100, 1000)));
+        Assert.Equal(new InstanceExpeditionPoe2.Input(51, 0, null), InstanceExpeditionPoe2.ReadInput(TakeBack));
         Assert.Null(InstanceExpeditionPoe2.ReadInput(Place(1, 1)[..^1]));
         Assert.Null(InstanceExpeditionPoe2.ReadInput([3, 0x10]));
         // The client's own numbers.
@@ -49,12 +49,12 @@ public class ExpeditionPoe2Tests
         session.Handle(AreaGenerated, -InstanceSessionPoe2.ArrivalSeconds);
         var sent = session.Handle(Place(1100, 1000), 1);
         Assert.Equal([(1100, 1000)], session.Explosives);
-        Assert.Contains(sent, m => m.SequenceEqual(InstanceExpeditionPoe2.Placements(1, (1100, 1000), [(1100, 1000)])));
+        Assert.Contains(sent, m => m.SequenceEqual(InstanceExpeditionPoe2.Placements(51, (1100, 1000), [(1100, 1000)])));
         Assert.Equal(1, session.ServerObject(0).State("explosives_placed"));
 
         // Refused: within 20 cells, over 180 from the end of the chain, on no ground. The client gets the chain as it is.
         foreach (var (x, y) in new[] { (1120, 1000), (1100, 1181), (1050, 1000) })
-            Assert.Equal(Hex(InstanceExpeditionPoe2.Placements(1, (1100, 1000), [(1100, 1000)])), Hex(Assert.Single(session.Handle(Place(x, y), 2))));
+            Assert.Equal(Hex(InstanceExpeditionPoe2.Placements(51, (1100, 1000), [(1100, 1000)])), Hex(Assert.Single(session.Handle(Place(x, y), 2))));
         // From the end of the chain, no longer from the detonator.
         session.Handle(Place(1280, 1000), 3);
         Assert.Equal([(1100, 1000), (1280, 1000)], session.Explosives);
@@ -84,7 +84,7 @@ public class ExpeditionPoe2Tests
         var session = Session();
         var sent = session.Handle(AreaGenerated, -InstanceSessionPoe2.ArrivalSeconds).Concat(session.Tick(0)).Select(Hex).ToList();
         int rules = sent.IndexOf(Hex(InstanceExpeditionPoe2.AddRuleset(51, 1))), detonator = sent.FindIndex(m => m.StartsWith(Hex(InstanceProtocolPoe2.CreateObject(0x1001, 0, [])[..6]), StringComparison.Ordinal)),
-            state = sent.IndexOf(Hex(InstanceExpeditionPoe2.State(1, (1000, 1000), (1000, 1000), 15, [])));
+            state = sent.IndexOf(Hex(InstanceExpeditionPoe2.State(51, (1000, 1000), (1000, 1000), 15, [])));
         Assert.True(rules >= 0 && rules < detonator && detonator < state, $"{rules} {detonator} {state}");
     }
 
@@ -164,7 +164,7 @@ public class ExpeditionPoe2Tests
         var sent = Click(session, 3);
         Assert.Contains(Poe2Expedition.Detonated, session.QuestFlags);
         Assert.Contains(Poe2Expedition.Primed, session.QuestFlags);
-        Assert.Contains(sent, m => m.SequenceEqual(InstanceExpeditionPoe2.Closed(1, (1000, 1000))));
+        Assert.Contains(sent, m => m.SequenceEqual(InstanceExpeditionPoe2.Closed(51, (1000, 1000))));
         Assert.Equal((1, 1), (session.ServerObject(0).State("activated"), session.ServerObject(1).State("expedition_detonated")));
         Assert.Empty(session.Unearthed);
 

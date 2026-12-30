@@ -105,7 +105,8 @@ partial class Program
         {
             WorldMapSeed = Poe2MapWorld.SeedOr(worldMapSeed),
             MiniQuestState = Poe2TownSceneOn ? Poe2Travel.EntryScene(row ?? Poe2Areas.ByHash(hash), Poe2QuestBlocking.WithClientMade(types), flags.ToHashSet(StringComparer.Ordinal)) : (byte)0,
-            Plugin = floor is null ? null : new(floor.Plugin, floor.Rooms),
+            Plugin = floor is not null ? new(floor.Plugin, floor.Rooms)
+                : Poe2Expedition.Enabled && Poe2AreaId(hash) == Poe2DesertedPost.Area ? new(Poe2Expedition.Plugin, Poe2Expedition.PluginData) : null,
         };
 
     /// <summary>The quest blockers of an area past Act 1 that the client makes itself (the caravan's side ramp): held by the

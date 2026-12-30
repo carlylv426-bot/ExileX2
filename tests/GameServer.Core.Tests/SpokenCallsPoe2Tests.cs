@@ -80,7 +80,8 @@ public sealed class SpokenCallsPoe2Tests : SharedState
         Assert.InRange(Assert.Single(Calls(last, Varek(s, "say_intro_a2"))), 8.42, 8.52);
     }
 
-    // The recorded frames, 3.53 and 7.09 s after the last death: his clips, then the state that lets the client target him.
+    // The recorded frames, 3.53 and 7.09 s after the last death: his clips, then the state that lets the client target him (the byte
+    // after each state is ours, 2; recorded 0).
     [Fact]
     public void Varek_can_be_spoken_to_after_the_fight()
     {
@@ -88,7 +89,7 @@ public sealed class SpokenCallsPoe2Tests : SharedState
         Run(s, 0, 2);
         uint id = s.ServerObjectId(0);
         byte machine = (byte)Array.IndexOf(Parts, "StateMachine");
-        byte[] State(byte complete) => InstanceProgressionPoe2.ComponentUpdate(id, machine, [3, 0, 0, 0, complete, 0, 0, 0]);
+        byte[] State(byte complete) => InstanceProgressionPoe2.ComponentUpdate(id, machine, [3, 0, 0, 2, complete, 2, 0, 2]);
         Assert.Empty(Calls(Run(s, 2, 2.1), State(2)));
         for (int i = 0; i < 3; i++) s.DamageMonster(i, 1000, 2.1).ToList();
         var last = Run(s, 2.1, 12);

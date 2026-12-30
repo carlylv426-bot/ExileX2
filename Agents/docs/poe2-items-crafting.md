@@ -76,15 +76,20 @@ refused), and the distilled emotions' crafted jewel rows were missing (`source: 
 | Unidentified tiers (Tier 2–5 culling) | not done: how often they drop is not known; the item data's byte is (`Item.UnidentifiedTier`; PORTING-POE2.md, wave 67) | byte: client (0x1429070d0, 0x142abff90); culling: web:poe2wiki.net/wiki/Rarity |
 | Unique chance / weights | 0.12 % × (1 + rarity), uniform | chance: web, low confidence (the same count), weights ours; tiers are community estimates (web:poe2wiki.net/wiki/Unique_item_tier) |
 
-### Drops as recorded (up to monster level 13)
+### Drops as recorded (up to area level 15)
 
-Recorded on the official server, 28 and 27 December 2026, 1.0.1: 1,810 normal monsters, 18 rare ones, 12 bosses, 370 items, 250 gold piles.
-Above level 13 nothing was recorded and the table above holds. Tests: `RecordedDropsPoe2Tests`. None of it was compared in the real client yet.
+Recorded on the official server, 27 to 29 December 2026, 1.0.1. The shares of the kinds, the bases and the sizes of the gold are from the first two
+evenings (1,810 normal monsters, 370 items, 250 gold piles), the numbers per source and the currency from all three.
+Above level 15 nothing was recorded and the table above holds. Tests: `RecordedDropsPoe2Tests`. None of it was compared in the real client yet.
 
 | What | Recorded | Switch (on; `0` turns it off) |
 |---|---|---|
 | Rarity of gear | normal monsters: none rare, 9 of 72 magic; a boss: one rare piece; a rare monster: one magic piece or more and gold (18 of 18). The Miller, the Hag, the Behemoth and the plant eater gave no rare one: their row of the monsters' drops guarantees 50 % magic items instead (client) | `Game_POE2_RECORDED_DROPS` |
-| Kinds of items | 289 gear, 14 uncut gems, 8 flasks, 4 runes, 1 charm of 370; currency 14 % of the items of a normal monster, 21 % of a rare one, 31 % of a boss; no Transmutation Shard | the same |
+| Kinds of items | 289 gear, 14 uncut gems, 8 flasks, 4 runes, 1 charm of 370; currency 14 % of the items of a normal monster, 21 % of a rare one, 31 % of a boss, 10 % of a chest's (13 of 135) | the same |
+| How many | a normal monster 118 items and 130 piles of 2,293; a magic one 26 and 41 of 95; a rare one 64 and 39 of 24, so twice what its item quantity makes (`RareItems`); a boss 76 and 30 of 17 | the same |
+| Which currency | normal and magic monsters: 21 Scrolls of Wisdom, 8 Augmentation, 4 Transmutation; rare ones 2, 7, 2, 2 Regal, 1 Exalted; bosses 11 Augmentation, 7 Transmutation, one each of Regal, Exalted, Alchemy and Regal Shard; chests 3 each of the first three, 2 Artificer's, 1 Exalted, 1 Alchemy. One shard in 82, no quality currency. What was not seen does not drop up to level 15 | the same |
+| Chests | items 0.95 of a normal one (20), 2.56 of a magic one (32), 2.67 of a rare one (9); gold piles 0.1, 0.91 and 1.22. One piece of the chest's own rarity, the rest as a monster's gear. Breakables 10 items and 8 piles of 105, the 0-count ones ("Empty") nothing of 72 | the same; the 0-count rule always |
+| Heaps of gold | `GoldPileSmall` one pile (24 of 29), `GoldPileHighStacksSmall` four or five of three times the size (7 of 7), never an item. The medium and large ones: ours | the same |
 | Which base | newer ones more often (weight falls to 1/e in 6 levels: a fit to 164 drops); rings and amulets seldom (the amulet's share is from ONE piece) | the same |
 | Gold | the whole part of (1 + 0.255 x level) x 0.57 to 1.43, times 1, 10 or 100: 247 of 250 piles. The line goes on above level 14: ours | `Game_POE2_RECORDED_GOLD` |
 | Given once | the chest of each area's supply camp, the Rust King's magic body armour, the messenger's chest, the Freythorn basket, the prowler's ring, the Crowbell's gem: each seen once, each with a quest flag of the client | `Game_POE2_RECORDED_REWARDS` |

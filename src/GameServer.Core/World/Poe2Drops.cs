@@ -35,6 +35,9 @@ public sealed record Poe2DropContext(int AreaLevel, MonsterRarity Rarity = Monst
     /// <summary>Increased chance (percent) for each item of a kill to be a waystone (<see cref="Poe2Waystones.MapRun.WaystoneChance"/>).</summary>
     public int WaystoneChance { get; init; }
 
+    /// <summary>A strongbox's own drops: only four were opened on the official server, so none of the recorded rules holds for them.</summary>
+    public bool Strongbox { get; init; }
+
     /// <summary>A map boss's own waystone: its chance (percent) and the map's tier.</summary>
     public (double Chance, int Tier) BossWaystone { get; init; }
 }
@@ -106,22 +109,25 @@ public static class Poe2Drops
         [Kind.Rune] = 15, [Kind.SoulCore] = 4, [Kind.Jewel] = 6, [Kind.Waystone] = 12,
     };
 
-    /// <summary>Env <c>Game_POE2_RECORDED_DROPS</c>, on unless "0": what monsters up to <see cref="Poe2MonsterRarity.RecordedToLevel"/> drop as the official
-    /// server's did (28 and 27 Dec 2026, 1.0.1, 1,810 normal monsters, 18 rare ones, 12 bosses, 370 items). Above that level nothing was
-    /// recorded, and what was there before holds, but for the gold, whose sizes and straight line go on (<see cref="GoldLine"/>).
+    /// <summary>Env <c>Game_POE2_RECORDED_DROPS</c>, on unless "0": what monsters and chests up to <see cref="RecordedToLevel"/> drop as the official
+    /// server's did (27 to 29 Dec 2026, 1.0.1, 24 rare monsters, 166 breakables and chests; the shares of the kinds from the first two evenings,
+    /// 1,810 normal monsters, 370 items). Above that level nothing was recorded, and what was there before holds, but for the gold, whose sizes and straight line go on (<see cref="GoldLine"/>).
     /// <list type="bullet">
-    /// <item>the kinds by <see cref="RecordedKinds"/>, currency by the monster's rarity (<see cref="RecordedCurrencyShare"/>), no Transmutation Shard
-    /// (none beside ten whole orbs, where its weight here asks for 17);</item>
+    /// <item>the kinds by <see cref="RecordedKinds"/>, currency by the source (<see cref="RecordedCurrencyShare"/>, <see cref="RecordedCurrency"/>);</item>
     /// <item>gear by <see cref="Poe2ItemFind.RecordedLow"/>: normal monsters none rare, a boss one, its guaranteed piece, which takes the place of
     /// another (3.9 items a boss, 12 kills); no such piece where the boss's data guarantee half magic ones (the Miller, the Hag, the
     /// Behemoth);</item>
-    /// <item>a rare monster gives at least one magic piece and one gold pile beside its other drops (18 of 18);</item>
+    /// <item>a rare monster gives at least one magic piece and one gold pile beside its other drops (18 of 18), and more items (<see cref="RareItems"/>);</item>
+    /// <item>a chest as many items and piles as <see cref="RecordedChest"/> says;</item>
     /// <item>newer bases more often (<see cref="RecordedBaseAge"/>), rings and amulets seldom (<see cref="RecordedClassWeights"/>).</item>
     /// </list></summary>
     public static bool Recorded { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_RECORDED_DROPS") != "0";
 
-    /// <summary>Whether a drop is one of those: a monster's of a recorded level.</summary>
-    public static bool RecordedAt(Poe2DropContext c) => Recorded && c.Source != Poe2DropSource.Chest && c.AreaLevel <= Poe2MonsterRarity.RecordedToLevel;
+    /// <summary>The highest area level drops were recorded at: 452 normal monsters at 14 and 15.</summary>
+    public const int RecordedToLevel = 15;
+
+    /// <summary>Whether a drop is one of those: of a recorded level, not a strongbox's.</summary>
+    public static bool RecordedAt(Poe2DropContext c) => Recorded && !c.Strongbox && c.AreaLevel <= RecordedToLevel;
 
     /// <summary>Of 370 items 289 gear, 14 uncut gems, 8 flasks, 4 runes, 1 charm; a skill gem to a support gem as before (ours), no spirit gem.</summary>
     public static readonly IReadOnlyDictionary<Kind, int> RecordedKinds = new Dictionary<Kind, int>
@@ -129,8 +135,67 @@ public static class Poe2Drops
         [Kind.Gear] = 780, [Kind.Flask] = 22, [Kind.Charm] = 3, [Kind.UncutSkill] = 24, [Kind.UncutSupport] = 14, [Kind.Rune] = 11,
     };
 
-    /// <summary>The share of currency among the items of a normal monster (13 of 91), a rare one and a boss; a magic one's was not told apart: as a normal one's.</summary>
-    public static double RecordedCurrencyShare(MonsterRarity rarity) => rarity switch { MonsterRarity.Rare => 0.21, MonsterRarity.Unique => 0.31, _ => 0.14 };
+    /// <summary>The share of currency among the items of a normal monster (13 of 91), a rare one and a boss; a magic one's was not told apart: as a normal
+    /// one's. A chest's: 13 of 135, breakables with it.</summary>
+    public static double RecordedCurrencyShare(MonsterRarity rarity, bool chest = false) =>
+        chest ? 0.1 : rarity switch { MonsterRarity.Rare => 0.21, MonsterRarity.Unique => 0.31, _ => 0.14 };
+
+    /// <summary>Which currency a source gives: the pieces counted on the official server (27 to 29 Dec 2026, levels 1 to 15), 33 of normal and magic
+    /// monsters, 14 of rare ones, 22 of bosses, 13 of chests. One was a shard, the Crowbell's; <see cref="Currency"/>'s weights ask for eleven of
+    /// these 82, and for seven quality pieces, of which none came. What was not seen does not drop up to that level.</summary>
+    public static IReadOnlyDictionary<string, double> RecordedCurrency(MonsterRarity rarity, bool chest = false) =>
+        chest ? ChestCurrency : rarity switch { MonsterRarity.Rare => RareCurrency, MonsterRarity.Unique => BossCurrency, _ => MonsterCurrency };
+
+    static readonly IReadOnlyDictionary<string, double> MonsterCurrency = new Dictionary<string, double>
+        { [C + "CurrencyIdentification"] = 21, [C + "CurrencyAddModToMagic"] = 8, [C + "CurrencyUpgradeToMagic"] = 4 };
+    static readonly IReadOnlyDictionary<string, double> RareCurrency = new Dictionary<string, double>
+    {
+        [C + "CurrencyIdentification"] = 2, [C + "CurrencyAddModToMagic"] = 7, [C + "CurrencyUpgradeToMagic"] = 2,
+        [C + "CurrencyUpgradeMagicToRare"] = 2, [C + "CurrencyAddModToRare"] = 1,
+    };
+    static readonly IReadOnlyDictionary<string, double> BossCurrency = new Dictionary<string, double>
+    {
+        [C + "CurrencyAddModToMagic"] = 11, [C + "CurrencyUpgradeToMagic"] = 7, [C + "CurrencyUpgradeMagicToRare"] = 1,
+        [C + "CurrencyAddModToRare"] = 1, [C + "CurrencyUpgradeToRare"] = 1, [C + "CurrencyUpgradeMagicToRareShard"] = 1,
+    };
+    static readonly IReadOnlyDictionary<string, double> ChestCurrency = new Dictionary<string, double>
+    {
+        [C + "CurrencyIdentification"] = 3, [C + "CurrencyAddModToMagic"] = 3, [C + "CurrencyUpgradeToMagic"] = 3,
+        [C + "CurrencyAddEquipmentSocket"] = 2, [C + "CurrencyAddModToRare"] = 1, [C + "CurrencyUpgradeToRare"] = 1,
+    };
+
+    /// <summary>How much likelier an item is from a rare monster than its item quantity makes it: 24 gave 64 items, the magic piece with them (2.67 each;
+    /// without this factor 1.8).</summary>
+    public const double RareItems = 2;
+
+    // How many chests gave 0, 1, 2 ... items and gold piles: 20 normal, 32 magic, 9 rare ones (quest chests, weapon stands and strongboxes apart).
+    static readonly (int[] Items, int[] Gold)[] ChestCounts =
+        [([8, 6, 5, 1], [18, 2]), ([1, 4, 11, 10, 4, 2], [15, 9, 5, 2, 1]), ([0, 1, 3, 3, 2], [2, 5, 0, 2])];
+
+    /// <summary>How many items and gold piles a chest gives, as often as the recorded ones did.</summary>
+    public static (int Items, int Gold) RecordedChest(MonsterRarity rarity, Random random)
+    {
+        var (items, gold) = ChestCounts[rarity switch { MonsterRarity.Magic => 1, MonsterRarity.Rare => 2, _ => 0 }];
+        return (Drawn(items, random), Drawn(gold, random));
+    }
+
+    static int Drawn(int[] seen, Random random)
+    {
+        int pick = random.Next(seen.Sum()), i = 0;
+        while (pick >= seen[i]) pick -= seen[i++];
+        return i;
+    }
+
+    /// <summary>A heap of gold (GoldPileSmall ...; the client's Chests rows): nothing but gold, 36 of 36. A small one is one pile (24 of 29, twice none, three
+    /// times two); a "HighStacks" one four or five of three times the size (7 of 7, all 30 piles a multiple of three). The medium and large ones were not
+    /// recorded and follow the small one of their kind.</summary>
+    public static IReadOnlyList<Item> GoldHeap(Poe2DropTables tables, Poe2DropContext context, bool highStacks, Random random)
+    {
+        List<Item> piles = [];
+        for (int i = highStacks ? random.Next(7) < 5 ? 4 : 5 : 1; i > 0; i--)
+            if (GoldFor(tables, context, random) is { } gold) piles.Add(highStacks ? gold with { StackSize = (ushort)(gold.StackSize * 3) } : gold);
+        return piles;
+    }
 
     /// <summary>A base's weight falls to 1/e in so many levels between its drop level and the item's: fitted to 164 drops with a choice (5 to 8 fit
     /// alike, all bases alike is worse by 18 log units); a fit, not a rule from the data.</summary>
@@ -196,7 +261,6 @@ public static class Poe2Drops
     public sealed record CurrencyDrop(string Id, double Weight, bool Rare = false, int MinLevel = 0);
 
     const string C = "Metadata/Items/Currency/";
-    const string TransmutationShard = C + "CurrencyUpgradeToMagicShard";
 
     /// <summary>
     /// The currency a monster drops and how often (ours: weights out of ~100 000 at an endgame level). The list is PoE2's
@@ -309,11 +373,12 @@ public static class Poe2Drops
         if (tables.Types.Count == 0) return drops;
         int level = context.ItemLevel;
         int quantity = Poe2MonsterEffectiveness.ItemQuantity(context.ItemQuantity, context.Effectiveness);
-        int count = Count((int)Math.Round(Poe2Items.DropChance * (context.Source == Poe2DropSource.Boss ? BossItems : 1)), quantity, random);
+        bool recorded = RecordedAt(context);
+        double more = context.Source == Poe2DropSource.Boss ? BossItems : recorded && context.Rarity == MonsterRarity.Rare ? RareItems : 1;
+        int count = Count((int)Math.Round(Poe2Items.DropChance * more), quantity, random);
         var kinds = KindsFor(tables, context);
         for (int i = 0; i < count && kinds.Count > 0; i++)
             if (RollKind(tables, Pick(kinds, random), context, random) is { } item) drops.Add(item);
-        bool recorded = RecordedAt(context);
         if (Guarantee(context) is { } guaranteed && !drops.Any(d => d.Rarity >= guaranteed)
             && GearFor(tables, context, random, guaranteed) is { } extra && extra.Rarity >= guaranteed)
         {
@@ -345,15 +410,15 @@ public static class Poe2Drops
     {
         var drops = new List<Item>();
         if (tables.Types.Count == 0) return drops;
-        int level = context.ItemLevel;
         var kinds = KindsFor(tables, context);
         for (int i = 0; i < count && kinds.Count > 0; i++)
             if (RollKind(tables, Pick(kinds, random), context, random) is { } item) drops.Add(item);
-        if (Guarantee(context) is { } guaranteed && !drops.Any(d => d.Rarity >= guaranteed))
+        // The recorded chest without items had no guaranteed one either.
+        if ((count > 0 || !RecordedAt(context)) && Guarantee(context) is { } guaranteed && !drops.Any(d => d.Rarity >= guaranteed))
         {
             // The guarantee takes the place of a drop (the count is the chest's), not one more.
             int at = drops.FindIndex(d => d.Rarity < guaranteed);
-            if (RollGear(tables.Types, level, context.ItemRarity, random, tables.Mods, guaranteed) is { } extra && extra.Rarity >= guaranteed)
+            if (GearFor(tables, context, random, guaranteed) is { } extra && extra.Rarity >= guaranteed)
             {
                 if (at >= 0 && drops.Count >= count) drops[at] = extra; else drops.Add(extra);
             }
@@ -398,7 +463,7 @@ public static class Poe2Drops
         if (RecordedAt(c))
         {
             List<KeyValuePair<Kind, double>> there = [.. RecordedKinds.Where(k => Available(t, k.Key, ReachOf(c, k.Key))).Select(k => KeyValuePair.Create(k.Key, (double)k.Value))];
-            double share = RecordedCurrencyShare(c.Rarity), others = there.Sum(k => k.Value);
+            double share = RecordedCurrencyShare(c.Rarity, c.Source == Poe2DropSource.Chest), others = there.Sum(k => k.Value);
             if (Available(t, Kind.Currency, ReachOf(c, Kind.Currency))) there.Add(new(Kind.Currency, others > 0 ? others * share / (1 - share) : 1));
             return there;
         }
@@ -480,7 +545,8 @@ public static class Poe2Drops
         Kind.Rune or Kind.SoulCore => RollSocketable(t.Types, kind, c.ItemLevel, random, t.Mods, c.ItemRarity),
         Kind.Waystone => RollSocketable(t.Types, kind, ReachOf(c, kind), random, t.Mods, c.ItemRarity, c.ItemLevel),
         Kind.Jewel => RollJewel(t, c.ItemLevel, c.ItemRarity, random),
-        Kind.Currency => RollCurrency(t.Types, c.ItemLevel, c.ItemRarity, random, RecordedAt(c)),
+        Kind.Currency => RollCurrency(t.Types, c.ItemLevel, c.ItemRarity, random,
+            RecordedAt(c) ? RecordedCurrency(c.Rarity, c.Source == Poe2DropSource.Chest) : null),
         Kind.Flask => RollFlask(t.Types, c.ItemLevel, c.ItemRarity, random, t.Mods, charm: false),
         Kind.Charm => RollFlask(t.Types, c.ItemLevel, c.ItemRarity, random, t.Mods, charm: true),
         Kind.UncutSkill => RollUncutGem(t, Poe2Gems.SkillKind, c.ItemLevel),
@@ -554,13 +620,14 @@ public static class Poe2Drops
         Once<IReadOnlyList<(Poe2Items.ItemType, CurrencyDrop)>>(types, "currency", itemLevel, () =>
             [.. Currency.Where(d => types.TryGetValue(d.Id, out var t) && t.DropLevel <= itemLevel && d.MinLevel <= itemLevel).Select(d => (types[d.Id], d))]);
 
-    /// <summary>One currency item by <see cref="Currency"/>'s weights, the rare ones × (1 + rarity / 100).</summary>
-    public static Item? RollCurrency(IReadOnlyDictionary<string, Poe2Items.ItemType> types, int itemLevel, int rarity, Random random, bool recorded = false)
+    /// <summary>One currency item by <see cref="Currency"/>'s weights, the rare ones × (1 + rarity / 100), or by <paramref name="counted"/> as it is.</summary>
+    public static Item? RollCurrency(IReadOnlyDictionary<string, Poe2Items.ItemType> types, int itemLevel, int rarity, Random random,
+        IReadOnlyDictionary<string, double>? counted = null)
     {
         var table = CurrencyAt(types, itemLevel);
         if (table.Count == 0) return null;
         double boost = Math.Max(0, 1 + rarity / 100.0);
-        double Weight(CurrencyDrop d) => recorded && d.Id == TransmutationShard ? 0 : d.Weight * (d.Rare ? boost : 1);
+        double Weight(CurrencyDrop d) => counted is not null ? counted.GetValueOrDefault(d.Id) : d.Weight * (d.Rare ? boost : 1);
         double pick = random.NextDouble() * table.Sum(e => Weight(e.Drop));
         foreach (var (type, drop) in table)
         {

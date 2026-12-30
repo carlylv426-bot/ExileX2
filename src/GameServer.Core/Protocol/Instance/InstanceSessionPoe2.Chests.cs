@@ -232,7 +232,9 @@ public sealed partial class InstanceSessionPoe2
     // magic chest guarantees a magic item, a rare one a rare item; 0.2.0g). The count is ours, PoE2-like: Chests.dat's
     // `_6` (urn 1, basket 4, chest 10, strongbox 10-20) read as an item count gave far too much loot (live 2026-11-29), so
     // it is not used for the count. A breakable: one item at BreakableDropPercent, gold at BreakableGoldPercent. A
-    // normal chest 1-2 items, a magic one 2-3 (one magic), a rare one 2-4 (one rare); gold at ChestGoldPercent.
+    // normal chest 1-2 items, a magic one 2-3 (one magic), a rare one 2-4 (one rare); gold at ChestGoldPercent. Up to
+    // Poe2Drops.RecordedToLevel a chest's items and gold are as many as recorded (Poe2Drops.RecordedChest) instead. A breakable whose
+    // Chests row has a count of 0 (the "Empty" urns and jugs, the burning ones) gives nothing: 72 of 72.
     public static int ChestItemCount(ChestObjectPoe2 chest, Random random) =>
         chest.Breakable ? (random.Next(100) < BreakableDropPercent ? 1 : 0)
         : chest.Rarity switch { 1 => random.Next(2, 4), 2 => random.Next(2, 5), _ => random.Next(1, 3) };
@@ -248,8 +250,17 @@ public sealed partial class InstanceSessionPoe2
         var context = new Poe2DropContext(ChestLevel, rarity, Source: Poe2DropSource.Chest,
             ItemRarity: Poe2ItemFind.Together(1, chest.ItemRarity, MapRun?.ItemRarity ?? 0));
         LastChestDrop = context;
+        if (chest is { Breakable: true, Drops: 0 }) return [];
+        var tables = new Poe2DropTables(_itemTypes, _gemTable, _modTable, Uniques);
+        if (Poe2Drops.RecordedAt(context) && chest.TypePath.Contains("/GoldPile", StringComparison.Ordinal))
+            return Poe2Drops.GoldHeap(tables, context, chest.TypePath.Contains("HighStacks", StringComparison.Ordinal), _random);
+        if (Poe2Drops.RecordedAt(context) && !chest.Breakable)
+        {
+            var (items, gold) = Poe2Drops.RecordedChest(rarity, _random);
+            return Poe2Drops.RollItems(tables, context, items, 100, _random, gold);
+        }
         int count = ChestItemCount(chest, _random);
-        return Poe2Drops.RollItems(new Poe2DropTables(_itemTypes, _gemTable, _modTable, Uniques), context, count,
+        return Poe2Drops.RollItems(tables, context, count,
             chest.Breakable ? BreakableGoldPercent : ChestGoldPercent, _random);
     }
 }

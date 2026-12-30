@@ -8439,8 +8439,8 @@
     "test": "BossesLateScriptsPoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Documented all 9 totems of Tavakai's second arena (1 KaruiCaptainBossTukohamaTotem + 8 KaruiCaptainBossGodTotem with skill_visuals_active and current_phase states) with exact cells on generated G4_11_2 seeds 1 and 2, confirmed god/skill mappings (0 Tukohama, 1 Arohongui, 3 Kitava, 6 Tawhoa) and unknown server-only mappings (2,4,5,7,8), plus smallest standalone buildable slice in PORTING-POE2.md and Poe2BossesLate.TavakaiTotems; verified in BossesLateScriptsPoe2Tests."
   },
   {
     "id": "BOSS-55",

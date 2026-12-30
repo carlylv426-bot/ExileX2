@@ -105,7 +105,7 @@ def broken_asset_chains(roots_by_key, max_hops=4):
                 bad_fx_files.add(pl)
             refs = []
             for ref in ASSET_REF_RE.findall(t):
-                ref = ref.replace("\\", "/")
+                ref = re.sub(r"/+", "/", ref.replace("\\", "/"))
                 refs.append(ref)
                 rl = ref.lower()
                 if rl.endswith(".dds"):
@@ -271,8 +271,7 @@ def main():
     visual_rows = dat.table("ItemVisualIdentity")
     identities = [r.get("HASH16") or 0 for r in visual_rows]
     non_poe2_worn = {}
-    non_poe2_weapon_skins = {}
-    non_poe2_weapon_effects = {}
+    non_poe2_asset_roots = {}
     eff_rows = dat.table("ItemVisualEffect")
     effects = [r.get("HASH16") or 0 for r in eff_rows]
 
@@ -307,24 +306,22 @@ def main():
                 entry["unsupported"] = True
                 armor_unsupported += 1
         elif not poe2_native:
+            roots = []
             if r["VisualIdentity"] is not None:
                 vrow = visual_rows[r["VisualIdentity"]]
-                if WEAPON_SKIN_GROUP in groups:
-                    wpaths = [x for val in vrow.values() for x in (val if isinstance(val, list) else [val])
-                              if isinstance(x, str) and x.endswith((".ao", ".sm"))]
-                    if wpaths:
-                        non_poe2_weapon_skins[h] = wpaths
-                else:
+                if WEAPON_SKIN_GROUP not in groups:
                     non_poe2_worn[h] = vrow
-            if r["VisualEffect"] is not None and WEAPON_EFFECT_GROUP in groups:
+                roots.extend(x for val in vrow.values() for x in (val if isinstance(val, list) else [val])
+                             if isinstance(x, str) and x.endswith((".ao", ".sm", ".epk", ".pet")))
+            if r["VisualEffect"] is not None:
                 erow = eff_rows[r["VisualEffect"]]
-                epaths = [v for v in erow.values() if isinstance(v, str) and v.endswith((".epk", ".pet", ".ao"))]
-                if epaths:
-                    non_poe2_weapon_effects[h] = epaths
+                roots.extend(v for v in erow.values() if isinstance(v, str) and v.endswith((".epk", ".pet", ".ao", ".sm")))
+            if roots:
+                non_poe2_asset_roots[h] = list(dict.fromkeys(roots))
 
     unconverted_other = unconverted(non_poe2_worn)
-    broken_weapons = broken_asset_chains(non_poe2_weapon_skins, max_hops=3) | broken_asset_chains(non_poe2_weapon_effects, max_hops=3)
-    for h in unconverted_other | broken_weapons:
+    broken_non_poe2_ive = broken_asset_chains(non_poe2_asset_roots, max_hops=4)
+    for h in unconverted_other | broken_non_poe2_ive:
         looks[h]["unsupported"] = True
 
     sprites = ui_sprites()
@@ -432,7 +429,7 @@ def main():
                        "sharedTimers": len(m["shared_timers"] or [])}
         if not mtx_by_hash[h].get("_20") and m["animated_object"]:
             non_poe2_pet_roots[h] = [m["animated_object"]]
-    broken_pets = broken_asset_chains(non_poe2_pet_roots, max_hops=3)
+    broken_pets = broken_asset_chains(non_poe2_pet_roots, max_hops=4)
     for h in broken_pets:
         looks[h]["unsupported"] = True
 

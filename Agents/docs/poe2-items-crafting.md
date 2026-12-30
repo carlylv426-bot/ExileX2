@@ -509,7 +509,7 @@ check) and never requested (live 2026-12-25). Spells have no weapon requirement 
 On by default (`Game_POE2_ALL_STASH_TABS=0` turns it off; the real game sells the tabs): on entering an area an account gets one tab of each kind it has
 none of, free: Currency, Essence, Delirium, Ritual, Augment, Abyss, Expedition, Fragment, Breach, Map, Unique, Quad and Premium
 (`InstanceStashTabsPoe2.EveryKind`). They go to the end of the list, so no item moves, and are saved as bought tabs, so the next
-entry adds nothing and they stay when the switch is off. A kind whose slots or sub-stashes the data lacks is left out
+entry adds nothing and they stay when the switch is off. Their names are ours (`GivenName`: "Augment" and "Premium", else the StashType). A kind whose slots or sub-stashes the data lacks is left out
 (`CanStore`). The Flask, Gem and Relic tabs are not given: `stash-layouts.json` has no slots for them.
 
 ## Switch

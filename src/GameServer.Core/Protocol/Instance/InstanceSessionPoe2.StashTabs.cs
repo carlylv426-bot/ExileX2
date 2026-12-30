@@ -62,7 +62,7 @@ public sealed partial class InstanceSessionPoe2
         {
             if (_stashTabs.Count >= InstanceStashTabsPoe2.MaxTabs) break;
             if (!owned.Contains(type) && InstanceStashTabsPoe2.CanStore(_stashLayouts, type))
-                AppendStashTab(new(type, InstanceStashTabsPoe2.DefaultName(_stashLayouts, type, _stashTabs.Count)));
+                AppendStashTab(new(type, InstanceStashTabsPoe2.GivenName(_stashLayouts, type, _stashTabs.Count)));
         }
         if (_stashTabs.Count > before) SaveStashSettings();
     }

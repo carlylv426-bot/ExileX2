@@ -141,6 +141,8 @@ public class StashTabsPoe2Tests
         var session = InWorld(70, saves, allTabs: true);
         // Not the Unique and Map tabs, whose sub-stashes these layouts lack, nor the Gem and Relic tabs, which have no slots.
         Assert.Equal([3, 23, 9, 7, 1], session.BoughtStashTabs.Select(t => (int)t.Type));
+        Assert.Equal("Premium", session.BoughtStashTabs[^1].Name);   // not its number
+        Assert.Equal("Augment", InstanceStashTabsPoe2.GivenName(Layouts, InstanceStashTabsPoe2.SocketableStash, 9));
         Assert.Equal(InstanceStashPoe2.TabCount + 5, session.StashTabCount);
         var (tabs, points) = Assert.Single(saves.Tabs);
         Assert.Equal(session.BoughtStashTabs, tabs);

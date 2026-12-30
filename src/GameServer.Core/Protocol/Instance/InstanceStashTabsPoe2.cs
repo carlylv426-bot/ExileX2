@@ -62,6 +62,11 @@ public static class InstanceStashTabsPoe2
             ? type switch { CurrencyStash => "Currency", QuadStash => "Quad", _ => $"{index + 1}" }
             : id.EndsWith("Stash", StringComparison.Ordinal) && id.Length > 5 ? id[..^5] : id;
 
+    /// <summary>The name of a tab given by Game_POE2_ALL_STASH_TABS: as <see cref="DefaultName"/>, but the kind's own word where that
+    /// would be the data's "Socketable" or a bare number. Ours; a bought tab keeps its name.</summary>
+    public static string GivenName(Poe2StashLayouts layouts, byte type, int index) =>
+        type switch { SocketableStash => "Augment", PremiumStash => "Premium", _ => DefaultName(layouts, type, index) };
+
     /// <summary>The colour the tab buttons get (the free tabs' brown).</summary>
     public const byte R = 0x7c, G = 0x54, B = 0x36;
 

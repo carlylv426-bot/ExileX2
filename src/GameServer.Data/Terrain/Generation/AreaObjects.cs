@@ -215,7 +215,7 @@ public static class AreaObjects
                     float angle = code is >= 4 and < 8 ? MathF.PI * 2 - d.Angle : d.Angle;
                     angle = (angle + (code & 3) * (MathF.PI / 2)) % (MathF.PI * 2);
                     var waypoint = new PlacedTileObject(d.Type, d.Model, room.X * 23 + cx, room.Y * 23 + cy, angle,
-                        d.FixedHeight ?? float.NaN, code);
+                        room.Fixed(d) ?? float.NaN, code);
                     if (!placed.Contains(waypoint)) placed.Add(waypoint);
                 }
             }

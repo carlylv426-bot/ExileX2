@@ -68,7 +68,7 @@ public sealed record ServerObjectPoe2(string TypePath, int GridX, int GridY, IRe
 
     /// <summary>
     /// The room line's fixed height (world z, negative is up; the .arm line's "has fixed height" field, RoomDoodad
-    /// FixedHeight), or null to stand on the terrain. The Grelwood's Hooded One in the Tree of Souls is the line
+    /// FixedHeight, from its room's floor: RoomFloors), or null to stand on the terrain. The Grelwood's Hooded One in the Tree of Souls is the line
     /// <c>73 56 … 0 1 1 -192 1 "…/hoodedmentor.ao" "…/HoodedMentorOldForestInTree"</c> of
     /// <c>1_4/Rooms/tree_of_souls.arm</c>: bound 192 units up the trunk, where his idle_tree_01 pose belongs; without
     /// it he stood on the ground by the waypoint (live 2026-12-01).

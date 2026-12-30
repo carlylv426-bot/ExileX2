@@ -383,7 +383,7 @@ sealed class Fill(TerrainCache files, LevelRandom rng, TileGrid grid, int offset
                 TilePlaced?.Invoke(p.Tile, p.Orientation, bx, by);
             }
         var (rw, rh) = Orientation.Size(o, room.Width, room.Height);
-        rooms.Add(new PlacedRoom(room, x + offsetX, y + offsetY, rw, rh, [], o));
+        rooms.Add(new PlacedRoom(room, x + offsetX, y + offsetY, rw, rh, [], o) { Floor = h0 });
         // 0x141ffbd70: the room's own inner vertex grounds (the .arm's), turned with it, before the fill ground.
         if (room.VertexGrounds.Length > 0)
             for (int v = 1; v < room.Height; v++)

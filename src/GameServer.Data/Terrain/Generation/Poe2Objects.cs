@@ -6,7 +6,7 @@ namespace GameServer.Data.Terrain.Generation;
 /// <summary>A server object of a generated PoE2 level, as scripts/walkmaps/poe2-walkmap.js captures it
 /// (data/walkability/&lt;area&gt;_seed&lt;seed&gt;.objects.json): its object type (without a monster line's level suffix), model
 /// (.ao), the .arm room whose line placed it (null for a tile object), grid cell and angle (radians). <paramref name="Height"/>
-/// is the room line's fixed height (world z, negative is up; <see cref="RoomDoodad.FixedHeight"/>), null for none; a
+/// is the room line's fixed height (world z, negative is up; <see cref="RoomFloors.Fixed"/>), null for none; a
 /// capture does not record it. <paramref name="Way"/> is the graph description an area transition serves
 /// (<see cref="Poe2Transitions"/>), <paramref name="Target"/> the telepad cell an open "teleportN" leads to,
 /// <paramref name="OpenFlag"/> and <paramref name="Scripted"/> when a transition is open (<see cref="Poe2Transitions.Opening"/>).</summary>
@@ -104,7 +104,7 @@ public static class Poe2Objects
                     var (cx, cy) = Orientation.Map(code, (int)d.X, (int)d.Y, room.Room.Width * 23, room.Room.Height * 23);
                     float angle = code >= 4 ? MathF.PI * 2 - d.Angle : d.Angle;
                     angle = (angle + (code & 3) * (MathF.PI / 2)) % (MathF.PI * 2);
-                    placed.Add((new PlacedTileObject(d.Type, d.Model, room.X * 23 + cx, room.Y * 23 + cy, angle, d.FixedHeight ?? float.NaN, code,
+                    placed.Add((new PlacedTileObject(d.Type, d.Model, room.X * 23 + cx, room.Y * 23 + cy, angle, room.Fixed(d) ?? float.NaN, code,
                         d.Transition) { Pose = Poe2Pose.Placed(code, d.Pose) }, room.Room.Path, ways.GetValueOrDefault(line)));
                 }
             }

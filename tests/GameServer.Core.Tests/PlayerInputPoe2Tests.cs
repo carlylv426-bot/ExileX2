@@ -35,8 +35,8 @@ public class PlayerInputPoe2Tests
         byte[] mouse = player.Blob(), pad = (player with { InputDevice = Gamepad }).Blob();
         Assert.Equal(mouse.Length, pad.Length);
         var changed = Enumerable.Range(0, pad.Length).Where(i => pad[i] != mouse[i]).ToArray();
-        // name 4, class 1, experience 4, 12, 8, two empty flag sets 4, then 11 bytes before it.
-        Assert.Equal(PlayerObjectPoe2.PlayerOffset + 44, Assert.Single(changed));
+        // name 4, class 1, experience 4, 12, 8, two empty flag sets 4, then 12 bytes before it (0x1420f4dc5: the flags, one more, the device).
+        Assert.Equal(PlayerObjectPoe2.PlayerOffset + 45, Assert.Single(changed));
         Assert.Equal((0, Gamepad), (mouse[changed[0]], pad[changed[0]]));
     }
 

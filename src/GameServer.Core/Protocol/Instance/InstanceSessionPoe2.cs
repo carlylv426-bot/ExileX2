@@ -433,6 +433,8 @@ public sealed partial class InstanceSessionPoe2
         // Nor does one riding a lift (InstanceSessionPoe2.Lifts.cs).
         if (InWorld && RidingLift && (InstanceMovementPoe2.ReadDirectionMove(message, out _) is not null ||
             InstanceSkillsPoe2.ReadUseSkill(message, out _) is not null)) return [];
+        // Nor one lying washed ashore, whose first act is to stand up (InstanceSessionPoe2.WashedUp.cs).
+        if (InWorld && WashedUpInput(message, now) is { } standsUp) return standsUp;
         if (InWorld) NoteFirstAct(message);
         if (InWorld && ReadWalkRecord(message, now)) return [];   // InstanceSessionPoe2.WalkRecords.cs
         if (InWorld && _playerLife > 0 && InstanceSkillsPoe2.ReadUseSkill(message, out _) is not null && ReturnToOpenGround(now) is { } returned)
@@ -1505,6 +1507,7 @@ public sealed partial class InstanceSessionPoe2
         sent.AddRange(FarrowTick(now));         // the scene of the Deserted Post
         sent.AddRange(UseDropTick(now));        // the Water Goddess' Essence, once she has burned
         sent.AddRange(BeastEndTick(now));
+        sent.AddRange(StandUpTick(now));
         sent.AddRange(ArrivalTick(now));
         sent.AddRange(DelayedRefreshTick(now));
         sent.AddRange(DelayedFlagTick(now));    // the flags a dialogue script sets after a Delay

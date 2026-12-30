@@ -262,6 +262,60 @@ public class ShopServicesPoe2Tests
         }
     }
 
+    // A rename is part of the transaction it is made in: what fails there takes back both moves, the save's own and the one of the
+    // save that lay under the new name.
+    [Fact]
+    public void A_rename_undone_with_its_transaction_leaves_both_saves_and_sets_none_aside()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), $"svc-undone-{Guid.NewGuid():N}"), file = Path.Combine(folder, "saves.db");
+        var db = new SaveDatabase(file);
+        try
+        {
+            var accounts = new AccountService(new SqliteAccountStore(db));
+            var account = accounts.Register("RenameAccount", "pw1234").Value!;
+            var c = accounts.CreateCharacter(account.Id, "Before", CharacterClass.Witch).Value!;
+            foreach (string name in new[] { "Gone", "Before", "After" }) db.Put(SaveDatabase.Table.Characters, name, $"{{\"of\":\"{name}\"}}");
+            Assert.True(db.SetAside("Gone"));
+            void Reopen()
+            {
+                db.Dispose();
+                db = new SaveDatabase(file);
+                accounts = new AccountService(new SqliteAccountStore(db));
+            }
+
+            Assert.Throws<IOException>(() => db.Atomically(() =>
+            {
+                Assert.True(accounts.RenameCharacter(account.Id, "Before", "After").Ok);
+                Assert.Equal("{\"of\":\"Before\"}", db.Get(SaveDatabase.Table.Characters, "After"));   // moved, until the rest fails
+                throw new IOException("the disk is full");
+            }));
+            Reopen();
+            Assert.Equal((c.Id, null), (accounts.FindCharacter("Before")!.Id, accounts.FindCharacter("After")));
+            foreach (string name in new[] { "Before", "After" }) Assert.Equal($"{{\"of\":\"{name}\"}}", db.Get(SaveDatabase.Table.Characters, name));
+            Assert.Equal(["{\"of\":\"Gone\"}"], SetAsideIn(file));
+
+            Assert.True(accounts.RenameCharacter(account.Id, "Before", "After").Ok);
+            Reopen();
+            Assert.Equal((null, c.Id), (accounts.FindCharacter("Before"), accounts.FindCharacter("After")!.Id));
+            Assert.Equal("{\"of\":\"Before\"}", db.Get(SaveDatabase.Table.Characters, "After"));
+            Assert.Null(db.Get(SaveDatabase.Table.Characters, "Before"));
+            Assert.Equal(["{\"of\":\"Gone\"}", "{\"of\":\"After\"}"], SetAsideIn(file));
+        }
+        finally { db.Dispose(); Directory.Delete(folder, recursive: true); }
+    }
+
+    static List<string> SetAsideIn(string file)
+    {
+        using var db = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={file};Pooling=False");
+        db.Open();
+        using var read = db.CreateCommand();
+        read.CommandText = "SELECT save FROM deleted_characters ORDER BY rowid";
+        using var rows = read.ExecuteReader();
+        var saves = new List<string>();
+        while (rows.Read()) saves.Add(rows.GetString(0));
+        return saves;
+    }
+
     [Fact]
     public void A_bought_slot_lets_one_more_character_be_made_and_is_kept_once()
     {

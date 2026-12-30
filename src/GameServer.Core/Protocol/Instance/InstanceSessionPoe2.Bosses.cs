@@ -489,6 +489,7 @@ public sealed partial class InstanceSessionPoe2
         b.Opening = BossWebMovesPoe2.Enabled && b.Script.Opens is { } opens && b.Script.Phases is [var first, ..] ? first.Moves.FirstOrDefault(m => m.Effect == opens) : null;
         var ctx = Context(i);
         if (s.Walk.Stop(now) is { } stop) yield return SendWalk(MonsterId(i), s.Walk, stop, now);
+        foreach (var m in DrawBoss(i, ctx)) yield return m;
         // BossBase.ot's introsequence: a boss created in a stance of its own (MonsterVarieties Stance: Beira's "stance2",
         // whose ACT block holds only her pre-emerge Idle) "does change to stance1 when a proximity trigger is
         // triggered": the ChangeToStance1 basic action its .ot declares (HagBoss.ot).

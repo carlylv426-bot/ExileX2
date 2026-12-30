@@ -103,13 +103,7 @@ public sealed partial class InstanceSessionPoe2
             {
                 ushort nextVar = ResolvePortalVariation();
                 if (nextVar != standing.Variation)
-                {
-                    _portal = standing with { Variation = nextVar };
-                    if (!standing.Back && PortalKey is { } key && Poe2TownPortals.Of(key) is { } open)
-                        Poe2TownPortals.Set(key, open with { Variation = nextVar });
-                    CosmeticLog?.Invoke($"portal 0x{_portal.Id:x}: variation {nextVar}");
-                    yield return ListPortal(_portal);
-                }
+                    foreach (var m in ReplaceStandingPortal(standing, nextVar)) yield return m;
             }
         }
         if (SendEquipmentLook)

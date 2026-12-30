@@ -761,15 +761,17 @@ public class CosmeticLooksPoe2Tests : SharedState
     {
         var portalSlot = new Poe2CosmeticLooks.Slot(20, "Portal", null, 16, false);
         const uint PortalA = 0x50101010, PortalB = 0x50202020, BrokenPortal = 0x50303030;
+        const string AoA = "Metadata/Effects/Microtransactions/Town_Portals/ArbiterAshPortal/ArbiterAshPortal.ao";
+        const string AoB = "Metadata/Effects/Microtransactions/Town_Portals/MasqueradePortal/MasqueradePortal.ao";
         var table = new Poe2CosmeticLooks([portalSlot], [
-            new(PortalA, 0, 0, [], [], Portal: 174, Slots: [20]),
-            new(PortalB, 0, 0, [], [], Portal: 253, Slots: [20]),
-            new(BrokenPortal, 0, 0, [], [], Unsupported: true, Portal: 135, Slots: [20]),
+            new(PortalA, 0, 0, [], [], Portal: 261, Slots: [20], PortalAo: AoA),
+            new(PortalB, 0, 0, [], [], Portal: 203, Slots: [20], PortalAo: AoB),
+            new(BrokenPortal, 0, 0, [], [], Unsupported: true, Portal: 54, Slots: [20]),
         ]);
         var shop = new Poe2Microtransactions([
-            new("", 10, PortalA, "Molten Dragon Portal Effect"),
-            new("", 11, PortalB, "Expedition Portal Effect"),
-            new("EternalSyndicatePortal", 12, BrokenPortal, "Eternal Syndicate Portal Effect"),
+            new("", 10, PortalA, "Arbiter of Ash Portal Effect"),
+            new("", 11, PortalB, "Azure Shardbound Portal Effect"),
+            new("ApocalypsePortal", 12, BrokenPortal, "Apocalypse Portal Effect"),
         ]);
 
         string who = "CosmeticPortal" + Guid.NewGuid();
@@ -783,27 +785,59 @@ public class CosmeticLooksPoe2Tests : SharedState
         session.SetUpCosmetics([new(20, PortalA)], null);
         session.Handle(AreaGenerated, 0);
 
-        // Open portal with explicit PortalA (variation 174): 0xb2 carries variation 174 and Open stores 174.
+        // Open portal with explicit PortalA (variation 261): CreateObject already carries AoA in Animated on frame 0
+        // (no default portal2.ao flash), 0xb2 carries variation 261, and Open stores both variation and model.
         session.Handle(Convert.FromHexString("00D000"), 1);
         var sent = new List<byte[]>();
         for (double t = 1; t <= 1.2; t += 0.033) sent.AddRange(session.Tick(t));
         uint portalId = session.TownPortal!.Value.Id;
         ushort camp = Poe2Areas.ById("G1_town")!.Hash;
-        Assert.Contains(sent, m => m.SequenceEqual(TownPortalPoe2.List([new(portalId, camp, who, Variation: 174, Style: 0)])));
-        Assert.Equal((ushort)174, Poe2TownPortals.Of(who)!.Variation);
+        var expectedCreateA = InstanceProtocolPoe2.CreateObject(portalId, InstanceEntities.ObjectTypeHash(PortalObjectPoe2.MetadataPath),
+            new PortalObjectPoe2(203, 200, PortalObjectPoe2.PlayerPortal, Look: PortalObjectPoe2.Opening, Model: AoA).Blob());
+        Assert.Contains(sent, m => m.SequenceEqual(expectedCreateA));
+        Assert.Contains(sent, m => m.SequenceEqual(TownPortalPoe2.List([new(portalId, camp, who, Variation: 261, Style: 0)])));
+        Assert.Equal((ushort)261, Poe2TownPortals.Of(who)!.Variation);
+        Assert.Equal(AoA, Poe2TownPortals.Of(who)!.Model);
 
-        // Switching portal cosmetic live updates the standing portal's 0xb2 variation to 253.
+        // Switching portal cosmetic live cleanly closes & removes the old portal and spawns a fresh one carrying AoB
+        // directly in Animated, with 0xb2 scheduled on the next tick.
         var switched = session.Handle(Pick(20, 12), 2);
-        Assert.Contains(switched, m => m.SequenceEqual(TownPortalPoe2.List([new(portalId, camp, who, Variation: 253, Style: 0)])));
-        Assert.Equal((ushort)253, Poe2TownPortals.Of(who)!.Variation);
+        uint nextPortalId = session.TownPortal!.Value.Id;
+        Assert.NotEqual(portalId, nextPortalId);
+        Assert.Contains(switched, m => m.SequenceEqual(TownPortalPoe2.List([new(portalId, 0)])));
+        Assert.Contains(switched, m => m.SequenceEqual(InstanceProtocolPoe2.RemoveObject(portalId)));
+        var expectedCreateB = InstanceProtocolPoe2.CreateObject(nextPortalId, InstanceEntities.ObjectTypeHash(PortalObjectPoe2.MetadataPath),
+            new PortalObjectPoe2(203, 200, PortalObjectPoe2.PlayerPortal, Look: PortalObjectPoe2.Opening, Model: AoB).Blob());
+        Assert.Contains(switched, m => m.SequenceEqual(expectedCreateB));
+        var afterSwap = new List<byte[]>();
+        for (double t = 2.033; t <= 2.2; t += 0.033) afterSwap.AddRange(session.Tick(t));
+        Assert.Contains(afterSwap, m => m.SequenceEqual(TownPortalPoe2.List([new(nextPortalId, camp, who, Variation: 203, Style: 0)])));
+        Assert.Equal((ushort)203, Poe2TownPortals.Of(who)!.Variation);
+        Assert.Equal(AoB, Poe2TownPortals.Of(who)!.Model);
 
-        // Random Portal mode 1 picks only from supported owned portals (174 or 253, never broken 135) and stays sticky.
+        // Town return portal also spawns with AoB directly in Animated on entry (zero default-portal flash in town).
+        var townSession = new InstanceSessionPoe2(new PlayerObjectPoe2(200, 200, 100), walkSpeed: 10,
+            area: Poe2Areas.ById("G1_town"), random: new Random(7))
+        {
+            TownPortalOn = true, PortalCharacter = who, PortalInstance = 10, TownPortalSpot = (280, 250, 0.5f),
+            CosmeticSlotRules = table, CosmeticLooks = table,
+        };
+        townSession.Handle(AreaGenerated, 0);
+        var townEntered = new List<byte[]>();
+        for (double t = 0; t <= 0.2; t += 0.033) townEntered.AddRange(townSession.Tick(t));
+        uint backId = townSession.TownPortal!.Value.Id;
+        var expectedBack = InstanceProtocolPoe2.CreateObject(backId, InstanceEntities.ObjectTypeHash(PortalObjectPoe2.MetadataPath),
+            new PortalObjectPoe2(280, 250, PortalObjectPoe2.PlayerPortal, 0.5f, Look: PortalObjectPoe2.Standing, Model: AoB).Blob());
+        Assert.Contains(townEntered, m => m.SequenceEqual(expectedBack));
+
+        // Random Portal mode 1 picks only from supported owned portals (261 or 203, never unported 54) and stays sticky.
         var pickedRandom = new LoginWriter().U16(InstanceShopPoe2.PickCosmeticId).U8(0).U8(20).U32(0).U8(Poe2CosmeticLooks.RandomPortalOne).ToArray();
         session.Handle(pickedRandom, 3);
         ushort v1 = table.PortalVariation([(20, 0, Poe2CosmeticLooks.RandomPortalOne)], [PortalA, PortalB, BrokenPortal], new Random(1));
-        Assert.True(v1 is 174 or 253);
+        Assert.True(v1 is 261 or 203);
         ushort v2 = table.PortalVariation([(20, 0, Poe2CosmeticLooks.RandomPortalOne)], [PortalA, PortalB, BrokenPortal], new Random(99), stickyRandom: v1);
         Assert.Equal(v1, v2);
+        Assert.Null(table.PortalAo(54));
         Poe2TownPortals.Close(who);
     }
 

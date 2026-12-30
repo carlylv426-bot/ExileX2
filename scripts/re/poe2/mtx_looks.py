@@ -229,7 +229,9 @@ def main():
             look["unsupported"] = True
 
     # Portals (MicrotransactionPortalVariations, slot 20): keyed by Id (1..320), not row index.
-    # Mark assetless or missing-AO portals unsupported so they never silently fall back to the default portal.
+    # Only PoE2-native portals (MtxTypes._20 == True) with an existing AOFile are supported: unported PoE1 portals use
+    # legacy non-PBR materials / removed *Old.fxgraph shaders / missing textures that glitch and shimmer in PoE2.
+    # Also export portalAo so PortalObjectPoe2 spawns directly with the cosmetic .ao on frame 0 (no default-portal flash).
     pv_rows = dat.table("MicrotransactionPortalVariations")
     portal_aos = sorted({p for r in pv_rows for p in (r.get("AOFile"), r.get("MapAOFile")) if p})
     if portal_aos:
@@ -244,10 +246,14 @@ def main():
         look = looks.setdefault(h, {"hash": h, "visual": 0, "effect": 0, "groups": [], "stats": []})
         look["portal"] = pid
         portals_count += 1
-        ao_ok = any(p and os.path.exists(dat.cached(p)) for p in (r.get("AOFile"), r.get("MapAOFile")))
-        if not ao_ok:
+        poe2_native = bool(mtx_by_hash[h].get("_20"))
+        ao = r.get("AOFile") or r.get("MapAOFile") or ""
+        ao_ok = bool(ao) and os.path.exists(dat.cached(ao))
+        if not poe2_native or not ao_ok:
             look["unsupported"] = True
             portals_unsupported += 1
+        else:
+            look["portalAo"] = ao
 
     # Cursors (slot 23) and Merchant Page Tab (slot 61): record their entries so slot rules apply to them too.
     for table_name, col in (("MicrotransactionCursorVariations", "MtxTypeGameSpecific"),

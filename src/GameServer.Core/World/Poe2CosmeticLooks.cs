@@ -64,17 +64,25 @@ public sealed class Poe2CosmeticLooks
     public sealed record Look(uint Hash, ushort Visual, ushort Effect, IReadOnlyList<int> Groups,
         IReadOnlyList<(uint Key, int Value)> Stats, PetType? Pet = null, bool Unsupported = false,
         ushort SocialFrame = 0, ushort Portrait = 0, ushort Portal = 0,
-        IReadOnlyList<byte>? Slots = null, IReadOnlyList<byte>? Characters = null, IReadOnlyList<byte>? ItemClasses = null);
+        IReadOnlyList<byte>? Slots = null, IReadOnlyList<byte>? Characters = null, IReadOnlyList<byte>? ItemClasses = null,
+        string? PortalAo = null);
 
     readonly Dictionary<byte, Slot> _slots;
     readonly Dictionary<uint, Look> _looks;
+    readonly Dictionary<ushort, string> _portalAos;
 
     public Poe2CosmeticLooks(IEnumerable<Slot> slots, IEnumerable<Look> looks)
     {
         _slots = [];
         foreach (var s in slots) _slots.TryAdd(s.Id, s);
         _looks = [];
-        foreach (var l in looks) _looks.TryAdd(l.Hash, l);
+        _portalAos = [];
+        foreach (var l in looks)
+        {
+            _looks.TryAdd(l.Hash, l);
+            if (!l.Unsupported && l.Portal != 0 && !string.IsNullOrEmpty(l.PortalAo))
+                _portalAos.TryAdd(l.Portal, l.PortalAo);
+        }
     }
 
     public static readonly Poe2CosmeticLooks Empty = new([], []);
@@ -237,6 +245,10 @@ public sealed class Poe2CosmeticLooks
         return 0;
     }
 
+    /// <summary>The <c>MicrotransactionPortalVariations.AOFile</c> for a supported portal variation Id, or null for the
+    /// default portal.</summary>
+    public string? PortalAo(ushort variation) => variation != 0 ? _portalAos.GetValueOrDefault(variation) : null;
+
     /// <summary>The cosmetic-only visual slots the worn cosmetics fill (what <see cref="Dress"/> adds a record for).</summary>
     public IReadOnlySet<byte> CosmeticSlotsFilled(IEnumerable<(byte Slot, uint Hash)> worn, byte? classRow = null)
     {
@@ -302,6 +314,7 @@ public sealed class Poe2CosmeticLooks
             (ushort)(l.TryGetProperty("portal", out var pv) ? pv.GetInt32() : 0),
             l.TryGetProperty("slots", out var sl) ? [.. sl.EnumerateArray().Select(x => (byte)x.GetInt32())] : null,
             l.TryGetProperty("characters", out var ch) ? [.. ch.EnumerateArray().Select(x => (byte)x.GetInt32())] : null,
-            l.TryGetProperty("itemClasses", out var ic) ? [.. ic.EnumerateArray().Select(x => (byte)x.GetInt32())] : null);
+            l.TryGetProperty("itemClasses", out var ic) ? [.. ic.EnumerateArray().Select(x => (byte)x.GetInt32())] : null,
+            l.TryGetProperty("portalAo", out var pao) && pao.ValueKind == JsonValueKind.String ? pao.GetString() : null);
     }
 }

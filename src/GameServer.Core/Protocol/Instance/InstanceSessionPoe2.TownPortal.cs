@@ -62,7 +62,8 @@ public sealed partial class InstanceSessionPoe2
     public const int PortalReach = 2;
 
     // A portal back holds the open portal it was shown for.
-    private sealed record StandingPortal(uint Id, int X, int Y, ushort LeadsTo, bool Back, Poe2TownPortals.Open? Open = null, ushort Variation = 0);
+    private sealed record StandingPortal(uint Id, int X, int Y, ushort LeadsTo, bool Back, Poe2TownPortals.Open? Open = null,
+        ushort Variation = 0, string? Model = null, float Rotation = 0);
 
     private StandingPortal? _portal;
     private double? _portalContactAt;
@@ -183,18 +184,18 @@ public sealed partial class InstanceSessionPoe2
     {
         if (Poe2TownPortals.Of(PortalKey) is not { } open || _area is null) yield break;
         StandingPortal p;
+        string? model = open.Model ?? PortalModel(open.Variation);
         if (open.Area == _area.Hash && open.Instance == PortalInstance && !_area.Town)
-            p = new(NewObjectId(), open.X, open.Y, open.Town, Back: false, Variation: open.Variation);
+            p = new(NewObjectId(), open.X, open.Y, open.Town, Back: false, Variation: open.Variation, Model: model);
         else if (open.Town == _area.Hash && TownPortalSpot is { } spot)
-            p = new(NewObjectId(), spot.X, spot.Y, open.Area, Back: true, open, Variation: open.Variation);
+            p = new(NewObjectId(), spot.X, spot.Y, open.Area, Back: true, open, Variation: open.Variation, Model: model, Rotation: spot.Rotation);
         else yield break;
         _portal = p;
-        float rotation = p.Back && TownPortalSpot is { } s ? s.Rotation : 0;
         PortalLog?.Invoke($"{(p.Back ? "the portal back" : "the town portal")} 0x{p.Id:x} stands at ({p.X}, {p.Y}), to 0x{p.LeadsTo:x4}"
             + (p.Variation != 0 ? $", variation {p.Variation}" : ""));
         yield return ListPortal(p);   // before its create: it shows idle, not opening
         yield return InstanceProtocolPoe2.CreateObject(p.Id, InstanceEntities.ObjectTypeHash(PortalObjectPoe2.MetadataPath),
-            new PortalObjectPoe2(p.X, p.Y, TownPortalType, rotation).Blob());
+            new PortalObjectPoe2(p.X, p.Y, TownPortalType, p.Rotation, Model: p.Model).Blob());
         ScheduleBehindThis(() => _portal == p ? [ListPortal(p)] : []);
     }
 
@@ -212,19 +213,48 @@ public sealed partial class InstanceSessionPoe2
         var (px, py) = Walk.Cell(now);
         var (x, y) = _walkable is { } walkable && !walkable(px + 3, py) ? (px, py) : (px + 3, py);
         ushort variation = ResolvePortalVariation();
-        var p = new StandingPortal(NewObjectId(), x, y, town.Hash, Back: false, Variation: variation);
+        string? model = PortalModel(variation);
+        var p = new StandingPortal(NewObjectId(), x, y, town.Hash, Back: false, Variation: variation, Model: model);
         _portal = p;
         Poe2TownPortals.Set(key, new(_area.Hash, PortalInstance, x, y, town.Hash)
         {
             FromMap = MapRun is null ? null : new(MapRun),
             Variation = variation,
+            Model = model,
         });
         PortalLog?.Invoke($"town portal 0x{p.Id:x} opens at ({x}, {y}) of {_area.Id} instance {PortalInstance}, to {town.Id}"
             + (variation != 0 ? $", variation {variation}" : ""));
         yield return InstanceProtocolPoe2.CreateObject(p.Id, InstanceEntities.ObjectTypeHash(PortalObjectPoe2.MetadataPath),
-            new PortalObjectPoe2(x, y, TownPortalType, Look: PortalObjectPoe2.Opening).Blob());
+            new PortalObjectPoe2(x, y, TownPortalType, Look: PortalObjectPoe2.Opening, Model: model).Blob());
         ScheduleBehindThis(() => _portal == p ? [ListPortal(p)] : []);
     }
+
+    // Live swap of a standing portal's cosmetic: remove the old object and spawn a fresh one with the new .ao directly on
+    // frame 0 so previous AttachedAnimatedObject / RenderPasses / particle effects never bleed onto the new portal.
+    private IEnumerable<byte[]> ReplaceStandingPortal(StandingPortal standing, ushort nextVar)
+    {
+        string? nextModel = PortalModel(nextVar);
+        var open = standing.Open;
+        if (!standing.Back && PortalKey is { } key && Poe2TownPortals.Of(key) is { } current)
+            Poe2TownPortals.Set(key, current with { Variation = nextVar, Model = nextModel });
+        else if (standing.Back && open is not null && PortalKey is { } backKey && Poe2TownPortals.Of(backKey) == open)
+        {
+            open = open with { Variation = nextVar, Model = nextModel };
+            Poe2TownPortals.Set(backKey, open);
+        }
+        var next = standing with { Id = NewObjectId(), Open = open, Variation = nextVar, Model = nextModel };
+        _portal = next;
+        CosmeticLog?.Invoke($"portal 0x{standing.Id:x} -> 0x{next.Id:x}: variation {nextVar}");
+        yield return TownPortalPoe2.List([new(standing.Id, 0)]);
+        yield return InstanceProtocolPoe2.RemoveObject(standing.Id);
+        byte look = standing.Back ? PortalObjectPoe2.Standing : PortalObjectPoe2.Opening;
+        if (standing.Back) yield return ListPortal(next);
+        yield return InstanceProtocolPoe2.CreateObject(next.Id, InstanceEntities.ObjectTypeHash(PortalObjectPoe2.MetadataPath),
+            new PortalObjectPoe2(next.X, next.Y, TownPortalType, next.Rotation, Look: look, Model: nextModel).Blob());
+        ScheduleBehindThis(() => _portal == next ? [ListPortal(next)] : []);
+    }
+
+    private string? PortalModel(ushort variation) => CosmeticLooks?.PortalAo(variation);
 
     private ushort ResolvePortalVariation()
     {

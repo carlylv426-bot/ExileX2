@@ -37,7 +37,7 @@ that version from Steam into a folder of its own: [how to get it](ClientBuild.md
 Then, or if Steam is in another place, add `--bundles "D:\...\Bundles2"` to step 4.
 
 **Unique items** need one more step after step 4, which loads a page for each of them from a public website. Ask your person, then run
-`python -B scripts/re/poe2/uniques.py`. Without it everything else works.
+`python -B scripts/re/poe2/uniques.py`. Without it the server knows no unique item and more than a dozen tests are red, so do it before you test a change.
 
 ## When a step fails
 

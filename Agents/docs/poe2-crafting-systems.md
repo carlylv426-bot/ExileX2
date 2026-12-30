@@ -277,3 +277,27 @@ Static, build 27491293; not seen with the real client. `VerisiumAnvilPoe2Tests`.
 | Incursion doctor's bench | 0x4b | `Incursion2Crafting`; needs the temple |
 | Brequel, Loreweave, unique exchanges | messages `0x259`, `0x25a` | their encounters are not served |
 | Recombinator | 0x48 | the client's own handler does nothing with it: not in 1.0 |
+
+## Abyssal waystone modifiers (`ATLAS-31`)
+
+Preserved Vertebrae can roll 17 Desecration modifiers (Mods domain 28, spawn tag `map`) on a waystone. `Poe2Waystones.Run` applies their reward and pack-size stats (`Poe2Waystones.ServedStats`); their Abyssal effects are unserved (`Poe2Waystones.AbyssalMissingStats`) and verified by `CurrencyMatrixPoe2Tests.Every_abyssal_waystone_modifier_stat_is_served_or_listed_as_missing`.
+
+| # | Modifier ID | Kind | Served stats (`Poe2Waystones.Run`) | Missing effect stats | Needs |
+|---|---|---|---|---|---|
+| 1 | `MapAbyssalOverrun` | Prefix | `map_map_item_drop_chance_+%_final_from_map`, `map_pack_size_+%_final_from_map` | `map_abyss_overrun_extra_pits`, `map_abyss_overrun_no_monsters`, `map_abyss_num_additional_rare_monsters`, `map_abyss_tower_augment_quantity_+%_final_from_overrun_unique_tablet` | Abyss encounter |
+| 2 | `MapAbyssalAdditionalPits` | Prefix | `map_map_item_drop_chance_+%_final_from_map`, `map_item_drop_rarity_+%_final_from_map` | `map_abyss_overrun_extra_pits` | Abyss encounter |
+| 3 | `MapAbyssalIncreasedAbyssMonsters` | Prefix | `map_map_item_drop_chance_+%_final_from_map`, `map_pack_size_+%_final_from_map` | `map_abyss_monster_spawn_amount_+%` | Abyss encounter |
+| 4 | `MapAbyssalAbyssMonsterExperience` | Prefix | `map_map_item_drop_chance_+%_final_from_map`, `map_pack_size_+%_final_from_map` | `map_abyss_monster_experience_+%` | Abyss encounter |
+| 5 | `MapAbyssCracksAlwaysLeadToDepths` | Prefix | `map_map_item_drop_chance_+%_final_from_map`, `map_item_drop_rarity_+%_final_from_map` | `map_contains_abyss_depths_with_no_boss` | Abyss encounter |
+| 6 | `MapAbyssAlwaysContainsBoss` | Prefix | `map_map_item_drop_chance_+%_final_from_map`, `map_item_drop_rarity_+%_final_from_map` | `map_contains_abyss_boss` | Abyss encounter |
+| 7 | `MapAbyssCracksAllMagicMonsterChance` | Prefix | `map_map_item_drop_chance_+%_final_from_map`, `map_number_of_magic_packs_+%` | `map_abyss_%_chance_path_spawns_at_least_magic_monsters`, `map_abyss_%_chance_chasm_spawns_at_least_magic_monsters` | Abyss encounter |
+| 8 | `MapAbyssDifficultyRewardIncreasePerPit` | Prefix | `map_map_item_drop_chance_+%_final_from_map`, `map_pack_size_+%_final_from_map` | `map_abyss_monsters_enhanced_per_chasm_closed` | Abyss encounter |
+| 9 | `MapAbyssContainsHarvester` | Prefix | `map_map_item_drop_chance_+%_final_from_map`, `map_pack_size_+%_final_from_map` | `map_monster_additional_abyssal_monolithic_slug_packs` | Abyss encounter |
+| 10 | `MapAbyssModManaSiphonGround` | Suffix | `map_map_item_drop_chance_+%_final_from_map`, `map_pack_size_+%_final_from_map` | `map_ground_mana_siphoning`, `map_ground_mana_siphoning_mana_degeneration_per_minute`, `map_ground_mana_siphoning_base_lightning_damage_to_deal_per_minute`, `map_ground_effect_radius`, `map_ground_effect_patches_per_100_tiles` | Ground effect |
+| 11 | `MapAbyssRareMonstersAbyssalModifier` | Prefix | `map_map_item_drop_chance_+%_final_from_map`, `map_number_of_rare_packs_+%` | `map_natural_rare_monsters_have_x_additional_abyssal_modifiers` | Monster stat / rarity modifier (`ATLAS-32`) |
+| 12 | `MapAbyssRareMonstersSoulEater` | Suffix | `map_map_item_drop_chance_+%_final_from_map`, `map_pack_size_+%_final_from_map` | `map_natural_rare_monsters_have_soul_eater`, `map_player_soul_eater_souls_stolen_on_rare_kill` | Monster stat / rarity modifier + player buff |
+| 13 | `MapAbyssGuaranteeRewards` | Prefix | `map_map_item_drop_chance_+%_final_from_map`, `map_number_of_magic_packs_+%`, `map_number_of_rare_packs_+%` | `map_abyss_no_reward_chance_+%` | Abyss encounter |
+| 14 | `MapAbyssVines` | Suffix | `map_pack_size_+%_final_from_map`, `map_map_item_drop_chance_+%_final_from_map` | `map_monster_add_x_grasping_vines_on_hit` | Monster stat + player debuff |
+| 15 | `MapAbyssActionSpeed` | Suffix | `map_item_drop_rarity_+%_final_from_map`, `map_map_item_drop_chance_+%_final_from_map` | `map_player_speed_+%_final_per_recent_skill_use` | Player debuff |
+| 16 | `MapAbyssDamageRotation` | Suffix | `map_number_of_rare_packs_+%`, `map_map_item_drop_chance_+%_final_from_map` | `map_uber_map_player_damage_cycle` | Player debuff |
+| 17 | `MapAbyssMarkedForDeath` | Suffix | `map_pack_size_+%_final_from_map`, `map_item_drop_rarity_+%_final_from_map`, `map_item_drop_quantity_+%`, `map_map_item_drop_chance_+%_final_from_map` | `map_player_death_mark_on_rare_unique_kill_ms` | Player debuff |

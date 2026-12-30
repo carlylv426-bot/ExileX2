@@ -8927,8 +8927,8 @@
     "test": "CurrencyMatrixPoe2Tests",
     "suite": "Gateway",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "PoE2 1.0.1 · Agents/docs/poe2-crafting-systems.md lists all 17 Desecration Abyssal waystone modifiers with served and missing stats and required systems; Poe2Waystones.ServedStats/AbyssalMissingStats verified by CurrencyMatrixPoe2Tests.Every_abyssal_waystone_modifier_stat_is_served_or_listed_as_missing and Abyssal_waystone_stat_classification_is_disjoint_and_rejects_unknown_stats."
   },
   {
     "id": "ATLAS-32",

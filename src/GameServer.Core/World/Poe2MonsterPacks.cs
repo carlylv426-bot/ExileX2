@@ -52,6 +52,20 @@ public static class Poe2MonsterPacks
     /// stand from its centre (cells).</summary>
     public const int ClearOfArrival = 60, ClearOfPacks = 35, PackRadius = 6;
 
+    /// <summary>
+    /// The middle of a pack is at least this far from where the player comes in (cells; env <c>Game_POE2_ENTRY_CLEAR</c>, on unless "0":
+    /// <see cref="ClearOfArrival"/>). Recorded on the official server, 27 to 29 Dec, 1.0.1: in 38 new instances of 15 areas, 23 first entries and 15
+    /// after a death, the nearest pack's middle was 149 to 374 cells away, six of them under 160. An exit has no such ground:
+    /// not measured, <see cref="ClearOfArrival"/> as before.
+    /// </summary>
+    public const int EntryRadius = 150;
+    public static bool ClearOfEntry { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_ENTRY_CLEAR") != "0";
+
+    /// <summary>A room's own pack this near to where she wakes after a death is dead at first sight (cells). Recorded in 11 instances of the Manor
+    /// Ramparts: 2 to 5 magic monsters at 37 to 80 cells, life 0 in their creation, where three lived on the first entry far away. Clearfell's court
+    /// guards at 108 cells lived.</summary>
+    public const int DeadNearWaking = 80;
+
     /// <summary>Whether the packs lie as the official server's do (env <c>Game_POE2_PACK_SPREAD</c>, on unless "0": within <see cref="PackRadius"/>
     /// cells to each side, <see cref="ClearOfPacks"/> from each other).</summary>
     public static bool Spread { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_PACK_SPREAD") != "0";
@@ -160,22 +174,25 @@ public static class Poe2MonsterPacks
     /// pack with a rare (<see cref="Poe2MonsterRarity.Companions"/>); without the list it is left out here.</param>
     /// <param name="monsters">How many monsters the packs have together (<see cref="Poe2MonsterRarity.AreaRules.Monsters"/>): packs are added until
     /// there are as many; 0: by the walkable cells.</param>
+    /// <param name="entry">Where the player comes in: no pack within <see cref="EntryRadius"/>, if at least half the ground is farther (ours,
+    /// for levels smaller than those recorded).</param>
     /// <remarks>Every rule draws the same dice: what One and None leave out is placed like the rest and then taken away, so a
     /// fixed seed has the same packs, rows, members and places under each.</remarks>
     public static List<Poe2Areas.PlacedObject> Place(IReadOnlyList<Pack> packs, Func<int, int, bool> walkable, int width,
         int height, int walkableCells, IReadOnlyList<(int X, int Y)> clear, Random random, List<int>? packOf = null,
         List<Pack>? rows = null, Func<int, int, bool>? keepOut = null, Func<string, int>? sizeOf = null,
-        List<bool>? companions = null, int monsters = 0)
+        List<bool>? companions = null, int monsters = 0, (int X, int Y)? entry = null)
     {
         var placed = new List<Poe2Areas.PlacedObject>();
         if (packs.Count == 0 || width <= 0 || height <= 0) return placed;
+        if (entry is { } e && !MostGroundIsFar(walkable, width, height, e)) entry = null;
         int count = monsters > 0 ? Math.Max(monsters, MinimumPacks) : Math.Clamp(walkableCells / CellsPerPack, MinimumPacks, MaximumPacks), there = 0;
         var centres = new List<(int X, int Y)>();
         var stays = new List<(int Pack, bool Stays, bool Companion)>();
         for (int tries = 0; (monsters > 0 ? there < monsters : centres.Count < count) && tries < count * 400; tries++)
         {
             var c = (X: random.Next(width), Y: random.Next(height));
-            if (!Open(walkable, c, 3) || clear.Any(p => Near(p, c, ClearOfArrival)) || centres.Any(p => Near(p, c, Spread ? SpreadClearOfPacks : ClearOfPacks))
+            if (!Open(walkable, c, 3) || entry is { } door && Within(door, c, EntryRadius) || clear.Any(p => Near(p, c, ClearOfArrival)) || centres.Any(p => Near(p, c, Spread ? SpreadClearOfPacks : ClearOfPacks))
                 || keepOut?.Invoke(c.X, c.Y) == true)
                 continue;
             centres.Add(c);
@@ -209,6 +226,18 @@ public static class Poe2MonsterPacks
         packOf?.AddRange(stays.Where(s => s.Stays).Select(s => s.Pack));
         companions?.AddRange(stays.Where(s => s.Stays).Select(s => s.Companion));
         return [.. placed.Where((_, i) => stays[i].Stays)];
+    }
+
+    private static bool Within((int X, int Y) a, (int X, int Y) b, int cells) =>
+        (long)(a.X - b.X) * (a.X - b.X) + (long)(a.Y - b.Y) * (a.Y - b.Y) < (long)cells * cells;
+
+    private static bool MostGroundIsFar(Func<int, int, bool> walkable, int width, int height, (int X, int Y) entry)
+    {
+        int near = 0, far = 0;
+        for (int y = 0; y < height; y += 4)
+            for (int x = 0; x < width; x += 4)
+                if (walkable(x, y)) { if (Within(entry, (x, y), EntryRadius)) near++; else far++; }
+        return far >= near;
     }
 
     /// <summary>The walk map of what a player who comes in at <paramref name="from"/> reaches on foot and by the

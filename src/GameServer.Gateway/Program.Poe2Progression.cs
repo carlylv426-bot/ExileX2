@@ -35,10 +35,19 @@ partial class Program
         return (visit.Monsters, visit);
     }
 
+    /// <summary>The key of what stands with an instance's monsters (strongboxes, essences, shrines, camps): another one after each death.</summary>
+    internal static string Poe2PopulationKey(string key) => Poe2InstanceMemory.Deaths(key) is > 0 and var deaths ? $"{key}|{deaths}" : key;
+
+    /// <summary>A room's own monsters near where she wakes after a death are dead at first sight (<see cref="Poe2MonsterPacks.DeadNearWaking"/>);
+    /// a boss, a rare and one that waits to emerge are not among those recorded.</summary>
+    internal static IReadOnlyList<Poe2Monster> Poe2DeadNearWaking(IReadOnlyList<Poe2Monster> monsters, int from, (int X, int Y) wakes) =>
+        [.. monsters.Select((m, i) => i >= from && !m.Dormant && m.Emerge is null && m.Object.Rarity is MonsterRarity.Normal or MonsterRarity.Magic
+            && Math.Pow(m.Object.GridX - wakes.X, 2) + Math.Pow(m.Object.GridY - wakes.Y, 2) <= Math.Pow(Poe2MonsterPacks.DeadNearWaking, 2) ? m with { Object = m.Object with { Dead = true } } : m)];
+
     /// <summary>The connection leaves the instance: the monsters it killed and the bosses it beat stay gone in it.</summary>
     internal static void Poe2LeaveInstance(Poe2InstanceMonsters.Visit? visit, InstanceSessionPoe2 session)
     {
         if (visit is null) return;
-        Poe2InstanceMemory.Leave(visit, session.MonsterBeaten, session.FinishedRitualAltars);
+        Poe2InstanceMemory.Leave(visit, session.MonsterBeaten, session.FinishedRitualAltars, session.LeavingByDeath);
     }
 }

@@ -24,6 +24,10 @@ public static class Poe2ProgressionRules
     /// <summary>The share of the current level's experience a death in the endgame loses.</summary>
     public const double DeathPenaltyShare = 0.10;
 
+    /// <summary>All opened chests and all items on the ground stay as they are through a death (env <c>Game_POE2_ALL_STAYS_AFTER_DEATH=1</c>;
+    /// off: as recorded, <see cref="Protocol.Instance.InstanceSessionPoe2.LosesByDeath"/>).</summary>
+    public static bool AllStaysAfterDeath { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_ALL_STAYS_AFTER_DEATH") == "1";
+
     /// <summary>WorldAreas' Act of the endgame (the Atlas maps, Ziggurat Refuge, the expedition sub-areas).</summary>
     public const int EndgameAct = 10;
 

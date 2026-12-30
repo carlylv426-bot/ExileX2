@@ -181,7 +181,11 @@ public sealed record ChestObjectPoe2(string TypePath, int GridX, int GridY, IRea
     };
 
     /// <summary>The Chest component's 3 bytes (reader 0x141dc50d0).</summary>
-    public byte[] ChestData() => [(byte)(Opened ? 1 : 0), 0, 0];
+    public byte[] ChestData() => [(byte)(!Opened ? 0 : OpenSinceDeath ? 0x11 : 1), 0, 0];
+
+    /// <summary>Opened before a death and still open: its creation carries bit 4 (+0x16b) too, seen on the one magic chest recorded after a
+    /// death (0x11 in 5 of 5 creations) and on no other of 2900. The client's own open refuses while it is set; its name is not known.</summary>
+    public bool OpenSinceDeath { get; init; }
 
     /// <summary>The StateMachine's data (as in the blob: u8 count, u8 0 timers, per state a compact value and u8 2), for
     /// its component update (0x2f9, the creation layout, as the checkpoints').</summary>

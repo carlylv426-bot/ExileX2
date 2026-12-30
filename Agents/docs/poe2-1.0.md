@@ -778,9 +778,33 @@ sent: 0x22, 0x43, 0x45, 0xc4, 0xc6, 0x14d, 0x130, 0x18b, 0x1a3, 0x233, 0x237, 0x
 numbers of 1.0.1). By their handlers they fill lists of players, maps and counters, and none is needed to enter; the recording kept
 their kinds, not what was in them.
 
-**Death.** Resurrect at Checkpoint loads the area again (one death recorded): `0x6c`, then the change of area to the same area, a new
+**Death.** Resurrect at Checkpoint loads the area again (15 deaths recorded): `0x6c`, then the change of area to the same area, a new
 connection, and the character stands at the checkpoint; no life, teleport or hide of the death screen before. The server does so
 where the session has an instance of its own to return to (`ReloadAtCheckpoint`, `Game_POE2_DEATH_RELOADS=0`: on the spot, as in a map).
+
+After each of the 15 deaths (27 to 29 December 2026, G1_2, G1_11, G1_14 eleven times, G1_15) it was a **new instance of the same seed**: the
+instance's clock began at 0.5 s and its frames at 14 to 16, the object numbers began again, and one byte of the area message
+was 1, also when she came back into that instance from town later. After town and back without a death the clock went on where it had stopped (41 entries),
+the killed monsters lay dead and the living stood where they were.
+
+| After a death | Official server | Here |
+|---|---|---|
+| Packs | others, elsewhere, each time | the same: `Poe2InstanceMonsters.AnewAfterDeath` (`Game_POE2_PACKS_AFTER_DEATH=0`: the old ones, alive again), with the essences placed among them |
+| Ground without packs round her | the middle of the nearest pack 149 cells or more away, in all 38 new instances, first entries too | 150 cells (`Poe2MonsterPacks.EntryRadius`, `Game_POE2_ENTRY_CLEAR=0`: 60), not in a waystone's map and not where most of the level is nearer (ours) |
+| A room's own pack beside the waking place | the magic pack of the Ramparts' gallows, 37 to 80 cells away: created with life 0, 11 of 11 | the same for the normal and magic monsters of rooms that do not sleep. The gallows' pack itself is not served |
+| A room's encounter farther off | Clearfell's court guards at 108 cells and more: alive, same places | the same |
+| A boss not beaten | at his place, the fight at its start | the same |
+| Items on the ground | gone, five of five: a ring, a shield and a bow, 63 to 126 cells from the waking place, in all eleven lives; two more, passed at 20 cells | gone; a quest's or one-time item stays (ours: its boss gives no second one) |
+| Opened chests | one normal chest (`ManorChest5_1`) closed again, five creations of five; one magic chest (`ManorChest5_2`) open, its Chest flags `0x11` for the `0x01` it had before the death. Same places and kinds | the same. Rare chests and strongboxes stay open as the magic one, urns and jugs are whole again as the normal one, quest chests keep their own rule, a closed chest gives new loot (all ours, not recorded) |
+| Beaten bosses | not recorded | stay beaten |
+| Doors, levers, shrines, ritual altars, lit checkpoints | not recorded | stay as they were |
+
+`Game_POE2_ALL_STAYS_AFTER_DEATH=1` keeps all opened chests and all items through a death. Bit 4 of the Chest flags (+0x16b) was on no other of
+2,900 chest creations; the client's own open refuses while it is set, and its name is not known. After town and back an opened chest was `0x01`
+in 128 of 128 creations.
+
+The 149 cells are a measured edge; no constant for it was found or looked for in the client. Not recorded: a death in a map, in a trial, and Resurrect in Town. Those are as before. The switch needs `Game_POE2_PROGRESSION_RULES` (on); without it every
+entry has new packs. The byte of the area message is not sent yet.
 
 ### Where a player arrives in an area
 

@@ -569,7 +569,7 @@ public sealed partial class InstanceSessionPoe2
                 // Queued (MonsterHitSync), the hit is decided and sent two frames before the clip's contact (or its sweep
                 // reaching the player), its damage at that moment (MeleeHitOnPlayer).
                 bool queued = s.Barred is null && QueuesHit(i, queueable, swingTarget);
-                double lead = queued ? QueuedHitLeadSeconds : 0;
+                double lead = queued ? MonsterHitLeadSeconds : 0;
                 IEnumerable<byte[]> Strike(double t, double strike, double share)
                 {
                     if (!MonsterAlive(i) || IsMonsterFrozen(i, t) || IsTimeStopped(i, t) || _playerLife <= 0) return [];

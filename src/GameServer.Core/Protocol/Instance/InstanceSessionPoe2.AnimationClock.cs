@@ -132,6 +132,13 @@ public sealed partial class InstanceSessionPoe2
     /// before the contact's is therefore read before the frame whose advance fires the contact.</summary>
     public const double QueuedHitLeadSeconds = 2 * FrameMs / 1000.0;
 
+    /// <summary>The same for a monster's melee hit on the player (env <c>Game_POE2_MONSTER_HIT_LEAD_FRAMES</c>, 1; 2 as before 30 Dec 2026). The official server
+    /// tells them, queued too, a median 7 ms before the sweep (562 hits, 1.0.1; a quarter 31 ms or more before, a third after it), and the life in the same frame.
+    /// One frame is the least that still puts every hit before the server's own count of the contact; a client that is up to 28 ms ahead of that count can
+    /// have passed it, and then holds the hit to the action's end: not seen in the game yet.</summary>
+    public static double MonsterHitLeadSeconds { get; set; } =
+        (int.TryParse(Environment.GetEnvironmentVariable("Game_POE2_MONSTER_HIT_LEAD_FRAMES"), out int frames) ? Math.Clamp(frames, 0, 4) : 1) * FrameMs / 1000.0;
+
     // A swing's timing on the clock, whether the client plays a queued hit at that moment of its own (ClientPlaysQueued)
     // and, for one timed by its damage pattern, its sweep.
     private (double Contact, double Duration, bool Queueable, SweptSwing? Sweep)? ClockedHit(Poe2Monster monster, string? key, (int X, int Y) at,
@@ -302,9 +309,9 @@ public sealed partial class InstanceSessionPoe2
         if (s.SwingTarget is not uint id) cell = Walk.Cell(now);
         else if (FindMinion(id) is { } minion) cell = MinionCell(minion, now);
         else return;
-        double upTo = clock.Elapsed(now) + (s.HitQueued ? QueuedHitLeadSeconds * clock.Rate : 0);
+        double upTo = clock.Elapsed(now) + (s.HitQueued ? MonsterHitLeadSeconds * clock.Rate : 0);
         if (upTo >= swing.Lasts) TraceSweepMissed(i, s, swing, now);
-        var present = ActionCell(i, s.SwingFrom, s.SwingSequence, now + (s.HitQueued ? QueuedHitLeadSeconds : 0));
+        var present = ActionCell(i, s.SwingFrom, s.SwingSequence, now + (s.HitQueued ? MonsterHitLeadSeconds : 0));
         s.ClockContact = s.Follower!.Next(SweepTimes(i, Renewed(i, swing with { From = s.SwingFrom }, upTo, present), cell, MonsterReach(i) + DodgeSlack, present), upTo)
             ?? double.PositiveInfinity;
     }

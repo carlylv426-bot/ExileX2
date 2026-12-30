@@ -97,14 +97,27 @@ public class MonsterHitSyncPoe2Tests : SharedState
 
     static bool IsAction(byte[] m) => m[0] == 0x01 && m[1] == 0xc8;
 
-    [Fact]
-    public void A_contact_timed_hit_goes_queued_two_frames_before_the_contact()
+    static void WithLead(int frames, Action test)
+    {
+        double was = InstanceSessionPoe2.MonsterHitLeadSeconds;
+        InstanceSessionPoe2.MonsterHitLeadSeconds = frames * InstanceSessionPoe2.FrameMs / 1000.0;
+        try { test(); }
+        finally { InstanceSessionPoe2.MonsterHitLeadSeconds = was; }
+    }
+
+    // Recorded on the official server (28 and 29 Dec 2026): a queued hit a median 7 ms before the sweep, the life in the same frame with it.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void A_contact_timed_hit_goes_queued_before_the_contact(int frames) => WithLead(frames, () => ContactTimed(frames));
+
+    static void ContactTimed(int frames)
     {
         if (!Poe2AnimationClips.Enabled || !InstanceSessionPoe2.ActionSequences || !InstanceSessionPoe2.MonsterHitSync) return;
         var session = InWorld();
         session.Tick(0);
-        double contact = ContactOf(1), lead = InstanceSessionPoe2.QueuedHitLeadSeconds;
-        Assert.Equal(2 * InstanceSessionPoe2.FrameMs / 1000.0, lead);
+        double contact = ContactOf(1), lead = InstanceSessionPoe2.MonsterHitLeadSeconds;
+        Assert.Equal(frames * InstanceSessionPoe2.FrameMs / 1000.0, lead);
 
         Assert.Empty(session.Tick(contact - lead - 0.001));
         var sent = session.Tick(contact - lead);
@@ -115,10 +128,10 @@ public class MonsterHitSyncPoe2Tests : SharedState
         Assert.Equal(HitBytes.At(HitPicturePoe2.WithSkill(InstanceSkillsPoe2.ActionHit(Prowler, InstanceSessionPoe2.DefaultPlayerId, InstanceSkillsPoe2.MeleeHitFlags,
             InstanceSkillsPoe2.HitAngle(-4, 0), InstanceSessionPoe2.ActionSequence(1), applyNow: false), ActorSkillsPoe2.FirstSkillId), Prowler, 7, 2), hit);
         Assert.Equal(0x90, hit[15]);
-        // The damage is decided with the hit, but its life update waits for the strike (DeferredDamage): the 0x1cd
+        // The damage is decided with the hit, but with two frames its life update waits for the strike (DeferredDamage): the 0x1cd
         // carries no amount and the client sets the pool when it reads the 0x1cf.
         Assert.Equal(48, session.PlayerLife);
-        if (InstanceSessionPoe2.DeferredDamage)
+        if (InstanceSessionPoe2.DeferredDamage && frames > 1)
         {
             double damageAt = contact - InstanceSessionPoe2.DeferredDamageLeadSeconds;
             Assert.DoesNotContain(sent, IsLife);
@@ -196,13 +209,17 @@ public class MonsterHitSyncPoe2Tests : SharedState
         Assert.Null(WolfClips.Swing(Wolf, "Melee", 0x8001, null, (-30, 0), (-17, 0), 2.25, true, reach).Timing);
     }
 
-    [Fact]
-    public void A_swept_swing_goes_queued_two_frames_before_its_sweep_and_its_damage_at_the_strike()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void A_swept_swing_goes_queued_before_its_sweep_and_its_damage_a_frame_before_the_strike(int frames) => WithLead(frames, () => SweptQueued(frames));
+
+    static void SweptQueued(int frames)
     {
         if (!Poe2AnimationClips.Enabled || !InstanceSessionPoe2.ActionSequences || !InstanceSessionPoe2.MonsterHitSync) return;
         var session = WolfInWorld();
         session.Tick(0);                                         // the swing starts
-        double strike = WolfSweepSeconds(), lead = InstanceSessionPoe2.QueuedHitLeadSeconds;
+        double strike = WolfSweepSeconds(), lead = InstanceSessionPoe2.MonsterHitLeadSeconds;
         Assert.DoesNotContain(session.Tick(strike - lead - 0.001), IsHit);
         var sent = session.Tick(strike - lead);
         // Queued with the swing's sequence: the client plays it when its own sweep takes the player (0x141a16550 →
@@ -210,7 +227,7 @@ public class MonsterHitSyncPoe2Tests : SharedState
         var hit = sent.Single(IsHit);
         Assert.Equal(0x90, hit[15]);      // with its skill (0x80)
         Assert.Equal(InstanceSessionPoe2.ActionSequence(1), (ushort)(hit[16] << 8 | hit[17]));
-        if (!InstanceSessionPoe2.DeferredDamage) return;
+        if (!InstanceSessionPoe2.DeferredDamage || frames == 1) { Assert.Contains(sent, IsLife); return; }
         double damageAt = strike - InstanceSessionPoe2.DeferredDamageLeadSeconds;
         Assert.DoesNotContain(sent, IsLife);
         Assert.DoesNotContain(session.Tick(damageAt - 0.001), IsLife);
@@ -450,7 +467,7 @@ public class MonsterHitSyncPoe2Tests : SharedState
         {
             var session = ZombieSwings();
             session.Walk.Place(201, 200 + dy, 0.3);
-            double due = at - InstanceSessionPoe2.QueuedHitLeadSeconds;
+            double due = at - InstanceSessionPoe2.MonsterHitLeadSeconds;
             Assert.InRange(HitWithin(session, 0.3)!.Value, due, due + 1 / 30.0);
         }
     }
@@ -534,7 +551,7 @@ public class MonsterHitSyncPoe2Tests : SharedState
 
     static void AssertStruckOnceAt(double sweep, List<double> hits)
     {
-        double due = sweep - InstanceSessionPoe2.QueuedHitLeadSeconds;
+        double due = sweep - InstanceSessionPoe2.MonsterHitLeadSeconds;
         Assert.InRange(Assert.Single(hits), due - 1e-9, due + 1 / 30.0);
     }
 

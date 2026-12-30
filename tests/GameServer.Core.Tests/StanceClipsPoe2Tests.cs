@@ -113,4 +113,56 @@ public class StanceClipsPoe2Tests
         Assert.Equal(new byte[] { 2, 0xff, 0, 0, 0, 0, 0, 0, 0, 0 }, with[(flags + 14)..(flags + 24)]);
         Assert.Equal(without[(flags + 1)..], with[(flags + 1)..(flags + 14)].Concat(with[(flags + 24)..]).ToArray());
     }
+
+    /// <summary>With STANCE_AT_REST it is sent as the official server does (29 Dec 2026, 1.0.1, a Fungal Zombie: 0c 00 00, its number, seven zeros, 02 00, two timers):
+    /// the weapon at rest and its own number behind the flags. Without a stance, or without its number, nothing changes.</summary>
+    [Fact]
+    public void At_rest_a_creation_stance_comes_with_the_monster_s_own_number()
+    {
+        bool before = MonsterObjectPoe2.StanceAtRest;
+        try
+        {
+            var plain = new MonsterObjectPoe2(200, 200, 33, MonsterObjectPoe2.BaseComponents) { OwnId = 0x1116 };
+            var stands = plain with { Stance = 2 };
+            byte[] old = stands.Blob(), none = plain.Blob(), unnamed = (stands with { OwnId = null }).Blob();
+            MonsterObjectPoe2.StanceAtRest = true;
+            byte[] with = stands.Blob();
+            Assert.Equal(old, unnamed);
+            Assert.Equal(none, plain.Blob());
+            Assert.Equal(unnamed, (stands with { OwnId = null }).Blob());
+            int flags = Enumerable.Range(0, none.Length).First(k => with[k] != none[k]);
+            Assert.Equal(new byte[] { 4, 0, 0, 0x16, 0x11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, with[flags..(flags + 24)]);
+            Assert.Equal(old[(flags + 24)..], with[(flags + 24)..]);
+        }
+        finally { MonsterObjectPoe2.StanceAtRest = before; }
+    }
+
+    /// <summary>And a session's monsters tell theirs, and still attack: the bytes change what the client is told, not what the monster does.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_Fungal_Zombie_in_its_stance_is_created_so_and_attacks(bool rests)
+    {
+        if (!File.Exists(PresetWorldPoe2.Table("animation-clips.json"))) return;
+        const string Zombie = "Metadata/Monsters/FungusZombie/FungusZombieMedium";
+        bool before = MonsterObjectPoe2.StanceAtRest;
+        try
+        {
+            MonsterObjectPoe2.StanceAtRest = rests;
+            var levels = Enumerable.Range(1, 100).Select(l => new Poe2Monsters.LevelStats(l, 100 + l * 10, 1, 0, 0, 0, 0)).ToArray();
+            var made = Poe2Monsters.InArea([new(Zombie, null, null, 206, 200, 0)], Poe2Monsters.Load(PresetWorldPoe2.Table("monster-varieties.json")), 10, levels, []).Single();
+            var s = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 5_000_000, Skills: Poe2StartingSkills.For(Poe2Classes.Of(CharacterClass.Warrior))),
+                monsters: [made with { Dormant = true, Emerge = null }], random: new Random(1)) { AnimationClips = Poe2AnimationClips.Load(PresetWorldPoe2.Table("animation-clips.json")) };
+            s.Handle(Convert.FromHexString("009A003533F5D53A64F181"), -InstanceSessionPoe2.ArrivalSeconds);
+            var sent = s.WakeDormant(0, (206, 200), 1).ToList();
+            byte[] create = sent.Single(m => m[0] == 0x02 && m[1] == 0xf7);
+            byte[] id = [.. create[2..6].Reverse()];
+            byte[] block = [4, 0, 0, .. rests ? id : new byte[4], .. new byte[7], 2, (byte)(rests ? 0 : 0xff), .. new byte[8]];
+            Assert.True(create.AsSpan().IndexOf(block) >= 0, Convert.ToHexString(create));
+            bool strikes = false;
+            for (double t = 1.03; t < 8 && !strikes; t += 0.03) strikes = s.Tick(t).Any(m => m[0] == 0x01 && m[1] == 0xcd);
+            Assert.True(strikes);
+        }
+        finally { MonsterObjectPoe2.StanceAtRest = before; }
+    }
 }

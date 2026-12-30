@@ -50,6 +50,15 @@ public sealed record MonsterObjectPoe2(int GridX, int GridY, uint Life, IReadOnl
     // showed a swing, 11 of 12 with -1 or 1 did). The first attack takes the state back to 0 (0x142349f10), which also does what the reading leaves out (slot +0x4e8).
     private const byte NoWeaponState = 0xff;
 
+    /// <summary>Whether a monster in a stance is created with its weapon at rest (state 0) and its own object number, as the official server does (env
+    /// <c>Game_POE2_STANCE_AT_REST</c>, on unless "0"). Recorded on 29 Dec 2026 (1.0.1): all 664 monsters created in a stance have state 0 and
+    /// their number behind the flags, as those without a stance have. With <see cref="NoWeaponState"/> the client puts the weapon away 0.2 s after a walk begins (0x14234a095) and
+    /// asks for its clip again: ours changed from the run to the walk clip then (Fungal Zombies 25 times, Melee Urchins 9, unarmed Drowned 43), none does on the official server.</summary>
+    public static bool StanceAtRest { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_STANCE_AT_REST") != "0";
+
+    /// <summary>Its own object number, for its Actor (<see cref="StanceAtRest"/>); null: not told.</summary>
+    public uint? OwnId { get; init; }
+
     // The row Death of Animation.dat: what a body lies in.
     private const ushort DeathRow = 6;
 
@@ -303,8 +312,10 @@ public sealed record MonsterObjectPoe2(int GridX, int GridY, uint Life, IReadOnl
                     // Of the 14 bytes the first is flags; its bit 4 is the stance it stands in (1.0.1: 0x14254465f), as four values: the stance's number
                     // in its ACT, its weapon state and that state's two timers (Actor +0x1c8 to +0x1d0).
                     // The second is flags too; its bit 8 is a ridden mount's, whose rider's object id follows (1.0: 0x142530af6).
-                    w.U8((byte)(Stance == 0 ? 0 : 0x04)).U8((byte)(Rider is null ? 0 : 0x08)).U8((byte)(Acting is null ? 0 : Acting.Begins ? 0x08 : 0x10)).Zeros(11);
-                    if (Stance != 0) w.U8(Stance).U8(NoWeaponState).F32(0).F32(0);
+                    w.U8((byte)(Stance == 0 ? 0 : 0x04)).U8((byte)(Rider is null ? 0 : 0x08)).U8((byte)(Acting is null ? 0 : Acting.Begins ? 0x08 : 0x10));
+                    bool rests = StanceAtRest && Stance != 0 && OwnId is not null;
+                    if (rests) w.U32(OwnId!.Value).Zeros(7); else w.Zeros(11);
+                    if (Stance != 0) w.U8(Stance).U8(rests ? (byte)0 : NoWeaponState).F32(0).F32(0);
                     // Without life (1.0: 0x14253019a): the death's row, which of its clips, and how far it is; infinite is over. (Before, the seven bytes
                     // were missing and the client ended on entering Beira's area, our client.)
                     if (Dead) w.U16(DeathRow).U8(0).F32(float.PositiveInfinity);

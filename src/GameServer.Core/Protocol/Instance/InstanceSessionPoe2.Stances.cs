@@ -111,7 +111,7 @@ public sealed partial class InstanceSessionPoe2
     private byte[] CreationBlob(int i, MonsterObjectPoe2 o)
     {
         o = CrowbellBorn(i, WithStunStats(i, o));
-        return (o.Dead || !StandsInItsStance(i) ? o : o with { Stance = StanceNumberOf(i) }).Blob();
+        return (o.Dead || !StandsInItsStance(i) ? o : o with { Stance = StanceNumberOf(i), OwnId = MonsterId(i) }).Blob();
     }
 
     // Its object is created again on the client, in no changed stance.

@@ -325,7 +325,7 @@ public sealed partial class InstanceSessionPoe2
             // The client's current action now (PlayerProjectileHit; the engine's echoes note it as they go out).
             NoteClientAction(skillId, Math.Max(now, _attackFreeAt));
             NotePlayerAction(skillId, now);   // the action queue's current action (InstanceSessionPoe2.ActionQueue.cs)
-            if (_player.Skills?.Any(s => s.Id == skillId) != true) continue;
+            if (skillId != TownPortalPoe2.CastSkillId && _player.Skills?.Any(s => s.Id == skillId) != true) continue;
             // The client stands where the action starts; other per-frame work may have walked the estimate past the
             // last action's end before the next one was dated back to it (HeldStartTime).
             Walk.SetCell(v[0], v[1], now);

@@ -386,6 +386,7 @@ public sealed partial class InstanceSessionPoe2
     // when the data cannot tell (noted once as a gap).
     private (double From, double To)[]? ActionLocks(PlayerAction a)
     {
+        if (a.SkillId == TownPortalPoe2.CastSkillId) return [(0, TownPortalPoe2.CastLockSeconds)];
         if (!Poe2AnimationClips.Enabled) return null;
         string? effectId = a.SkillId == Poe2StartingSkills.DodgeRollId ? DodgeRollEffectId
             : GemOf(a.SkillId)?.Gem.Effect.Id ?? PlayerEffectId(a.SkillId);

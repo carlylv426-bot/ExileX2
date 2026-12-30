@@ -27,9 +27,9 @@ public class TownPortalPoe2Tests
     static uint ObjectOf(byte[] m) => BinaryPrimitives.ReadUInt32BigEndian(m.AsSpan(2));
 
     static InstanceSessionPoe2 Session(string character, string area = "G1_2", ulong instance = 7, (int, int, float)? spot = null,
-        IEnumerable<SavedItem>? items = null, string? key = null)
+        IEnumerable<SavedItem>? items = null, string? key = null, IReadOnlyList<GrantedSkillPoe2>? skills = null)
     {
-        var session = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 100, Mana: 30), walkSpeed: 10,
+        var session = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 100, Mana: 30, Skills: skills), walkSpeed: 10,
             area: Poe2Areas.ById(area), itemTypes: new Dictionary<string, Poe2Items.ItemType> { [Scroll.Id] = Scroll }, items: items)
         {
             TownPortalOn = true, PortalCharacter = character, PortalKey = key, PortalInstance = instance, TownPortalSpot = spot,
@@ -250,6 +250,76 @@ public class TownPortalPoe2Tests
         Assert.InRange(session.Walk.Cell(12).X, 200, 203);
     }
 
+    static readonly IReadOnlyList<GrantedSkillPoe2> Warrior = Poe2StartingSkills.For(Poe2Classes.Of(CharacterClass.Warrior));
+
+    static byte[] Roll() => Convert.FromHexString("01A500000001030400FF000000001000000007");
+    static bool Rolled(byte[] m) => Is(m, InstanceSkillsPoe2.ActionStartedId)
+        && BinaryPrimitives.ReadUInt32BigEndian(m.AsSpan(m.Length - 7)) == Poe2StartingSkills.DodgeRollId;
+
+    [Fact]
+    public void A_roll_before_the_contact_ends_the_cast_and_no_portal_comes()
+    {
+        var session = Session("PortalRolled" + Guid.NewGuid(), skills: Warrior);
+        session.Handle(Create, 1);
+        Run(session, 1, 1.8);
+        Assert.Contains(session.Handle(Roll(), 1.8), Rolled);
+        Assert.DoesNotContain(Run(session, 1.8, 5), m => Is(m, InstanceProtocolPoe2.CreateObjectId));
+        Assert.Null(session.TownPortal);
+
+        // The next press casts again.
+        Assert.Single(session.Handle(Create, 5));
+        Assert.Single(Run(session, 5, 6.6), m => Is(m, InstanceProtocolPoe2.CreateObjectId));
+    }
+
+    // Recorded on the official server, 28 Dec: the roll 1.77 s after the button, the portal at the contact.
+    [Fact]
+    public void A_roll_behind_the_contact_cuts_the_cast_and_leaves_the_portal()
+    {
+        var session = Session("PortalRolledLate" + Guid.NewGuid(), skills: Warrior);
+        session.Handle(Create, 1);
+        Run(session, 1, 2.77);
+        Assert.NotNull(session.TownPortal);
+        Assert.Contains(session.Handle(Roll(), 2.77), Rolled);
+        Run(session, 2.77, 5);
+        Assert.NotNull(session.TownPortal);
+    }
+
+    // The same evening: a direction held from 1.23 s after the button on moved nobody.
+    [Theory]
+    [InlineData(0.05)]
+    [InlineData(0.6)]
+    [InlineData(1.23)]
+    public void A_walk_during_the_cast_moves_nobody_and_the_portal_comes(double after)
+    {
+        var session = Session("PortalWalked" + Guid.NewGuid());
+        session.Handle(Create, 1);
+        Run(session, 1, 1 + after);
+        session.Handle(Walk(-90), 1 + after);
+        Run(session, 1 + after, 1 + TownPortalPoe2.CastLockSeconds);
+        Assert.Equal((200, 200), session.Walk.Cell(1 + TownPortalPoe2.CastLockSeconds));
+        Assert.NotNull(session.TownPortal);
+        Run(session, 1 + TownPortalPoe2.CastLockSeconds, 6);
+        session.Handle(Walk(-90), 6);
+        Assert.NotEqual((200, 200), session.Walk.Cell(8));
+    }
+
+    // Recorded: a click 1.99 s after the button was carried out at 2.23 s; one at 1.46 s, let go, had waited too long.
+    [Theory]
+    [InlineData(1.99, true)]
+    [InlineData(1.6, false)]
+    public void A_click_during_the_cast_waits_for_the_end_of_its_lock(double after, bool carriedOut)
+    {
+        var session = Session("PortalClicked" + Guid.NewGuid());
+        session.Handle(Create, 1);
+        Run(session, 1, 1 + after);
+        Assert.Empty(session.Handle(Click(session.TownPortal!.Value.Id), 1 + after));
+        session.Handle(Convert.FromHexString("01AC00"), 1 + after + 0.01);
+        double free = 1 + TownPortalPoe2.CastLockSeconds;
+        Assert.DoesNotContain(Run(session, 1 + after + 0.02, free - 0.02), m => Is(m, InstanceSkillsPoe2.ActionStartedId));
+        Run(session, free, 6);
+        Assert.Equal(carriedOut ? Camp : null, session.LeavingTo);
+    }
+
     [Fact]
     public void A_dodge_roll_ends_the_walk_to_the_portal()
     {
@@ -295,8 +365,8 @@ public class TownPortalPoe2Tests
     static InstanceSessionPoe2 OnTheWayToAPortal(string who)
     {
         var session = Session(who + Guid.NewGuid());
-        session.Handle(Create, 1);
-        Run(session, 1, 3);
+        session.Handle(Create, 0.4);
+        Run(session, 0.4, 3);
         session.Handle(Walk(-90), 3);
         Run(session, 3, 13);
         session.Handle(Walk(0), 13);

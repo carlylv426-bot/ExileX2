@@ -44,8 +44,13 @@ public static class TownPortalPoe2
     /// <summary>When the cast's "contact" event plays (townportal_base.atl), in seconds: the portal opens then.</summary>
     public const double ContactSeconds = 1.5;
 
-    /// <summary>The end of the cast's lock_cancelling window (townportal_base.atl, 0 to 2.2097 s): no other action cuts
-    /// the cast before it. The client's 0xd0 builder has no cast check of its own (its <c>+0x8c08</c> is an input lock
+    /// <summary>The length of the cast's clip (townportal_base.atl, the end of its tracks; 2.47 to 2.49 s seen in the client).</summary>
+    public const double CastSeconds = 2.5;
+
+    /// <summary>The end of the cast's lock_cancelling window (townportal_base.atl, 0 to 2.2097 s): no other action but the
+    /// dodge roll cuts the cast before it, and the player stands. Recorded on the official server, 28 and 29 Dec 2026, 1.0.1, 31 casts: a click
+    /// 1.99 s after the button was carried out at 2.23 s, one at 1.46 s not at all (it had waited its 400 ms), a direction held from 1.23 s on moved
+    /// nobody, and a roll at 1.77 s cut the cast at once. The client's 0xd0 builder has no cast check of its own (its <c>+0x8c08</c> is an input lock
     /// set by S→C 0x96, not by the cast), so the server ignores a press until then.</summary>
     public const double CastLockSeconds = 2.2097136974334719;
 

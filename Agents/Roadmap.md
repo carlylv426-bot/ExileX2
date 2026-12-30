@@ -321,6 +321,23 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [QUEST-34](https://ehco.github.io/ExileX2/#QUEST-34) | P1 | Investigation | Name the choices the Trialmaster offers | QUEST-32 |
 | [QUEST-35](https://ehco.github.io/ExileX2/#QUEST-35) | P2 | Investigation | Write the right boss into a ten-room trial key | — |
 | [QUEST-36](https://ehco.github.io/ExileX2/#QUEST-36) | P1 | Live check | Play the Trial of the Sekhemas and the Trial of Chaos through in the client | — |
+| [QUEST-37](https://ehco.github.io/ExileX2/#QUEST-37) | P1 | Regression | Separate table-bound session flags from persistent PoEM progress | — |
+| [QUEST-38](https://ehco.github.io/ExileX2/#QUEST-38) | P1 | Investigation | Trace a late instance flag update across the retention limit | — |
+| [QUEST-39](https://ehco.github.io/ExileX2/#QUEST-39) | P1 | Regression | Keep a room-specific entrance marker out of unrelated rooms | — |
+| [QUEST-40](https://ehco.github.io/ExileX2/#QUEST-40) | P1 | Investigation | Check whether duplicate generator placements can power both steps | — |
+| [QUEST-41](https://ehco.github.io/ExileX2/#QUEST-41) | P1 | Regression | Re-evaluate a nearby dependent marker after its prerequisite fires | — |
+| [QUEST-42](https://ehco.github.io/ExileX2/#QUEST-42) | P1 | Investigation | Resume the digsite after leaving during the forging delay | — |
+| [QUEST-43](https://ehco.github.io/ExileX2/#QUEST-43) | P1 | Investigation | Choose a nearby unfinished conversation when another speaker is out of reach | — |
+| [QUEST-44](https://ehco.github.io/ExileX2/#QUEST-44) | P1 | Regression | Publish a script’s waypoint grants as a single usable set | — |
+| [QUEST-45](https://ehco.github.io/ExileX2/#QUEST-45) | P1 | Regression | Choose a relic carrier after filtering monsters with suppressed drops | — |
+| [QUEST-46](https://ehco.github.io/ExileX2/#QUEST-46) | P1 | Regression | Carry distinct relics without duplicating repeated drop markers | — |
+| [QUEST-47](https://ehco.github.io/ExileX2/#QUEST-47) | P2 | Regression | Preserve a fully populated quest flag set in a component update | — |
+| [QUEST-48](https://ehco.github.io/ExileX2/#QUEST-48) | P1 | Regression | Finish raising treasure when the final blast wakes no monsters | — |
+| [QUEST-49](https://ehco.github.io/ExileX2/#QUEST-49) | P1 | Regression | Unearth one expedition target caught by consecutive blasts | — |
+| [QUEST-50](https://ehco.github.io/ExileX2/#QUEST-50) | P1 | Investigation | Follow the primed quest step after taking back a full chain | — |
+| [QUEST-51](https://ehco.github.io/ExileX2/#QUEST-51) | P1 | Investigation | Check the path to an unearthed pack beside a thin wall | — |
+| [QUEST-52](https://ehco.github.io/ExileX2/#QUEST-52) | P1 | Regression | Serialize two ready ritual altars through delayed ring cleanup | — |
+| [QUEST-53](https://ehco.github.io/ExileX2/#QUEST-53) | P1 | Regression | Credit a fallen guard to only one of two nearby altars | — |
 
 ### [Skills & supports](https://ehco.github.io/ExileX2/#SKILL)
 
@@ -713,6 +730,9 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [LEAGUE-05](https://ehco.github.io/ExileX2/#LEAGUE-05) | P1 | Investigation | Generate one Conquerors battlefield offline | — |
 | [LEAGUE-06](https://ehco.github.io/ExileX2/#LEAGUE-06) | P1 | Investigation | Decode the message behind the Conquerors mission list | LEAGUE-01 |
 | [LEAGUE-07](https://ehco.github.io/ExileX2/#LEAGUE-07) | P2 | Implementation | Link Sigbert and Godwin when one of them dies | — |
+| [LEAGUE-08](https://ehco.github.io/ExileX2/#LEAGUE-08) | P1 | Regression | Unlock both chests of one camp without freeing another camp | — |
+| [LEAGUE-09](https://ehco.github.io/ExileX2/#LEAGUE-09) | P1 | Regression | Leave room for ordinary guards when the rare spawn radius is full | — |
+| [LEAGUE-10](https://ehco.github.io/ExileX2/#LEAGUE-10) | P1 | Regression | Keep camp numbers aligned after a missing pack table entry | — |
 
 ## Open points from the 0.5.5 work
 

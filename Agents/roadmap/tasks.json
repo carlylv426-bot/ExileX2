@@ -12035,5 +12035,385 @@
     "needs": [],
     "done": false,
     "proof": ""
+  },
+  {
+    "id": "QUEST-37",
+    "title": "Separate table-bound session flags from persistent PoEM progress",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Of joins SessionQuestFlags to QuestFlags by row and exempts the PoEM_ prefix. InstanceFlagsPoe2Tests.The_flags_of_an_instance_stay_there_and_are_back_with_it uses the empty table fallback.",
+    "task": "Load two tiny disposable manifests with different flag orders. Include an ordinary session flag, a PoEM_ reference and a durable flag. Note changes in one field and enter a second field and the first again.",
+    "verify": "Only the ordinary session flag follows the original instance. Both persistent flags follow the save and resolving the second table never reuses row positions from the first.",
+    "files": [
+      "src/GameServer.Core/World/Poe2InstanceFlags.cs",
+      "src/GameServer.Core/World/Poe2ClientTables.cs",
+      "tests/GameServer.Core.Tests/InstanceFlagsPoe2Tests.cs"
+    ],
+    "test": "InstanceFlagsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "QUEST-38",
+    "title": "Trace a late instance flag update across the retention limit",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Enter evicts the oldest key once the queue exceeds Kept. Note identifies a visit by instance and character. InstanceFlagsPoe2Tests.The_flags_of_an_instance_stay_there_and_are_back_with_it retains a few keys.",
+    "task": "Hold an old callback while filling the queue past its limit, then deliver it before and after reusing the evicted key. Compare a different character and a still-retained instance.",
+    "verify": "Record the owner, local flags and persistent flags on each entry. Establish when a late note is ignored and whether reuse admits flags from the evicted visit.",
+    "files": [
+      "src/GameServer.Core/World/Poe2InstanceFlags.cs",
+      "tests/GameServer.Core.Tests/InstanceFlagsPoe2Tests.cs"
+    ],
+    "test": "InstanceFlagsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "QUEST-39",
+    "title": "Keep a room-specific entrance marker out of unrelated rooms",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Triggers filters some marker types by a room substring. QuestMarkersPoe2Tests.Markers_become_triggers_at_their_placed_cells converts types that require no room.",
+    "task": "Place the shared low-distance transition type in a matching Act 4 room with mixed case, a different area with a similar name and a placement without a room. Visit each position in a fresh fixture.",
+    "verify": "Only the matching room contributes the Halls of the Dead trigger and earns the flag. Moving to the other two positions alone produces no corresponding update.",
+    "files": [
+      "src/GameServer.Core/World/Poe2QuestMarkers.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.QuestObjects.cs",
+      "tests/GameServer.Core.Tests/QuestMarkersPoe2Tests.cs"
+    ],
+    "test": "QuestMarkersPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "QUEST-40",
+    "title": "Check whether duplicate generator placements can power both steps",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "GeneratorTriggers assigns the first two rows by enumeration order. TrackerStepsPoe2Tests.Each_generator_has_its_flag_and_both_free_the_Large_Soul_Core gives it two distinct sites.",
+    "task": "Feed two copies of the first generator followed by a distant second one. Compare the trigger positions and combined state after approaching just the first site and then both. Move the duplicate to the end.",
+    "verify": "Show which physical visits grant each generator flag and the combined flag in both orders. Identify whether a duplicate can exhaust the slots or complete the pair early.",
+    "files": [
+      "src/GameServer.Core/World/Poe2QuestMarkers.cs",
+      "src/GameServer.Core/World/Poe2QuestTriggers.cs",
+      "tests/GameServer.Core.Tests/TrackerStepsPoe2Tests.cs"
+    ],
+    "test": "TrackerStepsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "QUEST-41",
+    "title": "Re-evaluate a nearby dependent marker after its prerequisite fires",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "QuestTriggerTick checks the current flags before marking each trigger fired and proceeds in list order. TrackerStepsPoe2Tests.A_step_waits_for_the_one_before_it checks the requirements of individual markers.",
+    "task": "Overlap the Titan Valley seal and controller triggers. Stay still for two updates in both enumeration orders and capture flags and saves after each. Begin a control beyond the seal’s range.",
+    "verify": "Both orders reach the same final state within two updates and neither awards the entrance before the seal. Subsequent stationary ticks are quiet. The control waits until the prerequisite arrives.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.QuestObjects.cs",
+      "src/GameServer.Core/World/Poe2QuestMarkers.cs",
+      "tests/GameServer.Core.Tests/TrackerStepsPoe2Tests.cs"
+    ],
+    "test": "TrackerStepsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "QUEST-42",
+    "title": "Resume the digsite after leaving during the forging delay",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "The HoodedMentorDigsite marker schedules ExcavationHoodedMentorWeaponForged through DelayFlags. The object uses separate exists and targetable states. Act2And3QuestsPoe2Tests.The_hooded_one_reforges_the_weapon_before_the_player stays until the timer fires.",
+    "task": "Leave after the appearance update but before forging completes. Rebuild from the emitted flags outside the radius, wait, then approach again. Compare an uninterrupted visit and re-entry after completion.",
+    "verify": "Give the saved flags, timer origin, object states and time the option becomes available in all runs. Show whether entry, renewed proximity or neither completes the pending step.",
+    "files": [
+      "src/GameServer.Core/World/Poe2QuestMarkers.cs",
+      "src/GameServer.Core/World/Poe2QuestObjects.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.QuestScripts.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.QuestObjects.cs",
+      "tests/GameServer.Core.Tests/Act2And3QuestsPoe2Tests.cs"
+    ],
+    "test": "Act2And3QuestsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "QUEST-43",
+    "title": "Choose a nearby unfinished conversation when another speaker is out of reach",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "TriggeredTalkTick chooses the first unfinished speaker before checking presence and distance when no explicit interaction is pending. Act2And3QuestsPoe2Tests.A_confession_left_half_told_is_picked_up_near_him resumes one speaker.",
+    "task": "Give two placed speakers eligible continuation scripts, one distant and one near. Exchange object order and walk between their ranges. Also hide one through its presence flag.",
+    "verify": "Record the chosen object and option IDs at rest after each move. Identify any starvation by an absent or distant candidate. Confirm a dismissed talk does not reopen while stationary.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.QuestScripts.cs",
+      "tests/GameServer.Core.Tests/Act2And3QuestsPoe2Tests.cs"
+    ],
+    "test": "Act2And3QuestsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "QUEST-44",
+    "title": "Publish a script’s waypoint grants as a single usable set",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "RunTalkScript loops over parsed calls and sends a waypoint snapshot when its set changes. Act1QuestsPoe2Tests.The_triggers_parse_the_act_1_scripts parses one grant and a transfer.",
+    "task": "Run one dialogue granting two new waypoints, an existing one and an unknown area in interleaved order. Include a duplicate and run the script again through an available option.",
+    "verify": "One save and one waypoint bitset contain exactly the known union, with no transient partial list. Repeating all grants adds no save. A subsequent pick can use either new waypoint.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.QuestScripts.cs",
+      "src/GameServer.Core/World/Poe2QuestTriggers.cs",
+      "tests/GameServer.Core.Tests/Act1QuestsPoe2Tests.cs"
+    ],
+    "test": "Act1QuestsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "QUEST-45",
+    "title": "Choose a relic carrier after filtering monsters with suppressed drops",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "FindQuestCarriers excludes no-reward indices and rolled drop suppression before measuring distance. PermanentRewardsPoe2Tests.The_ordinary_monster_nearest_to_the_marker_carries_the_relic uses a dormant boss as the nearest excluded monster.",
+    "task": "Place an active non-boss with a no-drop modifier on the marker and an eligible monster farther away. Kill them in both orders, then suppress drops on every candidate.",
+    "verify": "The eligible monster alone drops the relic, including when it dies first. With no eligible carrier the scene ends without a quest drop or a failed nearest lookup.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.QuestObjects.cs",
+      "src/GameServer.Core/World/Poe2ItemFind.cs",
+      "tests/GameServer.Core.Tests/PermanentRewardsPoe2Tests.cs"
+    ],
+    "test": "PermanentRewardsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "QUEST-46",
+    "title": "Carry distinct relics without duplicating repeated drop markers",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "FindQuestCarriers deduplicates item IDs per carrier and CarriedQuestItems filters prior ownership per item. PermanentRewardsPoe2Tests.The_ordinary_monster_nearest_to_the_marker_carries_the_relic supplies a single marker.",
+    "task": "Assign two serpent markers and one hyena marker to one eligible carrier. Repeat with one medallion already used. Check the world items and take the available drops.",
+    "verify": "One copy of each missing medallion appears. Prior use removes only its own drop. Picking one sets only the matching held state and leaves the other item available.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.QuestObjects.cs",
+      "src/GameServer.Core/World/Poe2QuestObjects.cs",
+      "tests/GameServer.Core.Tests/PermanentRewardsPoe2Tests.cs"
+    ],
+    "test": "PermanentRewardsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "QUEST-47",
+    "title": "Preserve a fully populated quest flag set in a component update",
+    "priority": "P2",
+    "kind": "Regression",
+    "evidence": "Blocks can use 256 one-byte indices and WriteFlagSet uses a two-byte count. InstanceQuestsPoe2Tests.Player_quest_flags_are_a_player_component_update_with_flag_bit_1 fits the component payload into a short length.",
+    "task": "Set one bit in each of the 256 blocks in shuffled order with duplicates. Decode the outer component length and inner blocks independently and follow the update with a small known message.",
+    "verify": "The decoded count is 256, each index occurs once in ascending order and the bits match the reference set. The next message begins at exactly the advertised boundary.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceQuestsPoe2.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceProgressionPoe2.cs",
+      "tests/GameServer.Core.Tests/InstanceQuestsPoe2Tests.cs"
+    ],
+    "test": "InstanceQuestsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "QUEST-48",
+    "title": "Finish raising treasure when the final blast wakes no monsters",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "ExpeditionTick exits on Complete but can award it while a chest is still rising. ExpeditionPoe2Tests.The_explosives_go_off_in_order_and_what_they_reach_wakes uses staged types and wakes guards after the treasure.",
+    "task": "Construct minimal in-memory object types and detonate a chain hitting only a chest. Try opening it during emergence and after ChestSeconds. Compare with one survivor delaying completion.",
+    "verify": "The chest refuses the early click, reaches encounter state 2 once and opens once after rising in either run. The quest completes without requiring an unrelated monster.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Expedition.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Chests.cs",
+      "tests/GameServer.Core.Tests/ExpeditionPoe2Tests.cs"
+    ],
+    "test": "ExpeditionPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "QUEST-49",
+    "title": "Unearth one expedition target caught by consecutive blasts",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "ExpeditionTick drains due fuses in a loop and tests _unearthed.Add before waking a target. With the explosive type loaded, ExpeditionPoe2Tests.The_explosives_go_off_in_order_and_what_they_reach_wakes reaches separate markers on separate ticks.",
+    "task": "With synthetic explosive and marker types, place a pack in the overlap of two legal blasts and another outside it. Advance across both fuses at once and again in separate steps.",
+    "verify": "Both explosives activate in order. The shared marker is removed once, each buried member appears once and the untouched pack stays dormant. The two tick schedules give the same membership.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Expedition.cs",
+      "src/GameServer.Core/World/Poe2Expedition.cs",
+      "tests/GameServer.Core.Tests/ExpeditionPoe2Tests.cs"
+    ],
+    "test": "ExpeditionPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "QUEST-50",
+    "title": "Follow the primed quest step after taking back a full chain",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "HandleExpedition sets Primed at capacity and recomputes explosives_placed after removal. CanDetonate also requires a nonempty list. With the explosive type loaded, ExpeditionPoe2Tests.No_more_than_the_player_has tests the placement limit.",
+    "task": "Use synthetic types to fill the chain, undo to empty, attempt detonation and place one new charge. Record the quest callback, detonator state and placement preview after each phase.",
+    "verify": "Distinguish a retained milestone from readiness to detonate. Show the empty chain cannot fire, which endpoint the next charge uses and whether any removed object is still triggered.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Expedition.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceExpeditionPoe2.cs",
+      "tests/GameServer.Core.Tests/ExpeditionPoe2Tests.cs"
+    ],
+    "test": "ExpeditionPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "QUEST-51",
+    "title": "Check the path to an unearthed pack beside a thin wall",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Bury selects connected targets. Under samples nearby walkable cells separately. ExpeditionPoe2Tests.The_targets_lie_apart_on_ground_the_detonator_leads_to checks target accessibility and counts members near an open centre.",
+    "task": "Put a reachable marker beside a wall that separates two walkable components. Drive the member offsets toward the far component and compare with an open doorway under identical draws.",
+    "verify": "Flood from the detonator and classify every actual spawn. Report any unreachable live member that would hold the completion check open, or demonstrate where the caller filters it.",
+    "files": [
+      "src/GameServer.Core/World/Poe2Expedition.cs",
+      "src/GameServer.Gateway/Program.Poe2Expedition.cs",
+      "tests/GameServer.Core.Tests/ExpeditionPoe2Tests.cs"
+    ],
+    "test": "ExpeditionPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "QUEST-52",
+    "title": "Serialize two ready ritual altars through delayed ring cleanup",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "UseRitualAltar rejects a second active ritual. FinishRitual removes the previous blocker on a delay. RitualAltarsPoe2Tests.A_ritual_shuts_the_exits_and_the_ring tests one ring.",
+    "task": "Prepare two ready altars. Try the second while the first runs, then start it just after the first finishes and before the old blocker disappears. Advance through cleanup.",
+    "verify": "The refused click schedules no calls. The old removal addresses only its blocker and light. The second ring still blocks and exits remain locked until the second encounter finishes.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.RitualAltars.cs",
+      "src/GameServer.Core/World/Poe2RitualAltars.cs",
+      "tests/GameServer.Core.Tests/RitualAltarsPoe2Tests.cs"
+    ],
+    "test": "RitualAltarsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "QUEST-53",
+    "title": "Credit a fallen guard to only one of two nearby altars",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "FindRitualAltars assigns guards to the nearest altar and RitualTick tracks the blood effect in a shared set. RitualAltarsPoe2Tests.With_four_left_an_altar_opens_and_the_click_calls_its_guards_again uses a nearby extra monster at one altar.",
+    "task": "Overlap the feeding radii and place a guard closer to the second altar but in range of both. Reverse altar order, then use a saved kill instead of a fresh kill.",
+    "verify": "Only the nearer altar counts that guard toward readiness. A fresh kill produces one pool and a restored kill produces none. Repeated ticks add no progress.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.RitualAltars.cs",
+      "tests/GameServer.Core.Tests/RitualAltarsPoe2Tests.cs"
+    ],
+    "test": "RitualAltarsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "LEAGUE-08",
+    "title": "Unlock both chests of one camp without freeing another camp",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Both chest builders attach a camp number and UnlockCampChests scans all chests. SupplyCampsPoe2Tests.The_chest_takes_a_click_only_after_the_camps_last_monster follows one chest with one camp.",
+    "task": "Mix a main chest and small chest for one camp with a second camp’s chest. Interleave kills in both camps, leaving one member in the second when the first clears. Repeat with shuffled chest indices.",
+    "verify": "Each first-camp chest receives its own single unlock and can be looted independently. The second remains locked until its last member falls and no first-camp unlock is replayed.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Chests.cs",
+      "src/GameServer.Core/World/Poe2SupplyCamps.cs",
+      "tests/GameServer.Core.Tests/SupplyCampsPoe2Tests.cs"
+    ],
+    "test": "SupplyCampsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "LEAGUE-09",
+    "title": "Leave room for ordinary guards when the rare spawn radius is full",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Draw tries the rare first in a smaller radius and removes taken cells from the candidate list. SupplyCampsPoe2Tests.A_supply_camp_has_its_guards_and_a_pack_with_its_rare passes an empty occupied list.",
+    "task": "Use a deterministic rare draw, reserve every inner cell and leave enough space in the outer band for both ordinary packs. Include the chest clearance and members of different body sizes.",
+    "verify": "The rare is omitted without moving into the outer band. Ordinary members still place outside the reserved cells, clear the chest and satisfy the pairwise body checks.",
+    "files": [
+      "src/GameServer.Core/World/Poe2SupplyCamps.cs",
+      "src/GameServer.Core/World/Poe2Bodies.cs",
+      "tests/GameServer.Core.Tests/SupplyCampsPoe2Tests.cs"
+    ],
+    "test": "SupplyCampsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "LEAGUE-10",
+    "title": "Keep camp numbers aligned after a missing pack table entry",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Poe2CampMonsters skips a missing pack assignment. Poe2CampChests joins against the original layout index. InstanceChestsPoe2Tests.Chests_are_scattered_over_a_generated_level uses a synthetic layout. The camp-specific Gateway test requires a private stage.",
+    "task": "Build a tiny two-site layout using a skeleton camp with no configured skeleton pack followed by a supplied regular camp. Provide synthetic varieties, level and chest rows. Repeat in the opposite order.",
+    "verify": "The missing site is diagnosed by its original number and gets no chest. Every regular member and its locked chest have the surviving layout number and correct coordinates in both orders.",
+    "files": [
+      "src/GameServer.Gateway/Program.Poe2SupplyCamps.cs",
+      "src/GameServer.Core/World/Poe2SupplyCamps.cs",
+      "tests/GameServer.Gateway.Tests/SupplyCampsPoe2Tests.cs",
+      "tests/GameServer.Gateway.Tests/InstanceChestsPoe2Tests.cs"
+    ],
+    "test": "InstanceChestsPoe2Tests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
   }
 ]

@@ -82,7 +82,7 @@ public class SlottedGemCurrencyPoe2Tests
     {
         var world = With(Lesser, support: true);
         uint before = world.Session.SkillSlots.Single().Id;
-        var reply = world.Use(Lesser);
+        var reply = world.Use(Lesser).Heard(Lesser.Hash);
         Assert.Equal(3, world.Gem.Sockets.Count);
         Assert.Equal(Support.Hash, world.Gem.Sockets[1].Gem?.TypeHash);
         Assert.All(world.Gem.Sockets, s => Assert.Equal(Poe2Items.SupportSocketColour, s.Colour));

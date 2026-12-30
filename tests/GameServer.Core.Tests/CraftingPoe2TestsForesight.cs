@@ -185,7 +185,7 @@ public class CraftingPoe2TestsForesight
         var saved = new List<IReadOnlyList<SavedItem>>();
         var session = InWorld([Stack(Lock, 0), Stack(Exalt, 1), Target], saved);
         byte[] plain = ItemOf(session, Cuirass).Payload();
-        Assert.Equal(["00DE", "00DE"], Spend(session, Lock, Main, IdOf(session, Cuirass)).Select(m => Convert.ToHexString(m, 0, 2)));
+        Assert.Equal(["00DE", "00DE"], Spend(session, Lock, Main, IdOf(session, Cuirass)).Heard(Lock.Hash).Select(m => Convert.ToHexString(m, 0, 2)));
 
         var locked = ItemOf(session, Cuirass);
         Assert.Equal(4, ItemOf(session, Lock).StackSize);

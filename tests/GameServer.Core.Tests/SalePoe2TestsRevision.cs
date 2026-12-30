@@ -63,7 +63,7 @@ public class SalePoe2TestsRevision
         public void ImproveOffered()
         {
             uint bauble = Session.MainInventory.Single(e => e.Item.TypeHash == Bauble.Hash).Id;
-            var sent = Send($"008F0000000001{bauble:X8}{_mine:X8}{Session.SaleOffer[0].Id:X8}");
+            var sent = Send($"008F0000000001{bauble:X8}{_mine:X8}{Session.SaleOffer[0].Id:X8}").Heard(Bauble.Hash);
             Assert.Equal(2, sent.Count);
             Assert.Contains(Session.SaleOffer, e => e.Item.Quality > 0);
         }

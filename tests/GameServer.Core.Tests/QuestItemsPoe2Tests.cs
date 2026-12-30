@@ -134,7 +134,7 @@ public class QuestItemsPoe2Tests
         var book = session.MainInventory.Single(e => e.Item.TypeHash == Book.Hash);
         Assert.Equal(0, session.QuestPassivePoints);
 
-        var sent = session.Handle(Use(Main, book.Id), 3);
+        var sent = session.Handle(Use(Main, book.Id), 3).Heard(Book.Hash);
 
         Assert.DoesNotContain(session.MainInventory, e => e.Item.TypeHash == Book.Hash);
         Assert.Contains("UnaSkillBookUsed", session.QuestFlags);

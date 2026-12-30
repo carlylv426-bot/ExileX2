@@ -301,6 +301,8 @@ public static class Poe2QuestObjects
             [ElderWarrens] = [("freedom", 1, ElderCageOpened)],
             [ElderCaverns] = [("freedom", 2, "G4_3_2SirenBossKilled")],
             [ElderShrike] = [("freedom", 2, "G4_7ScourgeKilled")],
+            // Its icon leads to Matiki's nest; only this state takes it off the map (on_or_create_state_hide_1).
+            [ElderShrikeCage] = [("hide", 1, "KaruiElderFreed")],
             [SummonAlvaZiggurat] = [("visible", 1, "G3_12KilledBoss"), ("activated", 1, "ZigguratSummonedAlva")],
             // The burned goddess plays burn_01 once (on_state_burned_1); a later entry creates her charred.
             [Poe2LaterQuests.Goddesses[0]] = [("burned", 1, Poe2LaterQuests.GoddessBurned)],
@@ -416,6 +418,9 @@ public static class Poe2QuestObjects
         [ClearSandstorm] = ["SandstormHornUsed"],
         // Used once: its .ot has no event that would hide it, so the click removes it.
         [Poe2LaterQuests.GoddessBurn] = [Poe2LaterQuests.GoddessBurned],
+        // Made in the state in which he has left, he has no body, but the client keeps his name on the map (lab 2026-12-30, Shrike Island).
+        [PieceMentors[0].Npc] = [PieceMentors[0].SeenBefore], [PieceMentors[1].Npc] = [PieceMentors[1].SeenBefore],
+        [PieceMentors[2].Npc] = [PieceMentors[2].SeenBefore], [PieceMentors[3].Npc] = [PieceMentors[3].SeenBefore],
     };
 
     /// <summary>The people of the camps, towns and islands from Act 2 on who stand there for a part of the act, by type: the flag they
@@ -771,6 +776,16 @@ public static class Poe2QuestObjects
     /// the client hides him in the others (KaruiElderFreed).</summary>
     public const string ElderCage = "Metadata/Terrain/Gallows/Act4/4_1_2/Objects/KaruiElderCage", ElderWarrens = Port + "KaruiElderTrappedVolcanicWarrens",
         ElderCaverns = Port + "KaruiElderTrappedSirenCave", ElderShrike = Port + "KaruiElderTrappedShrikeIsland", ElderCageOpened = "KaruiElderFreedVolcanicWarrens";
+
+    /// <summary>Matiki's cage on Shrike Island: no click, only an icon.</summary>
+    public const string ElderShrikeCage = "Metadata/Terrain/Gallows/Act4/4_7/Objects/KaruiElderCage";
+
+    /// <summary>Whether an object is made with its map mark off (MinimapIcon's "shown" bit left out): Matiki's two cages in the states whose create
+    /// event hides it. The event alone does not: their StateMachine comes before their MinimapIcon (lab 2026-12-30: the cage in the Volcanic
+    /// Warrens, made with <c>hidden</c> 1, had its icon). A later ShowMinimapIcon() shows it.</summary>
+    public static bool MadeWithoutMark(string type, Func<string, int?> state) =>
+        string.Equals(type, ElderShrikeCage, StringComparison.OrdinalIgnoreCase) ? state("hide") == 1
+        : string.Equals(type, ElderCage, StringComparison.OrdinalIgnoreCase) && (state("interactable") != 1 || state("open") == 1 || state("hidden") == 1);
 
     /// <summary>The Eye of Hinekora: the Well of Passing before the barrier, the barrier, Navali's body beyond the last arena (its client
     /// script is done with NavaliCorpseActivated, which gives 5% mana: QuestStaticRewards) and Navali, who comes with that flag.</summary>

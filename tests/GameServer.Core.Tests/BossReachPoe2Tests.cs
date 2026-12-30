@@ -39,14 +39,22 @@ public sealed class BossReachPoe2Tests : SharedState
             Skills: Table.Value.Find(id) is { } boss ? Poe2Bosses.SkillsFor(boss, 38, attack) : null), v, Level, attack, Poe2Monsters.RangedOf(v, Level)) { Dormant = dormant };
     }
 
-    // Whether he starts an action, from 40 cells away on open ground, and where he stands at the end.
-    static (bool Acts, double Stands) Fight(InstanceSessionPoe2 s, double seconds, uint? skill = null)
+    // Whether he starts an action, from 40 cells away on open ground, and where he stands at the end. A call without an action (BossMovePoe2.WithoutAction)
+    // sends no order: it is done when all it brings has been created.
+    static (bool Acts, double Stands) Fight(InstanceSessionPoe2 s, double seconds, uint? skill = null, int brings = 0)
     {
+        var came = new HashSet<uint>();
         s.WalkArea = new Poe2Pathfinder.Area(600, 600, (_, _) => 255);
         s.Handle(Convert.FromHexString("009A003533F5D53A64F181"), -InstanceSessionPoe2.ArrivalSeconds);
         for (double t = 0; t < seconds; t += 0.05)
             foreach (var m in s.Tick(t))
-                if (m.AsSpan(0, 2).SequenceEqual(ActionId) && BinaryPrimitives.ReadUInt32BigEndian(m.AsSpan(2)) == s.MonsterId(0)
+                if (brings > 0)
+                {
+                    if (BinaryPrimitives.ReadUInt16BigEndian(m) == InstanceProtocolPoe2.CreateObjectId
+                        && BinaryPrimitives.ReadUInt32BigEndian(m.AsSpan(2)) is var made && made > s.MonsterId(0) && made <= s.MonsterId(brings)
+                        && came.Add(made) && came.Count == brings) return (true, 0);
+                }
+                else if (m.AsSpan(0, 2).SequenceEqual(ActionId) && BinaryPrimitives.ReadUInt32BigEndian(m.AsSpan(2)) == s.MonsterId(0)
                     && (skill is null || BinaryPrimitives.ReadUInt32BigEndian(m.AsSpan(m.Length - 7)) == skill)) return (true, 0);
         var at = s.MonsterPosition(0, seconds);
         return (false, Math.Sqrt(Math.Pow(at.X - 200, 2) + Math.Pow(at.Y - 200, 2)));
@@ -76,7 +84,8 @@ public sealed class BossReachPoe2Tests : SharedState
                 var adds = m.Variety is { } add && Varieties.Value.ContainsKey(add) ? Enumerable.Range(0, Math.Max(1, m.Count)).Select(_ => Boss(add, 260, true)) : [];
                 var s = World([Boss(b.Id, 240, false), .. adds]);
                 s.OverrideBoss(b.Id, new BossScriptPoe2 { Phases = [new BossPhasePoe2("one") { Moves = [m with { Weight = 1, OpensBelow = 1 }] }] });
-                if (Fight(s, 25) is (false, var stands))
+                int brings = InstanceSessionPoe2.CallsWithoutAction && m.WithoutAction ? adds.Count() : 0;
+                if (Fight(s, 25, brings: brings) is (false, var stands))
                     never.Add(FormattableString.Invariant($"{b.Id.Split('/')[^1]} {m.Effect}: range {m.MinCells:0} to {m.MaxCells:0}, hand {Varieties.Value[b.Id].MaximumAttackDistance}, stands at {stands:0.0}"));
             }
         });

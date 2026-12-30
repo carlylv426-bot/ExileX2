@@ -102,6 +102,9 @@ public sealed record BossMovePoe2(string Name)
     /// <summary>A summon of all its <see cref="Count"/> monsters or none: picked only while so many of its variety are kept back
     /// or lie dead from the fight's earlier calls, which are called again (the skill has no limit per fight).</summary>
     public bool WholeGroup { get; init; }
+    /// <summary>What the move brings comes without an action of the boss: no order goes out and he stays free (<see cref="InstanceSessionPoe2.CallsWithoutAction"/>). For a skill
+    /// that names no animation: ordered all the same, the client plays another skill's clip, and that one may carry him away.</summary>
+    public bool WithoutAction { get; init; }
     /// <summary>
     /// A summon move whose skill triggers its summon once per "contact" of its clip (with <see cref="HitPerContact"/>:
     /// Beira's GTCarrionCroneWolfSummon, raise_freeze_01's five contacts, each summoning one wolf) hands each woken

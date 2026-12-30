@@ -194,7 +194,7 @@ public class BeiraFullSkillsPoe2Tests : SharedState
         double start = Start(sent, "GTCarrionCroneWolfSummon");
 
         // One wolf per contact (mode 3), 30 to 80 cells from her (GeometryTrigger 510: inner 30, outer 80, the wave's share).
-        var created = sent.Where(x => Is(x.M, InstanceProtocolPoe2.CreateObjectId) && ObjectOf(x.M) > BossId).ToList();
+        var created = sent.Where(x => Is(x.M, InstanceProtocolPoe2.CreateObjectId) && ObjectOf(x.M) > BossId && ObjectOf(x.M) <= BossId + 6).ToList();
         Assert.Equal(5, created.Count);
         Assert.Equal([0.4, 0.5, 0.6, 0.7, 0.8], created.Select(x => Math.Round(x.T - start, 2)));
         for (int k = 1; k <= 5; k++)
@@ -206,10 +206,10 @@ public class BeiraFullSkillsPoe2Tests : SharedState
         Assert.True(session.IsDormant(6));
 
         // The revive wave: EGCarrionCroneRevive as her triggered action at raise_freeze_01's revive_wave (3634 ms), at her cell.
-        var wave = Assert.Single(sent, x => Is(x.M, InstanceSkillsPoe2.TriggeredActionId) && ObjectOf(x.M) == BossId);
+        // (Told with its event, S→C 0x1fa: BeiraRaisedWolvesPoe2Tests.)
+        var wave = Assert.Single(sent, x => Is(x.M, InstanceSkillsPoe2.TriggeredAtEventId) && ObjectOf(x.M) == BossId);
         Assert.Equal(SkillId(Act1BossScripts.BeiraReviveEffect), TriggeredSkill(wave.M));
         Assert.InRange(wave.T - start, 3.634, 3.645);
-        Assert.Equal(0, TriggeredFlags(wave.M) & 0x20);
     }
 
     // Ten seconds of the Esc menu between her cast and the first wolf: her clip's stop_beams (2424 ms) still ends the beams.

@@ -8299,12 +8299,12 @@
   },
   {
     "id": "WORLD-49",
-    "title": "Put coffins and tile chests at their own height",
+    "title": "Put quest objects of tiles at their own height",
     "priority": "P2",
     "kind": "Implementation",
-    "evidence": "NPCs that a tile places are sent at the height of their record. The tile object notes say that chests and quest objects of tiles are still sent on the terrain, and name coffins of G5_14 and MapMezzanine among those that are off it.",
-    "task": "Use the record’s height for chests and quest objects as for NPCs. Leave an object without a height in its record on the terrain.",
-    "verify": "On a generated G5_14 every listed coffin is sent at its record’s height, and a chest without one keeps the old value. A click on a raised chest still opens it.",
+    "evidence": "NPCs and chests that a tile places are sent at the height of their record (Game_POE2_TILE_CHEST_RECORDS). The tile object notes say that quest objects of tiles are still sent on the terrain. The chests at their heights were not seen in the client yet.",
+    "task": "Use the record’s height for quest objects as for chests. Leave an object without a height in its record on the terrain.",
+    "verify": "A quest object off the terrain is sent at its record’s height. In the client, the coffins of G5_14 lie where they belong and a click opens them.",
     "files": [
       "Agents/docs/poe2-tile-objects.md",
       "src/GameServer.Core/Protocol/Instance/ChestObjectPoe2.cs"

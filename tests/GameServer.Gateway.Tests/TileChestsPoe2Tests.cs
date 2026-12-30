@@ -57,6 +57,53 @@ public sealed class TileChestsPoe2Tests(LocalBundles bundles, Xunit.Abstractions
         }
     }
 
+    // Recorded on the official server (28 Dec, 1.0.1), ten in one level: each at height -100 (its whole steps cut off: 12), with one of the three
+    // models of RedVale_Chest_Set.ao, at any angle, some mirrored. The set's own name draws nothing: only the label showed.
+    [LocalWorldFact]
+    public void Refined_Arms_come_with_a_model_that_can_be_drawn_at_their_records_height()
+    {
+        var table = Poe2Chests.Load(LocalStage.Of(Poe2Chests.DefaultPath));
+        var made = new List<GameServer.Core.Protocol.Instance.ChestObjectPoe2>();
+        for (uint seed = 1; seed <= 3; seed++)
+        {
+            var one = Poe2Chests.FromLevel(ServerLevelsPoe2.From(bundles.Generate("G1_5", seed)).TileChests, table, new Random(1));
+            Assert.Equal(10, one.Count);
+            made.AddRange(one);
+        }
+        Assert.All(made, c => Assert.Matches("^Metadata/Chests/RedVale/redvalechestweapons_0[123].ao$", c.Model));
+        Assert.All(made, c => Assert.Equal(-100f, c.Height));
+        Assert.Equal(3, made.Select(c => c.Model).Distinct().Count());
+        Assert.InRange(made.Count(c => c.Pose is { Mirror: true }), 5, 25);
+        Assert.True(made.Select(c => c.Rotation).Distinct().Count() > 20);
+        // After the object's flags and the base data count: x, y, the angle, the team, then the flags (height, perhaps mirrored), 12 and -100.
+        Assert.All(made, c =>
+        {
+            byte[] blob = c.Blob();
+            Assert.Equal(c.Pose is { Mirror: true } ? 5 : 4, blob[16]);
+            Assert.Equal((12, -100f), (BitConverter.ToInt32(blob, 19), BitConverter.ToSingle(blob, 23)));
+        });
+    }
+
+    // The heights that the official server sent for these types (28 and 29 Dec, 1.0.1), 0 among them.
+    [LocalWorldTheory]
+    [InlineData("G1_6", "GrimTangleBoulder1", new[] { -7.8125f, -5f })]
+    [InlineData("G1_6", "GrimTangleBoulder4", new[] { -15.625f, 0f })]
+    [InlineData("G1_12", "EzomyteChest_01", new[] { 0f })]
+    [InlineData("G1_12", "CarverTribeWickerBasket01", new[] { -281.25f, 78.125f, 109.375f })]
+    public void A_tiles_chest_stands_at_its_records_height(string area, string type, float[] recorded)
+    {
+        for (uint seed = 1; seed <= 2; seed++)
+        {
+            var chests = ServerLevelsPoe2.From(bundles.Generate(area, seed)).TileChests.Where(c => c.Type.EndsWith("/" + type, StringComparison.Ordinal)).ToList();
+            Assert.NotEmpty(chests);
+            Assert.All(chests, c => Assert.Contains(recorded, z => c.Height is float h && Math.Abs(z - h) < .01f));
+        }
+    }
+
+    [LocalWorldFact]
+    public void The_titans_sword_stays_on_the_ground() =>
+        Assert.All(ServerLevelsPoe2.From(bundles.Generate("G2_7", 1)).TileChests, c => Assert.Null(c.Height));
+
     // Recorded once on the official server (28 Dec, 1.0.1): at least 91 urns and jugs in the Mausoleum and 161 in the Tomb of the Consort (a level
     // with 35 places for them outside its entrance). A level has as large a share of its own places filled as that one.
     [LocalWorldTheory]

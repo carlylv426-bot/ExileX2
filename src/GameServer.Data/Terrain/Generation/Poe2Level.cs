@@ -179,11 +179,17 @@ public sealed record Poe2Level(string Area, uint Seed, int Width, int Height, by
           // 2026-12-01), and the record's .ao alone is no file (the client stops: "… is non-virtual and does not have a
           // physical file").
           TileNpcs = [.. AreaObjects.Poe2TileNpcs(files, result).Select(o => new Poe2PlacedObject(o.Type, o.Model, null, o.X, o.Y, o.Rotation, HeightOf(o, ground, result)) { Pose = o.Pose })],
-          TileChests = [.. AreaObjects.Poe2TileChests(files, result).Select(o => new Poe2PlacedObject(o.Type, o.Model, null, o.X, o.Y, o.Rotation) { Pose = o.Pose })],
+          TileChests = [.. TileChestsOf(files, result, new DoodadStage(files, new LevelRandom(seed), result.Grid, walk, notes))],
           TileSpawners = [.. AreaObjects.Poe2TileSpawners(files, result).Select(o => new Poe2PlacedObject(o.Type, o.Model, null, o.X, o.Y, o.Rotation))],
           Camps = AreaObjects.Poe2Camps(files, result),
           TileSetNpcTypes = tileSetNpcs ? AreaObjects.Poe2TileSetNpcTypes(files, result) : [] };
     }
+
+    // The sets' draws are the server's own (the client is told the result), so they do not come from the level's random numbers. By the level's
+    // seed: ours. The official server's choice cannot be told from the seed.
+    static IEnumerable<Poe2PlacedObject> TileChestsOf(TerrainCache files, GenerationResult result, DoodadStage sets) =>
+        AreaObjects.Poe2TileChests(files, result).Select(o => GameServer.Core.World.Poe2Chests.TilesAsRecorded
+            ? AreaObjects.AsRecorded(o, m => sets.Resolve(m, false)) : new Poe2PlacedObject(o.Type, o.Model, null, o.X, o.Y, o.Rotation) { Pose = o.Pose }).OfType<Poe2PlacedObject>();
 
     /// <summary>How far above or below the ground (world units) a tile's NPC must be placed to be served with its record's height.
     /// Ours: nearer ones stand on the terrain as before.</summary>

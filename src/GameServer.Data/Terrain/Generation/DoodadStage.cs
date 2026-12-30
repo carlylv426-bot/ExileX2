@@ -641,7 +641,7 @@ public sealed class DoodadStage(TerrainCache files, LevelRandom rng, TileGrid gr
     /// <paramref name="randomAngle"/>; with an orientation mask a code (<c>Next(840)</c>, <c>0x14299da50</c>: the
     /// roll's set bit, codes 4-7 mirrored) turns it; a scale in its range; an offset in its translate radius (two
     /// <c>Next(512)</c>; no file has one, so the offset itself is not ported). Null when nothing is placed.</summary>
-    AoPick? Resolve(string model, bool randomAngle)
+    internal AoPick? Resolve(string model, bool randomAngle)
     {
         AoSet? set = null;
         for (int depth = 0; ; depth++)

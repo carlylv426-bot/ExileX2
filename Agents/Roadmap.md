@@ -163,7 +163,7 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [WORLD-46](https://ehco.github.io/ExileX2/#WORLD-46) | P2 | Implementation | Trigger the totem walls below the Eye of Hinekora | — |
 | [WORLD-47](https://ehco.github.io/ExileX2/#WORLD-47) | P1 | Implementation | Make the waypoint on Makoru’s ship clickable from the pier | — |
 | [WORLD-48](https://ehco.github.io/ExileX2/#WORLD-48) | P1 | Implementation | Return to the ship from an island’s shore | — |
-| [WORLD-49](https://ehco.github.io/ExileX2/#WORLD-49) | P2 | Implementation | Put coffins and tile chests at their own height | — |
+| [WORLD-49](https://ehco.github.io/ExileX2/#WORLD-49) | P2 | Implementation | Put quest objects of tiles at their own height | — |
 | [WORLD-50](https://ehco.github.io/ExileX2/#WORLD-50) | P1 | Investigation | Find why some seeds of the Grelwood stop | — |
 | [WORLD-51](https://ehco.github.io/ExileX2/#WORLD-51) | P1 | Live check | Compare Act 1 layouts with the client beyond three seeds | — |
 | [WORLD-52](https://ehco.github.io/ExileX2/#WORLD-52) | P1 | Live check | See monsters come and go with the player's distance in the real client | — |

@@ -1,3 +1,5 @@
+using GameServer.Core.World;
+
 namespace GameServer.Core.Protocol.Instance;
 
 /// <summary>
@@ -21,6 +23,14 @@ public sealed record WorldItemObjectPoe2(int GridX, int GridY, Item Item)
     /// into its area; null while it lies in a session, which knows the flag itself.</summary>
     public string? Once { get; init; }
 
+    /// <summary>Whether items lie turned (env <c>Game_POE2_ITEM_TURN</c>, on unless "0": all of them the same way).</summary>
+    public static bool Turned { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_ITEM_TURN") != "0";
+
+    /// <summary>How the item lies: its turn about the upright axis, 0 to 2 pi, Positioned's angle. Recorded on the official server (29 Dec 2026, 1.0.1): 877 items,
+    /// spread over the whole circle, and one that is created again lies as before. Officially it is rolled; here it is made of the cell and the item,
+    /// so it stays with them and moves no roll of the session.</summary>
+    public float Turn { get; init; } = Turned ? (uint)ServerRandom.Seed((ulong)GridX, (ulong)GridY, Item.TypeHash) / 4294967296f * MathF.Tau : 0;
+
     /// <summary>WorldItem's flag for an item that falls now. 0x142238060 plays the item model's animation "drop" either way:
     /// with the bit from its start and with the sounds of the drop, without it at once at its end, where the item lies.</summary>
     public const byte Falling = 1;
@@ -31,7 +41,7 @@ public sealed record WorldItemObjectPoe2(int GridX, int GridY, Item Item)
         var w = new BlobWriter();
         w.U8(0x02);         // object flags: bit 1 puts it in the wake zone (drawn, targetable), as the exits
         w.U8(0);            // base data entry count
-        w.I32(GridX).I32(GridY).F32(0).U16(0).U8(0).U8(0).U8(0);    // Positioned
+        w.I32(GridX).I32(GridY).F32(Turn).U16(0).U8(0).U8(0).U8(0);    // Positioned
         w.U8(0);            // Animated: none
         w.U32(0).U8(falling ? Falling : (byte)0).U32(0).Bytes(Item.Payload());              // WorldItem
         w.U8(Poe2Build.CanInteract);    // InteractionAction

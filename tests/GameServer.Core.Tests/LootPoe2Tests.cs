@@ -250,10 +250,28 @@ public class LootPoe2Tests : RulesBeforeTheRecording
     [Fact]
     public void The_ground_item_has_the_poe2_positioned_and_the_item()
     {
-        var blob = new WorldItemObjectPoe2(210, 200, Poe2Items.Create(Wisdom)).Blob();
+        var blob = new WorldItemObjectPoe2(210, 200, Poe2Items.Create(Wisdom)) { Turn = 0 }.Blob();
 
         Assert.Equal("02" + "00" + "D2000000" + "C8000000" + "00000000" + "0000" + "000000" + "00" + "00000000" + "00" + "00000000"
             + "AF0B8850" + "0000" + "2308" + "00000000" + "00" + "0100" + "01" + "00", Convert.ToHexString(blob));
+    }
+
+    // The first item of the recording 20261229-201458: cell 1607, 1496, turned by 5.97.
+    [Fact]
+    public void An_item_lies_turned_as_recorded()
+    {
+        var blob = new WorldItemObjectPoe2(1607, 1496, Poe2Items.Create(Wisdom)) { Turn = BitConverter.UInt32BitsToSingle(0x40BF1D7E) }.Blob();
+        Assert.Equal("0200" + "47060000" + "D8050000" + "7E1DBF40" + "0000000000", Convert.ToHexString(blob[..19]));
+    }
+
+    [Fact]
+    public void Items_lie_in_all_directions_and_each_keeps_its_own()
+    {
+        var item = Poe2Items.Create(Wisdom);
+        float[] turns = [.. Enumerable.Range(0, 400).Select(i => new WorldItemObjectPoe2(1000 + i % 20, 700 + i / 20, item).Turn)];
+        Assert.All(turns, t => Assert.InRange(t, 0, MathF.Tau));
+        Assert.All(Enumerable.Range(0, 8), k => Assert.InRange(turns.Count(t => (int)(t / (MathF.Tau / 8)) == k), 25, 80));      // each eighth of the circle (evenly: 50)
+        Assert.Equal(turns[7], new WorldItemObjectPoe2(1007, 700, item).Turn);
     }
 
     [Fact]

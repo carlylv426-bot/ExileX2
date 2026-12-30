@@ -146,6 +146,10 @@ client's code, build 27491293; the component's vtable is `0x14393b7c0`:
   (`Metadata/Items/Item.it`).
 - **An item that the item filter hid** and shows later lies there: `0x14198f5e0` calls `0x142238060` with 0.
 - **The place** is the server's. WorldItem's code reads Positioned to place the sounds and nothing in it moves items apart.
+- **How it lies** is the server's, too: Positioned's angle. Officially (877 items, 29 Dec 2026, 1.0.1) it is spread evenly over 0 to 2 pi, never 0, and an item that is created
+  again has the angle it had. Ours made it 0 for all, so every item lay the same way. Now it is made of the cell and the item (`WorldItemObjectPoe2.Turn`, `Game_POE2_ITEM_TURN`).
+  The roll of the client's own constructor (below) does not help: build 27643583 makes all components (`0x1421ad5c0`) before it reads the record (`0x1421ae0e0`),
+  and Positioned's reader writes the angle to the same field (`0x1420fedc9`, `+0x454`). Read in the code; not yet filmed.
 
 ### The cells of the drops
 

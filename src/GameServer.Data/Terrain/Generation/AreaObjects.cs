@@ -138,12 +138,13 @@ public static class AreaObjects
         Place(files, result, IsPoe2TileChest, _ => false);
 
     /// <summary>Whether a tile object is a spawner the client leaves to the server: the Mud Burrow's wall golems
-    /// (<c>MudGolemSpawnerBase…</c>), which no room line places, Ogham Village's burning pigs and the small scarabs of
-    /// Keth and the Lost City. The Tomb of the Consort's TombWallSpawner is not one: the client's data names no monster for it.</summary>
+    /// (<c>MudGolemSpawnerBase…</c>), which no room line places, Ogham Village's burning pigs, the small scarabs of
+    /// Keth and the Lost City and the Boulder Ants in the cliffs of the Halani Gates. The Tomb of the Consort's TombWallSpawner is not one: the client's data names no monster for it.</summary>
     public static bool IsPoe2TileSpawner(string type) =>
         type.StartsWith("Metadata/Terrain/Gallows/Act1/1_3/Objects/MudGolemSpawners/", StringComparison.OrdinalIgnoreCase)
         || type.Equals("Metadata/Terrain/Gallows/Act1/1_13/Objects/ExplodingPigSpawner", StringComparison.OrdinalIgnoreCase)
-        || type.Equals("Metadata/Terrain/Gallows/Act2/2_4/Objects/SmallScarabSpawner", StringComparison.OrdinalIgnoreCase);
+        || type.Equals("Metadata/Terrain/Gallows/Act2/2_4/Objects/SmallScarabSpawner", StringComparison.OrdinalIgnoreCase)
+        || type.Equals("Metadata/Monsters/RockSlider/RockSlider_WallSpawner", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The monster spawners a generated grid's tiles place.</summary>
     public static List<PlacedTileObject> Poe2TileSpawners(TerrainCache files, GenerationResult result) =>

@@ -28,6 +28,15 @@ public static class Poe2RoomSpawners
     // Row 23's 750 ms before the first and 250 to 1250 ms between two (its columns have no names: inferred from their values over the 321 rows).
     private static readonly (double, double)[] ScarabsComeAfter = [(0.75, 0.75), (1.0, 2.0)];
 
+    /// <summary>The Boulder Ants in the cliffs of the Halani Gates (row 24, one each; env <c>Game_POE2_CLIFF_ANTS</c>, on unless "0"): how one comes out is
+    /// InstanceSessionPoe2.CliffAnts.cs. Row 25, the Voltaxic ones of G4_1_1, was not recorded and is left out.</summary>
+    public const string RockSlider = "Metadata/Monsters/RockSlider", RockSliderSpawner = "Metadata/Monsters/RockSlider/RockSlider_WallSpawner";
+    public static bool CliffAnts { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_CLIFF_ANTS") != "0";
+
+    // Inferred from six: made with her at 17 to 48.5 cells, one not yet at 52; two that she came near together 0.02 and 1.0 s apart.
+    public const int RockSliderComesAt = 50;
+    private static readonly (double, double) RockSliderComesAfter = (0, 0.85);
+
     // MudGolem.act's stances by the clip that ends each, in the file's order (MudGolemWallEncased.ot plays the same clips).
     private static readonly string[] MudGolemClips = ["01_02", "01_06", "02_011", "02_03", "04_01"];
 
@@ -59,6 +68,8 @@ public static class Poe2RoomSpawners
                 ? [new(Placed(MudGolem), ($"stance{n + 2}", (byte)(n + 1)), MudGolemRisesAt)] : [];
         if (o.Type.Equals(SmallScarabSpawner, StringComparison.OrdinalIgnoreCase))
             return ScarabsComeAfter.Select(after => new Spawned(Placed(SmallScarab), null, MudGolemRisesAt, after));
+        if (CliffAnts && o.Type.Equals(RockSliderSpawner, StringComparison.OrdinalIgnoreCase))
+            return [new(Placed(RockSlider), null, RockSliderComesAt, RockSliderComesAfter)];
         return [];
     }
 

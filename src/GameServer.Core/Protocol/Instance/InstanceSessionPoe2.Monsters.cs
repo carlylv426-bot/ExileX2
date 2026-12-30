@@ -873,6 +873,7 @@ public sealed partial class InstanceSessionPoe2
         _kitStates.Remove(i);
         _hidden.Remove(i);
         HasItsBoulder(i);
+        if (ComesOutOfACliff(i)) _onBalconies.Remove(i);
         _running.Remove(i);
         _lastHitSkill.Remove(i);
         if (i < _emerge.Length) (_emerge[i], _aggroStepped[i]) = (EmergePhase.None, false);

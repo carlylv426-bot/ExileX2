@@ -25,6 +25,13 @@ public sealed record ActingPoe2(uint Skill, ushort Number, uint Target, int X, i
     /// <summary>The flags of the one order for a rise that was recorded (28 Dec 2026, the Crowbell's 0x1c8, aimed at himself). What a creation record carries there was not seen.</summary>
     public const ushort RiseFlags = 0x0880;
 
+    /// <summary>The flags of one that has not begun yet, as recorded.</summary>
+    public const ushort BeginsFlags = 0x0800;
+
+    /// <summary>It begins as the client gets the object, from its start: bit 0x08 of the same flag byte (0x14254561d in the 1.0.1 client), whose fields end before the clip, the client
+    /// picks that itself. Recorded on the official server (29 Dec 2026, 1.0.1): so the Boulder Ants came out of the cliffs. False: it is under way (bit 0x10).</summary>
+    public bool Begins { get; init; }
+
     private const uint NoRow = 0x566;
 
     /// <param name="stance">The stance the object is created in: the client looks its clip up in that one.</param>
@@ -33,6 +40,11 @@ public sealed record ActingPoe2(uint Skill, ushort Number, uint Target, int X, i
         w.U32(Skill);
         // The number; a stamp of its beginning that only its hits take over (+0x128, its constructor's value); three kept answers to the usage conditions; whether its cost is
         // paid, and two flags; the time; nothing further (0x141c20ba0). Then +0x157.
+        if (Begins)
+        {
+            w.U16(Number).U32(uint.MaxValue).U32(Target).U32((uint)X).U32((uint)Y).U16(Flags).Zeros(3 * 4).U8(1).Zeros(2).F32(Elapsed).U8(0);
+            return;
+        }
         w.U16(Number).U32(uint.MaxValue).U32(Target).U32((uint)X).U32((uint)Y).U16(Flags).Zeros(3 * 4).Zeros(3).F32(Elapsed).U8(0);
         w.U8(0);
         if (Walked is { } walked) w.F32(walked);

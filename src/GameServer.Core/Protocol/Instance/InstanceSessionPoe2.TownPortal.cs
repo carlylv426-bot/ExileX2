@@ -62,7 +62,7 @@ public sealed partial class InstanceSessionPoe2
     public const int PortalReach = 2;
 
     // A portal back holds the open portal it was shown for.
-    private sealed record StandingPortal(uint Id, int X, int Y, ushort LeadsTo, bool Back, Poe2TownPortals.Open? Open = null);
+    private sealed record StandingPortal(uint Id, int X, int Y, ushort LeadsTo, bool Back, Poe2TownPortals.Open? Open = null, ushort Variation = 0);
 
     private StandingPortal? _portal;
     private double? _portalContactAt;
@@ -184,13 +184,14 @@ public sealed partial class InstanceSessionPoe2
         if (Poe2TownPortals.Of(PortalKey) is not { } open || _area is null) yield break;
         StandingPortal p;
         if (open.Area == _area.Hash && open.Instance == PortalInstance && !_area.Town)
-            p = new(NewObjectId(), open.X, open.Y, open.Town, Back: false);
+            p = new(NewObjectId(), open.X, open.Y, open.Town, Back: false, Variation: open.Variation);
         else if (open.Town == _area.Hash && TownPortalSpot is { } spot)
-            p = new(NewObjectId(), spot.X, spot.Y, open.Area, Back: true, open);
+            p = new(NewObjectId(), spot.X, spot.Y, open.Area, Back: true, open, Variation: open.Variation);
         else yield break;
         _portal = p;
         float rotation = p.Back && TownPortalSpot is { } s ? s.Rotation : 0;
-        PortalLog?.Invoke($"{(p.Back ? "the portal back" : "the town portal")} 0x{p.Id:x} stands at ({p.X}, {p.Y}), to 0x{p.LeadsTo:x4}");
+        PortalLog?.Invoke($"{(p.Back ? "the portal back" : "the town portal")} 0x{p.Id:x} stands at ({p.X}, {p.Y}), to 0x{p.LeadsTo:x4}"
+            + (p.Variation != 0 ? $", variation {p.Variation}" : ""));
         yield return ListPortal(p);   // before its create: it shows idle, not opening
         yield return InstanceProtocolPoe2.CreateObject(p.Id, InstanceEntities.ObjectTypeHash(PortalObjectPoe2.MetadataPath),
             new PortalObjectPoe2(p.X, p.Y, TownPortalType, rotation).Blob());
@@ -210,19 +211,33 @@ public sealed partial class InstanceSessionPoe2
         }
         var (px, py) = Walk.Cell(now);
         var (x, y) = _walkable is { } walkable && !walkable(px + 3, py) ? (px, py) : (px + 3, py);
-        var p = new StandingPortal(NewObjectId(), x, y, town.Hash, Back: false);
+        ushort variation = ResolvePortalVariation();
+        var p = new StandingPortal(NewObjectId(), x, y, town.Hash, Back: false, Variation: variation);
         _portal = p;
         Poe2TownPortals.Set(key, new(_area.Hash, PortalInstance, x, y, town.Hash)
         {
             FromMap = MapRun is null ? null : new(MapRun),
+            Variation = variation,
         });
-        PortalLog?.Invoke($"town portal 0x{p.Id:x} opens at ({x}, {y}) of {_area.Id} instance {PortalInstance}, to {town.Id}");
+        PortalLog?.Invoke($"town portal 0x{p.Id:x} opens at ({x}, {y}) of {_area.Id} instance {PortalInstance}, to {town.Id}"
+            + (variation != 0 ? $", variation {variation}" : ""));
         yield return InstanceProtocolPoe2.CreateObject(p.Id, InstanceEntities.ObjectTypeHash(PortalObjectPoe2.MetadataPath),
             new PortalObjectPoe2(x, y, TownPortalType, Look: PortalObjectPoe2.Opening).Blob());
         ScheduleBehindThis(() => _portal == p ? [ListPortal(p)] : []);
     }
 
-    private byte[] ListPortal(StandingPortal p) => TownPortalPoe2.List([new(p.Id, p.LeadsTo, PortalCharacter ?? "", Style: 0)]);
+    private ushort ResolvePortalVariation()
+    {
+        if (CosmeticLooks is not { } table) return 0;
+        var worn = WornEntries().Select(w => (w.Slot, w.Hash, w.Option)).ToList();
+        ushort variation = table.PortalVariation(worn, _ownedMtx, _random, _stickyRandomPortal);
+        if (worn.Any(w => w.Slot == Poe2CosmeticLooks.PortalSlot && w.Hash == 0 && Poe2CosmeticLooks.IsStickyRandomPortalOption(w.Option)))
+            _stickyRandomPortal = variation;
+        return variation;
+    }
+
+    private byte[] ListPortal(StandingPortal p) =>
+        TownPortalPoe2.List([new(p.Id, p.LeadsTo, PortalCharacter ?? "", Variation: p.Variation, Style: 0)]);
 
     // Through the portal: the field's leads to the town (arriving by its portal back), the town's back into the
     // instance it was opened in, at the portal, which then closes.

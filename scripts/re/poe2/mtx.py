@@ -74,21 +74,26 @@ def bundles(items, by_id, by_hash):
 
 def main():
     specific = {r["HASH32"] for r in dat.table("MtxTypeGameSpecific")}
-    rows, seen = [], set()
+    rows, seen_hashes, seen_ids = [], set(), set()
     for r in dat.table("MtxTypes"):
-        shop_id = r.get("_18") or ""
-        if not shop_id or r["HASH32"] not in specific or shop_id in seen:
+        h = r["HASH32"]
+        if h not in specific or h in seen_hashes:
             continue
-        seen.add(shop_id)
-        rows.append({"id": shop_id, "row": r["_row"], "hash": r["HASH32"], "name": r.get("Name") or ""})
+        shop_id = r.get("_18") or ""
+        if shop_id and shop_id in seen_ids:
+            shop_id = ""
+        seen_hashes.add(h)
+        if shop_id:
+            seen_ids.add(shop_id)
+        rows.append({"id": shop_id, "row": r["_row"], "hash": h, "name": r.get("Name") or ""})
     write(OUT, rows)
-    print(f"{len(rows)} microtransactions -> {OUT}", file=sys.stderr)
+    print(f"{len(rows)} microtransactions ({len(seen_ids)} shop ids) -> {OUT}", file=sys.stderr)
 
     items = catalogue(sys.argv[1] if len(sys.argv) > 1 else None)
     if items is None:
         print(f"no shop catalogue in {SHOP_DATA} (open the in-game shop once): {BUNDLES_OUT} not written", file=sys.stderr)
         return
-    found, cosmetic, other, unknown = bundles(items, {r["id"] for r in rows}, {r["hash"] for r in rows})
+    found, cosmetic, other, unknown = bundles(items, seen_ids, seen_hashes)
     write(BUNDLES_OUT, found)
     print(f"{len(found)} bundles -> {BUNDLES_OUT} ({cosmetic} cosmetic parts, {other} other parts, "
           f"{len(unknown)} cosmetics not in mtx.json{': ' + ', '.join(sorted(set(unknown))) if unknown else ''})", file=sys.stderr)

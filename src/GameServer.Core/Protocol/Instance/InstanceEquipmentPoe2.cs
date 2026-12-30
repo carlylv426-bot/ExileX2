@@ -37,7 +37,7 @@ public static class InstanceEquipmentPoe2
             // effect u16 u32 u8, stance u8, visual u16, u8 u8 u8), and an empty one is the type byte alone, as in the
             // preview (traced live 2026-11-29: padded to 21 bytes, the client read the padding as empty main-hand records,
             // so taking the shield off hid the wand).
-            if (item is not { VisualIdentity: not 0, Type: not 0 }) w.U8(0);
+            if (!CharacterPreviewPoe2.HasLook(item)) w.U8(0);
             else CharacterPreviewPoe2.Record(w, item);
         }
         w.U8(checked((byte)recheckSkills.Count));

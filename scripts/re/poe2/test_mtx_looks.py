@@ -46,6 +46,15 @@ class UnconvertedTests(unittest.TestCase):
     def test_no_or_missing_files_say_nothing(self):
         self.assertEqual(set(), mtx_looks.unconverted({1: self.visual(), 2: self.visual(poe1=["gone.ao"])}))
 
+    def test_inherited_ao_extends_is_followed(self):
+        self.write("recolor.ao", 'extends "old"\n'.encode("utf-16"))
+        self.assertEqual({1}, mtx_looks.unconverted({1: self.visual(poe1=["recolor.ao"])}))
+
+    def test_extra_poe2_body_columns_count_as_converted(self):
+        row = self.visual(poe1=["old.ao"])
+        row["_69"] = ["new.ao"]
+        self.assertEqual(set(), mtx_looks.unconverted({1: row}))
+
 
 if __name__ == "__main__":
     unittest.main()

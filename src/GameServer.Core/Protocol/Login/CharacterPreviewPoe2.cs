@@ -37,11 +37,17 @@ public static class CharacterPreviewPoe2
         return w.ToArray();
     }
 
-    /// <summary>One record as 0x1426c41a0 reads it: the item's type, then the rest unless the slot is empty.</summary>
+    /// <summary>Whether <paramref name="item"/> carries a drawable record: a non-zero item class plus at least one visual
+    /// or effect reference (cosmetic-only visual slot 19 Footprints can carry <see cref="VisibleItem.EffectVisual"/> with
+    /// <see cref="VisibleItem.VisualIdentity"/> = 0).</summary>
+    public static bool HasLook(VisibleItem? item) =>
+        item is { Type: not 0 } && (item.VisualIdentity != 0 || item.SkinVisual != 0 || item.EffectVisual != 0);
+
+    /// <summary>One record as 0x1426c41a0 (1.0.1 0x142ba1eb0) reads it: the item's type, then the rest unless the slot is empty.</summary>
     public static void Record(BlobWriter w, VisibleItem? item)
     {
-        if (item is not { VisualIdentity: not 0, Type: not 0 }) { w.U8(0); return; }
-        w.U8(item.Type)
+        if (!HasLook(item)) { w.U8(0); return; }
+        w.U8(item!.Type)
             .U16(item.SkinVisual != 0 ? item.SkinVisual : item.VisualIdentity).U32(item.SkinHash).U8(0)
             .U16(item.EffectVisual).U32(item.EffectHash).U8(0)
             .U8(item.Stance).U16(item.ArtOnly ? (ushort)0 : item.VisualIdentity).U8(item.Sheath).U8(0).U8(0);

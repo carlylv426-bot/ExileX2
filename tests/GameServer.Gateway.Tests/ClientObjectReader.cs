@@ -650,15 +650,18 @@ sealed class ClientObjectReader(ClientObjectTypes.ClientType type, byte[] data, 
         if (U8() != 0) for (int n = U8(); n > 0; n--) U8();
     }
 
-    // 0x1420e71f0: the quest flags (bit 1) and the second set (bit 3) come before the experience (bit 0).
+    // 1.0.1 0x1420f6360: quest flags (bit 1), league quest flags (bit 3), experience (bit 0), SocialFrame (bit 2),
+    // Portrait (bit 6), hideouts (bit 4), class byte (bit 5).
     void PlayerUpdate()
     {
         int flags = U16();
-        Zero(flags & ~0x0f, "the Player update's flags beyond the fourth");
+        Zero(flags & ~0x6f, "the Player update's flags beyond class/portrait");
         if ((flags & 0x02) != 0) FlagSet();
         if ((flags & 0x08) != 0) FlagSet();
         if ((flags & 0x01) != 0) U32();
         if ((flags & 0x04) != 0) U16();
+        if ((flags & 0x40) != 0) U16();
+        if ((flags & 0x20) != 0) U8();
     }
 
     void FlagSet() { for (int n = U16(); n > 0; n--) { U8(); U32(); U32(); } }      // 0x142111e70

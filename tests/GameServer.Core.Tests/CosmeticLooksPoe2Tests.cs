@@ -653,4 +653,209 @@ public class CosmeticLooksPoe2Tests : SharedState
         for (int i = 1; i < 120; i++) rest.AddRange(session.Tick(from + 0.51 + i / 30.0));
         Assert.DoesNotContain(rest, m => Id(m) == InstanceMovementPoe2.TeleportId);
     }
+
+    [Fact]
+    public void Effect_only_footprints_weapon_skin_effects_and_item_class_restrictions_dress_properly()
+    {
+        var shieldSkin = new Poe2CosmeticLooks.Look(0xaaaa1111, 0x0555, 0, [1], [], ItemClasses: [27]);
+        var dualWeaponSkin = new Poe2CosmeticLooks.Look(0xaaaa2222, 0x0666, 0x0777, [1], [], ItemClasses: [13]);
+        var tendrilSteps = new Poe2CosmeticLooks.Look(0xaaaa3333, 0, 0x0888, [10], []);
+        var table = new Poe2CosmeticLooks([WeaponSkin, WeaponEffect, Footprints], [
+            shieldSkin, dualWeaponSkin, tendrilSteps, new(Flames, 0, 0x0c03, [2], []),
+        ]);
+
+        // Shield skin does not apply to a Mace (Type 13), while dualWeaponSkin applies both Visual and built-in Effect.
+        var wrongWeapon = table.Dress([Mace], [(1, shieldSkin.Hash)]);
+        Assert.Equal([Mace], wrongWeapon);
+
+        var dual = table.Dress([Mace], [(1, dualWeaponSkin.Hash), (13, tendrilSteps.Hash)]);
+        Assert.Equal(Mace with { SkinVisual = 0x0666, SkinHash = dualWeaponSkin.Hash, EffectVisual = 0x0777, EffectHash = dualWeaponSkin.Hash },
+            dual.Single(v => v.Slot == 0));
+        // Effect-only footprint (VisualIdentity = 0, EffectVisual = 0x0888) gets visual slot 19 and serializes as 21 bytes.
+        var fp = dual.Single(v => v.Slot == 19);
+        Assert.Equal(((ushort)0, (ushort)0x0888, tendrilSteps.Hash), (fp.VisualIdentity, fp.EffectVisual, fp.EffectHash));
+        Assert.Equal(new HashSet<byte> { 19 }, table.CosmeticSlotsFilled([(13, tendrilSteps.Hash)]));
+        var w = new BlobWriter();
+        CharacterPreviewPoe2.Record(w, fp);
+        Assert.Equal(21, w.ToArray().Length);
+        Assert.Equal("01" + "00000000000000" + "8808" + "3333AAAA" + "00" + "FF" + "0000" + "000000", Convert.ToHexString(w.ToArray()));
+
+        // A dedicated Weapon Effect in slot 2 overrides the weapon skin's built-in Effect while keeping SkinVisual.
+        var overridden = table.Dress([Mace], [(2, Flames), (1, dualWeaponSkin.Hash)]);
+        Assert.Equal(Mace with { SkinVisual = 0x0666, SkinHash = dualWeaponSkin.Hash, EffectVisual = 0x0c03, EffectHash = Flames },
+            overridden.Single(v => v.Slot == 0));
+    }
+
+    [Fact]
+    public void Border_frames_and_portraits_appear_on_spawn_live_pick_and_character_select()
+    {
+        var portraitSlot = new Poe2CosmeticLooks.Slot(16, "Portrait", null, 13, false);
+        var frameSlot = new Poe2CosmeticLooks.Slot(17, "Social Frame", null, 14, false);
+        const uint FrameA = 0x10101010, FrameB = 0x20202020, BrokenFrame = 0x30303030, PortraitA = 0x40404040;
+        var table = new Poe2CosmeticLooks([portraitSlot, frameSlot], [
+            new(FrameA, 0, 0, [], [], SocialFrame: 376, Slots: [17]),
+            new(FrameB, 0, 0, [], [], SocialFrame: 30, Slots: [17]),
+            new(BrokenFrame, 0, 0, [], [], Unsupported: true, SocialFrame: 269, Slots: [17]),
+            new(PortraitA, 0, 0, [], [], Portrait: 4, Slots: [16]),
+        ]);
+        var shop = new Poe2Microtransactions([
+            new("ZodiacDragonFrame", 10, FrameA, "Zodiac Dragon Portrait Frame"),
+            new("", 11, FrameB, "Tencent Grading Frame 1"),
+            new("JingweiFrame", 12, BrokenFrame, "Jingwei Portrait Frame"),
+            new("TencentDeadeyePortrait", 13, PortraitA, "Deadeye Portrait"),
+        ]);
+
+        var player = new PlayerObjectPoe2(200, 200, 58, Name: "Exile", ClassRow: 6);
+        var session = new InstanceSessionPoe2(player, walkSpeed: 10) { SendEquipmentLook = true };
+        session.SetUpShop(0, [FrameA, FrameB, BrokenFrame, PortraitA], shop, null);
+        session.SetUpCosmetics([new(17, FrameA), new(16, PortraitA)], null);
+        session.CosmeticSlotRules = table;
+        session.CosmeticLooks = table;
+
+        // Initial spawn blob already carries SocialFrame 376 and Portrait 4 at [Player + 0x208/+0x20a].
+        var entered = session.Handle(AreaGenerated, 0);
+        var create = entered.Single(m => Id(m) == InstanceProtocolPoe2.CreateObjectId
+            && BinaryPrimitives.ReadUInt32BigEndian(m.AsSpan(2)) == session.PlayerId);
+        // CreateObject header (17 bytes + compact blob length: 2 bytes for >= 128) + PlayerOffset + name ("Exile": 4 + 10) + class (1) + exp (4) + 8 bytes.
+        int blobStart = create[17] < 0x80 ? 18 : 19;
+        int off = blobStart + PlayerObjectPoe2.PlayerOffset + 4 + 10 + 1 + 4 + 8;
+        Assert.Equal(376, BinaryPrimitives.ReadUInt16LittleEndian(create.AsSpan(off)));
+        Assert.Equal(4, BinaryPrimitives.ReadUInt16LittleEndian(create.AsSpan(off + 2)));
+
+        // Live swap to Tencent Grading Frame 1 (empty shop id!) sends S->C 0x2f9 PlayerAppearance with frame 30.
+        var swapped = session.Handle(Pick(17, 12), 1);
+        Assert.Contains(swapped, m => m.SequenceEqual(InstanceProgressionPoe2.PlayerAppearance(session.PlayerId, 30, null)));
+
+        // Broken Tencent animated frame (269) is marked NotSupported and refused.
+        var lists = session.Handle(new LoginWriter().U16(InstanceShopPoe2.ListsRequestId).U8(0).U8(1).ToArray(), 2);
+        Assert.Equal(InstanceMicrotransactions.NotSupported, FlagsOf(lists.First(m => Id(m) == InstanceShopPoe2.OwnedId), BrokenFrame));
+        Assert.DoesNotContain(session.Handle(Pick(17, 13), 3), m => Id(m) == InstanceProgressionPoe2.ComponentUpdateId && m[14] == InstanceProgressionPoe2.PlayerComponent);
+
+        // Unequipping Portrait sends S->C 0x2f9 clearing portrait to 0.
+        var clearedPortrait = session.Handle(Pick(16, 0), 4);
+        Assert.Contains(clearedPortrait, m => m.SequenceEqual(InstanceProgressionPoe2.PlayerAppearance(session.PlayerId, null, 0)));
+
+        // Character Select preview helper exposes frame & portrait, respecting Unsupported and Enabled.
+        Assert.Equal(((ushort)376, (ushort)4), Poe2CosmeticLooks.PreviewFrameAndPortrait([new(17, FrameA), new(16, PortraitA)], table));
+        Assert.Equal(((ushort)0, (ushort)0), Poe2CosmeticLooks.PreviewFrameAndPortrait([new(17, BrokenFrame)], table));
+
+        // Login 0x15 CharacterListPoe2 writes SocialFrame to U44 and Portrait to U46.
+        var accounts = new AccountService(new GameServer.Storage.JsonAccountStore());
+        var account = accounts.Register("FrameAccount", "pw1234").Value!;
+        accounts.CreateCharacter(account.Id, "FrameHero", CharacterClass.Witch);
+        accounts.SetCosmetics("FrameHero", [new(17, FrameA), new(16, PortraitA)]);
+        var login = new LoginServerSession(accounts)
+        {
+            SteamAccount = account.Name,
+            Poe2FrameAndPortrait = c => Poe2CosmeticLooks.PreviewFrameAndPortrait(c.Poe2Cosmetics, table),
+        };
+        login.Handle(new TokenLoginPoe2(0x40, new byte[32], new byte[32], 0, [1]));
+        var list = Assert.IsType<CharacterListPoe2>(Assert.Single(login.Handle(new U32Message(0x18, 0))));
+        var entry = Assert.Single(list.Entries);
+        Assert.Equal((ushort)376, entry.U44);
+        Assert.Equal((ushort)4, entry.U46);
+    }
+
+    [Fact]
+    public void Portals_apply_equipped_and_random_variations_and_keep_them_for_the_portal_back()
+    {
+        var portalSlot = new Poe2CosmeticLooks.Slot(20, "Portal", null, 16, false);
+        const uint PortalA = 0x50101010, PortalB = 0x50202020, BrokenPortal = 0x50303030;
+        var table = new Poe2CosmeticLooks([portalSlot], [
+            new(PortalA, 0, 0, [], [], Portal: 174, Slots: [20]),
+            new(PortalB, 0, 0, [], [], Portal: 253, Slots: [20]),
+            new(BrokenPortal, 0, 0, [], [], Unsupported: true, Portal: 135, Slots: [20]),
+        ]);
+        var shop = new Poe2Microtransactions([
+            new("", 10, PortalA, "Molten Dragon Portal Effect"),
+            new("", 11, PortalB, "Expedition Portal Effect"),
+            new("EternalSyndicatePortal", 12, BrokenPortal, "Eternal Syndicate Portal Effect"),
+        ]);
+
+        string who = "CosmeticPortal" + Guid.NewGuid();
+        var session = new InstanceSessionPoe2(new PlayerObjectPoe2(200, 200, 100), walkSpeed: 10,
+            area: Poe2Areas.ById("G1_2"), random: new Random(7))
+        {
+            TownPortalOn = true, TownPortalCast = false, PortalCharacter = who, PortalInstance = 9,
+            CosmeticSlotRules = table, CosmeticLooks = table,
+        };
+        session.SetUpShop(0, [PortalA, PortalB, BrokenPortal], shop, null);
+        session.SetUpCosmetics([new(20, PortalA)], null);
+        session.Handle(AreaGenerated, 0);
+
+        // Open portal with explicit PortalA (variation 174): 0xb2 carries variation 174 and Open stores 174.
+        session.Handle(Convert.FromHexString("00D000"), 1);
+        var sent = new List<byte[]>();
+        for (double t = 1; t <= 1.2; t += 0.033) sent.AddRange(session.Tick(t));
+        uint portalId = session.TownPortal!.Value.Id;
+        ushort camp = Poe2Areas.ById("G1_town")!.Hash;
+        Assert.Contains(sent, m => m.SequenceEqual(TownPortalPoe2.List([new(portalId, camp, who, Variation: 174, Style: 0)])));
+        Assert.Equal((ushort)174, Poe2TownPortals.Of(who)!.Variation);
+
+        // Switching portal cosmetic live updates the standing portal's 0xb2 variation to 253.
+        var switched = session.Handle(Pick(20, 12), 2);
+        Assert.Contains(switched, m => m.SequenceEqual(TownPortalPoe2.List([new(portalId, camp, who, Variation: 253, Style: 0)])));
+        Assert.Equal((ushort)253, Poe2TownPortals.Of(who)!.Variation);
+
+        // Random Portal mode 1 picks only from supported owned portals (174 or 253, never broken 135) and stays sticky.
+        var pickedRandom = new LoginWriter().U16(InstanceShopPoe2.PickCosmeticId).U8(0).U8(20).U32(0).U8(Poe2CosmeticLooks.RandomPortalOne).ToArray();
+        session.Handle(pickedRandom, 3);
+        ushort v1 = table.PortalVariation([(20, 0, Poe2CosmeticLooks.RandomPortalOne)], [PortalA, PortalB, BrokenPortal], new Random(1));
+        Assert.True(v1 is 174 or 253);
+        ushort v2 = table.PortalVariation([(20, 0, Poe2CosmeticLooks.RandomPortalOne)], [PortalA, PortalB, BrokenPortal], new Random(99), stickyRandom: v1);
+        Assert.Equal(v1, v2);
+        Poe2TownPortals.Close(who);
+    }
+
+    [Fact]
+    public void Class_restricted_armors_are_greyed_on_wrong_class_and_drawn_on_matching_class()
+    {
+        const uint ChangeBody = 0x60101010;
+        var table = new Poe2CosmeticLooks([BodySkin], [
+            new(ChangeBody, 0x0999, 0, [6], [], Slots: [9], Characters: [1, 2, 7, 8]),   // female classes only
+        ]);
+        var shop = new Poe2Microtransactions([new("ChangeBody", 10, ChangeBody, "Chang'e Body Armour")]);
+
+        // Warrior (class row 6): wrong class -> Unavailable (0x08, not NotSupported 0x48), refused on pick, never drawn.
+        var warrior = new InstanceSessionPoe2(new PlayerObjectPoe2(200, 200, 58, ClassRow: 6))
+        {
+            CosmeticSlotRules = table, CosmeticLooks = table,
+        };
+        warrior.SetUpShop(0, [ChangeBody], shop, null);
+        warrior.Handle(AreaGenerated, 0);
+        var owned = warrior.Handle(new LoginWriter().U16(InstanceShopPoe2.ListsRequestId).U8(0).U8(1).ToArray(), 1)
+            .First(m => Id(m) == InstanceShopPoe2.OwnedId);
+        Assert.Equal(InstanceMicrotransactions.Unavailable, FlagsOf(owned, ChangeBody));
+        Assert.Equal(InstanceShopPoe2.Worn([], []), Assert.Single(warrior.Handle(Pick(9, 11), 2)));
+        Assert.Equal([Cuirass], table.Dress([Cuirass], [(9, ChangeBody)], classRow: 6));
+
+        // Witch (class row 1): allowed -> Flags8 0, wearable and drawn.
+        var witch = new InstanceSessionPoe2(new PlayerObjectPoe2(200, 200, 58, ClassRow: 1))
+        {
+            CosmeticSlotRules = table, CosmeticLooks = table,
+        };
+        witch.SetUpShop(0, [ChangeBody], shop, null);
+        witch.Handle(AreaGenerated, 0);
+        var witchOwned = witch.Handle(new LoginWriter().U16(InstanceShopPoe2.ListsRequestId).U8(0).U8(1).ToArray(), 1)
+            .First(m => Id(m) == InstanceShopPoe2.OwnedId);
+        Assert.Equal(0, FlagsOf(witchOwned, ChangeBody));
+        witch.Handle(Pick(9, 11), 2);
+        Assert.Equal(ChangeBody, Assert.Single(witch.WornCosmetics).Hash);
+        Assert.Equal(ChangeBody, table.Dress([Cuirass], [(9, ChangeBody)], classRow: 1).Single().SkinHash);
+    }
+
+    [Fact]
+    public void Cosmetic_stats_survive_sheet_updates_such_as_level_ups()
+    {
+        var (session, entered) = Enter([new(10, Wings)]);
+        Assert.Equal(1, Glow(entered));
+
+        // Trigger a raw SheetUpdate (as GainExperience does on level-up with sheet.Stats that lack cosmetic keys).
+        var afterLevel = session.SheetUpdate([(Poe2CharacterStats.MaximumLife, 120)]).ToList();
+        Assert.Equal(1, Glow(afterLevel));
+
+        // Unequipping Wings still explicitly zeroes stat 5001.
+        Assert.Equal(0, Glow(session.Handle(Pick(10, 0), 1)));
+        Assert.Null(Glow(session.SheetUpdate([(Poe2CharacterStats.MaximumLife, 140)])));
+    }
 }

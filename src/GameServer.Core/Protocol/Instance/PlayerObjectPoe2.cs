@@ -31,6 +31,14 @@ public sealed record PlayerObjectPoe2(int GridX, int GridY, uint Life, uint Ener
     /// <summary>The Player component's input device (+0x44f; 1.0.1 only): <see cref="PlayerInputPoe2.Gamepad"/>, or 0 for the mouse.</summary>
     public byte InputDevice { get; init; }
 
+    /// <summary>The equipped portrait border frame (1.0.1 <c>0x1420f49b0</c> → <c>[Player + 0x208]</c>:
+    /// <c>MicrotransactionSocialFrameVariations.Id</c>, 1–426; 0 for none).</summary>
+    public ushort SocialFrame { get; init; }
+
+    /// <summary>The equipped character portrait (1.0.1 <c>0x1420f49b0</c> → <c>[Player + 0x20a]</c>:
+    /// <c>MicrotransactionCharacterPortraitVariations._1</c>, 1–9; 0 for class default).</summary>
+    public ushort Portrait { get; init; }
+
     /// <summary>The Runic Ward: full, the maximum among <see cref="Stats"/>.</summary>
     public uint Ward => (uint)Math.Max(0, (Stats ?? []).FirstOrDefault(s => s.Key == Poe2CharacterStats.MaximumWard).Value);
 
@@ -90,7 +98,8 @@ public sealed record PlayerObjectPoe2(int GridX, int GridY, uint Life, uint Ener
         // bytes +0x278, two u16 dat keys (+0x280, +0x290), u8 flags (bits 0-3), u8 +0x205, u8 +0x3e7, u8 count of u32,
         // u8 count (0x141deecb0). 35 bytes after an empty name.
         w.WStr32(Name).U8(ClassRow).U32(Experience);
-        w.Zeros(12);
+        // 1.0.1 (0x1420f49b0): u32 +0x1d8, u32 +0x1dc, u16 SocialFrame (+0x208), u16 Portrait (+0x20a).
+        w.U32(0).U32(0).U16(SocialFrame).U16(Portrait);
         // 1.0.0 (reader 0x1420dd180): a u64 (+0x1d0) before the flag sets, and six raw bytes (+0x280) instead of five.
         w.Zeros(8);
         InstanceQuestsPoe2.WriteFlagSet(w, QuestFlags ?? []);   // the quest flags (wave 27)

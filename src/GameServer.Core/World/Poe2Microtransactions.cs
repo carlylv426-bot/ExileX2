@@ -24,7 +24,7 @@ public sealed class Poe2Microtransactions
         var byHash = new Dictionary<uint, Mtx>();
         foreach (var m in rows)
         {
-            byId.TryAdd(m.Id, m);
+            if (m.Id.Length > 0) byId.TryAdd(m.Id, m);
             byHash.TryAdd(m.Hash, m);
         }
         (_byId, _byHash) = (byId, byHash);
@@ -32,12 +32,13 @@ public sealed class Poe2Microtransactions
 
     public static readonly Poe2Microtransactions Empty = new([]);
 
-    public int Count => _byId.Count;
+    public int Count => _byHash.Count;
 
     /// <summary>The microtransaction a shop item id grants, or null. A guild item ("GuildVaalCacheStashSkin") is the same
     /// microtransaction as the personal one without the prefix when MtxTypes has no row of its own for it.</summary>
     public Mtx? Find(string shopId)
     {
+        if (shopId.Length == 0) return null;
         if (_byId.TryGetValue(shopId, out var exact)) return exact;
         if (!shopId.StartsWith("Guild", StringComparison.Ordinal)) return null;
         if (_byId.TryGetValue(shopId[5..], out var personal)) return personal;

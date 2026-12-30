@@ -117,6 +117,12 @@ public sealed partial class InstanceSessionPoe2
     private IReadOnlyList<(uint Key, int Value)> WithSheetDefences(IReadOnlyList<(uint Key, int Value)> stats)
     {
         stats = WithStateStats(stats);
+        if (_cosmeticStats.Count > 0)
+        {
+            var present = stats.Select(s => s.Key).ToHashSet();
+            var missing = _cosmeticStats.Where(s => !present.Contains(s.Key)).ToList();
+            if (missing.Count > 0) stats = [.. stats, .. missing];
+        }
         if (_sheetDefences.Count == 0) return stats;
         var keys = _sheetDefences.Select(d => d.Key).ToHashSet();
         return [.. stats.Where(s => !keys.Contains(s.Key)), .. _sheetDefences];

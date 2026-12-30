@@ -551,8 +551,11 @@ public sealed class ObjectLayoutsPoe2Tests(ITestOutputHelper output, LocalBundle
         yield return new("code", WorldItemObjectPoe2.MetadataPath, null, new WorldItemObjectPoe2(100, 100, Poe2Items.Create(
             Poe2Items.Load(Stage(Poe2Items.DefaultPath))["Metadata/Items/Weapons/OneHandWeapons/OneHandMaces/FourOneHandMace1"])).Blob());
         foreach (var c in GameServer.Core.Accounts.Poe2Classes.Rows)
-            yield return new("code", c.ObjectType, null, new PlayerObjectPoe2(100, 100, 100, 5, 50, "Exile", (byte)c.Index, 1000,
-                [(1, 5), (300, -70000)], Poe2StartingSkills.For(c), [new(1, 5, 7)], [1, 70, 4000]).Blob());
+            yield return new("code", c.ObjectType, null, (new PlayerObjectPoe2(100, 100, 100, 5, 50, "Exile", (byte)c.Index, 1000,
+                [(1, 5), (300, -70000)], Poe2StartingSkills.For(c),
+                [new(1, 5, 7), new(19, 0) { EffectVisual = 56696, EffectHash = 1 }], [1, 70, 4000])
+                { SocialFrame = 376, Portrait = 4 }).Blob(),
+                Updates: [("Player", InstanceProgressionPoe2.PlayerComponent, [0x44, 0x00, 0x78, 0x01, 0x04, 0x00])]);
     }
 
     static Sent Monster(string from, string type, MonsterObjectPoe2 o) => new(from, type, o.Components, o.Blob(),

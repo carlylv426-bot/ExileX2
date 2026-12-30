@@ -21,6 +21,17 @@ public sealed partial class InstanceSessionPoe2
     // The stat keys the worn cosmetics last gave the player (sent as 0 once no longer worn).
     private IReadOnlyList<(uint Key, int Value)> _cosmeticStats = [];
 
+    // Last portrait border frame, character portrait and sticky random portal variation sent to the client.
+    private ushort _socialFrame, _portrait, _stickyRandomPortal;
+
+    private byte BaseClassRow => (byte)(_player.ClassRow & 0x1f);
+
+    private ushort WornSocialFrame() => CosmeticLooks is { } table ? table.SocialFrame(WornPairs()) : (ushort)0;
+    private ushort WornPortrait() => CosmeticLooks is { } table ? table.Portrait(WornPairs()) : (ushort)0;
+
+    internal ushort InitSocialFrame() => _socialFrame = WornSocialFrame();
+    internal ushort InitPortrait() => _portrait = WornPortrait();
+
     /// <summary>A pet beside the player: its object id, Pet slot, side (+1 slot 18, −1 slot 19), walk and goal.</summary>
     private sealed class SpawnedPet
     {
@@ -50,7 +61,7 @@ public sealed partial class InstanceSessionPoe2
     public Action<string>? CosmeticLog { get; set; }
 
     // The worn cosmetics the client is told of (WornEntries: owned and known), as (MicrotransactionSlot Id, HASH32).
-    private List<(byte Slot, uint Hash)> WornPairs() => [.. WornEntries().Select(w => (w.Slot, w.Hash))];
+    private List<(byte Slot, uint Hash)> WornPairs() => [.. WornEntries().Where(w => w.Hash != 0).Select(w => (w.Slot, w.Hash))];
 
     // The model's records dressed in the worn cosmetics. In an update (`update`) the cosmetic-only slots once filled
     // and no longer worn go out empty.
@@ -58,31 +69,58 @@ public sealed partial class InstanceSessionPoe2
     {
         if (CosmeticLooks is not { } table) return looks;
         var worn = WornPairs();
-        var filled = table.CosmeticSlotsFilled(worn);
-        var dressed = table.Dress(looks, worn, update ? _cosmeticSlotsUsed.Where(s => !filled.Contains(s)).ToList() : null);
+        var filled = table.CosmeticSlotsFilled(worn, BaseClassRow);
+        var dressed = table.Dress(looks, worn, update ? _cosmeticSlotsUsed.Where(s => !filled.Contains(s)).ToList() : null, BaseClassRow);
         _cosmeticSlotsUsed.UnionWith(filled);
         return dressed;
     }
 
-    /// <summary>On entering (after the worn table) and after a pick: the dressed look, the cosmetics' stats and the pets.
-    /// <paramref name="pickedSlot"/> is the slot just picked (null on entering): the pets come again only when a Pet slot
-    /// changed.</summary>
+    /// <summary>On entering (after the worn table) and after a pick: the dressed look, portrait/border frame, portal
+    /// variation, cosmetics' stats and pets. <paramref name="pickedSlot"/> is the slot just picked (null on entering):
+    /// the pets come again only when a Pet slot changed.</summary>
     private IEnumerable<byte[]> CosmeticDrawMessages(byte? pickedSlot)
     {
         if (CosmeticLooks is not { } table) yield break;
         var worn = WornPairs();
+        ushort frame = table.SocialFrame(worn), portrait = table.Portrait(worn);
+        bool frameChanged = frame != _socialFrame, portraitChanged = portrait != _portrait;
         // A pick always: with the last skin taken off nothing is worn any more, and the item's own look must go out again.
-        bool any = pickedSlot is not null || worn.Count > 0 || _cosmeticSlotsUsed.Count > 0 || _cosmeticStats.Count > 0 || _pets.Count > 0;
+        bool any = pickedSlot is not null || worn.Count > 0 || _cosmeticSlotsUsed.Count > 0 || _cosmeticStats.Count > 0
+            || _pets.Count > 0 || frameChanged || portraitChanged;
         if (!any) yield break;
+        if (frameChanged || portraitChanged)
+        {
+            _socialFrame = frame;
+            _portrait = portrait;
+            _player = _player with { SocialFrame = frame, Portrait = portrait };
+            CosmeticLog?.Invoke($"appearance: frame {frame}, portrait {portrait}");
+            yield return InstanceProgressionPoe2.PlayerAppearance(PlayerId, frameChanged ? frame : null, portraitChanged ? portrait : null);
+        }
+        if (pickedSlot == Poe2CosmeticLooks.PortalSlot)
+        {
+            _stickyRandomPortal = 0;
+            if (TownPortalOn && _portal is { } standing)
+            {
+                ushort nextVar = ResolvePortalVariation();
+                if (nextVar != standing.Variation)
+                {
+                    _portal = standing with { Variation = nextVar };
+                    if (!standing.Back && PortalKey is { } key && Poe2TownPortals.Of(key) is { } open)
+                        Poe2TownPortals.Set(key, open with { Variation = nextVar });
+                    CosmeticLog?.Invoke($"portal 0x{_portal.Id:x}: variation {nextVar}");
+                    yield return ListPortal(_portal);
+                }
+            }
+        }
         if (SendEquipmentLook)
         {
             var looks = WornLooks(empty: true);
             _player = _player with { Visible = WornLooks(empty: false) };
-            CosmeticLog?.Invoke($"look: {string.Join(", ", looks.Where(l => l.SkinHash != 0 || l.EffectHash != 0 || l.VisualIdentity == 0)
+            CosmeticLog?.Invoke($"look: {string.Join(", ", looks.Where(l => l.SkinHash != 0 || l.EffectHash != 0 || (l.VisualIdentity == 0 && l.EffectVisual == 0))
                 .Select(l => $"slot {l.Slot} skin 0x{l.SkinVisual:x4}/0x{l.SkinHash:x8} effect 0x{l.EffectVisual:x4}/0x{l.EffectHash:x8}"))}");
             yield return InstanceEquipmentPoe2.Worn(PlayerId, looks, []);
         }
-        var stats = table.Stats(worn);
+        var stats = table.Stats(worn, BaseClassRow);
         if (!stats.SequenceEqual(_cosmeticStats))
         {
             var keys = stats.Select(s => s.Key).ToHashSet();

@@ -109,6 +109,8 @@ Environment variables of the Gateway. The defaults are the merged code's.
 | `Game_POE2_UNBEGUN_WALKS` | on | `0`: a monster's walk that ends in the call that began it is told together with its stop. Three client crashes at `0x14220c533` came right after such ticks | areas |
 | `Game_POE2_PROXIMAL_TANGIBILITY` | off | `1`: the modifier Proximal Tangibility ("Ethereal": nothing touches its bearer until she is within 39 cells) rolls on monsters. Off while the client crash at `0x14220c533` is not explained: its helper was in the scene of one of them | areas from level 16; needs a restart |
 | `Game_POE2_ITEM_TURN` | on | `0`: all items on the ground lie the same way (`Agents/docs/poe2-items-crafting.md`, "How it lies") | needs a restart; items dropped after it |
+| `Game_POE2_GROUND_SIZE` | on | `0`: a ground effect is drawn at its art's own size, always the same way round, and not as wide as it is | needs data/poe2/ground-effects.json of format 2; needs a restart |
+| `Game_POE2_OBJECT_TURNS` | on | `0`: lightning rods, their bursts, thunder bolts and a player's portal in the field are never turned | needs a restart |
 | `Game_POE2_SHOTS_BY_ORDER` | on | `0`: a shooter or caster walks into its range by direction moves and is told its shot there, instead of being ordered to it from afar | a chase by orders of shooters and casters |
 | `Game_POE2_STANDS_ITS_GROUND` | on | `0`: a shooter or caster steps back from a player nearer than 35 % of its range | shooters and casters, at any distance |
 | `Game_POE2_CLASS_RANGE` | on | `0`: shots and spells begin from 50 cells and their stat instead of the range of the client's class | needs a restart; the `hand` and `beam.cells` entries of `monster-skills.json` |

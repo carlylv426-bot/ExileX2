@@ -67,6 +67,13 @@ public sealed partial class InstanceSessionPoe2
     /// <summary>The ground effect table (data/poe2/ground-effects.json): the art rows the objects name.</summary>
     public Poe2GroundEffects GroundEffectTable { get; set; } = Poe2GroundEffects.Default;
 
+    /// <summary>Whether a ground is drawn as wide as it is and turned at random, as recorded (env <c>Game_POE2_GROUND_SIZE</c>, on
+    /// unless "0": the art's own size, always the same way round). Official server, 29 Dec, 1.0.1: all 305 grounds.</summary>
+    public static bool GroundSizeTold { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_GROUND_SIZE") != "0";
+
+    // Its own numbers: how a ground is turned changes no roll of the combat.
+    private readonly Random _groundTurns = new(1);
+
     /// <summary>How often the grounds act (seconds; ours, as the damage over time's tick).</summary>
     public const double GroundTickSeconds = DotTickSeconds;
 
@@ -101,6 +108,7 @@ public sealed partial class InstanceSessionPoe2
         public uint Plant;      // the skill whose plant it is
         public double Radius(double now) => Spec.RadiusCells * (1 + Math.Min(Spec.Grows.Most, Spec.Grows.PerSecond * Math.Max(0, now - (Ends - Spec.Seconds))));
         public uint? ObjectId;
+        public float Turn;      // how its art is turned; the same when its object is sent anew
     }
 
     internal readonly List<Ground> _grounds = [];
@@ -147,7 +155,8 @@ public sealed partial class InstanceSessionPoe2
         var (types, ailment) = Poe2GroundEffects.Behaviour(spec.Type, buff?.Stats);
         IReadOnlyList<(Poe2DamageType Type, double PerSecond)> dot = spec.Dot
             ?? [.. types.Where(_ => spec.PerSecond > 0).Select(t => (t, spec.PerSecond / types.Count))];
-        var g = new Ground { Serial = ++_groundSerial, Spec = spec, Dot = dot, Ailment = ailment, Ends = now + spec.Seconds };
+        var g = new Ground { Serial = ++_groundSerial, Spec = spec, Dot = dot, Ailment = ailment, Ends = now + spec.Seconds,
+            Turn = GroundSizeTold ? (float)(_groundTurns.NextDouble() * Math.Tau) : 0 };
         _grounds.Add(g);
         measure?.Emit("ground_apply", now, spec.Hostile ? null : PlayerId, null, new { g.Serial, spec.Type, spec.Key, spec.Hostile,
             spec.RadiusCells, spec.Seconds, spec.Limit, dot = dot.Select(d => new { type = d.Type.ToString(), d.PerSecond }).ToArray() });
@@ -186,7 +195,9 @@ public sealed partial class InstanceSessionPoe2
         {
             var obj = new GroundEffectObjectPoe2((int)Math.Round(spec.Centre.X), (int)Math.Round(spec.Centre.Y), (ushort)art.Row,
                 spec.RadiusCells, (float)seconds, art.Ao is [var ao, ..] ? ao : null, Team: (ushort)(spec.Hostile ? 1 : 0),
-                Grows: ((int)Math.Round(spec.Grows.PerSecond * 100), (int)Math.Round(spec.Grows.Most * 100)));
+                Grows: ((int)Math.Round(spec.Grows.PerSecond * 100), (int)Math.Round(spec.Grows.Most * 100)),
+                Size: GroundSizeTold && art.Flat is bool flat ? GroundEffectObjectPoe2.SizeOf(spec.RadiusCells, art.ArtRadius, flat) : null,
+                Rotation: g.Turn);
             g.ObjectId = NewObjectId();
             return [InstanceProtocolPoe2.CreateObject(g.ObjectId.Value, InstanceEntities.ObjectTypeHash(GroundEffectObjectPoe2.TypePath), obj.Blob())];
         }

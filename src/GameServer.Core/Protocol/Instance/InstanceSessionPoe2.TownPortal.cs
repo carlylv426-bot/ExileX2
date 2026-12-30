@@ -204,7 +204,7 @@ public sealed partial class InstanceSessionPoe2
             p = new(NewObjectId(), spot.X, spot.Y, open.Area, Back: true, open);
         else yield break;
         _portal = p;
-        float rotation = p.Back && TownPortalSpot is { } s ? s.Rotation : 0;
+        float rotation = p.Back && TownPortalSpot is { } s ? s.Rotation : FieldPortalTurn;
         PortalLog?.Invoke($"{(p.Back ? "the portal back" : "the town portal")} 0x{p.Id:x} stands at ({p.X}, {p.Y}), to 0x{p.LeadsTo:x4}");
         yield return ListPortal(p);   // before its create: it shows idle, not opening
         yield return InstanceProtocolPoe2.CreateObject(p.Id, InstanceEntities.ObjectTypeHash(PortalObjectPoe2.MetadataPath),
@@ -233,9 +233,12 @@ public sealed partial class InstanceSessionPoe2
         });
         PortalLog?.Invoke($"town portal 0x{p.Id:x} opens at ({x}, {y}) of {_area.Id} instance {PortalInstance}, to {town.Id}");
         yield return InstanceProtocolPoe2.CreateObject(p.Id, InstanceEntities.ObjectTypeHash(PortalObjectPoe2.MetadataPath),
-            new PortalObjectPoe2(x, y, TownPortalType, Look: PortalObjectPoe2.Opening).Blob());
+            new PortalObjectPoe2(x, y, TownPortalType, FieldPortalTurn, Look: PortalObjectPoe2.Opening).Blob());
         ScheduleBehindThis(() => _portal == p ? [ListPortal(p)] : []);
     }
+
+    // How a player's portal in the field is turned: recorded "DFEDAF40", 7/4 pi.
+    private static float FieldPortalTurn => ObjectTurnsTold ? (float)(7 * Math.PI / 4) : 0;
 
     private byte[] ListPortal(StandingPortal p) => TownPortalPoe2.List([new(p.Id, p.LeadsTo, PortalCharacter ?? "", Style: 0)]);
 

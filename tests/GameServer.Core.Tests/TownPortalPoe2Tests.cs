@@ -138,6 +138,7 @@ public class TownPortalPoe2Tests
         var opened = Run(session, 2.5, 3.4);
         var create = Assert.Single(opened, m => Is(m, InstanceProtocolPoe2.CreateObjectId));
         Assert.Equal(PortalType, BinaryPrimitives.ReadUInt32BigEndian(create.AsSpan(13)));
+        Assert.Equal("DFEDAF40", Convert.ToHexString(create.AsSpan(28, 4)));      // its turn, 7/4 pi, as in all 15 recorded in the field
         var list = Assert.Single(opened, m => Is(m, TownPortalPoe2.ListId));
         Assert.True(opened.IndexOf(create) < opened.IndexOf(list));
         Assert.Equal(TownPortalPoe2.List([new(ObjectOf(create), Camp, who)]), list);

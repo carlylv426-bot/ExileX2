@@ -998,7 +998,7 @@ public sealed partial class InstanceSessionPoe2
         ShowEffect(r.Ao, at, now, r.LengthMs / 1000.0, r.Scale(cells));
 
     internal byte[] ShowEffect(string ao, (int X, int Y) at, double now, double seconds, float scale = 1) =>
-        SpawnObject(ReleasedEffectType, new ServerObjectPoe2(ReleasedEffectType, at.X, at.Y, ["Positioned", "BaseEvents", "Animated"], Model: ao)
+        SpawnObject(ReleasedEffectType, new ServerObjectPoe2(ReleasedEffectType, at.X, at.Y, ["Positioned", "BaseEvents", "Animated"], TurnOf(ao), ao)
             { Pose = scale == 1 ? null : new(System.Numerics.Quaternion.Identity, scale, false) }.Blob(), now, seconds).Create;
 
     // Where a teleport goes: a cell the client starts it to (StartLineClear), null without one.

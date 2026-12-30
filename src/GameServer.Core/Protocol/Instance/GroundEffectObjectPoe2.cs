@@ -38,10 +38,28 @@ namespace GameServer.Core.Protocol.Instance;
 /// <param name="RadiusCells">The radius in grid cells (1 to 255).</param>
 /// <param name="Seconds">The time left (seconds; infinity: until removed).</param>
 /// <param name="Model">The .ao Animated loads, or null.</param>
+/// <param name="Size">Positioned's three factors (whole, x, y), or null for the art's own size (<see cref="SizeOf"/>).</param>
+/// <param name="Rotation">The way the art is turned (radians).</param>
 /// <param name="Grows">How much the radius grows, in percent of it a second and at most.</param>
 public sealed record GroundEffectObjectPoe2(int GridX, int GridY, ushort EffectRow, double RadiusCells, float Seconds,
-    string? Model = null, ushort Team = 0, (int PerSecond, int Most) Grows = default)
+    string? Model = null, ushort Team = 0, (int PerSecond, int Most) Grows = default,
+    (float Whole, float X, float Y)? Size = null, float Rotation = 0)
 {
+    /// <summary>Grid cells in a world unit.</summary>
+    private const float UnitCells = 0.092f;
+
+    /// <summary>The factors that draw an art of <paramref name="artRadius"/> world units at so many cells: flat ones along x and y only, the
+    /// others as a whole. The client's ground code never sizes the model itself: only Positioned's reader stores the factors. Recorded on the
+    /// official server (29 Dec, 1.0.1): in all 305 grounds, to the last bit, from the radius byte that follows.</summary>
+    public static (float Whole, float X, float Y)? SizeOf(double cells, double artRadius, bool flat)
+    {
+        if (artRadius <= 0) return null;
+        float f = RadiusOf(cells) / (UnitCells * (float)artRadius);
+        return flat ? (1, f, f) : (f, 1, 1);
+    }
+
+    private static byte RadiusOf(double cells) => (byte)Math.Clamp((int)Math.Round(cells), 1, 255);
+
     public const string TypePath = "Metadata/Effects/Spells/ground_effects/VisibleServerGroundEffect";
 
     public static readonly string[] Components = ["Positioned", "BaseEvents", "Animated", "GroundEffect", "Buffs", "Stats"];
@@ -49,7 +67,7 @@ public sealed record GroundEffectObjectPoe2(int GridX, int GridY, ushort EffectR
     /// <summary>GroundEffect's flags: bit 0 the radius byte follows; the other is the one the constructor sets.</summary>
     public const ushort RadiusFlag = 0x01, GrowthFlag = 0x10, DefaultFlag = 0x100;
 
-    public byte RadiusByte => (byte)Math.Clamp((int)Math.Round(RadiusCells), 1, 255);
+    public byte RadiusByte => RadiusOf(RadiusCells);
 
     /// <summary>The GroundEffect component's creation data. (Slot 22, <c>0x141d8ae40</c>, reads the same data without the
     /// row and ends the effect when the time left is 0: likely the component update; not used.)</summary>
@@ -79,7 +97,10 @@ public sealed record GroundEffectObjectPoe2(int GridX, int GridY, ushort EffectR
         {
             switch (c)
             {
-                case "Positioned": w.I32(GridX).I32(GridY).F32(0).U16(Team).U8(0).U8(0).U8(0); break;
+                case "Positioned":
+                    w.I32(GridX).I32(GridY).F32(Rotation).U16(Team).U8((byte)(Size is null ? 0 : 0x20)).U8(0).U8(0);
+                    if (Size is { } size) w.F32(size.Whole).F32(size.X).F32(size.Y);
+                    break;
                 case "Animated": if (Model is null) w.U8(0); else w.U8(1).WStr32(Model); break;
                 case "GroundEffect": WriteGroundEffect(w); break;
                 case "Buffs": w.U16(0); break;

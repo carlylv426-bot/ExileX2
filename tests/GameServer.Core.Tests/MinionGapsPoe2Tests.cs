@@ -373,8 +373,9 @@ public class MinionGapsPoe2Tests
         var ground = Assert.Single(s.GroundEffectsNow, g => g.Type == InstanceSessionPoe2.GasGround);
         var art = s.GroundEffectTable.Art(InstanceSessionPoe2.GasGround)!;
         Assert.NotNull(ground.ObjectId);
-        var blob = new GroundEffectObjectPoe2(206, 200, (ushort)art.Row, first, 4, art.Ao![0], Grows: (20, 80)).Blob();
-        Assert.Contains(sent, m => m.AsSpan().IndexOf(blob) >= 0);
+        var blob = new GroundEffectObjectPoe2(206, 200, (ushort)art.Row, first, 4, art.Ao![0], Grows: (20, 80),
+            Size: art.Flat is bool flat ? GroundEffectObjectPoe2.SizeOf(first, art.ArtRadius, flat) : null).Blob();
+        Assert.Contains(sent, m => m.AsSpan().IndexOf(blob.AsSpan(14)) >= 0);     // from behind its place and its random turn
         Assert.Contains("toxic_cloud", art.Ao![0]);
         Run(s, 1.0, 5.1);
         Assert.DoesNotContain(s.GroundEffectsNow, g => g.Type == InstanceSessionPoe2.GasGround);

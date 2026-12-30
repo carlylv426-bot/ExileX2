@@ -290,6 +290,15 @@ public static class InstanceProtocolPoe2
 
     public static byte[] RemoveObject(uint entityId) => new LoginWriter().U16(RemoveObjectId).U32(entityId).U32(ObjectCause).U8(0).U16(0).ToArray();
 
+    /// <summary>S→C 0x1f4 (wire 0x209, reader 0x14255daf0, case 0x14252050e): the scripts' SendSoundEffect, a row of SoundEffects, played at an object, 0 in
+    /// the player's ears. Eleven bytes, as recorded (by length only); the last u16 is not read, 0.</summary>
+    public const ushort SoundEffectId = 0x1f4;
+
+    /// <summary>SoundEffects row IdentifyAll. Behind the Hooded One's "Identify Items" the official recordings have 0x1f4 and a sound (11 of 13).</summary>
+    public const ushort IdentifyAllSound = 772;
+
+    public static byte[] SoundEffect(ushort row, uint at = 0) => new LoginWriter().U16(SoundEffectId).U8(0).U32(at).U16(row).U16(0).ToArray();
+
     public static byte[] CreateObject(uint entityId, uint objectType, ReadOnlySpan<byte> blob)
     {
         var w = new LoginWriter().U16(CreateObjectId).U32(entityId).U32(ObjectCause).U8(0).U16(0).U32(objectType);

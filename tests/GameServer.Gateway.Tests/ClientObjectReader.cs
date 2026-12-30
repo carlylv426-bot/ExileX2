@@ -300,6 +300,7 @@ sealed class ClientObjectReader(ClientObjectTypes.ClientType type, byte[] data, 
                 Zero(U8(), "the worn cosmetics' third list"); Zero(U8(), "the worn cosmetics' fourth list");
                 U8();
                 break;
+            case 0x1f4: U32(); U16(); U16(); break;                    // wire 0x209, 0x14255daf0: an object, the row of SoundEffects
             case 0x227: for (uint n = Big32(); n > 0; n--) Cosmetic(); U8(); break;     // wire 0x242, 0x14254bed0
             case 0x228: U8(); Take((int)CompactU()); break;           // wire 0x243, 0x14254c160
             case 0x229: Take(16); break;                              // wire 0x244, 0x14254af80
@@ -324,7 +325,7 @@ sealed class ClientObjectReader(ClientObjectTypes.ClientType type, byte[] data, 
 
     /// <summary>What is wrong with any message the server sends in the world, by its id: the world factory's are about an object.</summary>
     public string? SentFault(Func<uint, ClientObjectTypes.ClientType?> typeOf) =>
-        BinaryPrimitives.ReadUInt16BigEndian(data) is 0x64 or 0xa3 or (>= 0x1c0 and <= 0x1ff) or 0x2ba or (>= 0x2f7 and <= 0x300) or 0x30e or 0x324
+        BinaryPrimitives.ReadUInt16BigEndian(data) is 0x64 or 0xa3 or (>= 0x1c0 and <= 0x1ff and not 0x1f4) or 0x2ba or (>= 0x2f7 and <= 0x300) or 0x30e or 0x324
             ? MessageFault(typeOf) : RouteFault();
 
     void Block() => Take(Big16());

@@ -1,6 +1,6 @@
 # Work on the PoE2 roadmap with an AI
 
-[Tracker](https://github.com/TheEvilLarry/ExileX2/tree/tracker) · [Milestones](../Roadmap.md) · [Setup](../GettingStarted.md) · [Task data](tasks.json)
+[Tracker](https://exilex2-tracker.exile2.workers.dev) · [Milestones](../Roadmap.md) · [Setup](../GettingStarted.md) · [Task data](tasks.json)
 
 ## Copy this prompt for the queue
 
@@ -51,4 +51,4 @@ A manual claim uses the exact title `[PoE2 claim] SKILL-01`. Submit the prefille
 
 The shared state is [tasks.json](tasks.json) on main plus GitHub open issue and PR titles. To add work, append a stable area ID, supply the evidence and acceptance fields, use a real source path and test class, update the [roadmap index](../Roadmap.md) and run the CLI tests. Keep prerequisites acyclic. If a completed feature regresses, add a focused follow-up or explicitly reopen it with the reason in the PR.
 
-The [tracker](https://github.com/TheEvilLarry/ExileX2/tree/tracker) is a branch of Markdown pages, so everybody who may read the repository can read it and nobody else. The [workflow](../../.github/workflows/tracker.yml) writes it anew with [poe2_tracker.py](../../scripts/dev/poe2_tracker.py) when `tasks.json` changes on main and when an issue or pull request is opened, renamed or closed. Do not edit that branch. To see the pages before a merge, run `python -B scripts/dev/poe2_tracker.py artifacts/tracker --offline`.
+The [tracker](https://exilex2-tracker.exile2.workers.dev) is a web site for members: they sign in with GitHub, and it reads the tasks and claims with their own access, live. Its code and how it works are in [scripts/tracker-site](../../scripts/tracker-site/README.md). The same tasks are also a [branch of Markdown pages](https://github.com/TheEvilLarry/ExileX2/tree/tracker), so everybody who may read the repository can read it and nobody else. The [workflow](../../.github/workflows/tracker.yml) writes it anew with [poe2_tracker.py](../../scripts/dev/poe2_tracker.py) when `tasks.json` changes on main and when an issue or pull request is opened, renamed or closed. Do not edit that branch. To see the pages before a merge, run `python -B scripts/dev/poe2_tracker.py artifacts/tracker --offline`.

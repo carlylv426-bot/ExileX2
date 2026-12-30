@@ -160,7 +160,7 @@ stat checks. These checks do not measure rendered effects or final tick rounding
 
 ## Reproduce the offline tests
 
-Use the [offline checks](../GettingStarted.md#offline-checks) from a clean checkout. The contributor queue and proof for individual checks are in the [feature tracker](https://github.com/TheEvilLarry/ExileX2/tree/tracker).
+Use the [offline checks](../GettingStarted.md#offline-checks) from a clean checkout. The contributor queue and proof for individual checks are in the [feature tracker](https://exilex2-tracker.exile2.workers.dev).
 
 The [build compatibility matrix](poe2-compatibility.md) lists dated results and untested cases for each Steam build.
 The [v1.0.6 test report](../releases/v1.0.6.md#verification) separates offline tests,

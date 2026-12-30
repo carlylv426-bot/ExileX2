@@ -1,6 +1,6 @@
 # ExileX2 · PoE2 feature roadmap
 
-[Open the tracker](https://github.com/TheEvilLarry/ExileX2/tree/tracker) · [Pick up a task with an AI](roadmap/START.md) · [What works today](Status.md) · [Build and test](GettingStarted.md)
+[Open the tracker](https://exilex2-tracker.exile2.workers.dev) · [Pick up a task with an AI](roadmap/START.md) · [What works today](Status.md) · [Build and test](GettingStarted.md)
 
 The goal is a reproducible local PoE2 1.0.1 session on the [frozen client build](ClientBuild.md). A character should be able to finish an encounter, claim the reward, move to another zone and come back with the right inventory, build and progress. The milestones below define what contributors can demonstrate at each step.
 

@@ -74,7 +74,7 @@ python -B scripts/dev/test_slow_tests.py
 | `src/GameServer.Data` | PoE2 Steam bundle access, terrain and area generation |
 | `src/GameServer.Storage` | SQLite saves shared by the two processes |
 | `scripts/re/poe2` and `scripts/re/levelgen` | Private data generation and map checks |
-| `Agents/roadmap` | Shared task data and contributor guide; the [tracker](https://github.com/TheEvilLarry/ExileX2/tree/tracker) is written from it |
+| `Agents/roadmap` | Shared task data and contributor guide; the [tracker](https://exilex2-tracker.exile2.workers.dev) is written from it |
 
 The default server profile is PoE2 1.0.1, for the [frozen client build](ClientBuild.md). Leave `Game_CLIENT` unset or use `poe2`. Keep `Game_BIND` on loopback because local sessions use a shared development identity. The test suites and data generator do not require launching the game. Active data, private settings and outgoing builds belong outside Git.
 

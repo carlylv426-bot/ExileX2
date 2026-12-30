@@ -72,7 +72,7 @@ your person asks the owner. Do not try to work it out on their installation.
 
 Taking tasks needs the GitHub CLI: `winget install --id GitHub.cli -e`, then your person signs in with `gh auth login`.
 
-1. Show your person [the tracker](https://github.com/TheEvilLarry/ExileX2/tree/tracker): every open task by area, and who works on what.
+1. Show your person [the tracker](https://exilex2-tracker.exile2.workers.dev): every open task by area, and who works on what. They sign in with the GitHub account that was invited.
 2. Read [AGENTS.md](../AGENTS.md) and [how to take a task](roadmap/START.md).
 3. `python -B scripts/dev/poe2_work.py next` suggests one and posts nothing. **Claim it only when your person says yes.**
 4. One branch for each task, all three suites green, then one pull request. Never push to `main`, even though GitHub lets you.

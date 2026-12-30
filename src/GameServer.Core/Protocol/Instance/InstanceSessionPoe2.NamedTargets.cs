@@ -43,10 +43,12 @@ public sealed partial class InstanceSessionPoe2
 
     private bool HasDied(NamedStart start) => MonsterSlot(start.Target) is not null && MonsterIndex(start.Target) is null;
 
+    private readonly HitPlacesPoe2.ActionSkills _actionSkills = new();
+
     // What leaves of a call's batch, behind what still waits.
     private IReadOnlyList<byte[]> AfterStarts(IReadOnlyList<byte[]> batch)
     {
-        var sent = WithTypesTold(HitPlacesPoe2.WithTheirHits(BehindStarts(TellingCosts(WithManaRun(GloryBehindStarts(BlowsAfterDeaths(WithHitStuns(WithOwedLetGo(batch, observationTime)), PlayerId)), observationTime))), PlayerId));   // InstanceSessionPoe2.StunBar.cs, InstanceSessionPoe2.Flasks.cs
+        var sent = WithTypesTold(HitPlacesPoe2.WithTheirHits(BehindStarts(TellingCosts(WithManaRun(GloryBehindStarts(BlowsAfterDeaths(HitPlacesPoe2.PlaceAll(WithHitStuns(WithOwedLetGo(batch, observationTime)), PlayerId, _actionSkills), PlayerId)), observationTime))), PlayerId));   // InstanceSessionPoe2.StunBar.cs, InstanceSessionPoe2.Flasks.cs
         CostsLeft();
         return InSight(sent);     // last: what waited is told or not by what the client has now (InstanceSessionPoe2.Sight.cs)
     }

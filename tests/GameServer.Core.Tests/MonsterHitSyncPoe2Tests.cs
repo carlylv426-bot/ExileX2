@@ -612,7 +612,10 @@ public class MonsterHitSyncPoe2Tests : SharedState
     [InlineData(58, true)]
     [InlineData(15, false)]
     [InlineData(15, true)]
-    public void Overlapping_hits_of_two_attackers_never_give_life_back(uint life, bool swapped)
+    public void Overlapping_hits_of_two_attackers_never_give_life_back(uint life, bool swapped) => WithLead(2, () => Overlapping(life, swapped));
+
+    // (With one frame the life goes with its hit, and nothing overlaps.)
+    static void Overlapping(uint life, bool swapped)
     {
         if (!Poe2AnimationClips.Enabled || !InstanceSessionPoe2.ActionSequences || !InstanceSessionPoe2.MonsterHitSync || !InstanceSessionPoe2.DeferredDamage) return;
         var variety = new Poe2Monsters.Variety("Metadata/Monsters/Werewolves/WerewolfProwler1", 600, [.. MonsterObjectPoe2.BaseComponents], AttackSpeed: 1500, MaximumAttackDistance: 12, MovementSpeed: 7, MaxAgroRange: 60, AttackEffect: 1195, ContactMs: 727);

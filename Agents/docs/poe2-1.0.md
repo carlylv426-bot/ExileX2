@@ -617,7 +617,14 @@ Characters that already hold their weapon, or any equipment without that flag, a
 within 90 cells (his .ot's radius; heard at 87), 12115 in the scene, 12116 with a delay of 1300 ms at its end, each an `0x1f2`; the
 weapon falls 5.6 s into the scene; `SamuelDyingWords`, which starts "Find Clearfell", comes 4.7 s after the last line. The server
 sends them and waits with the flag (`Poe2WoundedMan`, `Game_POE2_WOUNDED_MAN_WORDS`); an area without him gives the flag at entry.
-`WashedUp` came with her first step and `G1_1AudioStandUp` 2.0 s later (`Game_POE2_ARRIVAL_FLAGS`).
+
+**She lies on the ground at first** (the same recording, once; `InstanceSessionPoe2.WashedUp.cs`, `Game_POE2_WASHED_UP`). The Player component's
+flags byte (after the six bytes and two keys) has bit 0: the Actor then plays its stance WashedUp, refuses every act, and in area 0x0f14 the client
+asks "Select a movement type". That bit and the area are its only conditions (0x1411abc03); no setting and no tutorial flag is asked. The choice is
+an ordinary move (0x1a5, 0x20002909). The server answers with the action WashedUp (0x2000b7d9), 6.2 s: the clip `getup`, the same for all classes.
+`WashedUp` and `G1_1AudioStandUp` come together 2.0 s into it, an empty Player update (`06 0000`) at its end. The input device is the second
+byte after the flags; until 2026-12-29 the server wrote it one byte early. A character that does not lie (played before this) keeps
+the flags with her first step (`Game_POE2_ARRIVAL_FLAGS`).
 
 Still missing in the intro: the opening cinematic and the four barriers.
 

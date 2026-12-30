@@ -1330,6 +1330,7 @@ public sealed partial class InstanceSessionPoe2
         if (absorbed > 0) yield return TellShield(i);
         foreach (var m in MonsterLifeUpdates(i, now)) yield return m;   // InstanceSessionPoe2.LifeDrain.cs
         if (before > 0 && _monsterLife[i] == 0 && HoldsBoulder(i)) foreach (var m in BoulderGoes(i, now)) yield return m;
+        if (before > 0 && _monsterLife[i] == 0) PackBodyFalls(i, now);
         if (_monsterLife[i] < before && JoinsFight(i) is { } joins) yield return joins;
         if (before > 0 && _monsterLife[i] == 0 && MonsterHeavyStunned(i, now)) foreach (var m in ShowJustHeavyStunned(i, now)) yield return m;     // its death ends the stun
         // Alive: the stun it builds up (InstanceSessionPoe2.Stun.cs), after its life.

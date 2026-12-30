@@ -2255,6 +2255,7 @@ public sealed class BossContextPoe2
     public IEnumerable<byte[]> Summon(string variety, int count, (int X, int Y) around, double radiusCells, double now,
         Func<int, double, IEnumerable<byte[]>>? onWoken = null, bool again = false, World.Poe2Bosses.Skill? skill = null)
     {
+        count = _session.CallsAtMost(variety, count);
         var sent = again ? _session.CallAgain(Index, variety, count, now) : [];
         var pool = _session.DormantOf(variety);
         for (int n = 0; n < Math.Min(count, pool.Count); n++)

@@ -902,6 +902,10 @@ fixed then to Inventories 8 / Actor 9). No report followed in the later logs (ab
   a circle of about ten tiles joined with the camera's picture, wider at its top. Tried on visits it was not fitted on: 0.9 % of the things inside were missing, 3.6 % of those outside there.
 - Lower ground is seen farther towards the picture's top. How far between the recorded heights is inferred. Freythorn's set is wider in both visits; why is not known.
 - It changes when she steps onto another tile: first all creations (`0x2f7`), then all removals (`0x2fa` alone; what ends for good mostly gets `0x1c5` before it).
+- Bodies stay where they fell and come back dead with her. One exception was recorded (one fight, 29 Dec 2026): past 29 bodies of Rathbreaker's called hyenas the oldest sinks into the
+  ground, 1.3 to 6.4 s after the death that was one too many (17 of 46). `0x1eb` with row 1966 (monster_corpse_sink_override_hash, no source) and `0x1d3` with stat 15434
+  (monster_corpse_sink_variation_hash) = 7932 in one frame, the client sinks it, and 4.98 s later `0x1c5` and `0x2fa`. Of another kind 43 bodies lay at once. What 7932 names is not
+  known; that a sinking body serves no skill any more is inferred. On the server: `InstanceSessionPoe2.SinkingBodies.cs`, `Game_POE2_SINKING_BODIES`; at most four of his hyenas live at once there (ours; officially up to 35).
 - Out of sight a monster stands still: none of 3158 had moved, and the 47 hurt ones kept their life. A buff's time stands still too, by one case.
 
 - Creations and removals are done at the end of the frame ("An object is made at the end of the client's frame", below).

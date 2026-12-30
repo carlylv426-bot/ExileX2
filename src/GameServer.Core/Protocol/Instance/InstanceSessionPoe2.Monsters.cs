@@ -873,6 +873,7 @@ public sealed partial class InstanceSessionPoe2
         _kitStates.Remove(i);
         _hidden.Remove(i);
         HasItsBoulder(i);
+        ForgetPackBody(i);
         if (ComesOutOfACliff(i)) _onBalconies.Remove(i);
         _running.Remove(i);
         _lastHitSkill.Remove(i);

@@ -20,10 +20,10 @@ public class WasdSprintPoe2Tests
     }
 
     // Not with WASD: a client that has named no input mode. Click-to-move is in ClickSprintPoe2Tests.
-    static InstanceSessionPoe2 InWorld(bool wasd = true)
+    static InstanceSessionPoe2 InWorld(bool wasd = true, (uint Key, int Value)[]? stats = null)
     {
         var session = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 100,
-            Skills: Poe2StartingSkills.For(Poe2Classes.Of(CharacterClass.Warrior))));
+            Skills: Poe2StartingSkills.For(Poe2Classes.Of(CharacterClass.Warrior)), Stats: stats));
         session.Handle(Convert.FromHexString("009A003533F5D53A64F181"), 0);
         if (wasd) session.Handle([0, 0x62, 0, 1], 0);
         session.Tick(0);
@@ -165,6 +165,33 @@ public class WasdSprintPoe2Tests
             Assert.Equal(1, Echoes([.. session.Handle(Move(0, 180), 1.815), .. session.Handle(KeyDown, 1.816), .. session.Handle(Roll, 1.816)]));
         }
         finally { InstanceSessionPoe2.RunoutAnsweredAfter = before; }
+    }
+
+    // SprintEnd's drawn time on the official server, 28 and 29 Dec 2026: 1.02 s at 0 percent movement speed, 0.97 at 6, 0.95 at 7; 19 to 20 cells each time.
+    [Theory]
+    [InlineData(0, 1.02)]
+    [InlineData(600, 0.97)]
+    [InlineData(700, 0.95)]
+    [InlineData(3000, 0.787)]       // ours: the same rule for faster boots
+    public void The_run_out_is_shorter_for_a_faster_player_over_the_same_cells(int permyriad, double seconds)
+    {
+        var session = InWorld(stats: [(Poe2CharacterStats.MovementVelocityPermyriad, permyriad)]);
+        session.Handle(Move(180, 0), 0);
+        session.Handle(KeyDown, 0);
+        session.Handle(Roll, 0);
+        Run(session, 0, 1.8);
+        session.Handle(KeyUp, 1.8);
+        Assert.False(session.Sprinting);
+        var from = session.Walk.Cell(1.8);
+        session.Handle(Move(0, 180), 1.84);      // she walks off this way when it is over
+        double walks = 0;
+        for (double t = 1.81; walks == 0 && t < 3.2; t += 0.01)
+        {
+            session.Tick(t);
+            if (session.Walk.Cell(t).Y > from.Y) walks = t - 1.8;
+        }
+        Assert.InRange(session.Walk.Cell(1.8 + walks).X - from.X, 19, 21);
+        Assert.InRange(walks, seconds - 0.02, seconds + 0.06);      // one cell of the walk
     }
 
     // A gamepad has the same sprint, whatever input mode the client named, and also when only the roll's use and its release tell of the button.

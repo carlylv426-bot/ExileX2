@@ -75,6 +75,14 @@ public sealed partial class InstanceSessionPoe2
     /// <summary>How long the run-out lasts and how far it goes, from the walking speed to a stop: 1.1 s and 23 to 25 cells on two
     /// recordings of the real 1.0.1 game (2026-12-25).</summary>
     public static double SprintCoastSeconds => RunoutAsRecorded ? 31 * FrameMs / 1000.0 : 1.1;
+
+    /// <summary>Whether the run-out is as much shorter as the player is faster (env <c>Game_POE2_RUNOUT_BY_SPEED</c>, on unless "0": always the time above).
+    /// The client plays SprintEnd at 0.745 times the walk's speed, over the same cells: at 0, 6 and 7 percent movement speed 0.745, 0.789 and 0.797, drawn for
+    /// 1.02, 0.97 and 0.95 s (official server, 28 and 29 Dec 2026, 110 run-outs; the lab at 0 percent, 63).</summary>
+    public static bool RunoutBySpeed { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_RUNOUT_BY_SPEED") != "0";
+
+    private double CoastSeconds => RunoutAsRecorded && RunoutBySpeed ? SprintCoastSeconds / Math.Max(0.1, 1 + MovementPermyriad / 10000.0) : SprintCoastSeconds;
+
     public static double SprintCoastCells => RunoutAsRecorded ? 20 : 23;
 
     /// <summary>The run-out as recorded (env <c>Game_POE2_RUNOUT_AS_RECORDED</c>; on unless "0"): 1.02 s and 20 cells, and a direction pressed in it is
@@ -232,7 +240,10 @@ public sealed partial class InstanceSessionPoe2
         return sent;
     }
 
-    private sealed record SprintCoast((double X, double Y) From, (double X, double Y) Way, double Start);
+    private sealed record SprintCoast((double X, double Y) From, (double X, double Y) Way, double Start, double Seconds)
+    {
+        public double Ends => Start + Seconds;
+    }
 
     /// <summary>Whether a direction pressed as the sprint ends is answered in the frame after the end's (env <c>Game_POE2_RUNOUT_ANSWERED_AFTER</c>, on
     /// unless "0": in the end's own frame, behind the stats, and the client ran out the new way instead of the sprint's). Recorded on the official
@@ -247,9 +258,9 @@ public sealed partial class InstanceSessionPoe2
     private InstanceMovementPoe2.DirectionMove? _coastMove;           // the last direction pressed in it, still to be answered
 
     // The cells run out after a time: evenly slower.
-    private static double CoastCells(double seconds)
+    private static double CoastCells(double seconds, double lasts)
     {
-        double t = Math.Clamp(seconds / SprintCoastSeconds, 0, 1);
+        double t = Math.Clamp(seconds / lasts, 0, 1);
         return SprintCoastCells * (2 * t - t * t);
     }
 
@@ -257,15 +268,15 @@ public sealed partial class InstanceSessionPoe2
     {
         if (!RealSprint || way == (0, 0) || _playerLife <= 0 || RollKeepsMove(now) || PlayerStunBlocks(now)) return;     // a new roll goes its own way
         var at = Walk.Cell(now);
-        _coast = new(at, way, now);
+        _coast = new(at, way, now, CoastSeconds);
         (_coastMove, _coastSeen) = (null, null);
         _coastInEndFrame = true;
-        Walk.PauseUntil(Math.Max(now + SprintCoastSeconds, WalkHeldUntil));
+        Walk.PauseUntil(Math.Max(_coast.Ends, WalkHeldUntil));
     }
 
     private (int X, int Y) CoastCell(SprintCoast c, double now)
     {
-        double gone = CoastCells(now - c.Start);
+        double gone = CoastCells(now - c.Start, c.Seconds);
         return TraceRoll(((int)Math.Round(c.From.X), (int)Math.Round(c.From.Y)),
             ((int)Math.Round(c.From.X + c.Way.X * gone), (int)Math.Round(c.From.Y + c.Way.Y * gone)), out _);
     }
@@ -279,7 +290,7 @@ public sealed partial class InstanceSessionPoe2
     // A direction or a stop while the player runs out; null when he does not.
     private IReadOnlyList<byte[]>? MoveDuringCoast(InstanceMovementPoe2.DirectionMove move, double now)
     {
-        if (_coast is not { } c || now >= c.Start + SprintCoastSeconds) return null;
+        if (_coast is not { } c || now >= c.Ends) return null;
         // As recorded both sides count the run-out from the key and the client's cell changes nothing: in the lab (29 Dec) it ran out in 6 of 6 tries
         // with another direction pressed at once, 0.96 s and 20 cells, while the guard below had the server turn off at once, up to 57 cells away.
         // Without the recorded run-out the client's own cell corrects the estimate.
@@ -287,7 +298,7 @@ public sealed partial class InstanceSessionPoe2
         {
             // Held back only when the client's cells show it running on since its last message: to wait without the run-out
             // locks the player in place (live 2026-12-25). That 0.4 of the way due is enough is ours.
-            if (!move.IsStop && !(_coastSeen is { } seen && CoastCells(now - c.Start) - CoastCells(seen.At - c.Start) is > 0 and var due
+            if (!move.IsStop && !(_coastSeen is { } seen && CoastCells(now - c.Start, c.Seconds) - CoastCells(seen.At - c.Start, c.Seconds) is > 0 and var due
                 && Distance(seen.Cell, (move.X, move.Y)) >= due * 0.4))
             {
                 (_coast, _coastMove) = (null, null);
@@ -295,11 +306,11 @@ public sealed partial class InstanceSessionPoe2
                 return null;
             }
             _coastSeen = ((move.X, move.Y), now);
-            double gone = CoastCells(now - c.Start);
+            double gone = CoastCells(now - c.Start, c.Seconds);
             _coast = c = c with { From = (move.X - c.Way.X * gone, move.Y - c.Way.Y * gone) };
         }
         var at = CoastCell(c, now);
-        CoastTo(at, c.Start + SprintCoastSeconds, now);
+        CoastTo(at, c.Ends, now);
         Walk.Turn(move.Dx, move.Dy, now);
         if (RunoutAsRecorded && RunoutAnsweredAfter && _coastInEndFrame)
         {
@@ -323,8 +334,8 @@ public sealed partial class InstanceSessionPoe2
             Walk.PauseUntil(Math.Max(now, WalkHeldUntil));
             return [];
         }
-        if (_playerLife <= 0 || PlayerStunBlocks(now) || now >= c.Start + SprintCoastSeconds) return EndCoast(now);
-        CoastTo(at, c.Start + SprintCoastSeconds, now);
+        if (_playerLife <= 0 || PlayerStunBlocks(now) || now >= c.Ends) return EndCoast(now);
+        CoastTo(at, c.Ends, now);
         if (_coastInEndFrame) _coastInEndFrame = false;
         else if (RunoutAsRecorded && _coastMove is { } move)
         {

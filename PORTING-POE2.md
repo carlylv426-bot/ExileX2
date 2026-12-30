@@ -2828,9 +2828,11 @@ A start and a turn act at once.
 #### The run-out of a sprint (1.0.1, `Game_POE2_RUNOUT_AS_RECORDED`, on)
 
 After a sprint whose key is let go the client plays `SprintEnd`: 1.02 s and 20 cells if nothing ends it, evenly slower (2.3 cells after 0.1 s, 9 after
-0.3, 14.5 after 0.5, 18 after 0.7), the same at 37 and at 39 cells a second. Recorded on the official server, 28 Dec, 1.0.1 (38, most of them cut short
+0.3, 14.5 after 0.5, 18 after 0.7), the same cells at 37 and at 39 cells a second. Recorded on the official server, 28 Dec, 1.0.1 (38, most of them cut short
 by an action), and the client's own in the lab (32). A direction pressed meanwhile is echoed at once with the cell she is on; she walks it when the
 run-out is over, whatever cell the client names with it (the lab's client ran out in 6 of 6 such tries, 29 Dec). The server had 1.1 s and 23 cells and answered only at the end.
+The client plays it as much faster as she walks faster, over the same cells: `SprintEnd` at 0.745, 0.789 and 0.797 with 0, 6 and 7 percent movement speed, 1.02, 0.97 and
+0.95 s (110 on the official server, 63 in the lab); the server's time does the same (`Game_POE2_RUNOUT_BY_SPEED`, on).
 
 #### The held walk as a contract (1.0.1, `Game_POE2_WALK_RECORDS`, on)
 

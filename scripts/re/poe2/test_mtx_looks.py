@@ -25,7 +25,9 @@ class UnconvertedTests(unittest.TestCase):
             self.addCleanup(patch.stop)
 
     def write(self, name, data):
-        with open(os.path.join(self.folder, name), "wb") as f:
+        path = os.path.join(self.folder, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "wb") as f:
             f.write(data)
 
     @staticmethod
@@ -66,6 +68,17 @@ class UnconvertedTests(unittest.TestCase):
         self.assertTrue(mtx_looks.is_dev_placeholder("OLD VERSION - DO NOT USE"))
         self.assertFalse(mtx_looks.is_dev_placeholder("Arbiter of Ash Portal Effect"))
         self.assertIn(29, mtx_looks.ARMOR_GROUPS)
+
+    def test_broken_asset_chains_catches_missing_dds_and_removed_old_fxgraphs_only(self):
+        self.write("Art/ok.dds.header", b"\x03\x00\x00\x00")
+        self.write("Art/ok.mat", '{"graphinstances":[{"parent":"Metadata/Effects/Graphs/General/Masks/MASK_GroundThreshold.fxgraph","custom_parameters":[{"name":"T","parameters":[{"path":"Art/ok.dds"}]}]}]}'.encode("utf-8"))
+        self.write("Metadata/ok.ao", 'SkinMesh\n{\n\tskin = "Art/ok.mat"\n}\n'.encode("utf-16"))
+        self.write("Art/missdds.mat", '{"graphinstances":[{"custom_parameters":[{"name":"T","parameters":[{"path":"Art/missing_tex.dds"}]}]}]}'.encode("utf-8"))
+        self.write("Metadata/missdds.ao", 'SkinMesh\n{\n\tskin = "Art/missdds.mat"\n}\n'.encode("utf-16"))
+        self.write("Art/flip.mat", '{"graphinstances":[{"parent":"Metadata/Effects/Graphs/General/FlipbookOld.fxgraph"}]}'.encode("utf-8"))
+        self.write("Metadata/flip.ao", 'SkinMesh\n{\n\tskin = "Art/flip.mat"\n}\n'.encode("utf-16"))
+        broken = mtx_looks.broken_asset_chains({1: ["Metadata/ok.ao"], 2: ["Metadata/missdds.ao"], 3: ["Metadata/flip.ao"]})
+        self.assertEqual({2, 3}, broken)
 
 
 if __name__ == "__main__":

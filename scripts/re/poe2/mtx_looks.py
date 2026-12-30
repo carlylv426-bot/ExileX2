@@ -57,13 +57,119 @@ ITEM_REPLACING_GROUPS = frozenset({1, 2, 4, 6, 8, 9, 19, 20, 22})
 UI_IMAGES = "Art/UIImages1.txt"
 FRAME_SPRITE_PREFIX = "Art/2DArt/UIImages/Common/MTX/SupporterIconFrame"
 PORTRAIT_SPRITE_PREFIX = "Art/2DArt/UIImages/Common/PortraitVariations/"
-OLD_FXGRAPH_RE = re.compile(r"Metadata/Effects/Graphs/General/\w*Old\.fxgraph", re.I)
+OLD_FXGRAPH_RE = re.compile(r"(?:FlipbookOld|RotateUVOld|FadeByTimeOld)\.fxgraph", re.I)
+ASSET_REF_RE = re.compile(r'((?:Metadata|Art)/[^"\'\s\r\n]+\.(?:ao|smd|sm|mat|dds|epk|pet|trl|fxgraph))', re.I)
+TEXT_ASSET_EXTS = (".ao", ".sm", ".mat", ".epk", ".pet", ".trl")
 
 
 def is_dev_placeholder(name):
     """True for unreleased / internal developer entries ([DNT], DO NOT USE)."""
     up = (name or "").upper()
     return "[DNT]" in up or "DO NOT USE" in up
+
+
+def _dds_missing(paths):
+    """Return the subset of .dds paths absent from Bundles2 (checking tiny .dds.header first, then .dds fallback)."""
+    todo = sorted({p for p in paths if p.lower().endswith(".dds")})
+    if not todo:
+        return set()
+    dat.fetch([p + ".header" for p in todo])
+    no_hdr = [p for p in todo if not os.path.exists(dat.cached(p + ".header"))]
+    if no_hdr:
+        dat.fetch(no_hdr)
+    return {p.lower() for p in no_hdr if not os.path.exists(dat.cached(p))}
+
+
+def broken_asset_chains(roots_by_key, max_hops=4):
+    """Given {key: [root asset paths]}, walk .ao/.sm/.mat/.epk/.pet/.trl chains and return keys that have missing
+    referenced assets (.ao/.sm/.smd/.mat/.dds/.epk/.pet) or removed PoE1 shaders (FlipbookOld/RotateUVOld/FadeByTimeOld)."""
+    initial = sorted({p for ps in roots_by_key.values() for p in ps if p})
+    if not initial:
+        return set()
+    dat.fetch(initial)
+    fetched = {p.lower() for p in initial}
+    queue = [p for p in initial if os.path.exists(dat.cached(p)) and p.lower().endswith(TEXT_ASSET_EXTS)]
+    edges = {}
+    bad_fx_files = set()
+    all_dds = set()
+    all_other = set()
+
+    for _ in range(max_hops):
+        nxt = []
+        for p in queue:
+            pl = p.lower()
+            if pl in edges:
+                continue
+            t = text(p)
+            if pl.endswith(".mat") and OLD_FXGRAPH_RE.search(t):
+                bad_fx_files.add(pl)
+            refs = []
+            for ref in ASSET_REF_RE.findall(t):
+                ref = ref.replace("\\", "/")
+                refs.append(ref)
+                rl = ref.lower()
+                if rl.endswith(".dds"):
+                    all_dds.add(ref)
+                elif rl.endswith(".fxgraph"):
+                    if OLD_FXGRAPH_RE.search(ref):
+                        bad_fx_files.add(pl)
+                elif rl.endswith(TEXT_ASSET_EXTS):
+                    if rl not in fetched:
+                        fetched.add(rl)
+                        nxt.append(ref)
+                else:
+                    all_other.add(ref)
+            for ext in re.findall(r'^\s*extends\s+"([^"]+)"', t, re.M):
+                if ext != "nothing":
+                    ep = ext if ext.endswith(".ao") else ext + ".ao"
+                    refs.append(ep)
+                    if ep.lower() not in fetched:
+                        fetched.add(ep.lower())
+                        nxt.append(ep)
+            edges[pl] = refs
+        if not nxt:
+            break
+        dat.fetch(sorted(nxt))
+        queue = [p for p in nxt if os.path.exists(dat.cached(p))]
+
+    missing_dds = _dds_missing(all_dds)
+    other_list = sorted(all_other)
+    if other_list:
+        dat.fetch(other_list)
+
+    broken = set()
+    for key, roots in roots_by_key.items():
+        if not roots:
+            continue
+        seen = set()
+        stack = list(roots)
+        is_bad = False
+        while stack and not is_bad:
+            cur = stack.pop()
+            cl = cur.lower()
+            if cl in seen:
+                continue
+            seen.add(cl)
+            if cl.endswith(".dds"):
+                if cl in missing_dds:
+                    is_bad = True
+                continue
+            if cl.endswith(".fxgraph"):
+                if OLD_FXGRAPH_RE.search(cur):
+                    is_bad = True
+                continue
+            if not os.path.exists(dat.cached(cur)):
+                is_bad = True
+                continue
+            if cl in bad_fx_files:
+                is_bad = True
+                continue
+            for ref in edges.get(cl, ()):
+                if ref.lower() not in seen:
+                    stack.append(ref)
+        if is_bad:
+            broken.add(key)
+    return broken
 
 
 def text(path):
@@ -165,7 +271,10 @@ def main():
     visual_rows = dat.table("ItemVisualIdentity")
     identities = [r.get("HASH16") or 0 for r in visual_rows]
     non_poe2_worn = {}
-    effects = hash16s("ItemVisualEffect")
+    non_poe2_weapon_skins = {}
+    non_poe2_weapon_effects = {}
+    eff_rows = dat.table("ItemVisualEffect")
+    effects = [r.get("HASH16") or 0 for r in eff_rows]
 
     slots = [{"id": r["Id"], "name": r["SlotName"] or r["Name"] or "", "model": None if r["_7"] in (None, NO_SLOT) else r["_7"],
               "group": r["_11"], "weaponEffect": r["_11"] == WEAPON_EFFECT_GROUP}
@@ -192,16 +301,30 @@ def main():
         looks[h] = entry
         poe2_native = bool(mtx_by_hash[h].get("_20"))
         if set(groups) & ARMOR_GROUPS:
-            # Never show or draw armor cosmetics that are not natively supported for PoE2 (MtxTypes._20 == False):
+            # Never show or draw armor/character-skin cosmetics that are not natively supported for PoE2 (MtxTypes._20 == False):
             # their models are PoE1-fitted, partially converted, or missing meshes and clash with PoE2 character bodies.
             if not poe2_native:
                 entry["unsupported"] = True
                 armor_unsupported += 1
-        elif r["VisualIdentity"] is not None and WEAPON_SKIN_GROUP not in groups and not poe2_native:
-            non_poe2_worn[h] = visual_rows[r["VisualIdentity"]]
+        elif not poe2_native:
+            if r["VisualIdentity"] is not None:
+                vrow = visual_rows[r["VisualIdentity"]]
+                if WEAPON_SKIN_GROUP in groups:
+                    wpaths = [x for val in vrow.values() for x in (val if isinstance(val, list) else [val])
+                              if isinstance(x, str) and x.endswith((".ao", ".sm"))]
+                    if wpaths:
+                        non_poe2_weapon_skins[h] = wpaths
+                else:
+                    non_poe2_worn[h] = vrow
+            if r["VisualEffect"] is not None and WEAPON_EFFECT_GROUP in groups:
+                erow = eff_rows[r["VisualEffect"]]
+                epaths = [v for v in erow.values() if isinstance(v, str) and v.endswith((".epk", ".pet", ".ao"))]
+                if epaths:
+                    non_poe2_weapon_effects[h] = epaths
 
     unconverted_other = unconverted(non_poe2_worn)
-    for h in unconverted_other:
+    broken_weapons = broken_asset_chains(non_poe2_weapon_skins, max_hops=3) | broken_asset_chains(non_poe2_weapon_effects, max_hops=3)
+    for h in unconverted_other | broken_weapons:
         looks[h]["unsupported"] = True
 
     sprites = ui_sprites()
@@ -243,13 +366,23 @@ def main():
             look["unsupported"] = True
 
     # Portals (MicrotransactionPortalVariations, slot 20): keyed by Id (1..320), not row index.
-    # Only PoE2-native portals (MtxTypes._20 == True) with an existing AOFile are supported: unported PoE1 portals use
-    # legacy non-PBR materials / removed *Old.fxgraph shaders / missing textures that glitch and shimmer in PoE2.
-    # Also export portalAo so PortalObjectPoe2 spawns directly with the cosmetic .ao on frame 0 (no default-portal flash).
+    # Keep all PoE2-native portals (except internal Hideout BuiltInMapPortal props) AND all classic/regional/console
+    # portals whose full .ao/.sm/.mat/.dds/.epk/.pet chain is present and free of removed PoE1 shaders
+    # (FlipbookOld / RotateUVOld / FadeByTimeOld). Export portalAo so PortalObjectPoe2 spawns directly on frame 0.
     pv_rows = dat.table("MicrotransactionPortalVariations")
     portal_aos = sorted({p for r in pv_rows for p in (r.get("AOFile"), r.get("MapAOFile")) if p})
     if portal_aos:
         dat.fetch(portal_aos)
+    non_poe2_portal_roots = {}
+    for r in pv_rows:
+        idx = r.get("MtxTypeGameSpecific")
+        if idx is None or idx >= len(specific) or specific[idx] not in shop:
+            continue
+        h = specific[idx]
+        ao = r.get("AOFile") or r.get("MapAOFile") or ""
+        if not mtx_by_hash[h].get("_20") and ao and os.path.exists(dat.cached(ao)):
+            non_poe2_portal_roots[h] = [ao]
+    broken_portals = broken_asset_chains(non_poe2_portal_roots, max_hops=4)
     portals_count, portals_unsupported = 0, 0
     for r in pv_rows:
         idx = r.get("MtxTypeGameSpecific")
@@ -260,11 +393,10 @@ def main():
         look = looks.setdefault(h, {"hash": h, "visual": 0, "effect": 0, "groups": [], "stats": []})
         look["portal"] = pid
         portals_count += 1
-        poe2_native = bool(mtx_by_hash[h].get("_20"))
         hideout_builtin = (mtx_by_hash[h].get("Id") or "").startswith("Metadata/Items/Hideout/")
         ao = r.get("AOFile") or r.get("MapAOFile") or ""
         ao_ok = bool(ao) and os.path.exists(dat.cached(ao))
-        if not poe2_native or hideout_builtin or not ao_ok:
+        if hideout_builtin or not ao_ok or h in broken_portals or is_dev_placeholder(mtx_by_hash[h].get("Name")):
             look["unsupported"] = True
             portals_unsupported += 1
         else:
@@ -285,6 +417,7 @@ def main():
             and specific[r["MtxTypeGameSpecific"]] in shop]
     files = monster_varieties.load([r["Id"] for _, r in pets])
     skipped = 0
+    non_poe2_pet_roots = {}
     for i, r in pets:
         h = specific[r["MtxTypeGameSpecific"]]
         m = ot_components.merge(r["Id"], files, {})
@@ -297,6 +430,11 @@ def main():
         look["pet"] = {"row": i, "type": r["Id"], "components": m["components"][:m["read"]],
                        "model": m["animated_object"], "sharedStates": m["shared_states"],
                        "sharedTimers": len(m["shared_timers"] or [])}
+        if not mtx_by_hash[h].get("_20") and m["animated_object"]:
+            non_poe2_pet_roots[h] = [m["animated_object"]]
+    broken_pets = broken_asset_chains(non_poe2_pet_roots, max_hops=3)
+    for h in broken_pets:
+        looks[h]["unsupported"] = True
 
     # Exact allowed MicrotransactionSlot Ids from MtxTypeGameSpecific._6 (handles frames, portraits, portals, pets, cursors, etc.),
     # and mark any internal developer placeholder ([DNT] / DO NOT USE) unsupported across all slots.

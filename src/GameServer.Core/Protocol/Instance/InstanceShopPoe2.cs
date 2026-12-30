@@ -278,6 +278,15 @@ public static class InstanceShopPoe2
     public static (PointsAction Action, uint Amount, string? Error)? ParseGoldCommand(string text) =>
         ParseAmountCommand(text, "/gold", "gold");
 
+    /// <summary>True for the offline <c>/mtx all</c> chat command that grants all supported cosmetics (including regional,
+    /// Tencent, console, and promo entries that have no web-shop catalogue id).</summary>
+    public static bool IsUnlockAllMtxCommand(string text)
+    {
+        var parts = text.Trim().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length == 2 && parts[0].Equals("/mtx", StringComparison.OrdinalIgnoreCase)
+            && parts[1].Equals("all", StringComparison.OrdinalIgnoreCase);
+    }
+
     private static (PointsAction Action, uint Amount, string? Error)? ParseAmountCommand(string text, string word, string unit)
     {
         string t = text.Trim();

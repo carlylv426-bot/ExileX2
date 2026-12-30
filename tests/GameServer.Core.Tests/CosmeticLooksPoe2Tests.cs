@@ -902,4 +902,41 @@ public class CosmeticLooksPoe2Tests : SharedState
         Assert.Equal(0, Glow(session.Handle(Pick(10, 0), 1)));
         Assert.Null(Glow(session.SheetUpdate([(Poe2CharacterStats.MaximumLife, 140)])));
     }
+
+    [Fact]
+    public void Unlock_all_mtx_chat_command_grants_all_supported_regional_and_global_cosmetics_only()
+    {
+        var frameSlot = new Poe2CosmeticLooks.Slot(17, "Social Frame", null, 14, false);
+        var portalSlot = new Poe2CosmeticLooks.Slot(20, "Portal", null, 16, false);
+        const uint RegionalFrame = 0x70101010, ClassicPortal = 0x70202020, NonPoe2Armor = 0x70303030, HideoutProp = 0x70404040;
+        var table = new Poe2CosmeticLooks([frameSlot, portalSlot, BodySkin], [
+            new(RegionalFrame, 0, 0, [], [], SocialFrame: 30, Slots: [17]),
+            new(ClassicPortal, 0, 0, [], [], Portal: 56, Slots: [20], PortalAo: "Metadata/Effects/Microtransactions/Town_Portals/OriathBlackPortal/rig.ao"),
+            new(NonPoe2Armor, 0x0500, 0, [6], [], Unsupported: true, Slots: [9]),
+        ]);
+        var shop = new Poe2Microtransactions([
+            new("", 10, RegionalFrame, "Tencent Grading Frame 1"),
+            new("BloodGuardPortal", 11, ClassicPortal, "Blood Guard Portal Effect"),
+            new("LegacyArmor", 12, NonPoe2Armor, "Unported PoE1 Body Armour"),
+            new("FancyDecoration", 13, HideoutProp, "Fancy Decoration"),
+        ]);
+
+        IReadOnlyList<uint> saved = [];
+        var session = new InstanceSessionPoe2(new PlayerObjectPoe2(200, 200, 100));
+        session.SetUpShop(500, [], shop, (_, owned) => saved = owned);
+        session.CosmeticSlotRules = table;
+        session.CosmeticLooks = table;
+        session.Handle(AreaGenerated, 0);
+
+        Assert.True(InstanceShopPoe2.IsUnlockAllMtxCommand("/mtx all"));
+        Assert.False(InstanceShopPoe2.IsUnlockAllMtxCommand("/mtx"));
+        var chat = new LoginWriter().U16(InstanceShopPoe2.ChatId).U8(0).WStr("/mtx all").U8(0).ToArray();
+        var reply = session.Handle(chat, 1);
+
+        Assert.Contains(reply, m => Id(m) == InstanceShopPoe2.OwnedId);
+        Assert.Contains(reply, m => Id(m) == InstanceShopPoe2.ChatLineId);
+        Assert.Equal([RegionalFrame, ClassicPortal], saved);
+        Assert.DoesNotContain(NonPoe2Armor, saved);
+        Assert.DoesNotContain(HideoutProp, saved);
+    }
 }

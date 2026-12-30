@@ -196,6 +196,8 @@ public sealed partial class InstanceSessionPoe2
                 return PointsCommand(command.Action, command.Amount, command.Error);
             if (InstanceShopPoe2.ParseGoldCommand(text) is { } gold)
                 return GoldCommand(gold.Action, gold.Amount, gold.Error);
+            if (InstanceShopPoe2.IsUnlockAllMtxCommand(text))
+                return UnlockAllMtxCommand();
             if (text.TrimStart().StartsWith('/'))
                 return ShopReturnChat(text);
         }
@@ -353,6 +355,46 @@ public sealed partial class InstanceSessionPoe2
             updates.Add(PanelNotice("Selection saved. This effect is not drawn on the character model by the offline server.",
                 "已保存外观选择，离线服务端暂不能在角色模型上显示此效果。可输入 /shopback 查看可退商品。"));
         return updates;
+    }
+
+    // /mtx all: grants every supported cosmetic across all regions, consoles, Tencent, promo and PoE2 tables (excluding
+    // non-PoE2 armors, broken/unsupported entries, and collection-only hideout decorations) and refreshes 0x227 live.
+    private IReadOnlyList<byte[]> UnlockAllMtxCommand()
+    {
+        if (_mtxTable.Count == 0)
+            return [InstanceShopPoe2.ChatLine("Cosmetics catalogue is not loaded.")];
+        var rules = CosmeticSlotRules ?? CosmeticLooks;
+        int added = 0;
+        var granted = new List<uint>();
+        foreach (var mtx in _mtxTable.All)
+        {
+            if (_ownedMtx.Contains(mtx.Hash) || HideoutDecoration(mtx.Id)) continue;
+            if (rules is not null)
+            {
+                if (rules.Of(mtx.Hash) is not { Unsupported: false }) continue;
+            }
+            else if (Unsupported(mtx.Hash)) continue;
+            _ownedMtx.Add(mtx.Hash);
+            granted.Add(mtx.Hash);
+            added++;
+        }
+        if (added > 0)
+        {
+            try { _onShop?.Invoke(_shopPoints, [.. _ownedMtx]); }
+            catch (Exception e) when (e is IOException or InvalidOperationException or UnauthorizedAccessException)
+            {
+                foreach (uint h in granted) _ownedMtx.Remove(h);
+                return [InstanceShopPoe2.ChatLine("Could not save unlocked cosmetics.")];
+            }
+            ShopLog?.Invoke($"/mtx all: granted {added} supported cosmetics ({_ownedMtx.Count} total owned)");
+        }
+        var reply = new List<byte[]>();
+        if (SendOwnedLists && added > 0)
+            reply.AddRange(InstanceShopPoe2.AnswerLists(InstanceMicrotransactions.Lists.Records, OwnedRecords()));
+        reply.Add(InstanceShopPoe2.ChatLine(added > 0
+            ? $"Unlocked {Number((uint)added)} supported cosmetics ({Number((uint)_ownedMtx.Count)} total owned)."
+            : $"All {Number((uint)_ownedMtx.Count)} supported cosmetics are already unlocked."));
+        return reply;
     }
 
     private IReadOnlyList<InstanceMicrotransactions.Record> GuildOwnedRecords() =>

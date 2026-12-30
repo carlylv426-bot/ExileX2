@@ -34,6 +34,9 @@ public sealed class Poe2Microtransactions
 
     public int Count => _byHash.Count;
 
+    /// <summary>Every microtransaction in the table (across global, PoE2, regional, console, and promo rows).</summary>
+    public IEnumerable<Mtx> All => _byHash.Values;
+
     /// <summary>The microtransaction a shop item id grants, or null. A guild item ("GuildVaalCacheStashSkin") is the same
     /// microtransaction as the personal one without the prefix when MtxTypes has no row of its own for it.</summary>
     public Mtx? Find(string shopId)

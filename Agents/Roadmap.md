@@ -655,6 +655,26 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [ATLAS-30](https://ehco.github.io/ExileX2/#ATLAS-30) | P1 | Regression | Release the map transfer queue after the first assignment throws | ATLAS-03 |
 | [ATLAS-31](https://ehco.github.io/ExileX2/#ATLAS-31) | P1 | Investigation | List what each Abyssal waystone modifier needs | — |
 | [ATLAS-32](https://ehco.github.io/ExileX2/#ATLAS-32) | P1 | Implementation | Give rare monsters the Abyssal modifiers of a waystone | ATLAS-31 |
+| [ATLAS-33](https://ehco.github.io/ExileX2/#ATLAS-33) | P0 | Implementation | Validate the stored Atlas before accepting an inventory debit | — |
+| [ATLAS-34](https://ehco.github.io/ExileX2/#ATLAS-34) | P0 | Regression | Recover a refunded waystone when its old cell and the bag are full | — |
+| [ATLAS-35](https://ehco.github.io/ExileX2/#ATLAS-35) | P1 | Regression | Race a final objective kill against returning the same map’s cost | — |
+| [ATLAS-36](https://ehco.github.io/ExileX2/#ATLAS-36) | P1 | Investigation | Reload a completion while the same map seed remains open | — |
+| [ATLAS-37](https://ehco.github.io/ExileX2/#ATLAS-37) | P1 | Regression | Preserve run numbering when characters reconnect in descending save order | — |
+| [ATLAS-38](https://ehco.github.io/ExileX2/#ATLAS-38) | P1 | Regression | Leave the hub by an existing portal while a new map is being made | — |
+| [ATLAS-39](https://ehco.github.io/ExileX2/#ATLAS-39) | P1 | Investigation | Resolve a waystone crafted during asynchronous seed selection | — |
+| [ATLAS-40](https://ehco.github.io/ExileX2/#ATLAS-40) | P1 | Investigation | Revalidate the layout after the character changes Atlas during preparation | — |
+| [ATLAS-41](https://ehco.github.io/ExileX2/#ATLAS-41) | P1 | Regression | Share one regenerated instance among queued returns to an expired map | — |
+| [ATLAS-42](https://ehco.github.io/ExileX2/#ATLAS-42) | P1 | Regression | Release a misrouted successful transfer before admitting the next map visitor | — |
+| [ATLAS-43](https://ehco.github.io/ExileX2/#ATLAS-43) | P1 | Regression | Let equal map rolls transfer independently for different owners | — |
+| [ATLAS-44](https://ehco.github.io/ExileX2/#ATLAS-44) | P1 | Investigation | Trace prepared strongboxes and prisons when an area seed is reused | — |
+| [ATLAS-45](https://ehco.github.io/ExileX2/#ATLAS-45) | P1 | Regression | Reload a rolled monster stat map without consulting a changed mod table | — |
+| [ATLAS-46](https://ehco.github.io/ExileX2/#ATLAS-46) | P1 | Investigation | Select the final map boss form independently of placement order | — |
+| [ATLAS-47](https://ehco.github.io/ExileX2/#ATLAS-47) | P1 | Investigation | Determine which objective governs a hideout with a named boss | — |
+| [ATLAS-48](https://ehco.github.io/ExileX2/#ATLAS-48) | P2 | Regression | Keep a large Atlas summary consistent as the frontier advances | — |
+| [ATLAS-49](https://ehco.github.io/ExileX2/#ATLAS-49) | P1 | Regression | Combine repeated map locations without shifting biome weights | — |
+| [ATLAS-50](https://ehco.github.io/ExileX2/#ATLAS-50) | P1 | Investigation | Trace conflicting objective text when two map rows reference one area | — |
+| [ATLAS-51](https://ehco.github.io/ExileX2/#ATLAS-51) | P1 | Implementation | Decline an endgame catalogue whose hub cannot be served | — |
+| [ATLAS-52](https://ehco.github.io/ExileX2/#ATLAS-52) | P1 | Implementation | Handle an Atlas weight total wider than a signed integer | — |
 
 ### [Client & compatibility](https://ehco.github.io/ExileX2/#CLIENT)
 

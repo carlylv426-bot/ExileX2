@@ -12415,5 +12415,390 @@
     "needs": [],
     "done": false,
     "proof": ""
+  },
+  {
+    "id": "ATLAS-33",
+    "title": "Validate the stored Atlas before accepting an inventory debit",
+    "priority": "P0",
+    "kind": "Implementation",
+    "evidence": "AccountService.SetAtlas checks the saved layout seed. SetItems calls Merged directly when a request includes an Atlas. Poe2InventorySavesTestsOverlap.A_waystone_and_the_map_it_opened_are_stored_in_one_write pairs a debit with the matching layout.",
+    "task": "Apply the existing layout identity check to the combined item write. Through the directory submit a current-session waystone debit carrying a different or zero seed against a nonzero saved Atlas.",
+    "verify": "Reject the entire debit and reload the unchanged item, run and completed nodes from disposable storage. A valid debit for the saved seed can still open a map in one write.",
+    "files": [
+      "src/GameServer.Core/Accounts/AccountService.cs",
+      "src/GameServer.Auth/InstanceDirectory.cs",
+      "src/GameServer.Gateway/Poe2InventorySaves.cs",
+      "tests/GameServer.Gateway.Tests/Poe2InventorySavesTestsOverlap.cs"
+    ],
+    "test": "Poe2InventorySavesTestsOverlap",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ATLAS-34",
+    "title": "Recover a refunded waystone when its old cell and the bag are full",
+    "priority": "P0",
+    "kind": "Regression",
+    "evidence": "GiveMapBack tries the original rectangle, then Add and finally _itemOverflow. EndgamePoe2Tests.A_map_that_nothing_completes_gives_its_waystone_back_once has room at the original position.",
+    "task": "Enter an objective-less run with the old slot occupied and the remaining bag full. Use a waystone with identifiable rolls. Save, free room and reload twice. Include a control with one alternative slot.",
+    "verify": "Exactly one matching stone is recoverable and no incumbent moves or disappears. The open map is cleared with the refund, the node stays runnable and the old visit cannot refund again.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Endgame.cs",
+      "src/GameServer.Core/World/Poe2Endgame.cs",
+      "src/GameServer.Core/Protocol/Instance/Poe2Inventory.cs",
+      "tests/GameServer.Core.Tests/EndgamePoe2Tests.cs"
+    ],
+    "test": "EndgamePoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ATLAS-35",
+    "title": "Race a final objective kill against returning the same map’s cost",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "GiveBack checks the seed and Completed flag. Complete checks run identity and uses the same state gate. EndgamePoe2Tests.A_waystone_given_back_closes_the_map_in_the_save_too closes an unplayable run by itself.",
+    "task": "Coordinate two views of one open map, one missing its objective and one recording the final kill. Issue completion and refund in both orders under barriers and read back state after each.",
+    "verify": "Report winners, returned item count, completion set and saved open map. Each order must yield at most one benefit and retries must grant neither a second item nor extra credit.",
+    "files": [
+      "src/GameServer.Core/World/Poe2Endgame.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Endgame.cs",
+      "tests/GameServer.Core.Tests/EndgamePoe2Tests.cs"
+    ],
+    "test": "EndgamePoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ATLAS-36",
+    "title": "Reload a completion while the same map seed remains open",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Load reconciles completed IDs before returning early when the open seeds agree. EndgamePoe2Tests.The_save_decides_about_the_open_map_and_a_completed_node_stays completes locally and reloads an older save.",
+    "task": "Keep a live incomplete map with an instance. Load a same-seed save in which another session has completed its node. Compare with a cold load of the identical save and attempt a refund.",
+    "verify": "Show the state’s completion bit, open record, retained instance and eligibility for a refund or second completion on both paths. Identify any disagreement surviving the next save.",
+    "files": [
+      "src/GameServer.Core/World/Poe2Endgame.cs",
+      "src/GameServer.Core/World/Poe2Atlas.cs",
+      "tests/GameServer.Core.Tests/EndgamePoe2Tests.cs"
+    ],
+    "test": "EndgamePoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ATLAS-37",
+    "title": "Preserve run numbering when characters reconnect in descending save order",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Load raises the shared run counter via CompareExchange and PickSeed advances it for every attempt. EndgamePoe2Tests.A_run_after_a_restart_does_not_draw_the_seed_of_one_before_it restarts one character.",
+    "task": "Load two character saves with different run counters, higher first. Reject the first two candidate seeds for the other character, accept the next and save both. Repeat after reversing login order.",
+    "verify": "The first attempt uses the successor of the greater counter. Failed draws are included in the serialized count. Restarting from either new save cannot reuse any of the observed attempts for the same layout and node.",
+    "files": [
+      "src/GameServer.Core/World/Poe2Endgame.cs",
+      "tests/GameServer.Core.Tests/EndgamePoe2Tests.cs"
+    ],
+    "test": "EndgamePoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ATLAS-38",
+    "title": "Leave the hub by an existing portal while a new map is being made",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "RunNode stores a pending seed task. The session ticks OpeningTick only while LeavingTo is null. EndgamePoe2Tests.The_hub_goes_on_while_a_map_is_made_and_only_a_made_one_takes_the_waystone repeats the run command while waiting.",
+    "task": "Hold generation for a replacement, accept /atlas enter for the already open map and release generation before the client acknowledges departure. Tick the old hub and reconnect.",
+    "verify": "The accepted destination and run identity persist. There is one transfer, no late debit or replacement and the new stone is still in the saved inventory.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Endgame.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.cs",
+      "tests/GameServer.Core.Tests/EndgamePoe2Tests.cs"
+    ],
+    "test": "EndgamePoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ATLAS-39",
+    "title": "Resolve a waystone crafted during asynchronous seed selection",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "The pending request remembers an inventory ID. OpeningTick finds the entry again and OpenNode reads its current mods. EndgamePoe2Tests.A_waystone_gone_while_its_map_is_made_opens_nothing removes the whole item.",
+    "task": "Hold the generator, apply a supported craft that changes a modifier on the selected stone and release it. Trace the entry ID before and after crafting, the charged record and the run modifiers.",
+    "verify": "Report whether activation uses the changed item or declines. On acceptance match the item removed, its refund image and the applied stats. On refusal verify no debit and no replacement.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Endgame.cs",
+      "src/GameServer.Core/World/Poe2Waystones.cs",
+      "src/GameServer.Core/World/Poe2Crafting.Waystones.cs",
+      "tests/GameServer.Core.Tests/EndgamePoe2Tests.cs"
+    ],
+    "test": "EndgamePoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ATLAS-40",
+    "title": "Revalidate the layout after the character changes Atlas during preparation",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Activate retains the original State and checks its CanRun and the prior OpenMap after preparation. Load can replace the state for a new layout. EndgamePoe2Tests.A_slow_preparation_cannot_replace_the_run_that_opened_while_it_was_generating installs a competing open map.",
+    "task": "Start with no open map and stop inside prepare. Load a different layout for the same character where that node names another area, without opening a run. Finish the old preparation.",
+    "verify": "Count cost callbacks and compare the published node, area and saved layout with the current State. Show whether the old state can authorize a charge after replacement.",
+    "files": [
+      "src/GameServer.Core/World/Poe2Endgame.cs",
+      "src/GameServer.Core/World/Poe2Atlas.cs",
+      "tests/GameServer.Core.Tests/EndgamePoe2Tests.cs"
+    ],
+    "test": "EndgamePoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ATLAS-41",
+    "title": "Share one regenerated instance among queued returns to an expired map",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "TransferPoe2Map retries an expired binding with the run seed and serializes callers per run. EndgamePoe2Tests.A_second_portal_uses_the_instance_pending_for_the_first_even_when_it_already_took_a_portal queues visitors before any instance exists.",
+    "task": "Queue two transfers for an already bound run. Return InstanceGone to the first and hold the successful replacement reply. Keep a town portal from the old instance.",
+    "verify": "Only one request creates a replacement with the original seed. The waiter joins the returned ID and the town portal follows it. Neither caller can rebind to the expired instance.",
+    "files": [
+      "src/GameServer.Gateway/Program.Poe2Endgame.cs",
+      "src/GameServer.Core/World/Poe2Endgame.cs",
+      "src/GameServer.Core/World/Poe2TownPortals.cs",
+      "tests/GameServer.Gateway.Tests/EndgamePoe2Tests.cs"
+    ],
+    "test": "EndgamePoe2Tests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ATLAS-42",
+    "title": "Release a misrouted successful transfer before admitting the next map visitor",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "TransferPoe2Map compares the returned area and seed with the active run and can issue a leave. EndgamePoe2Tests.A_replaced_transfer_releases_the_unused_Auth_assignment replaces the run during assignment.",
+    "task": "Keep the run unchanged but supply an otherwise successful assignment for the wrong area or seed with a distinct ticket. Hold its release and queue a correct return.",
+    "verify": "The wrong ticket alone gets a leave. No incorrect instance is recorded and no later request runs ahead of cleanup. The waiting visitor can bind the correct assignment exactly once.",
+    "files": [
+      "src/GameServer.Gateway/Program.Poe2Endgame.cs",
+      "src/GameServer.Core/World/Poe2Endgame.cs",
+      "tests/GameServer.Gateway.Tests/EndgamePoe2Tests.cs"
+    ],
+    "test": "EndgamePoe2Tests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ATLAS-43",
+    "title": "Let equal map rolls transfer independently for different owners",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "MapTransfers associates a semaphore with a MapRun reference. Activate clones the supplied record. EndgamePoe2Tests.A_second_portal_uses_the_instance_pending_for_the_first_even_when_it_already_took_a_portal queues two transfers for the same run.",
+    "task": "Open two characters’ maps from the same run value. Block the first transfer before its reply, then complete the second owner’s transfer and bind it before releasing the first.",
+    "verify": "The second request finishes independently within a bounded wait. Each owner keeps the correct instance after the first resumes. Two visitors on the same run still serialize.",
+    "files": [
+      "src/GameServer.Gateway/Program.Poe2Endgame.cs",
+      "src/GameServer.Core/World/Poe2Endgame.cs",
+      "tests/GameServer.Gateway.Tests/EndgamePoe2Tests.cs"
+    ],
+    "test": "EndgamePoe2Tests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ATLAS-44",
+    "title": "Trace prepared strongboxes and prisons when an area seed is reused",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "PreparedFor checks the character and binding. PreparedKey uses area and seed alone for placements that Poe2KeepPlaced copies to the instance. EndgamePoe2Tests.The_checked_layout_and_monsters_are_reused_only_for_the_accepted_run checks the prepared encounter reference.",
+    "task": "Supply distinct synthetic placement lists for two preparations with the same area and explicit seed. Refuse one preparation and bind the other. Compare with the reverse order and independent instance keys.",
+    "verify": "Identify which list reaches each instance, match placement IDs to its prepared monsters and report whether an abandoned preparation can supply a later run’s objects.",
+    "files": [
+      "src/GameServer.Gateway/Program.Poe2Endgame.cs",
+      "src/GameServer.Gateway/Program.Poe2Strongboxes.cs",
+      "src/GameServer.Gateway/Program.Poe2EssencePrisons.cs",
+      "src/GameServer.Gateway/Program.Poe2.cs",
+      "tests/GameServer.Gateway.Tests/EndgamePoe2Tests.cs"
+    ],
+    "test": "EndgamePoe2Tests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ATLAS-45",
+    "title": "Reload a rolled monster stat map without consulting a changed mod table",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Load restores the saved MapRun. MonsterStat reads a dictionary of per-monster bonuses. EndgamePoe2Tests.An_open_map_outlives_a_restart_and_is_completed_after_it serializes a plain waystone run.",
+    "task": "Build a run with summed monster modifiers and a nondefault tier level. Serialize the paid run and its waystone, reset the registries and load it with different tier and mod data before entering.",
+    "verify": "Lookup by stat name gives the original amounts, absent keys return zero and the level and saved rolls agree with the paid run. A new stone uses the current tables instead.",
+    "files": [
+      "src/GameServer.Core/World/Poe2Endgame.cs",
+      "src/GameServer.Core/World/Poe2Waystones.cs",
+      "tests/GameServer.Core.Tests/EndgamePoe2Tests.cs"
+    ],
+    "test": "EndgamePoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ATLAS-46",
+    "title": "Select the final map boss form independently of placement order",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "ObjectiveFor removes a named predecessor while searching the same set for its next form. EndgamePoe2Tests.A_boss_of_two_forms_completes_the_map_when_the_last_form_dies covers a two-form chain.",
+    "task": "Provide a synthetic three-form script chain in the registry read by ObjectiveFor. List all three as named targets, permute their placement order and compare with a separate live boss alongside them. Restore the registry.",
+    "verify": "Report selected varieties and the kills needed in every permutation. Identify any retained intermediate form and show whether the independent boss is always required.",
+    "files": [
+      "src/GameServer.Core/World/Poe2MapEncounter.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Bosses.cs",
+      "tests/GameServer.Core.Tests/EndgamePoe2Tests.cs"
+    ],
+    "test": "EndgamePoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ATLAS-47",
+    "title": "Determine which objective governs a hideout with a named boss",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "ObjectiveFor evaluates named bosses before checking HideoutObjective. EndgamePoe2Tests.A_hideout_does_not_ask_for_what_its_monsters_summoned tests a hideout with an ordinary target and a summoned monster.",
+    "task": "Give one synthetic map both sources of objective metadata. Include a named boss, an ordinary monster and a rare. Compare preparation and runtime with the boss present and missing, and with the boss list removed.",
+    "verify": "Report the target sets, activation outcome and kill that grants credit if opened. Distinguish the fallback for no listed boss from that for a missing named placement.",
+    "files": [
+      "src/GameServer.Core/World/Poe2MapEncounter.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Endgame.cs",
+      "tests/GameServer.Core.Tests/EndgamePoe2Tests.cs"
+    ],
+    "test": "EndgamePoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ATLAS-48",
+    "title": "Keep a large Atlas summary consistent as the frontier advances",
+    "priority": "P2",
+    "kind": "Regression",
+    "evidence": "AtlasSummary reports the full runnable count but takes twelve lines after sorting by distance and ID. EndgamePoe2Tests.Atlas_status_reports_the_open_maps_modifiers_twice_without_quoting_an_unused_waystone_or_consuming_a_portal checks an active run’s modifiers.",
+    "task": "Reveal more than twelve runnable nodes across multiple rings. Decode the chat summary, complete one displayed node, then request it again. Calculate the expected order from the layout independently.",
+    "verify": "Both headers give the full current count and exactly the first twelve eligible IDs are shown in order. A completed node leaves the list and the command changes no progress.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Endgame.cs",
+      "src/GameServer.Core/World/Poe2Atlas.cs",
+      "tests/GameServer.Core.Tests/EndgamePoe2Tests.cs"
+    ],
+    "test": "EndgamePoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ATLAS-49",
+    "title": "Combine repeated map locations without shifting biome weights",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Build uses the maximum per area and biome across rows and indexes the weight by the original reference position. Poe2EndgameDataTests.The_hub_maps_biomes_weights_bosses_and_tiers_are_read gives each map one location row.",
+    "task": "Build repeated location rows for one area with conflicting weights, a repeated biome in one row and an invalid reference between valid ones. Reverse row order and rebuild.",
+    "verify": "Each biome gets its own greatest valid weight without summation or shifting. One map choice remains and fixed seeds generate the same selections in both orders.",
+    "files": [
+      "src/GameServer.Data/Terrain/Generation/Poe2EndgameData.cs",
+      "tests/GameServer.Data.Tests/Poe2EndgameDataTests.cs"
+    ],
+    "test": "Poe2EndgameDataTests",
+    "suite": "Data",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ATLAS-50",
+    "title": "Trace conflicting objective text when two map rows reference one area",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Build deduplicates area rows for serving but assigns objective text by iterating the map rows. Poe2EndgameDataTests.A_special_areas_objective_is_read_and_an_unused_npc_is_no_boss supplies a single hideout reference.",
+    "task": "Point two map rows at the same area with different objective references, including a hideout description. Preserve the location joins while swapping row order. Add a missing-text control.",
+    "verify": "Report the served area count and selected objective for each permutation. Show exactly when row order can change the objective and distinguish invalid references from valid overrides.",
+    "files": [
+      "src/GameServer.Data/Terrain/Generation/Poe2EndgameData.cs",
+      "src/GameServer.Core/World/Poe2Atlas.cs",
+      "tests/GameServer.Data.Tests/Poe2EndgameDataTests.cs"
+    ],
+    "test": "Poe2EndgameDataTests",
+    "suite": "Data",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ATLAS-51",
+    "title": "Decline an endgame catalogue whose hub cannot be served",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "Build takes the first map’s area ID as hub but filters zero-topology areas from the served list. UsePoe2Endgame enables the feature after generating nodes. EndgamePoe2Tests.The_hub_and_the_maps_are_served_and_an_open_map_gives_its_run_in_its_area supplies a working hub.",
+    "task": "Validate that the selected hub survives as a town before publishing a new ruleset. Use in-memory tables with a valid weighted field and an unusable hub, then load corrected tables.",
+    "verify": "Initial setup with the unusable hub reports the missing destination, leaves endgame disabled and publishes no partial map list. A valid retry serves both the hub and field and permits the normal unlock.",
+    "files": [
+      "src/GameServer.Data/Terrain/Generation/Poe2EndgameData.cs",
+      "src/GameServer.Gateway/Program.Poe2Endgame.cs",
+      "src/GameServer.Core/World/Poe2Endgame.cs",
+      "tests/GameServer.Gateway.Tests/EndgamePoe2Tests.cs"
+    ],
+    "test": "EndgamePoe2Tests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ATLAS-52",
+    "title": "Handle an Atlas weight total wider than a signed integer",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "Build caps each weight at one million. Pick sums the matching weights as int. Poe2EndgameDataTests.Absurd_weights_still_make_an_atlas uses two oversized input rows, whose capped sum fits.",
+    "task": "Accumulate large catalogues safely and sample across the entire positive total while preserving the existing random sequence for ordinary totals. Use a small ring count and enough capped entries to exceed the signed limit.",
+    "verify": "A fixed seed is reproducible and selects a valid non-hub map without overflow. Probes on both sides of the old limit can reach their intended intervals. Ordinary fixed-seed layouts stay identical.",
+    "files": [
+      "src/GameServer.Core/World/Poe2Atlas.cs",
+      "src/GameServer.Data/Terrain/Generation/Poe2EndgameData.cs",
+      "tests/GameServer.Data.Tests/Poe2EndgameDataTests.cs"
+    ],
+    "test": "Poe2EndgameDataTests",
+    "suite": "Data",
+    "needs": [],
+    "done": false,
+    "proof": ""
   }
 ]

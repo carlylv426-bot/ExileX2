@@ -78,6 +78,44 @@ public class HealingWellPoe2Tests
         Assert.Contains(session.SavedItems, s => s.InventoryId == InstanceFlasksPoe2.FlaskInventoryId && s.TypeHash == LifeFlask.Hash);
     }
 
+    static readonly Poe2Items.ItemType Charm = new("Test/Charm", 10, "Charm", 0x44444444, 1, 1, 1, 5, ["Base", "Quality", "Mods", "Flask", "Charges"],
+        Flask: new(Poe2Items.CharmFlaskType, 0, 0, 30, 40, 40));
+
+    static InstanceSessionPoe2 WithCharm(int charges, ServerObjectPoe2 at, bool town)
+    {
+        var session = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 58, Mana: 48, Skills: WarriorSkills), walkSpeed: 10,
+            random: new Random(1), itemTypes: new Dictionary<string, Poe2Items.ItemType> { [Charm.Id] = Charm }, serverObjects: [at],
+            items: [new SavedItem(InstanceFlasksPoe2.FlaskInventoryId, InstanceSessionPoe2.FirstCharmSlot, 0, Charm.Hash, 1, FlaskCharges: charges)],
+            area: new Poe2Areas.Area(town ? "G1_town" : "G1_2", 1, 1, [], Town: town));
+        session.Handle(AreaGenerated, -InstanceSessionPoe2.ArrivalSeconds);
+        return session;
+    }
+
+    // With life, mana and flasks full, a charm that lacks charges is filled alone.
+    [Fact]
+    public void A_click_on_the_well_fills_a_charm_alone()
+    {
+        var session = WithCharm(5, Well(203, 200), town: true);
+        Assert.Equal(5, Assert.Single(session.Flasks).Item.Charges);
+        uint well = session.ServerObjectId(0);
+        session.Handle(Click(well, 203, 200), 0);
+        var used = session.Tick(0.1);
+        Assert.Equal(40, Assert.Single(session.Flasks).Item.Charges);
+        Assert.Single(used, m => m[0] == 0x00 && m[1] == 0xde);
+        Assert.DoesNotContain(used, m => m[0] == 0x01 && m[1] == 0xcf);
+        AssertShown(used, well);
+    }
+
+    [Theory]
+    [InlineData(ServerObjectPoe2.CheckpointPath)]
+    [InlineData("Metadata/MiscellaneousObjects/Waypoint")]
+    public void A_checkpoint_and_a_waypoint_outside_a_town_fill_a_charm_alone(string path)
+    {
+        var session = WithCharm(5, new ServerObjectPoe2(path, 210, 200, ["Positioned", "BaseEvents"]), town: false);
+        for (int i = 1; i <= 5; i++) session.Tick(i * 0.1);
+        Assert.Equal(40, Assert.Single(session.Flasks).Item.Charges);
+    }
+
     [Fact]
     public void A_far_well_is_walked_to_first()
     {

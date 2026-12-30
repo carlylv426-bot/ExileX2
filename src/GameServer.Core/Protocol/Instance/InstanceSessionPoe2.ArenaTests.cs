@@ -42,6 +42,8 @@ public sealed partial class InstanceSessionPoe2
                 else if (Math.Abs(x - cx) > Poe2ArenaTests.Radius || Math.Abs(y - cy) > Poe2ArenaTests.Radius) continue;
                 if (test.Started.Length > 0) foreach (var m in SetQuestFlags(test.Started)) yield return m;
                 foreach (var m in ChangeTotem(t, o => o.WithHeldState(test.Active.State, test.Active.Value))) yield return m;
+                if (test.Calls is { } call && Poe2ArenaTests.TotemOf(_objects, ArenaTests[t]) is >= 0 and var caller && Poe2ClientFunctions.Of(test.TotemType, call) is { } function)
+                    foreach (var m in CallClientFunction(ServerObjectId(caller), function)) yield return m;
                 _testWaves[t] = wave = 0;
                 foreach (var m in WakeWave(t, wave, now)) yield return m;
             }

@@ -12,7 +12,7 @@ public sealed class LandmarkFightsPoe2Tests
     static readonly Dictionary<string, Poe2Items.ItemType> Types = new[] { Support, Poe2GemRewards.DjinnBarya }
         .Select((id, i) => new Poe2Items.ItemType(id, i + 1, id.Split('/')[^1], id == Support ? 0x6000u : 2476637612u, 1, 1, 90, 1, id == Support ? ["Base", "Stack"] : ["Base"], 20)).ToDictionary(t => t.Id);
     static readonly Poe2Gems Gems = new([], [new Poe2Gems.Uncut(Support, 7, "Uncut Support Gem", 0x6000, 1, Poe2Gems.SupportKind)]);
-    static readonly Poe2Quests Quests = new(["StoneHengeGemAcquired", "JungleDepthsLandmarkComplete", "JungleOutskirtsLandmarkComplete", "BurialSpiresLandmarkSanctumKeyPickedUp"], []);
+    static readonly Poe2Quests Quests = new(["StoneHengeGemAcquired", "JungleDepthsLandmarkComplete", "JungleOutskirtsLandmarkComplete", "BurialSpiresLandmarkSanctumKeyPickedUp", Poe2QuestObjects.TorbikRescued], []);
 
     static Poe2Monster Foe(string variety, int x, ((int, int) Controller, int Wave)? wave = null)
     {
@@ -93,6 +93,51 @@ public sealed class LandmarkFightsPoe2Tests
         var made = Poe2ArenaTests.Spawns("G3_2_1", [At(test.Controller, 0), At(test.Waves[0].Spawner, 90), At(test.Waves[0].Spawner, 30)]).ToList();
         Assert.Equal([30, 90], made.GroupBy(m => m.Wave).OrderBy(g => g.Key).Select(g => g.First().At.X));
         Assert.All(made.GroupBy(m => m.Wave), g => Assert.Equal(2, g.Count()));
+    }
+
+    static ServerObjectPoe2 Cart(int x = 210) => Poe2ServerObjects.Of(new(Poe2QuestObjects.Torbik, ["Positioned", "Animated", "BaseEvents", "InteractionAction", "NPC", "StateMachine"],
+        SharedStates: [.. new[] { "store_open", "animating", "players" }.Select(s => new[] { JsonSerializer.SerializeToElement(s), JsonSerializer.SerializeToElement(0) })]), x, 200);
+
+    static readonly Poe2ArenaTests.Test Merchant = Poe2ArenaTests.All.Single(t => t.Area == "G2_4_1");
+
+    static Poe2Monster[] Insects(int x) => [.. Merchant.Waves.Select((w, i) => Foe(w.Variety, x + 5 + 5 * i, ((x, 200), i)))];
+
+    [Fact]
+    public void The_merchants_cart_opens_once_both_packs_are_dead()
+    {
+        var s = Session("G2_4_1", Insects(205), [new(Merchant, 205, 200, null)], [Cart()]);
+        var start = s.Tick(1).ToList();
+        // He calls for help once, as the first pack comes.
+        var call = s.CallClientFunction(s.ServerObjectId(0), Poe2ClientFunctions.Of(Poe2QuestObjects.Torbik, Poe2ClientFunctions.CallOutForHelp)!).Single();
+        Assert.Single(start, m => m.AsSpan().SequenceEqual(call));
+        Assert.Equal((false, true), (s.IsDormant(0), s.IsDormant(1)));
+        Kill(s, 0, 2);
+        Assert.False(s.IsDormant(1));
+        Assert.Equal(0, s.ServerObjects[0].State("store_open"));
+        Assert.DoesNotContain(Poe2QuestObjects.TorbikRescued, s.QuestFlags);
+        Kill(s, 1, 5);
+        Assert.Equal(1, s.ServerObjects[0].State("store_open"));
+        Assert.Contains(Poe2QuestObjects.TorbikRescued, s.QuestFlags);
+    }
+
+    [Fact]
+    public void Nothing_happens_at_the_cart_before_the_player_is_near()
+    {
+        var s = Session("G2_4_1", Insects(200 + Poe2ArenaTests.Radius + 1), [new(Merchant, 200 + Poe2ArenaTests.Radius + 1, 200, null)], [Cart()]);
+        s.Tick(1);
+        Assert.Equal((true, true), (s.IsDormant(0), s.IsDormant(1)));
+    }
+
+    [Fact]
+    public void Who_has_rescued_the_merchant_finds_his_cart_open_and_no_insects()
+    {
+        string[] flags = [Poe2QuestObjects.TorbikRescued];
+        Poe2ArenaTests.Placed at = new(Merchant, 205, 200, null);
+        Assert.Equal(0, Poe2ArenaTests.WithPassed([Cart()], [at], new HashSet<string>())[0].State("store_open"));
+        var s = Session("G2_4_1", Insects(205), [at], Poe2ArenaTests.WithPassed([Cart()], [at], flags.ToHashSet()), flags);
+        s.Tick(1);
+        Assert.Equal(1, s.ServerObjects[0].State("store_open"));
+        Assert.Equal((true, true), (s.IsDormant(0), s.IsDormant(1)));
     }
 
     [Theory]

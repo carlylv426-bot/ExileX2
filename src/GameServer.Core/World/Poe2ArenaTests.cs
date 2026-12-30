@@ -29,6 +29,11 @@ namespace GameServer.Core.World;
 /// The two Troubled Camps (G3_3 and G3_2_1 landmark_01.arm): a treasure hunter whose .ot has the states aggro (1 by default), relaxed
 /// (she can be spoken to) and combat_over, and PackMarkers near the camp; the monsters are those that the chest controller's Preload
 /// names. Ours: as many as the area's own pack has at most, one marker after the other.
+/// The Imperilled Merchant of Keth (G2_4_1 merchant_01.arm and merchant_02.arm): Torbik, shut in his cart (store_open 0, he cannot be
+/// clicked) until the packs of the room's two markers are dead (their state is pack_killed); then store_open 1 opens it and
+/// G2_4_1MerchantRescued is set. The markers are called VendorLandmarkBugPack and BugPack2, and nothing names their monsters. Ours: the
+/// insects of the area's own pack (MonsterPacks G2-etchedbeetle, 4 to 7), at the first marker the small ones, as many as that pack has
+/// at most, then at the second two of the larger ones; that the first marker starts it; and that he calls for help as it starts.
 /// Omniphobia at Journey's End (G4_2_2): the spike in a totem brings it out of Freya, at the DeliriumEncounter whose Preload names
 /// both. Its death is QuestStates 454's "Speak to Tujen". The shards, the fog and any other monsters of the "madness" are not served.
 /// The Waterwheel of the Cisterns (G5_3_1): the room's six nests round the WaterWheelController (the two others stand far off). They
@@ -67,8 +72,9 @@ public static class Poe2ArenaTests
     /// <param name="Use">The object whose click starts it; null: the player's nearness to the controller.</param>
     /// <param name="Resume">A flag of a start that used something up: with it a new visit starts the test by nearness.</param>
     /// <param name="Drop">The quest item that falls at the controller when the test is passed.</param>
+    /// <param name="Calls">The totem's client Function that the start calls (<see cref="Poe2ClientFunctions"/>).</param>
     public sealed record Test(string Area, string Controller, string TotemType, (string State, int Value) Active, (string State, int Value)[] Finished,
-        string[] Started, string Passed, string? Drop, Wave[] Waves, string? Requires = null, string? Use = null, string? Resume = null)
+        string[] Started, string Passed, string? Drop, Wave[] Waves, string? Requires = null, string? Use = null, string? Resume = null, string? Calls = null)
     {
         public bool Starts(IReadOnlySet<string> flags) => !flags.Contains(Passed) && (Requires is null || flags.Contains(Requires));
     }
@@ -93,6 +99,8 @@ public static class Poe2ArenaTests
     static Test OfCamp(string area, string name, string hunter, params Wave[] waves) => new(area, "Metadata/Monsters/TreasureHunters/TreasureHunterController_" + name, hunter,
         ("aggro", 1), [("aggro", 0), ("relaxed", 1), ("combat_over", 1)], [], (area == "G3_3" ? "JungleDepths" : "JungleOutskirts") + "LandmarkComplete", null, waves);
 
+    const string BugPack = "Metadata/Terrain/Gallows/Act4_Interlude/Part2/P2_1/Objects/VendorLandmarkBugPack", Beetles = "Metadata/Monsters/EtchedBeetles/";
+
     /// <summary>What Freya becomes: MonsterVarieties 1366, "Omniphobia, Fear Manifest".</summary>
     public const string Omniphobia = "Metadata/Monsters/LeagueAffliction/JourneyEndAfflictionDemonBoss";
 
@@ -115,6 +123,9 @@ public static class Poe2ArenaTests
         OfCamp("G3_3", "JungleDepths", Poe2QuestObjects.Gwendolyn, new Wave(PackMarker, "Metadata/Monsters/Quadrilla/Quadrilla", 2, Pack: true)),
         OfCamp("G3_2_1", "InfestedBarrens", Poe2QuestObjects.Sebastian, new Wave(PackMarker, "Metadata/Monsters/GoreCharger/GoreCharger", 2, Pack: true),
             new Wave(PackMarker, "Metadata/Monsters/ArmadilloDemon/ArmadilloDemon", 2, Pack: true, Nth: 1)),
+        new("G2_4_1", BugPack, Poe2QuestObjects.Torbik, ("store_open", 0), [("store_open", 1)], [], Poe2QuestObjects.TorbikRescued, null,
+            [new(BugPack, Beetles + "SmallEtchedBeetleArmouredDull", 7, Pack: true), new(BugPack + "2", Beetles + "MediumEtchedBeetleArmouredDull", 2, Pack: true)],
+            Calls: Poe2ClientFunctions.CallOutForHelp),
         OfMettle("Kaom", "EyeOfHinekoraKaomTrialSuccess"),
         // Kiloava's totem speaks "Maata's Declaration" and its flag is MaataTotemGlyphSeen.
         OfMettle("Kiloava", "EyeOfHinekoraMaataTrialSuccess"),

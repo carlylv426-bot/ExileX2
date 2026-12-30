@@ -1,6 +1,7 @@
 using GameServer.Core.Protocol.Instance;
 using GameServer.Core.World;
 using GameServer.Data.Terrain.Generation;
+using Xunit.Abstractions;
 
 namespace GameServer.Gateway.Tests;
 
@@ -10,10 +11,11 @@ namespace GameServer.Gateway.Tests;
 public sealed class RewardPlacesPoe2Tests : IClassFixture<LocalBundles>, IDisposable
 {
     readonly LocalBundles bundles;
+    readonly ITestOutputHelper output;
     readonly bool _extras = MonsterObjectPoe2.AllowNoDataExtras;
 
     // As the Gateway runs it, with the boss framework on: three of the named rares have a Preload.
-    public RewardPlacesPoe2Tests(LocalBundles local) { bundles = local; MonsterObjectPoe2.AllowNoDataExtras = true; }
+    public RewardPlacesPoe2Tests(LocalBundles local, ITestOutputHelper output) { bundles = local; this.output = output; MonsterObjectPoe2.AllowNoDataExtras = true; }
 
     public void Dispose() => MonsterObjectPoe2.AllowNoDataExtras = _extras;
 
@@ -24,6 +26,7 @@ public sealed class RewardPlacesPoe2Tests : IClassFixture<LocalBundles>, IDispos
     [RealDataTheory]
     [InlineData("G2_9_2", Poe2QuestObjects.KinarhaShrine)]
     [InlineData("G2_9_2", Poe2QuestObjects.KinarhaIcon)]
+    [InlineData("G2_4_1", Poe2QuestObjects.TorbikIcon)]
     [InlineData("G2_6", Poe2QuestObjects.RelicAltar)]
     [InlineData("G4_5_1", Poe2QuestObjects.JusticeStatue)]
     [InlineData("G1_14", Poe2QuestObjects.HangingBody)]
@@ -227,6 +230,31 @@ public sealed class RewardPlacesPoe2Tests : IClassFixture<LocalBundles>, IDispos
         Assert.Equal((first, second), (monsters.Count(m => m.ArenaWave!.Value.Wave == 0), monsters.Count(m => m.ArenaWave!.Value.Wave == 1)));
         Assert.All(monsters, m => Assert.True(m.Dormant));
         if (area != "G1_11") Assert.Single(Poe2QuestObjects.CampHunters(level.Points.Select(p => new Poe2Areas.PlacedObject(p.Name, null, p.Room, p.X, p.Y, p.Angle))));
+    }
+
+    // Seeds 1 to 6 have both of his rooms.
+    [RealDataTheory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    public void The_merchant_of_Keth_has_his_cart_his_insects_and_his_wares(uint seed)
+    {
+        var level = ServerLevelsPoe2.From(bundles.Generate("G2_4_1", seed));
+        var cart = Assert.Single(level.Objects!, o => o.Type == Poe2QuestObjects.Torbik);
+        var type = Poe2ServerObjects.Load(Stage(Poe2ServerObjects.LaterPath))[Poe2QuestObjects.Torbik];
+        Assert.Equal(("InterludeCasterVendor", 46), (type.Shop, type.ShopRow));
+        var made = Assert.Single(Poe2ServerObjects.InArea([cart], new Dictionary<string, Poe2ServerObjects.ObjectType> { [type.Id] = type }, []));
+        var placed = Assert.Single(Poe2ArenaTests.In("G2_4_1", level.Objects!));
+        Assert.Equal(cart.Room, placed.Room);
+        Assert.Equal(1, Poe2ArenaTests.WithPassed([made], [placed], new HashSet<string> { Poe2QuestObjects.TorbikRescued })[0].State("store_open"));
+
+        var monsters = Program.Poe2ArenaTestMonsters("test", "G2_4_1", level.Objects!, 21, new Random(1), Varieties()).ToList();
+        Assert.Equal((7, 2), (monsters.Count(m => m.ArenaWave!.Value.Wave == 0), monsters.Count(m => m.ArenaWave!.Value.Wave == 1)));
+        Assert.All(monsters, m => Assert.InRange(Math.Max(Math.Abs(m.Object.GridX - cart.X), Math.Abs(m.Object.GridY - cart.Y)), 0, 90));
+        output.WriteLine($"seed {seed}: {cart.Room}, cart ({cart.X}, {cart.Y}), first marker ({placed.X}, {placed.Y})");
     }
 
     // On the real tables each gives what its row says, of the rarity it says.

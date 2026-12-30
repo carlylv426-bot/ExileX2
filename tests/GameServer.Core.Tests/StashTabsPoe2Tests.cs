@@ -113,17 +113,70 @@ public class StashTabsPoe2Tests
 
     static InstanceSessionPoe2 InWorld(uint points, Saves? saves = null, IEnumerable<SavedStashTab>? bought = null,
         IEnumerable<SavedItem>? stash = null, IEnumerable<SavedItem>? items = null, IEnumerable<SavedStashFolder>? folders = null,
-        SavedMerchant? merchant = null, bool earnings = true)
+        SavedMerchant? merchant = null, bool earnings = true, bool allTabs = false, Poe2StashLayouts? layouts = null)
     {
         var session = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 58), walkSpeed: 10, itemTypes: Types,
             items: items, onItems: saves is null ? null : i => saves.Items(i), stash: stash, onStashMove: saves is null ? null : (i, s) => saves.Items(i, s),
             stashFolders: folders, onStashFolders: saves is null ? null : saves.Folders.Add,
-            stashTabs: bought, onStashTabs: saves is null ? null : (t, p) => saves.Tabs.Add((t, p)), stashLayouts: Layouts)
+            stashTabs: bought, onStashTabs: saves is null ? null : (t, p) => saves.Tabs.Add((t, p)), stashLayouts: layouts ?? Layouts,
+            allStashTabs: allTabs)
         { MerchantLedger = new(merchant), OnMerchantWithItems = saves is null ? null : saves.Merchant, EarningsOn = earnings };
         session.SetUpShop(points, null, Otter, null);
         session.SetUpShopBundles(Bundles);
         session.Handle(AreaGenerated, 0);
         return session;
+    }
+
+    // Layouts with a Map tab of one tier and a Unique tab of one category: Layouts itself has neither's sub-stashes.
+    static readonly Poe2StashLayouts WithPages = new(
+        [new(1, "PremiumStash", 12, 12), new(3, "CurrencyStash", 53, 4), new(4, "UniqueStash", 154, 4), new(5, "MapStash", 12, 8),
+            new(7, "QuadStash", 24, 24), new(18, "GemStash", 250, 2)], [],
+        new Dictionary<byte, IReadOnlyList<Poe2StashLayouts.Slot>> { [3] = [new(14, Wisdom.Id, Wisdom.Id, 1, 1)] },
+        mapTiers: [new(1, "I", null)], uniqueTypes: [new(0, "Ring", "Rings", 1, 1, false)]);
+
+    [Fact]
+    public void A_new_account_gets_one_of_each_special_tab_the_server_can_store()
+    {
+        var saves = new Saves();
+        var session = InWorld(70, saves, allTabs: true);
+        // Not the Unique and Map tabs, whose sub-stashes these layouts lack, nor the Gem and Relic tabs, which have no slots.
+        Assert.Equal([3, 23, 9, 7, 1], session.BoughtStashTabs.Select(t => (int)t.Type));
+        Assert.Equal(InstanceStashPoe2.TabCount + 5, session.StashTabCount);
+        var (tabs, points) = Assert.Single(saves.Tabs);
+        Assert.Equal(session.BoughtStashTabs, tabs);
+        Assert.Null(points);   // none taken
+
+        Assert.Equal([3, 5, 4, 7, 1], InWorld(0, allTabs: true, layouts: WithPages).BoughtStashTabs.Select(t => (int)t.Type));
+        Assert.Empty(InWorld(0, allTabs: true, layouts: Poe2StashLayouts.Empty).BoughtStashTabs);
+        Assert.Empty(InWorld(0).BoughtStashTabs);   // off by default
+    }
+
+    [Fact]
+    public void Missing_tabs_go_behind_the_bought_ones_and_no_item_moves()
+    {
+        var saves = new Saves();
+        SavedStashTab[] bought = [new(7, "Big", 808), new(3, "Cur"), new(3, "Cur 2"), new(1, "1", FreeTab: 0)];
+        SavedItem[] items = [new(Tab4, 20, 20, Sword.Hash, 1), new(Tab5, 14, 0, Wisdom.Hash, 7)];
+        var session = InWorld(0, saves, bought: bought, stash: items, allTabs: true);
+        Assert.Equal([bought[0], bought[1], bought[2], new(23, "Abyss"), new(9, "Fragment")], session.BoughtStashTabs);
+        Assert.Equal(items, session.SavedStash);
+        Assert.Contains(bought[3], Assert.Single(saves.Tabs).Tabs);   // the upgraded free tab is the Premium one, and stays
+    }
+
+    [Fact]
+    public void A_second_entry_adds_nothing_and_the_tabs_stay_without_the_switch()
+    {
+        var saves = new Saves();
+        var first = InWorld(0, saves, allTabs: true);
+        var saved = Assert.Single(saves.Tabs).Tabs;
+        SavedItem[] items = [new(Tab4, 14, 0, Wisdom.Hash, 7)];
+        foreach (bool on in new[] { true, false })
+        {
+            var again = InWorld(0, saves, bought: saved, stash: items, allTabs: on);
+            Assert.Equal(first.BoughtStashTabs, again.BoughtStashTabs);
+            Assert.Equal(items, again.SavedStash);
+        }
+        Assert.Single(saves.Tabs);   // nothing saved again
     }
 
     static IReadOnlyList<(uint Inventory, string Name, byte Flags, ushort Parent, byte Type, uint Colour)> ReadTabList(byte[] m,

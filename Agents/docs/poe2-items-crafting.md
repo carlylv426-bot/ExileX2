@@ -504,6 +504,14 @@ Until 2026-12-25 the records went out as "hands in use, set I, set II" with ever
 judged skills by set I's hands, so a mace's or spear's own attack was grey ("[Not enough mana]", the text of a failed weapon
 check) and never requested (live 2026-12-25). Spells have no weapon requirement and worked. The fix has not been seen live yet.
 
+## Every special stash tab
+
+On by default (`Game_POE2_ALL_STASH_TABS=0` turns it off; the real game sells the tabs): on entering an area an account gets one tab of each kind it has
+none of, free: Currency, Essence, Delirium, Ritual, Augment, Abyss, Expedition, Fragment, Breach, Map, Unique, Quad and Premium
+(`InstanceStashTabsPoe2.EveryKind`). They go to the end of the list, so no item moves, and are saved as bought tabs, so the next
+entry adds nothing and they stay when the switch is off. A kind whose slots or sub-stashes the data lacks is left out
+(`CanStore`). The Flask, Gem and Relic tabs are not given: `stash-layouts.json` has no slots for them.
+
 ## Switch
 
 `Game_POE2_CRAFTING_RULES` (on; `0` restores wave 72's Alchemy, Divine, Vaal and Chance rules and refuses bones,

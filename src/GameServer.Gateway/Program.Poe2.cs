@@ -496,7 +496,7 @@ partial class Program
                         Console.WriteLine($"[gateway] {remote} area 0x{area:x4}: chests open {string.Join(", ", list)}");
                     },
                     // The stash tab types (data/poe2/stash-layouts.json): the saved bought tabs take their sizes from it.
-                    stashLayouts: Poe2StashLayoutTable.Value,
+                    stashLayouts: Poe2StashLayoutTable.Value, allStashTabs: Poe2AllStashTabsOn,
                     bossKillFlags: Poe2BossKillFlags,
                     heldBlockers: Poe2HeldBlockers(remote, area, objects, Poe2QuestObjectTypes.Value),   // the caravan's side ramp
                     entered: rescue is null,
@@ -1146,6 +1146,9 @@ partial class Program
                 "refused; run python scripts/re/poe2/stash_layouts.py");
         return layouts;
     });
+
+    // Every account that enters gets one of each special stash tab it has none of, free and for good (the real game sells them). Game_POE2_ALL_STASH_TABS=0: none.
+    static bool Poe2AllStashTabsOn = Environment.GetEnvironmentVariable("Game_POE2_ALL_STASH_TABS") != "0";
 
     // Guilds (wave 60): Game_POE2_GUILDS=1 turns them on (live on 1.0: the panel, the guild stash and rejoining);
     // Game_POE2_GUILD_LEADER_TYPE overrides the member type sent for the leader (InstanceGuildPoe2.LeaderType).

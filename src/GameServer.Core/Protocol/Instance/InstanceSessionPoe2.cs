@@ -143,7 +143,7 @@ public sealed partial class InstanceSessionPoe2
         Poe2QuiverLooks? quiverLooks = null, Poe2CraftingData? craftingData = null,
         IReadOnlyList<Poe2QuestBlocking.Held>? heldBlockers = null, bool entered = true,
         IEnumerable<SavedStashTabSettings>? stashSettings = null, Action<IReadOnlyList<SavedStashTabSettings>>? onStashSettings = null,
-        TrialModePoe2 trialMode = TrialModePoe2.Off)
+        TrialModePoe2 trialMode = TrialModePoe2.Off, bool allStashTabs = false)
     {
         if (craftingData is not null) CraftingData = craftingData;   // before the saved items: a catalyst's quality is named by it
         _heldBlockers = heldBlockers ?? [];
@@ -203,6 +203,7 @@ public sealed partial class InstanceSessionPoe2
         _gemTable = gemTable ?? Poe2Gems.Empty;
         InitItems(items, onItems, weaponSet, onWeaponSet);
         InitStashTabs(stashTabs, onStashTabs, stashLayouts);
+        if (allStashTabs) AddMissingStashTabs();
         InitStash(stash, onStashMove);
         InitStashFolders(stashFolders, onStashFolders);
         InitStashSettings(stashSettings, onStashSettings);

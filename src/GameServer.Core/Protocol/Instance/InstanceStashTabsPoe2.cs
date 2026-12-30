@@ -21,6 +21,16 @@ public static class InstanceStashTabsPoe2
         DeliriumStash = 15, FlaskStash = 17, GemStash = 18, SocketableStash = 19, ExpeditionStash = 20, RitualStash = 21,
         BreachStash = 22, AbyssStash = 23, RelicStash = 24;
 
+    /// <summary>The kinds an account gets one of each of with Game_POE2_ALL_STASH_TABS, in the order they are added. The Flask,
+    /// Gem and Relic tabs are not among them: the data has no slots for these, so how the client lays them out is not known.</summary>
+    public static readonly IReadOnlyList<byte> EveryKind = [CurrencyStash, EssenceStash, DeliriumStash, RitualStash, SocketableStash,
+        AbyssStash, ExpeditionStash, FragmentStash, BreachStash, Poe2StashLayouts.MapStash, Poe2StashLayouts.UniqueStash, QuadStash, PremiumStash];
+
+    /// <summary>Whether the server can store items in a tab of this type: the data has its size, and it is a general tab or has
+    /// slots or sub-stashes.</summary>
+    public static bool CanStore(Poe2StashLayouts layouts, byte type) => layouts.Type(type) is { Width: > 0, Height: > 0 }
+        && (Poe2StashLayouts.IsGeneral(type) || layouts.IsSlotted(type) || layouts.SubStashKeys(type).Count > 0);
+
     /// <summary>A shop product that adds stash tabs: <paramref name="Count"/> tabs of StashType <paramref name="Type"/>.</summary>
     public sealed record Product(string Id, byte Type, int Count);
 

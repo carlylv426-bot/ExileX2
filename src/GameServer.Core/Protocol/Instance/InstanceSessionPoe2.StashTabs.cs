@@ -51,6 +51,22 @@ public sealed partial class InstanceSessionPoe2
         }
     }
 
+    // One tab of each special kind the account has none of (Game_POE2_ALL_STASH_TABS; the real game sells them): at the end of
+    // the list, so no tab's index and no item moves, and without a price. They are saved at once, as bought ones are: the next
+    // entry finds them and adds nothing, and they stay when the switch is turned off.
+    private void AddMissingStashTabs()
+    {
+        var owned = _boughtTabs.Concat(_upgradedFree.Values).Select(t => t.Type).ToHashSet();
+        int before = _stashTabs.Count;
+        foreach (byte type in InstanceStashTabsPoe2.EveryKind)
+        {
+            if (_stashTabs.Count >= InstanceStashTabsPoe2.MaxTabs) break;
+            if (!owned.Contains(type) && InstanceStashTabsPoe2.CanStore(_stashLayouts, type))
+                AppendStashTab(new(type, InstanceStashTabsPoe2.DefaultName(_stashLayouts, type, _stashTabs.Count)));
+        }
+        if (_stashTabs.Count > before) SaveStashSettings();
+    }
+
     private Poe2Inventory AppendStashTab(SavedStashTab tab)
     {
         var (w, h) = InstanceStashTabsPoe2.Size(_stashLayouts, tab.Type);

@@ -55,6 +55,18 @@ class UnconvertedTests(unittest.TestCase):
         row["_69"] = ["new.ao"]
         self.assertEqual(set(), mtx_looks.unconverted({1: row}))
 
+    def test_legacy_old_fxgraph_material_is_flagged_unconverted(self):
+        self.write("oldshader.mat", '{"graphinstances":[{"parent":"Metadata/Effects/Graphs/General/RotateUVOld.fxgraph"}]}'.encode("utf-8"))
+        self.write("legacy.sm", 'version 5\nSkinnedMeshData "new.smd"\nMaterials 1\n\t"oldshader.mat" 1\n'.encode("utf-16"))
+        self.write("legacy.ao", 'SkinMesh\n{\n\tskin = "legacy.sm"\n}\n'.encode("utf-16"))
+        self.assertEqual({1}, mtx_looks.unconverted({1: self.visual(poe1=["legacy.ao"])}))
+
+    def test_dev_placeholder_names_are_detected(self):
+        self.assertTrue(mtx_looks.is_dev_placeholder("[DNT] Minotaur Character Skin"))
+        self.assertTrue(mtx_looks.is_dev_placeholder("OLD VERSION - DO NOT USE"))
+        self.assertFalse(mtx_looks.is_dev_placeholder("Arbiter of Ash Portal Effect"))
+        self.assertIn(29, mtx_looks.ARMOR_GROUPS)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -52,11 +52,18 @@ BODIES = (("_48", "MarauderSMFiles"), ("_49", "RangerSMFiles"), ("_50", "WitchSM
           ("_52", "TemplarSMFiles"), ("_53", "ShadowSMFiles"))
 EXTRA_BODIES = ("_69", "_70", "_71", "_72", "_73", "_74")
 WEAPON_SKIN_GROUP = 1
-ARMOR_GROUPS = frozenset({4, 6, 8, 9})
+ARMOR_GROUPS = frozenset({4, 6, 8, 9, 29})
 ITEM_REPLACING_GROUPS = frozenset({1, 2, 4, 6, 8, 9, 19, 20, 22})
 UI_IMAGES = "Art/UIImages1.txt"
 FRAME_SPRITE_PREFIX = "Art/2DArt/UIImages/Common/MTX/SupporterIconFrame"
 PORTRAIT_SPRITE_PREFIX = "Art/2DArt/UIImages/Common/PortraitVariations/"
+OLD_FXGRAPH_RE = re.compile(r"Metadata/Effects/Graphs/General/\w*Old\.fxgraph", re.I)
+
+
+def is_dev_placeholder(name):
+    """True for unreleased / internal developer entries ([DNT], DO NOT USE)."""
+    up = (name or "").upper()
+    return "[DNT]" in up or "DO NOT USE" in up
 
 
 def text(path):
@@ -131,8 +138,15 @@ def unconverted(visuals):
         at = head.find(b"DOLm")
         return at >= 0 and head[at + 4] == 2
 
+    mats = {s: re.findall(r'"([^"]+\.mat)"', text(s), re.I) for ss in skins.values() for s in ss}
+    all_mats = sorted({mp for mps in mats.values() for mp in mps})
+    if all_mats:
+        dat.fetch(all_mats)
+    old_shader_mats = {mp for mp in all_mats if OLD_FXGRAPH_RE.search(text(mp))}
+
     return {h for h, bodies in files.items()
-            if all(any(old(m) for p in f for s in skins[p] for m in meshes[s]) for f in bodies if f)}
+            if all(any(old(m) for p in f for s in skins[p] for m in meshes[s]) for f in bodies if f)
+            or any(mp in old_shader_mats for f in bodies for p in f for s in skins[p] for mp in mats[s])}
 
 
 def ui_sprites():
@@ -284,11 +298,16 @@ def main():
                        "model": m["animated_object"], "sharedStates": m["shared_states"],
                        "sharedTimers": len(m["shared_timers"] or [])}
 
-    # Exact allowed MicrotransactionSlot Ids from MtxTypeGameSpecific._6 (handles frames, portraits, portals, pets, cursors, etc.).
+    # Exact allowed MicrotransactionSlot Ids from MtxTypeGameSpecific._6 (handles frames, portraits, portals, pets, cursors, etc.),
+    # and mark any internal developer placeholder ([DNT] / DO NOT USE) unsupported across all slots.
+    dnt_unsupported = 0
     for h, look in looks.items():
         allowed = specific_by_hash[h].get("_6") or []
         if allowed:
             look["slots"] = list(allowed)
+        if not look.get("unsupported") and is_dev_placeholder(mtx_by_hash[h].get("Name")):
+            look["unsupported"] = True
+            dnt_unsupported += 1
 
     rows = sorted(looks.values(), key=lambda x: x["hash"])
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
@@ -300,8 +319,8 @@ def main():
     print(f"{len(slots)} slots, {len(rows)} looks ({with_pet} pets, {skipped} pets without .ot, "
           f"{frames_count} frames/{frames_unsupported} unsupported, {portraits_count} portraits, "
           f"{portals_count} portals/{portals_unsupported} unsupported, "
-          f"{armor_unsupported} non-PoE2 armors, {len(unconverted_other)} other unconverted, "
-          f"{total_unsupported} unsupported total) -> {OUT}", file=sys.stderr)
+          f"{armor_unsupported} non-PoE2 armors/character-skins, {len(unconverted_other)} other unconverted, "
+          f"{dnt_unsupported} dev placeholders, {total_unsupported} unsupported total) -> {OUT}", file=sys.stderr)
 
 
 if __name__ == "__main__":

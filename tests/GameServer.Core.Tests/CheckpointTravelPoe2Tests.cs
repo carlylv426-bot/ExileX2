@@ -325,6 +325,7 @@ public class CheckpointTravelPoe2Tests
         var session = Session(new Saved(), activated: [1, 0], monsters: [Killer(603, 600)],
             objects: [Checkpoint(205, 200), Checkpoint(600, 600)]);
         Assert.Contains(session.Handle(Pick(2), 0), m => Is(m, InstanceMovementPoe2.TeleportId));
+        MoveProtectionPoe2Tests.Acts(session);
         for (int i = 0; i <= 40 && session.PlayerLife > 0; i++) session.Tick(i * 0.25);
         Assert.Equal(0, session.PlayerLife);
 
@@ -491,6 +492,7 @@ public class CheckpointTravelPoe2Tests
 
     static void Die(InstanceSessionPoe2 session, double from)
     {
+        MoveProtectionPoe2Tests.Acts(session);
         for (int i = 0; i <= 40 && session.PlayerLife > 0; i++) session.Tick(from + i * 0.25);
         Assert.Equal(0, session.PlayerLife);
     }

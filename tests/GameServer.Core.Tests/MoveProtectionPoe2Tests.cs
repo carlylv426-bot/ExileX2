@@ -24,8 +24,12 @@ public class MoveProtectionPoe2Tests : SharedState
 
     static byte[] Stats(int value) => InstanceCombatPoe2.StatsUpdate(InstanceSessionPoe2.DefaultPlayerId, [.. InstanceSessionPoe2.GraceStats.Select(s => (s, value))]);
 
-    /// <summary>The messages without the protection that follows a move (tests of the move itself).</summary>
-    internal static byte[][] Without(IEnumerable<byte[]> sent) => [.. sent.Where(m => !Grace(m) && !(m.Length > 13 && m[13..].SequenceEqual(Stats(1)[13..])))];
+    /// <summary>The messages without the protection that follows a move, and without its end (tests of the move itself).</summary>
+    internal static byte[][] Without(IEnumerable<byte[]> sent) => [.. sent.Where(m => !Grace(m) && !(m[0] == 0x01 && m[1] == 0xec)
+        && !(m.Length > 13 && (m[13..].SequenceEqual(Stats(1)[13..]) || m[13..].SequenceEqual(Stats(0)[13..]))))];
+
+    /// <summary>The player has acted since her move: the next tick ends the protection (tests in which she is to be hurt afterwards).</summary>
+    internal static void Acts(InstanceSessionPoe2 session) => WornStats.Set(session, "_actedInGrace", true);
 
     [Fact]
     public void The_move_gives_the_recorded_buff_and_stats()

@@ -417,7 +417,8 @@ public sealed class AttackSkillsPoe2Tests : IDisposable
         int anim = hit.FindIndex(m => m[0] == 0x01 && m[1] == 0xfc);
         Assert.True(life >= 0 && anim > life);
         Assert.Equal(StunPoe2.HeavyStunAnimation, (ushort)(hit[anim][17] << 8 | hit[anim][18]));
-        Assert.Contains(InstanceCombatPoe2.StatsUpdate(monster, [(StunPoe2.IsHeavyStunnedKey, 1)]), hit);
+        var blow = Assert.Single(hit, m => InstanceSkillsPoe2.TargetOf(m) == monster);
+        Assert.Contains(HitBytes.Behind(blow, InstanceCombatPoe2.StatsUpdate(monster, [(StunPoe2.IsHeavyStunnedKey, 1)])), hit);
         Assert.Contains(InstanceCombatPoe2.StatsUpdate(monster, [(StunPoe2.IsHeavyStunnedKey, 0)]), session.Tick(2.5));
     }
 

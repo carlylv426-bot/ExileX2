@@ -602,7 +602,8 @@ public class SpellsPoe2Tests
                 if (turned) Array.Reverse(at);
                 var s = InWorld(Arc, 1000, at);
                 Cast(s, CastAt(40, 0), 0);
-                var struck = Struck(s, Run(s, 0.033, 1.5), 3);
+                // In the order of the chain, which its clones count; the hits of one frame stand by the numbers of the projectiles they wait for (HitPlacesPoe2).
+                var struck = Struck(s, Run(s, 0.033, 1.5).Where(m => InstanceSkillsPoe2.TargetOf(m) is not null).OrderBy(m => m[HitBuildupPoe2.KindAt + 3]), 3);
                 Assert.Equal(turned ? 1 : 0, struck[0]);
                 Assert.Equal(3, struck.Count);
                 Assert.Equal(3, struck.Distinct().Count());

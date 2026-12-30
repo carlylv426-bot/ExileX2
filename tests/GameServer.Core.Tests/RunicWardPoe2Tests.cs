@@ -53,8 +53,10 @@ public class RunicWardPoe2Tests
         if (!Ready) return;
         var (s, _, sent) = Hit(life, shield, ward);
         Assert.Equal((lifeAfter, shieldAfter, wardAfter), (s.PlayerLife, s.PlayerEnergyShield, s.PlayerWard));
-        byte[] update = InstanceCombatPoe2.LifeUpdate(s.PlayerId, wardAfter, InstanceCombatPoe2.WardPool);
+        // Told behind the hit that took it, at the hit's place.
+        byte[] update = HitBytes.Behind(sent.Last(m => InstanceSkillsPoe2.TargetOf(m) == s.PlayerId), InstanceCombatPoe2.LifeUpdate(s.PlayerId, wardAfter, InstanceCombatPoe2.WardPool));
         Assert.Equal(wardAfter != ward, sent.Any(m => m.SequenceEqual(update)));
+        if (wardAfter == ward) Assert.DoesNotContain(sent, m => InstanceCombatPoe2.ReadLifeUpdate(m) is { Pool: InstanceCombatPoe2.WardPool } told && told.Current == ward);
     }
 
     [Fact]

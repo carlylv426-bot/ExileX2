@@ -24,9 +24,9 @@ public static partial class Poe2BossesLate
         "EASImperialGraveyardKnightRecallSwords",
         // The Vermin Lord: the roll's strikes and the thrown vomit's daemon, on the keys of EAARatKingRollingSlam and EASRatKingVomitBall.
         "GARatKingRollingSlam", "MDRatKingVomit",
-        // Paulius: ten times his hit in a circle of 180 cells, and the cover from it is a shield (hammer_fall_01's make_shield, use_shield)
-        // that is not served; the end of his shield throw, which comes back by itself.
-        "EAAPauliusMaceOfTheGods", "GAPauliusMaceOfTheGods", "EASPauliusCatchShield",
+        // Paulius: GAPauliusMaceOfTheGods is fired by EAAPauliusMaceOfTheGods (with NukeOfTheGodsShield, BOSS-56);
+        // EASPauliusCatchShield is the end of his shield throw, which comes back by itself.
+        "GAPauliusMaceOfTheGods", "EASPauliusCatchShield",
         // The Profane Colossus: no SpellAreaOfEffectChaos in his .act; his goo monsters slam.
         "EDAFountainStatueBossGooMonsterSlam",
         // Odyg: no SpellAreaOfEffect in his .act; the wall is a daemon's (HarbourGuardBossFlamewallDaemon).
@@ -109,4 +109,28 @@ public static partial class Poe2BossesLate
     {
         "GSDwarvenPipeBossSmokeExplosion", "GSDwarvenPipeBossRadialSmokeExplosion",
     };
+
+    // ---- Paulius's Mace of the Gods shield (BOSS-56) ----------------------------------------------------------------
+
+    public const string PauliusMaceMove = "EAAPauliusMaceOfTheGods", PauliusMacePart = "GAPauliusMaceOfTheGods";
+    public const string PauliusShieldType = "Metadata/Monsters/EssiePaulius/objects/NukeOfTheGodsShield";
+    public const string PauliusShieldModel = "Metadata/Effects/Spells/monsters_effects/Act5_FOUR/PauliusAndEssie/spell_sheild.ao";
+    public static readonly string[] PauliusShieldComponents = ["Positioned", "BaseEvents", "Animated", "StateMachine", "TriggerableBlockage"];
+    public const double PauliusMaceRadius = 180.0, PauliusShieldHalfWidth = 15.0;
+    public const int PauliusShieldDistance = 20;
+
+    /// <summary>Whether <paramref name="player"/> stands in the shadow cast behind <paramref name="shield"/>
+    /// relative to <paramref name="boss"/> (BOSS-56).</summary>
+    public static bool IsBehindShield((int X, int Y) boss, (int X, int Y) shield, (int X, int Y) player,
+        double halfWidth = PauliusShieldHalfWidth)
+    {
+        double sx = shield.X - boss.X, sy = shield.Y - boss.Y;
+        double d = Math.Sqrt(sx * sx + sy * sy);
+        if (d < 1e-6) return false;
+        double px = player.X - boss.X, py = player.Y - boss.Y;
+        double along = (px * sx + py * sy) / d;
+        if (along < d) return false;
+        double perp = Math.Abs(px * sy - py * sx) / d;
+        return perp <= halfWidth * (along / d);
+    }
 }

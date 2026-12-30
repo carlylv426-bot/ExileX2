@@ -449,4 +449,93 @@ public class BossesAct5FightsPoe2Tests
         Assert.True(most >= 2, $"{most} grounds from {from} to {s.MonsterCell(0, start + 4)}");
         Assert.All(s.GroundEffectsNow, g => Assert.Equal("IgnitedGround", g.Type));
     }
+
+    // ---- Paulius's Mace of the Gods shield (BOSS-56) ----------------------------------------------------------------
+
+    const string Paulius = "Metadata/Monsters/EssiePaulius/EssiePaulius_Paulius";
+
+    static InstanceSessionPoe2 PauliusFight(bool shieldAvailable, int far = 40)
+    {
+        var maceClip = new Poe2BossesLate.SkillClip("hammer_fall_01", 7500, null,
+            new() { ["make_shield"] = [34], ["use_shield"] = [2035], ["clean_shield"] = [4710] });
+        Skill[] skills =
+        [
+            new("MeleeAtAnimationSpeedBoss", "melee", Cooldown: 30_000),
+            new(Poe2BossesLate.PauliusMaceMove, "empty_action_attack", "BossAttack2", 30_000, maceClip),
+            new(Poe2BossesLate.PauliusMacePart, "geometry_attack", "BossAttack2", 0, maceClip),
+        ];
+        var clips = new Dictionary<string, Poe2AnimationClips.Clip>
+        {
+            ["swing"] = new(1266, new() { ["contact"] = [600] }),
+            ["hammer_fall_01"] = new(7500, new() { ["make_shield"] = [34], ["use_shield"] = [2035], ["clean_shield"] = [4710] }),
+        };
+        var acts = new Dictionary<string, string> { ["Melee"] = "swing", ["BossAttack2"] = "hammer_fall_01" };
+
+        string Row(Skill s, int n) => $$"""{"effect":{{100 + n}},"id":"{{s.Id}}","active":"{{s.Active}}","castMs":1000,"levels":[[1,{{500 + n}},{{600 + n}}]],"cooldownMs":{{s.Cooldown}}"""
+            + (s.Key is null ? "" : $$""","animation":"{{s.Key}}" """) + "}";
+        var table = Poe2Bosses.Parse($$"""{"bosses":[{"id":"{{Paulius}}","row":2744,"name":"Paulius","areas":[{"area":"G5_13","level":2}],"bar":true,"lifeMultiplier":100,"damageMultiplier":100,"skills":[{{string.Join(",", skills.Select(Row))}}]}]}""");
+        var record = new Poe2BossesLate.Boss(Paulius, 1, Paulius, [new("G5_13", "Act 5", 60, "act5")], AttackDistance: [0, 50],
+            Skills:
+            [
+                new(skills[0].Id, 1, skills[0].Active, null, null, null, null, 30_000, 1, [new(skills[0].Id, 1, 0)]),
+                new(skills[1].Id, 1, skills[1].Active, "BossAttack2", "hammer_fall_01", 4710, null, 30_000, 1, [new(skills[1].Id, 1, 0)], [maceClip]),
+                new(skills[2].Id, 1, skills[2].Active, "BossAttack2", "hammer_fall_01", 4710, null, 0, 0, [new(skills[2].Id, 1, 0, MoreDamagePermyriad: 90_000)], [maceClip]),
+            ]);
+        var variety = new Poe2Monsters.Variety(Paulius, 2744, MonsterObjectPoe2.BaseComponents, Name: "Paulius", AttackSpeed: 1500,
+            MaximumAttackDistance: 50, MovementSpeed: 0, ObjectSize: 3, MaxAgroRange: 90, AttackEffect: 100, AttackLevels: [[1, 500, 600]]);
+        var attack = Poe2Monsters.AttackOf(variety, Level2)!;
+        var boss = new Poe2Monster(Paulius, 2744, 2, new MonsterObjectPoe2(200 + far, 200, 1000, variety.Components,
+            Skills: Poe2Bosses.SkillsFor(table.Find(Paulius)!, 2, attack)), variety, Level2, attack);
+        var session = new InstanceSessionPoe2(
+            new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 5_000_000, Skills: Poe2StartingSkills.For(Poe2Classes.Of(CharacterClass.Warrior))),
+            monsters: [boss], random: new Random(1))
+        {
+            BossTapers = false, BossTable = table, PauliusShieldAvailable = shieldAvailable,
+            AnimationClips = new(new Dictionary<string, Poe2AnimationClips.Variety>
+                { [Paulius] = new([Ao], false, true, acts.ToDictionary(a => a.Key, a => new Poe2AnimationClips.Key([new Poe2AnimationClips.Entry(a.Value)]))) },
+                new Dictionary<string, Poe2AnimationClips.Rig> { [Ao] = new(null, clips) }, []),
+        };
+        var script = InstanceSessionPoe2.Act5(record, InstanceSessionPoe2.LateScript(record, [Level2, Level2]));
+        // Give Mace of the Gods high weight so it is picked immediately whenever allowed.
+        script = script with
+        {
+            Immobile = true,
+            Phases = [.. script.Phases.Select(p => p with { Moves = [.. p.Moves.Select(m => m.Effect == Poe2BossesLate.PauliusMaceMove ? m with { Weight = 100 } : m)] })],
+        };
+        session.OverrideBoss(Paulius, script);
+        session.Handle(Convert.FromHexString("009A003533F5D53A64F181"), -InstanceSessionPoe2.ArrivalSeconds);
+        return session;
+    }
+
+    [Fact]
+    public void Paulius_mace_spares_player_behind_shield_hits_player_in_open_and_skips_when_shield_unavailable()
+    {
+        // 1. Player behind the shield (at 200,200; boss at 240,200; shield spawns at 220,200 directly between them) is spared.
+        var behind = PauliusFight(shieldAvailable: true);
+        int lifeBehind = behind.PlayerLife;
+        bool sawShield = false;
+        var movesBehind = Watch(behind, 0, 5.25, _ => { if (behind.PauliusShieldCell is not null) sawShield = true; });
+        Assert.Contains(movesBehind, m => m.Skill == 1); // EAAPauliusMaceOfTheGods picked
+        Assert.True(sawShield);
+        Assert.Null(behind.PauliusShieldCell);           // cleaned up at clean_shield
+        Assert.Equal(lifeBehind, behind.PlayerLife);     // spared behind the shield!
+
+        // 2. Player steps out into the open (200, 260, well off the shield shadow) after make_shield -> hit once!
+        var open = PauliusFight(shieldAvailable: true);
+        int lifeOpen = open.PlayerLife;
+        bool moved = false;
+        int hits = 0;
+        Watch(open, 0, 5.25, t =>
+        {
+            if (!moved && open.PauliusShieldCell is not null) { open.Walk.Place(200, 260, t); moved = true; }
+            if (open.PlayerLife < lifeOpen) { hits++; lifeOpen = open.PlayerLife; }
+        });
+        Assert.True(moved);
+        Assert.Equal(1, hits);
+
+        // 3. When the shield cannot be placed, EAAPauliusMaceOfTheGods is never picked.
+        var blocked = PauliusFight(shieldAvailable: false);
+        var movesBlocked = Watch(blocked, 0, 8.0);
+        Assert.DoesNotContain(movesBlocked, m => m.Skill == 1);
+    }
 }

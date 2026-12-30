@@ -8475,8 +8475,8 @@
     "test": "BossesAct5FightsPoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Enabled EAAPauliusMaceOfTheGods in Poe2BossesLateAct5 and BossesAct5.Paulius: gates selection via When/CanPlacePauliusShield, spawns NukeOfTheGodsShield at make_shield (34ms), resolves GAPauliusMaceOfTheGods 180-cell strike at use_shield (2035ms) sparing players behind the shield (IsBehindShield), and removes the shield at clean_shield (4710ms); verified in BossesAct5FightsPoe2Tests."
   },
   {
     "id": "BOSS-57",

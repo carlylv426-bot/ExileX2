@@ -16,6 +16,7 @@ public sealed partial class InstanceSessionPoe2
         "HarbourGuardBoss" => Odyg(b, script),
         "MidwifeBoss" => Ursea(b, InStance3(b, script)),
         "RatKing" => VerminLord(b, script),
+        "EssiePaulius_Paulius" => Paulius(b, WithBlows(b, InStance3(b, script))),
         _ => WithBlows(b, InStance3(b, script)),
     };
 
@@ -321,5 +322,80 @@ public sealed partial class InstanceSessionPoe2
                 },
             };
         }
+    }
+
+    // ---- Paulius's Mace of the Gods shield (BOSS-56) ----------------------------------------------------------------
+
+    /// <summary>Whether Paulius's arena can place the <c>NukeOfTheGodsShield</c> cover object; when false (or when the
+    /// target cell is not walkable), <c>EAAPauliusMaceOfTheGods</c> is never picked.</summary>
+    public bool PauliusShieldAvailable { get; init; } = true;
+
+    /// <summary>The currently active <c>NukeOfTheGodsShield</c> cell during Mace of the Gods, or null when absent.</summary>
+    public (int X, int Y)? PauliusShieldCell { get; private set; }
+
+    internal bool CanPlacePauliusShield((int X, int Y) boss, (int X, int Y) player, out (int X, int Y) cell)
+    {
+        cell = default;
+        if (!PauliusShieldAvailable) return false;
+        double dx = player.X - boss.X, dy = player.Y - boss.Y;
+        double len = Math.Sqrt(dx * dx + dy * dy);
+        if (len < 1e-6) (dx, dy, len) = (1, 0, 1);
+        int dist = Math.Min(Poe2BossesLate.PauliusShieldDistance, Math.Max(4, (int)Math.Round(len * 0.5)));
+        cell = (boss.X + (int)Math.Round(dx / len * dist), boss.Y + (int)Math.Round(dy / len * dist));
+        return _walkable is null || _walkable(cell.X, cell.Y);
+    }
+
+    static BossScriptPoe2 Paulius(Poe2BossesLate.Boss b, BossScriptPoe2 script)
+    {
+        var all = Poe2BossesLate.Moves(b);
+        var part = all.FirstOrDefault(m => m.Effect == Poe2BossesLate.PauliusMacePart);
+        var clip = b.Skills?.FirstOrDefault(s => s.Effect == Poe2BossesLate.PauliusMaceMove)?.ClipIn(null);
+        double makeAt = (clip?.Events?.GetValueOrDefault("make_shield") is [var mk, ..] ? mk : 34) / 1000.0;
+        double useAt = (clip?.Events?.GetValueOrDefault("use_shield") is [var us, ..] ? us : 2035) / 1000.0;
+        double cleanAt = (clip?.Events?.GetValueOrDefault("clean_shield") is [var cl, ..] ? cl : 4710) / 1000.0;
+
+        return EachMove(script, m => m.Effect != Poe2BossesLate.PauliusMaceMove ? m : m with
+        {
+            Shape = BossShape.Custom,
+            MaxCells = Poe2BossesLate.PauliusMaceRadius,
+            When = (ctx, now) => ctx.Session.CanPlacePauliusShield(ctx.Cell(now), ctx.PlayerCell(now), out _),
+            Use = (ctx, cast) =>
+            {
+                if (!ctx.Session.CanPlacePauliusShield(cast.From, cast.At, out var shieldCell)) return [];
+                uint shieldId = ctx.Session._nextItemId++;
+                var shieldObj = new ServerObjectPoe2(Poe2BossesLate.PauliusShieldType, shieldCell.X, shieldCell.Y,
+                    Poe2BossesLate.PauliusShieldComponents, Model: Poe2BossesLate.PauliusShieldModel,
+                    SharedStates: [0, 0, 0, 1]);
+                var damage = part is not null && PartHit(ctx, b, part) is { } d ? d : (ctx.Hit.Min * 10, ctx.Hit.Max * 10);
+
+                ctx.Schedule(cast.Start + makeAt, t =>
+                {
+                    if (!ctx.MonsterAlive(ctx.Index)) return [];
+                    ctx.Session.PauliusShieldCell = shieldCell;
+                    return [InstanceProtocolPoe2.CreateObject(shieldId, InstanceEntities.ObjectTypeHash(Poe2BossesLate.PauliusShieldType), shieldObj.Blob())];
+                });
+
+                ctx.Schedule(cast.Start + useAt, t =>
+                {
+                    if (!ctx.MonsterAlive(ctx.Index) || ctx.Session.PauliusShieldCell is not { } activeShield) return [];
+                    var bossCell = ctx.Cell(t);
+                    return [.. ctx.HitAs(Poe2BossesLate.PauliusMacePart, () => ctx.Session.BossHitPlayer(ctx.Index, p =>
+                    {
+                        double dx = p.X - bossCell.X, dy = p.Y - bossCell.Y;
+                        return dx * dx + dy * dy <= Poe2BossesLate.PauliusMaceRadius * Poe2BossesLate.PauliusMaceRadius
+                            && !Poe2BossesLate.IsBehindShield(bossCell, activeShield, p);
+                    }, damage, t))];
+                });
+
+                ctx.Schedule(cast.Start + cleanAt, _ =>
+                {
+                    if (ctx.Session.PauliusShieldCell is null) return [];
+                    ctx.Session.PauliusShieldCell = null;
+                    return [InstanceProtocolPoe2.RemoveObject(shieldId)];
+                });
+
+                return [];
+            },
+        });
     }
 }

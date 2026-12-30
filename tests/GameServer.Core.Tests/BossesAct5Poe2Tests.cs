@@ -158,9 +158,10 @@ public class BossesAct5Poe2Tests
     }
 
     [Fact]
-    public void Paulius_does_not_strike_the_whole_arena_while_there_is_no_shield_to_hide_behind()
+    public void Paulius_includes_mace_of_the_gods_with_its_shield_and_leaves_out_the_catch_and_standalone_hit()
     {
-        Assert.Equal(["MeleeAtAnimationSpeedUnique > own", "GAPauliusGigaSlam > own", "EAAPauliusShieldBash > GAPauliusShieldSlamBarrierDamage",
+        Assert.Equal(["MeleeAtAnimationSpeedUnique > own", "GAPauliusGigaSlam > own",
+            "EAAPauliusMaceOfTheGods > GAPauliusMaceOfTheGods", "EAAPauliusShieldBash > GAPauliusShieldSlamBarrierDamage",
             "EASPauliusEssieTantrum > ", "EASPauliusStolenShield > ", "EASPauliusLeapSlam > GAPauliusLeapSlam"],
             Fires(Boss("Metadata/Monsters/EssiePaulius/EssiePaulius_Paulius", ("MeleeAtAnimationSpeedUnique", "melee", null, 0),
                 ("GAPauliusGigaSlam", "geometry_attack", "GroundSlam", 8000),

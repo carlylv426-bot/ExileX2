@@ -32,3 +32,4 @@ Everybody works on [client 1.0.1, Steam build 27643583](../ClientBuild.md). Use 
 - To compare the damage, durations, costs and pools of some skills with Path of Building's: [`scripts/pob-parity`](../../scripts/pob-parity/README.md). A second opinion, not a source of rules
 - [Dodge roll distance](poe2-dodge-roll-distance.md)
 - [Per-session area state](poe2-session-area-state.md): area-owned fields inside `InstanceSessionPoe2` and the migration order to a shared instance owner
+- [Conquerors mission tables](poe2-conquerors-tables.md): row sizes, references, and worked mission example on build 27643583

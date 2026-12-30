@@ -31,7 +31,8 @@ public sealed partial class InstanceSessionPoe2
         sent.AddRange([.. EquipmentMessages(), .. ItemMessages(), .. FlaskMessages(), .. GemMessages(), .. StashMessages()]);
         sent.Add(InstanceProtocolPoe2.CreateObject(PlayerId, InstanceEntities.ObjectTypeHash(_objectType), PlayerBlob()));
         // The creation blob has no quest flags: the objects made next find them set.
-        if (_questFlags.Count > 0 && _quests.FlagCount > 0) sent.Add(InstanceQuestsPoe2.PlayerQuestFlags(PlayerId, _quests.FlagRows(_questFlags)));
+        IReadOnlyCollection<string> flags = [.. _questFlags, .. PromptFlags()];
+        if (flags.Count > 0 && _quests.FlagCount > 0) sent.Add(InstanceQuestsPoe2.PlayerQuestFlags(PlayerId, _quests.FlagRows(flags)));
 
         List<byte[]> far = [];
         List<byte[]> To(int x, int y) => Near(x, y) ? sent : far;

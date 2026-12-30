@@ -576,6 +576,12 @@ sub-scene, beside the ship's (`telepad1`).
   | How a monster comes up | `emerge` 1, `effect` 1, basic action `Emerge` | client: `ExpeditionMonsterEmerge.ot`, `ExpeditionMonsterBase.ot`; the order is inferred |
   | The watchtower's wall | falls with the flag, wherever the explosives lie | ours |
 
+  **The prompt** "Place your explosives, then use the Detonator" is the client's own (`0x1410e2590`). No message takes a ruleset away; the client
+  drops it with the area (each connection makes a new world, `0x14187ca20`), but not the prompt: it stood in every later area (live 2026-12-30).
+  On entering an area it looks once for the quest flag `CompletedFirstRemnantTutorial` (`0x1410e2170`) and ends when it is set. So the server tells
+  that flag before enter area wherever there is no detonator, and does not save it. That the prompt goes with it is read in the code, not yet
+  seen; whether it comes again on a second visit in the same client session is not known.
+
   Known gaps: `fodder6`, `fodder7` and `faction5` are left out (the Expedition2 league's monsters); of `fodder3` and `fodder4` the
   `ExpeditionZombieHusk_` and the `ExpeditionRat` are missing in monster-varieties; the barrels and strongboxes of the "exploding fill"
   rooms are not created; no blast hurts the player (no source); the monsters are of normal rarity. A visit left in the middle does not come

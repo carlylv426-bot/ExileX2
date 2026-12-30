@@ -24,6 +24,11 @@ public static class Poe2Expedition
     public const string Briefed = "Act4DannigExpeditionTreasureIslandSeen", Primed = "ExpeditionTutorialPrimed",
         Detonated = "Act4TreasureDestinationExpeditionEncounterDetonated", Complete = "Act4PlundersPointExpeditionComplete";
 
+    /// <summary>The flag that ends the client's prompt "Place your explosives, then use the Detonator" (ClientStrings ExpeditionDetonatorTutorialTitle).
+    /// The prompt looks for it (QuestFlags 0xc0d92495, 0x1410e226e) once in each area, as the HUD attaches. Without it and without the ruleset it does
+    /// nothing, not even hide (0x1410e2339): shown at Plunder's Point, it then stands in every later area (live 2026-12-30).</summary>
+    public const string PromptEnded = "CompletedFirstRemnantTutorial";
+
     /// <summary>A blast's radius at Plunder's Point: the client's own (0x1419da230).</summary>
     public const int BlastCells = 37;
 

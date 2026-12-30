@@ -42,6 +42,12 @@ public sealed partial class InstanceSessionPoe2
     private IEnumerable<byte[]> ExpeditionRuleset() =>
         DetonatorIndex < 0 ? [] : [InstanceExpeditionPoe2.AddRuleset(Poe2Expedition.Ruleset, Poe2Expedition.AddedNumber)];
 
+    // Told to the client on entering any area without a detonator, never kept: the prompt for the explosives ends there, whichever way she left them. The client
+    // itself drops the ruleset with the area (0x14187caae).
+    private IEnumerable<string> PromptFlags() =>
+        ExplosivesOn && DetonatorIndex < 0 && _quests.FlagRow(Poe2Expedition.PromptEnded) is not null
+            && !_questFlags.Contains(Poe2Expedition.PromptEnded) ? [Poe2Expedition.PromptEnded] : [];
+
     // After them: where one may place, and what is placed.
     private IEnumerable<byte[]> ExpeditionState()
     {

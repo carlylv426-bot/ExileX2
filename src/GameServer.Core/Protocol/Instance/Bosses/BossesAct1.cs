@@ -571,8 +571,12 @@ public static partial class Act1BossScripts
         else if (part.Active.StartsWith("summon", StringComparison.Ordinal))
         {
             if (variety is null) return null;
-            use = (point, t) => b.Summon(kinds?.Invoke() is { } kind && b.DormantCount(kind) > 0 ? kind : RustKingSoldierOf(b, variety), 1, NearestWalkable(b, point), 0, t,
-                onSummoned is null ? null : (k, wt) => onSummoned(b, cast, k, wt), again, part);
+            use = (point, t) =>
+            {
+                string made = kinds?.Invoke() is { } kind && b.DormantCount(kind) > 0 ? kind : RustKingSoldierOf(b, variety);
+                return RustKingEffectsPoe2.Raise(b, cast, part.Id, made, point, t, () => b.Summon(made, 1, NearestWalkable(b, point), 0, t,
+                    onSummoned is null ? null : (k, wt) => onSummoned(b, cast, k, wt), again, part));
+            };
         }
         else
         {

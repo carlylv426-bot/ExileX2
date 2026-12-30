@@ -16,6 +16,8 @@ public static partial class Act1BossScripts
         // Recorded: beside her one action follows the other at once; else he walks first (0.03 to 1.02 s).
         Rest = _ => 0,
         WalksToMoves = true,
+        // His music's last phase, in the frame of his death (recorded; RustKingPhase of his model's audio_param).
+        OnDeath = (b, _) => RustKingEffectsPoe2.Enabled ? b.SetState("audio_param", 2) : [],
         // He went on with her 70 cells off.
         Arena = new BossArenaPoe2 { RadiusCells = 85, ResetAfterSeconds = 8 },
         // Two armies of seventeen, whatever the mix (kept back until they are raised).
@@ -71,6 +73,6 @@ public static partial class Act1BossScripts
         RustKingSwords(BossMovePoe2.Circle("RustKingSwordRainEAA", radiusCells: 7, delaySeconds: 1.34, weight: 18, cooldown: 7, at: BossAim.Target, damageMore: 0.35)),
         BossMovePoe2.Cone("RustKingHurricaneProjectile", rangeCells: 90, halfAngle: 25, delaySeconds: 1.2, weight: 4, cooldown: 15) with { WeightAt = cells => cells > 40 ? 200 : 4 },
         BossMovePoe2.Line("RustKingClawCascadeEAA", lengthCells: 40, widthCells: 5, delaySeconds: 1.62, weight: 4, cooldown: 10, damageMore: 1.4).Tune(min: 20)
-            with { WeightAt = cells => cells is >= 25 and <= 40 ? 200 : 4 },
+            with { WeightAt = cells => cells is >= 25 and <= 40 ? 200 : 4, Use = (b, cast) => { RustKingEffectsPoe2.Cascade(b, cast); return []; } },
     ];
 }

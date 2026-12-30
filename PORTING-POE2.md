@@ -14766,12 +14766,12 @@ and what the client did with it:
   steps to is inferred from the event names and order (the AI file is server-side).
 - *Her wolves as recorded* (2026-12-30; `InstanceSessionPoe2.RaisedWolves.cs`). *Recorded on the official server, 28 and 29 Dec, 1.0.1*: three summons message by message, two more (27 Dec) on film. The five
   wolves stand 30, 40, 50, 60 and 70 cells from her, as ours did.
-  - *Whose they are* (env `Game_POE2_BEIRA_WISPS`, on unless `0`). *Recorded* (the ten of 29 Dec): the creation's base data names her as `owner` (0x40f0fc9c) and the wolf itself as `target` (0xb350ac3a). *Read:* the type's
+  - *Whose they are* (env `Game_POE2_BEIRA_WISPS`, on unless `0`). *Recorded* (the ten of 29 Dec): the creation's base data names her as `owner` (0x40f0fc9c) and the wolf itself as `target` (0xb350ac3a), with a 1 before the value (793 of 793 targets; owners 0). A 0 there makes the client write "Attempted to add to a locked variable" into its log. *Read:* the type's
     script sends the ribbons to `owner.GetBonePosition( 'wolf_head' )`, the head in her hand; with no owner they flew away from her (seen in our client). A wolf created again as a body names no owner (9 of 9).
   - *Where the ribbons go* (env `Game_POE2_BEIRA_WISPS`). *Recorded*: S→C 0x2ba calls the type's Function `update_beam_position` for every wolf that is there, in each server frame from the first wolf to the fifth: 35 calls a
     summon, 3 of 3.
   - *They rise in their creation* (env `Game_POE2_BEIRA_WOLVES_RISE`, on unless `0`: created buried, then a 0x2f9 and a 0x1c8). *Recorded* (10 of 10): `raising` is 1 in it and the Actor's data begins ChangeToStance4 (flags 0x0800,
-    aimed at itself); 2.5 s after it S→C 0x1da says stance 4 (15 of 15). *Ours:* `raising` has the flag 2 as every state the server sets (recorded: 0).
+    aimed at itself); 2.5 s after it S→C 0x1da says stance 4 (15 of 15). `raising` goes with flag 0, here and as it ends.
   - *Her revive wave* (env `Game_POE2_BEIRA_REVIVE_WAVE`, on unless `0`: a plain 0x1f9). *Recorded* (3 of 3): S→C 0x1fa with the event of her clip (number 0x1d, 3.634 s) and herself as the target, and in the same frame an object at
     her cell with magic_wave.ao for 2.0 s. *Ours:* the object is a PermanentServerEffect, as her corpses' pale ball (recorded: a ServerEffect that names the row CarrionCroneReviveWave of MiscAnimated).
   - *They revive as the wave reaches them* (env `Game_POE2_BEIRA_REVIVE_BY_DISTANCE`, on unless `0`: all five with the wave). *Recorded*, seconds after the wave for the wolves 30, 40, 50, 60 and 70 cells from her: 0.060, 0.060, 0.099,

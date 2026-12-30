@@ -717,6 +717,11 @@ New names follow BackendErrors row 21: letters and underscores. Characters with 
 
 ### The order of the entry, and the old connection
 
+**Gold is taken while the player moves** (155 heaps on the official server, 28 and 29 Dec, 1.0.1): 149 went while she walked, rolled or moved in an attack, the other six at the start of a
+move. Heaps within 10 cells of her lay there as long as she stood, up to 3.4 s, and went one or two frames after the first step. The reach is 20 cells as the crow flies (75 heaps she came up
+to: middle 19.3, nine of ten at most 21.3). `InstanceSessionPoe2.Gold.cs`; `Game_POE2_GOLD_WHILE_MOVING=0` is the way before: standing too, in a clicked item's reach. Not through a wall is
+ours, no such heap was recorded. A pickup is `0x2db` (the total), `0x2dc`, `0x2ad`, `0x300` (the heap) and `0x2fa` (the heap goes); `0x2dc`, `0x2ad` and `0x300` are not sent yet.
+
 Recorded over 60 area changes on the official server (28 Dec, 1.0.1). Its enter area message `0x23` comes after the skills, the gold,
 the waypoints and the objects near the arrival, not first; the server does so since (`InstanceSessionPoe2.Entering.cs`,
 `Game_POE2_ENTER_AREA_LAST=0`: first again; "near" is 200 cells here, ours). The connection to the area left gets an `0x28` once the

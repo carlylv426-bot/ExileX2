@@ -444,7 +444,7 @@ The second option adds `data/poe2/client-tables.json` and table files under
 Keep these files private and install only a validated stage that matches the client.
 
 `--endgame` adds the endgame maps: `monster-varieties-endgame.json` and `monster-packs-endgame.json`, from the packs of
-each map's `EndgameMaps` row and the bosses of its `WorldAreas` row. The Gateway loads both with `Game_POE2_ENDGAME=1`;
+each map's `EndgameMaps` row and the bosses of its `WorldAreas` row. The Gateway loads both unless `Game_POE2_ENDGAME=0`;
 without them the maps are empty. With `--later-acts` or `--endgame` the six files made from the varieties (weapons, hit
 types, modifiers, skills, emerging, animation clips) are written a second time, once every variety is known. To write the
 two files alone, run `scripts/re/poe2/monster_varieties.py` with `POE2_ENDGAME=1`, then those six scripts.
@@ -459,9 +459,9 @@ linked ActiveSkills id when no effect-specific handler exists. Additional rows a
 available through Poe2ClientTables. A data row alone does not implement an encounter,
 NPC action or skill mechanic.
 
-Use `Game_POE2_LATER_ACTS=1` on both processes. Enable `Game_POE2_QUEST_OBJECTS=1`,
-`Game_POE2_QUEST_TRAVEL=1`, `Game_POE2_BOSSES=1`, `Game_POE2_GEMS=1` and
-`Game_POE2_REWARD_WINDOW=1` on the Gateway. `Game_POE2_LATER_OBJECTS=live`
+A started Auth or Gateway has the later acts, quest objects, bosses, the endgame and the other finished features on
+(`src/GameServer.Core/Protocol/Poe2FeatureDefaults.cs`); nothing has to be set. `=0` turns one off, for
+`Game_POE2_LATER_ACTS` on both processes. `Game_POE2_LATER_OBJECTS=live`
 would leave out the later NPCs whose component layout Act 1 lacks. Leave proximity kill credit
 off. With the local default seed, G4_8b uses 2 and G6_6_2 uses 3 to avoid overlap
 failures. G5_15 uses seed 2 for a route through Noble Terraces. The Cradle of the Nine

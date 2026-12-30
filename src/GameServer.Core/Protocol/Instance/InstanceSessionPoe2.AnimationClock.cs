@@ -139,6 +139,9 @@ public sealed partial class InstanceSessionPoe2
     public static double MonsterHitLeadSeconds { get; set; } =
         (int.TryParse(Environment.GetEnvironmentVariable("Game_POE2_MONSTER_HIT_LEAD_FRAMES"), out int frames) ? Math.Clamp(frames, 0, 4) : 1) * FrameMs / 1000.0;
 
+    // (The bosses keep the two frames: what was recorded is of ordinary monsters.)
+    private double HitLeadOf(int i) => _bosses.ContainsKey(i) ? QueuedHitLeadSeconds : MonsterHitLeadSeconds;
+
     // A swing's timing on the clock, whether the client plays a queued hit at that moment of its own (ClientPlaysQueued)
     // and, for one timed by its damage pattern, its sweep.
     private (double Contact, double Duration, bool Queueable, SweptSwing? Sweep)? ClockedHit(Poe2Monster monster, string? key, (int X, int Y) at,
@@ -309,9 +312,9 @@ public sealed partial class InstanceSessionPoe2
         if (s.SwingTarget is not uint id) cell = Walk.Cell(now);
         else if (FindMinion(id) is { } minion) cell = MinionCell(minion, now);
         else return;
-        double upTo = clock.Elapsed(now) + (s.HitQueued ? MonsterHitLeadSeconds * clock.Rate : 0);
+        double upTo = clock.Elapsed(now) + (s.HitQueued ? HitLeadOf(i) * clock.Rate : 0);
         if (upTo >= swing.Lasts) TraceSweepMissed(i, s, swing, now);
-        var present = ActionCell(i, s.SwingFrom, s.SwingSequence, now + (s.HitQueued ? MonsterHitLeadSeconds : 0));
+        var present = ActionCell(i, s.SwingFrom, s.SwingSequence, now + (s.HitQueued ? HitLeadOf(i) : 0));
         s.ClockContact = s.Follower!.Next(SweepTimes(i, Renewed(i, swing with { From = s.SwingFrom }, upTo, present), cell, MonsterReach(i) + DodgeSlack, present), upTo)
             ?? double.PositiveInfinity;
     }

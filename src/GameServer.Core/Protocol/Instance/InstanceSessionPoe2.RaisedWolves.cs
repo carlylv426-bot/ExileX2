@@ -24,4 +24,26 @@ public sealed partial class InstanceSessionPoe2
 
     // It is called for each wolf that is there in every server frame from the first wolf to the fifth, the frame it comes in counted too: 35 calls a summon.
     internal byte[] BeamGoesToHerHand(int k) => InstanceGealPoe2.CallFunction(MonsterId(k), BeamFunction);
+
+    /// <summary>Whether a wolf she raises rises in its creation (env <c>Game_POE2_BEIRA_WOLVES_RISE</c>, on unless "0": created buried, then told its state and ordered to rise).</summary>
+    public static bool WolvesRiseInCreation { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_BEIRA_WOLVES_RISE") != "0";
+
+    /// <summary>Whether the k-th monster, one of her wolves, comes so.</summary>
+    internal bool WolfRises(int k) => WolvesRiseInCreation && BossBasicActions && _monsters[k].VarietyId == Act1BossScripts.BeiraWolf
+        && BossBasicActionsPoe2.Declares(_monsters[k].VarietyId, "ChangeToStance4") && BossBasicActionsPoe2.SkillId("ChangeToStance4") is not null;
+
+    // What it is created with, at a cell: its beam, and its rise as it begins. (The client finds the clip itself.)
+    internal ActingPoe2 WolfRising(int k, (int X, int Y) cell)
+    {
+        SetMonsterState(k, "raising", 1);
+        return new(BossBasicActionsPoe2.SkillId("ChangeToStance4")!.Value, NextActionSequence(MonsterId(k)), MonsterId(k), cell.X, cell.Y, ActingPoe2.BeginsFlags, 0) { Begins = true };
+    }
+
+    // It has come so: busy until it has risen, then in stance 4.
+    internal void WolfRisesFor(BossContextPoe2 b, int k, double now, double seconds)
+    {
+        BossBusy(k, now + seconds);
+        NoteStance(k, "ChangeToStance4");
+        b.Schedule(now + seconds, _ => MonsterAliveInWorld(k) ? TellStance(k, 4) : []);
+    }
 }

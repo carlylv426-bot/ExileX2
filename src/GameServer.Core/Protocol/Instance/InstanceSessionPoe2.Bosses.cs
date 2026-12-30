@@ -2293,7 +2293,9 @@ public sealed class BossContextPoe2
                 if (Walkable(c.Item1, c.Item2)) { cell = c; break; }
             }
             if (variety == Act1BossScripts.BeiraWolf) _session.NamesHer(pool[n], Id);
-            sent.AddRange(_session.WakeDormant(pool[n], _session.StandingCell(pool[n], cell, now), now, emerge: onWoken is null));
+            var stands = _session.StandingCell(pool[n], cell, now);
+            var rising = onWoken is not null && _session.WolfRises(pool[n]) ? _session.WolfRising(pool[n], stands) : null;
+            sent.AddRange(_session.WakeDormant(pool[n], stands, now, emerge: onWoken is null, acting: rising));
             _session.NoteWoken(Index, pool[n]);
             if (skill?.NoRewards == true) _session.NoRewards(pool[n]);
             if (onWoken is not null) sent.AddRange(onWoken(pool[n], now));

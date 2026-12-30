@@ -393,14 +393,19 @@ public static partial class Act1BossScripts
     /// Her clip's <c>stop_beams</c> (raise_freeze_01, 2424 ms) ends the beam (<c>raising</c> 0, <c>on_state_raising_0</c>
     /// removes it); its <c>revive_wave</c> (3634 ms) revives it: ChangeToStance2 (stance4's revive_01, 3 s), into stance2
     /// (run_01, movement_speed 600). It fights after the revive. Which of these the server's AI sends on which event is
-    /// inferred from the names and the order of the clip's events: the AI file is not in the client.
+    /// inferred from the names and the order of the clip's events: the AI file is not in the client. How it is told, as
+    /// recorded since: <c>InstanceSessionPoe2.RaisedWolves.cs</c>.
     /// </summary>
     internal static IEnumerable<byte[]> RaiseWolf(BossContextPoe2 b, BossMoveCastPoe2 cast, int k, double now)
     {
         var sent = new List<byte[]>();
-        sent.AddRange(b.SetMonsterState(k, "raising", 1));
         double raise = b.KeySeconds(k, "ChangeToStance4") ?? InstanceSessionPoe2.BasicActionSeconds;
-        sent.AddRange(b.BasicAction(k, "ChangeToStance4", now, raise));
+        if (b.Session.WolfRises(k)) b.Session.WolfRisesFor(b, k, now, raise);   // it was created so
+        else
+        {
+            sent.AddRange(b.SetMonsterState(k, "raising", 1));
+            sent.AddRange(b.BasicAction(k, "ChangeToStance4", now, raise));
+        }
         string effect = cast.Move.Effect ?? cast.Move.Name;
         // Without the clip's events (no animation data) the beam ends and the revive starts when the rise ends.
         double beamsEnd = b.SkillEventSeconds(effect, "stop_beams") is [var stop, ..] ? cast.Start + stop : now + raise;

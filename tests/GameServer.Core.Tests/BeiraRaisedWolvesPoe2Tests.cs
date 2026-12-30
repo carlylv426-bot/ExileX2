@@ -124,4 +124,27 @@ public class BeiraRaisedWolvesPoe2Tests : SharedState
         Assert.Equal(35, calls.Count);
         Assert.All(calls, x => Assert.InRange(x.T, 0.4, 0.83));
     }
+
+    [Fact]
+    public void Each_wolf_rises_in_its_creation_and_stands_in_stance_4_when_it_has_risen()
+    {
+        var (_, sent, wolves) = OneSummon();
+        uint rise = BossBasicActionsPoe2.SkillId("ChangeToStance4")!.Value;
+        foreach (uint w in wolves)
+        {
+            var born = sent.Single(x => Is(x.M, InstanceProtocolPoe2.CreateObjectId) && ObjectOf(x.M) == w);
+            // Begins ChangeToStance4 aimed at itself: skill, number, the unset stamp, the target; and at the end raising 1 and no task.
+            int at = born.M.AsSpan().IndexOf(Little(rise));
+            Assert.True(at > 0);
+            Assert.Equal(w, BinaryPrimitives.ReadUInt32LittleEndian(born.M.AsSpan(at + 10)));
+            Assert.Equal(0x0800, BinaryPrimitives.ReadUInt16LittleEndian(born.M.AsSpan(at + 22)));
+            Assert.Equal([1, 0, 1, 2, 0], born.M[^5..]);
+            // Nothing orders it again, and nothing but the end of the beam tells its state.
+            Assert.DoesNotContain(sent, x => Is(x.M, InstanceSkillsPoe2.ActionStartedId) && ObjectOf(x.M) == w && SkillOf(x.M) == rise);
+            Assert.InRange(Assert.Single(sent, x => Is(x.M, 0x2f9) && ObjectOf(x.M) == w).T, 2.42, 2.44);
+            var stance = sent.First(x => Is(x.M, InstanceSkillsPoe2.SetStanceId) && ObjectOf(x.M) == w);
+            Assert.Equal(3, stance.M[^1]);
+            Assert.InRange(stance.T - born.T, 2.49, 2.52);
+        }
+    }
 }

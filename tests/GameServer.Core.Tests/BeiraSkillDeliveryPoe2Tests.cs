@@ -8,7 +8,8 @@ namespace GameServer.Core.Tests;
 /// <summary>How Beira's skills reach the client (live 2026-12-01, her second fight: no wolves rising, no ice shards):
 /// her wolf summon wakes one wolf at each contact of raise_freeze_01, which rises (ChangeToStance4, the "raising" beam)
 /// and is revived at her revive wave (ChangeToStance2); her ice shards' hit names the volley's detached clone.</summary>
-public class BeiraSkillDeliveryPoe2Tests
+[Collection(SharedState.Name)]
+public class BeiraSkillDeliveryPoe2Tests : SharedState
 {
     static readonly byte[] AreaGenerated = Convert.FromHexString("009A003533F5D53A64F181");
     static readonly IReadOnlyList<GrantedSkillPoe2> WarriorSkills = Poe2StartingSkills.For(Poe2Classes.Of(CharacterClass.Warrior));
@@ -128,9 +129,9 @@ public class BeiraSkillDeliveryPoe2Tests
         foreach (var (t, m) in created)
         {
             uint wolf = ObjectOf(m);
-            // It rises at once with the beam on (raising 1, sent by the server: flag 2) ...
-            Assert.Contains(sent, x => x.T == t && Is(x.M, InstanceSkillsPoe2.ActionStartedId) && ObjectOf(x.M) == wolf && SkillOf(x.M) == stance4);
-            Assert.Contains(sent, x => x.T == t && Is(x.M, 0x2f9) && ObjectOf(x.M) == wolf && x.M[^2] == 1 && x.M[^1] == 2);
+            // It rises at once with the beam on (raising 1, sent by the server: flag 2), both in its creation (BeiraRaisedWolvesPoe2Tests) ...
+            Assert.True(m.AsSpan().IndexOf(BitConverter.GetBytes(stance4)) > 0);
+            Assert.Equal([1, 0, 1, 2, 0], m[^5..]);
             // ... the beam ends at her stop_beams (2.424 s), it revives at her revive_wave (3.634 s) ...
             var off = sent.Single(x => Is(x.M, 0x2f9) && ObjectOf(x.M) == wolf && x.M[^2] == 0);
             Assert.Equal(2.43, Math.Round(off.T - start, 2), 1);

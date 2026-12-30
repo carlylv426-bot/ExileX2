@@ -8403,8 +8403,8 @@
     "test": "BossesLateScriptsPoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "PoE2 1.0.1 · Poe2BossesLate (SirenGazeSkill/Buff/Angle/Buildup/Stance constants) and BossesLate.cs (DiamoraGazeMove, StartSirenGaze, EndSirenGaze, SirenGazeTick, ResetBosses cleanup) implement Diamora's petrifying gaze; BossesLateScriptsPoe2Tests.Diamora_gaze_petrifies_a_facing_player_spares_one_turned_away_and_ends_on_timeout_death_and_reset passed."
   },
   {
     "id": "BOSS-53",

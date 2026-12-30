@@ -271,4 +271,98 @@ public class BossesLateScriptsPoe2Tests
         Assert.Equal(3, hurt.Count);
         Assert.All(actions.Zip(hurt), p => Assert.InRange(p.Second - p.First, 0.45, 0.6));
     }
+
+    // BOSS-52: Diamora's petrifying gaze petrifies a player who faces her at the buildup time,
+    // spares one turned away, and ends cleanly on timeout, boss death, and arena reset.
+    [Fact]
+    public void Diamora_gaze_petrifies_a_facing_player_spares_one_turned_away_and_ends_on_timeout_death_and_reset()
+    {
+        var buffs = new Poe2Buffs([
+            new(Poe2BossesLate.SirenGazeBuff, 574, true, 0, 0, false, [], ""),
+            new(Poe2BossesLate.SirenGazeStackBuff, 1759, true, 0, 0, false, [], ""),
+        ]);
+        var attack = Poe2Monsters.AttackOf(BeiraVariety, Level2)!;
+        InstanceSessionPoe2 MakeSession(bool withMove = false)
+        {
+            var m = new Poe2Monster(Beira, 237, 2,
+                new MonsterObjectPoe2(220, 200, 1000, BeiraVariety.Components, SharedStates: BeiraVariety.SharedStates,
+                    Skills: Poe2Bosses.SkillsFor(Table.Find(Beira)!, 2, attack)),
+                BeiraVariety, Level2, attack);
+            var s = new InstanceSessionPoe2(
+                new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 5000, Skills: Poe2StartingSkills.For(Poe2Classes.Of(CharacterClass.Warrior))),
+                monsters: [m], random: new Random(1))
+            {
+                BossTable = Table,
+                Buffs = buffs,
+            };
+            s.OverrideBoss(Beira, new BossScriptPoe2
+            {
+                Immobile = true,
+                Phases = [new BossPhasePoe2("gaze") { Moves = withMove ? [InstanceSessionPoe2.DiamoraGazeMove()] : [] }],
+            });
+            s.Handle(Convert.FromHexString("009A003533F5D53A64F181"), -InstanceSessionPoe2.ArrivalSeconds);
+            return s;
+        }
+
+        static void SetFacing(InstanceSessionPoe2 s, int dx, int dy)
+        {
+            byte[] Move(int x, int y)
+            {
+                var w = new GameServer.Core.Protocol.Login.LoginWriter().U16(InstanceMovementPoe2.DirectionMoveId).U8(0);
+                InstanceProtocol.CompactInt(w, x);
+                InstanceProtocol.CompactInt(w, y);
+                InstanceProtocol.CompactInt(w, 0);
+                InstanceProtocol.CompactInt(w, 0);
+                w.U8(0);
+                return w.ToArray();
+            }
+            s.Handle(Move(dx, dy), 0.0);
+            s.Handle(Move(0, 0), 0.0);
+        }
+
+        // 1. Player facing Diamora (+X toward 220,200) is petrified at SirenGazeBuildupSeconds (3.0s) and stance ends at timeout.
+        var facing = MakeSession();
+        SetFacing(facing, 127, 0);
+        facing.StartSirenGaze(0, 0.0);
+        Assert.True(facing.SirenGazeActive);
+        for (double t = 0.05; t <= 2.90; t += 0.05) facing.Tick(t);
+        Assert.False(facing.PlayerPetrified(2.90));
+        for (double t = 2.95; t <= 3.10; t += 0.05) facing.Tick(t);
+        Assert.True(facing.PlayerPetrified(3.10));
+        // Stance ends after SirenGazeStanceSeconds.
+        facing.Tick(Poe2BossesLate.SirenGazeStanceSeconds + 0.1);
+        Assert.False(facing.SirenGazeActive);
+
+        // 2. Player turned away (-X away from 220,200) builds up nothing and is never petrified.
+        var away = MakeSession();
+        SetFacing(away, -127, 0);
+        away.StartSirenGaze(0, 0.0);
+        for (double t = 0.05; t <= 4.0; t += 0.05) away.Tick(t);
+        Assert.False(away.PlayerPetrified(4.0));
+        Assert.Equal(0.0, away.SirenGazeBuildup);
+
+        // 3. Boss death ends the gaze stance immediately.
+        var onDeath = MakeSession();
+        SetFacing(onDeath, 127, 0);
+        onDeath.StartSirenGaze(0, 0.0);
+        Assert.True(onDeath.SirenGazeActive);
+        ((IEnumerable<byte[]>)typeof(InstanceSessionPoe2).GetMethod("DamageMonsterQuietly",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(onDeath, [0, 10_000, 0.5])!).ToList();
+        onDeath.Tick(0.55);
+        Assert.False(onDeath.SirenGazeActive);
+
+        // 4. Arena reset ends the gaze stance immediately.
+        var onReset = MakeSession();
+        SetFacing(onReset, 127, 0);
+        onReset.StartSirenGaze(0, 0.0);
+        Assert.True(onReset.SirenGazeActive);
+        ((IEnumerable<byte[]>)typeof(InstanceSessionPoe2).GetMethod("ResetBosses",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(onReset, [0.5])!).ToList();
+        Assert.False(onReset.SirenGazeActive);
+
+        // 5. Boss script move activates the gaze stance on its own.
+        var scripted = MakeSession(withMove: true);
+        for (double t = 0.05; t <= 2.0 && !scripted.SirenGazeActive; t += 0.05) scripted.Tick(t);
+        Assert.True(scripted.SirenGazeActive);
+    }
 }

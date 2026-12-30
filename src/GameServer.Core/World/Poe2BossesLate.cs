@@ -12,6 +12,15 @@ public static partial class Poe2BossesLate
 {
     public const string DefaultPath = "data/poe2/bosses-late.json";
 
+    /// <summary>Diamora's petrifying gaze parameters (BOSS-52): SirenBoss.ot declares ChangeToStance4 (petrification_start_01
+    /// 7666 ms + loop) and preloads stone_gaze:1 (basilisk_gaze / petrified BuffDefinitions 574, petrification_stack 1759);
+    /// buildup 3.0 s (petrification_statue_pertrify_duration_ms), petrify duration 4.0 s (base_skill_effect_duration),
+    /// facing half-angle 50 deg (lightless_stalker_gaze_angle_deg).</summary>
+    public const string SirenGazeSkill = "ChangeToStance4", SirenGazeExitSkill = "ChangeToStance3",
+        SirenGazeBuff = "petrified", SirenGazeStackBuff = "petrification_stack";
+    public const double SirenGazeAngleDegrees = 50.0, SirenGazeBuildupSeconds = 3.0,
+        SirenGazeDurationSeconds = 4.0, SirenGazeStanceSeconds = 7.666 + 4.0;
+
     /// <summary>GameConstants SkillDamageBaseEffectiveness: a monster spell's base at level 1.</summary>
     public const double SkillDamageBaseEffectiveness = 3.885209;
 

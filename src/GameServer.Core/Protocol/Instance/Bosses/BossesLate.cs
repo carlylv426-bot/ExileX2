@@ -32,6 +32,80 @@ public sealed partial class InstanceSessionPoe2
     public const string HeartOfTheBlight = "Metadata/Monsters/PrimordialBlightedCore/PrimordialBlightedCore",
         BlightedRevulsion = "Metadata/Monsters/PrimordialBlightBoss/PrimordialBlightBoss";
 
+    // ---- Diamora's petrifying gaze (BOSS-52) ------------------------------------------------------------------------
+
+    private sealed class SirenGazeState(int monster, double startedAt, double endsAt)
+    {
+        public readonly int Monster = monster;
+        public readonly double StartedAt = startedAt, EndsAt = endsAt;
+        public double LastTick = startedAt;
+        public double FacingSeconds;
+    }
+
+    private SirenGazeState? _sirenGaze;
+    private static readonly double SirenGazeCosLimit = Math.Cos(Poe2BossesLate.SirenGazeAngleDegrees * Math.PI / 180.0);
+
+    /// <summary>Whether Diamora's petrifying gaze stance is currently active.</summary>
+    public bool SirenGazeActive { get { lock (_lock) return _sirenGaze is not null; } }
+
+    /// <summary>Accumulated seconds the player has faced Diamora during her active gaze.</summary>
+    public double SirenGazeBuildup { get { lock (_lock) return _sirenGaze?.FacingSeconds ?? 0; } }
+
+    /// <summary>Whether the player currently carries the <c>petrified</c> buff.</summary>
+    public bool PlayerPetrified(double now) { lock (_lock) return HasBuff(PlayerId, Poe2BossesLate.SirenGazeBuff, now); }
+
+    /// <summary>A boss move that starts Diamora's petrifying gaze stance with a bounded duration.</summary>
+    public static BossMovePoe2 DiamoraGazeMove() => BossMovePoe2.Custom(
+        Poe2BossesLate.SirenGazeSkill,
+        (b, cast) => b.Session.StartSirenGaze(b.Index, cast.Start),
+        cooldown: 24) with { ActionSeconds = Poe2BossesLate.SirenGazeStanceSeconds };
+
+    internal IReadOnlyList<byte[]> StartSirenGaze(int monster, double now)
+    {
+        _sirenGaze = new SirenGazeState(monster, now, now + Poe2BossesLate.SirenGazeStanceSeconds);
+        return [];
+    }
+
+    internal IReadOnlyList<byte[]> EndSirenGaze()
+    {
+        if (_sirenGaze is null) return [];
+        _sirenGaze = null;
+        return [.. RemoveBuff(PlayerId, Poe2BossesLate.SirenGazeStackBuff)];
+    }
+
+    private IReadOnlyList<byte[]> SirenGazeTick(double now)
+    {
+        if (_sirenGaze is not { } g) return [];
+        if (g.Monster < 0 || g.Monster >= _monsters.Count || !MonsterAlive(g.Monster)
+            || (_bosses.TryGetValue(g.Monster, out var boss) && boss.Dead)
+            || now >= g.EndsAt)
+            return EndSirenGaze();
+
+        double dt = Math.Max(0, now - g.LastTick);
+        g.LastTick = now;
+        if (dt <= 0) return [];
+
+        (double X, double Y) facing = PlayerActionInProgress(now) ? _actionFacing : Walk.Walking ? Walk.Direction : _walkedSince ?? _actionFacing;
+        var p = Walk.Cell(now);
+        var m = MonsterCell(g.Monster, now);
+        double dx = m.X - p.X, dy = m.Y - p.Y;
+        double dist = Math.Sqrt(dx * dx + dy * dy), fLen = Math.Sqrt(facing.X * facing.X + facing.Y * facing.Y);
+        bool looking = dist > 1e-6 && fLen > 1e-6 && (dx * facing.X + dy * facing.Y) / (dist * fLen) >= SirenGazeCosLimit;
+        if (!looking)
+        {
+            g.FacingSeconds = Math.Max(0, g.FacingSeconds - dt);
+            return g.FacingSeconds <= 0 ? [.. RemoveBuff(PlayerId, Poe2BossesLate.SirenGazeStackBuff)] : [];
+        }
+
+        g.FacingSeconds += dt;
+        var sent = new List<byte[]>();
+        if (g.FacingSeconds >= Poe2BossesLate.SirenGazeBuildupSeconds && !HasBuff(PlayerId, Poe2BossesLate.SirenGazeBuff, now))
+            sent.AddRange(ApplyBuff(PlayerId, Poe2BossesLate.SirenGazeBuff, Poe2BossesLate.SirenGazeDurationSeconds, now));
+        else if (!HasBuff(PlayerId, Poe2BossesLate.SirenGazeBuff, now))
+            sent.AddRange(ApplyBuff(PlayerId, Poe2BossesLate.SirenGazeStackBuff, 1.0, now));
+        return sent;
+    }
+
     /// <summary>The swarm of the Blighted Crypt: the area's own four packs, each with its MinCount (MonsterPacks 532 to 535).</summary>
     public static readonly IReadOnlyList<(string Variety, int Count)> BlightedSwarm =
     [

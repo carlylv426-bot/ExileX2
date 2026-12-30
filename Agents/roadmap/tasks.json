@@ -10282,8 +10282,8 @@
     "test": "StashTabsPoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "PoE2 1.0.1 · StashTabsPoe2Tests.A_cosmetic_and_stash_tab_bundle_persists_as_one_account_update_and_recovers_after_failure passed in the offline Core suite: BuyBundle stages stash tabs and owned cosmetics before mutating session state and submits tabs, settings, ownership and single debit in one set_stash_tabs AccountService.SetStashTabs write; injected pre-commit failure publishes no tab/ownership/receipt/balance change and a reloaded retry persists everything at one pack price."
   },
   {
     "id": "TRADE-66",

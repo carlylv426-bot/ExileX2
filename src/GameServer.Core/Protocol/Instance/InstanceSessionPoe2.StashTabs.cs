@@ -93,6 +93,44 @@ public sealed partial class InstanceSessionPoe2
     private void SaveStashSettings(uint? points = null) =>
         _onStashTabs?.Invoke([.. _boughtTabs, .. _upgradedFree.Values], points);
 
+    /// <summary>Saves bought stash tabs, shop points and owned microtransactions in one account update (a bundle with
+    /// both tabs and cosmetics). When set, <see cref="BuyBundle"/> calls this before mutating session state so a
+    /// synchronous failure leaves tabs, ownership, receipts and balance untouched.</summary>
+    public Action<IReadOnlyList<SavedStashTab>, uint, IReadOnlyList<uint>>? OnStashBundleSave { get; set; }
+
+    private List<SavedStashTab> StageBoughtTabs(IEnumerable<InstanceStashTabsPoe2.Product> products)
+    {
+        List<SavedStashTab> snapshot = [.. _boughtTabs];
+        int storage = _stashTabs.Count;
+        foreach (var product in products)
+            for (int i = 0; i < product.Count; i++)
+            {
+                snapshot.Add(new(product.Type, InstanceStashTabsPoe2.DefaultName(_stashLayouts, product.Type, storage)));
+                storage++;
+            }
+        snapshot.AddRange(_upgradedFree.Values);
+        return snapshot;
+    }
+
+    private bool TrySaveStashBundle(IReadOnlyList<SavedStashTab> tabs, uint points, IReadOnlyList<uint> owned)
+    {
+        try
+        {
+            if (OnStashBundleSave is not null) OnStashBundleSave(tabs, points, owned);
+            else
+            {
+                _onStashTabs?.Invoke(tabs, points);
+                if (owned.Count != _ownedMtx.Count) _onShop?.Invoke(points, owned);
+            }
+            return true;
+        }
+        catch (Exception error) when (error is IOException or InvalidOperationException or UnauthorizedAccessException)
+        {
+            ShopLog?.Invoke($"stash bundle save rejected ({error.GetType().Name})");
+            return false;
+        }
+    }
+
     /// <summary>The StashType of a stash tab inventory, or null for any other inventory.</summary>
     private byte? StashTypeOf(Poe2Inventory inventory) =>
         InstanceStashPoe2.TabIndex(inventory.InventoryId, _stashTabs.Count) is int i && _stashTabs[i] == inventory ? StashTypeOf(i) : GuildTypeOf(inventory);

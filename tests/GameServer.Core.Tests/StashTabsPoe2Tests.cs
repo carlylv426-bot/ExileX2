@@ -1341,4 +1341,127 @@ public class StashTabsPoe2Tests
         Assert.Equal([new SavedItem(Tab4, 14, 0, Wisdom.Hash, 40), new SavedItem(Tab4, 27, 0, Wisdom.Hash, 37)], session.SavedStash.OrderBy(s => s.X));
         Assert.Empty(session.MainInventory);
     }
+
+    [Fact]
+    public async Task A_cosmetic_and_stash_tab_bundle_persists_as_one_account_update_and_recovers_after_failure()
+    {
+        const uint existingCosmetic = 9999u;
+        var mtx = new Poe2Microtransactions([
+            new("BundledOtterPet", 6215, 1234, "Bandit Otter Pet"),
+            new("ExistingCloak", 6216, existingCosmetic, "Existing Cloak"),
+        ]);
+        var bundles = new Poe2ShopBundles([
+            new("ExilesStashBundleAncients", "Exile's Stash Bundle", 605, false,
+                [new("CurrencyTab", 1, 0), new("AbyssTab", 1, 0), new("BanditOtterPet", 1, 1234), new("ExistingCloak", 1, existingCosmetic)]),
+        ]);
+        var keptTab = new SavedStashTab(InstanceStashTabsPoe2.PremiumStash, "Keep", 0x112233);
+        var freeUpgrade = new SavedStashTab(InstanceStashTabsPoe2.PremiumStash, "1", 0x445566, FreeTab: 0);
+
+        string folder = Path.Combine(Path.GetTempPath(), $"bundle-atomic-{Guid.NewGuid():N}");
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        using var client = new TcpClient();
+        await client.ConnectAsync((IPEndPoint)listener.LocalEndpoint);
+        using var peer = await listener.AcceptTcpClientAsync();
+        var db = new SaveDatabase(Path.Combine(folder, "saves.db"));
+        try
+        {
+            var accounts = new AccountService(new SqliteAccountStore(db));
+            var account = accounts.Register("BundleAccount", "pw1234").Value!;
+            accounts.CreateCharacter(account.Id, "BundleProbe", CharacterClass.Witch);
+            Assert.True(accounts.SetStashTabs("BundleProbe", [keptTab, freeUpgrade], 1000, [existingCosmetic]).Ok);
+            var directory = new InstanceDirectory(new InstanceRegistry(), accounts);
+            InstanceDirectory.LoginLink? link = null;
+            var login = new LoginServerSession(accounts) { Assign = s => directory.AssignStart(s, link!) };
+            link = new InstanceDirectory.LoginLink(peer.GetStream(), login.Keyring.Ciphers(1), login, "test");
+            login.Handle(new AccountLogin(2, account.Name, new byte[32], AccountService.ClientPasswordDigest("pw1234"),
+                new byte[32], false, false, 0x40, 0));
+            uint ticket = Assert.IsType<InstanceInfoPoe2>(Assert.Single(login.Handle(new PlayPoe2(0, [new(0, 0)])))).U32_38;
+
+            ControlResponse Resolve()
+            {
+                var r = directory.Handle(new ControlRequest { Op = "resolve", Ticket = ticket });
+                Assert.True(r.Ok, r.Error);
+                return r;
+            }
+
+            InstanceSessionPoe2 OpenSession(ControlResponse loaded, List<ControlRequest> ops, bool failBeforeCommit)
+            {
+                var session = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 58), walkSpeed: 10,
+                    itemTypes: Types, stashTabs: loaded.StashTabs,
+                    onStashTabs: (_, _) => throw new InvalidOperationException("bundle must not call separate stash tab save"),
+                    stashLayouts: Layouts)
+                {
+                    SendOwnedLists = true,
+                    OnStashBundleSave = (tabs, points, owned) =>
+                    {
+                        var req = new ControlRequest
+                        {
+                            Op = "set_stash_tabs", Ticket = ticket, Session = loaded.Session, Order = (ulong)ops.Count + 1,
+                            StashTabs = [.. tabs], StashTabPoints = points, Microtransactions = [.. owned],
+                        };
+                        ops.Add(req);
+                        if (failBeforeCommit) throw new IOException("injected failure before commit");
+                        var reply = directory.Handle(req);
+                        if (!reply.Ok) throw new IOException(reply.Error ?? "save rejected");
+                    },
+                };
+                session.SetUpShop(loaded.ShopPoints, loaded.Microtransactions, mtx,
+                    (_, _) => throw new InvalidOperationException("bundle must not call separate shop save"));
+                session.SetUpShopBundles(bundles);
+                session.Handle(AreaGenerated, 0);
+                return session;
+            }
+
+            // 1. Inject a failure before commit: no tab, ownership, receipt or balance change is published or persisted.
+            var before = Resolve();
+            var failedOps = new List<ControlRequest>();
+            var first = OpenSession(before, failedOps, failBeforeCommit: true);
+            var failedSent = first.Handle(Purchase("ExilesStashBundleAncients", 605), 1);
+
+            Assert.Single(failedOps);
+            Assert.Equal("set_stash_tabs", failedOps[0].Op);
+            Assert.DoesNotContain("00DF", Ids(failedSent));
+            Assert.DoesNotContain("014E", Ids(failedSent));
+            Assert.DoesNotContain("0227", Ids(failedSent));
+            Assert.DoesNotContain("014A", Ids(failedSent));
+            Assert.Equal(InstanceShopPoe2.PurchaseResult(InstanceShopPoe2.DoesNotExist), failedSent[^1]);
+            Assert.Equal(1000u, first.ShopPoints);
+            Assert.Equal([existingCosmetic], first.OwnedMicrotransactions);
+            Assert.Equal([keptTab], first.BoughtStashTabs);
+            Assert.Equal([freeUpgrade], first.UpgradedFreeTabs);
+
+            // 2. Reload from Auth and retry: commits tabs, settings, fresh cosmetics and single debit in one account op.
+            var reloadedState = Resolve();
+            Assert.Equal(1000u, reloadedState.ShopPoints);
+            Assert.Equal([existingCosmetic], reloadedState.Microtransactions);
+            Assert.Equal([keptTab, freeUpgrade], reloadedState.StashTabs);
+
+            var retryOps = new List<ControlRequest>();
+            var retry = OpenSession(reloadedState, retryOps, failBeforeCommit: false);
+            var retrySent = retry.Handle(Purchase("ExilesStashBundleAncients", 605), 1);
+
+            var committedOp = Assert.Single(retryOps);
+            Assert.Equal("set_stash_tabs", committedOp.Op);
+            Assert.Equal(395u, committedOp.StashTabPoints);
+            Assert.Equal([1234u, existingCosmetic], committedOp.Microtransactions);
+            Assert.Equal(["00DF", "00DF", "014E", "0227", "0227", "014A", "0141"], Ids(retrySent));
+            Assert.Equal(InstanceShopPoe2.PurchaseResult(InstanceShopPoe2.Success), retrySent[^1]);
+
+            // 3. Reopen from a fresh resolve: every tab, its settings and the fresh cosmetic persist at one pack price.
+            var reopenedState = Resolve();
+            var reopened = OpenSession(reopenedState, [], failBeforeCommit: false);
+            Assert.Equal(395u, reopened.ShopPoints);
+            Assert.Equal([1234u, existingCosmetic], reopened.OwnedMicrotransactions);
+            Assert.Equal([keptTab.Type, InstanceStashTabsPoe2.CurrencyStash, InstanceStashTabsPoe2.AbyssStash],
+                reopened.BoughtStashTabs.Select(t => t.Type));
+            Assert.Equal(keptTab, reopened.BoughtStashTabs[0]);
+            Assert.Equal([freeUpgrade], reopened.UpgradedFreeTabs);
+        }
+        finally
+        {
+            db.Dispose();
+            Directory.Delete(folder, recursive: true);
+        }
+    }
 }

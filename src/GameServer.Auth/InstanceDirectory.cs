@@ -230,6 +230,7 @@ sealed class InstanceDirectory(InstanceRegistry registry, AccountService? accoun
     {
         yield return req.Op;
         if (req.Op is "set_shop" or "set_character_slots" || req.Op == "set_stash_tabs" && req.StashTabPoints is not null) yield return "shop points";
+        if (req.Op == "set_stash_tabs" && req.Microtransactions is not null) yield return "set_shop";
         if (req.Op is not ("set_items" or "set_trial")) yield break;
         if (req.Op == "set_trial" && req.Items is not null) yield return "set_items";
         if (req.Progress is not null) yield return "set_progress";
@@ -417,11 +418,16 @@ sealed class InstanceDirectory(InstanceRegistry registry, AccountService? accoun
             case "set_stash_tabs":
             {
                 if (accounts is null) return new ControlResponse { Ok = false, Error = "no account store" };
-                var r = accounts.SetStashTabs(info.Character, req.StashTabs ?? [], req.StashTabPoints);
+                var r = accounts.SetStashTabs(info.Character, req.StashTabs ?? [], req.StashTabPoints, req.Microtransactions);
                 if (!r.Ok) return new ControlResponse { Ok = false, Error = r.Error.ToString() };
                 Console.WriteLine($"[auth] {info.Character}: {(req.StashTabs ?? []).Count} bought stash tabs" +
-                    (req.StashTabPoints is { } paid ? $", shop points {paid}" : ""));
-                return new ControlResponse { Ok = true, Character = info.Character, ShopPoints = r.Value!.Poe2ShopPoints };
+                    (req.StashTabPoints is { } paid ? $", shop points {paid}" : "") +
+                    (req.Microtransactions is not null ? $", {(r.Value!.Poe2Microtransactions ?? []).Count} microtransactions" : ""));
+                return new ControlResponse
+                {
+                    Ok = true, Character = info.Character, ShopPoints = r.Value!.Poe2ShopPoints,
+                    Microtransactions = req.Microtransactions is null ? null : [.. r.Value.Poe2Microtransactions ?? []],
+                };
             }
             case "set_stash_settings":
             {

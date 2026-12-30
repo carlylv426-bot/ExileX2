@@ -67,19 +67,27 @@ public sealed partial class InstanceSessionPoe2
         }
 
         // A pure cosmetic pack, like a single appearance, has one points/ownership save.
-        // A mixed pack also changes stash or service records and cannot safely be refunded here.
+        // A cosmetic + stash tab pack stages both grants and submits them with the single debit in one account operation.
+        // A pack with other service grants cannot safely be refunded here.
         bool reversible = tabs.Count == 0 && others.Count == 0;
+        bool stashBundle = tabs.Count > 0 && others.Count == 0;
         uint next = _shopPoints - purchase.Price;
-        if (reversible && !TrySaveShop(next, [.. _ownedMtx.Concat(fresh.Select(m => m.Hash)).Order()]))
+        uint[] nextOwned = [.. _ownedMtx.Concat(fresh.Select(m => m.Hash)).Order()];
+        if (reversible && !TrySaveShop(next, nextOwned))
+            return [ShopSaveError(), InstanceShopPoe2.PurchaseResult(InstanceShopPoe2.DoesNotExist)];
+        if (stashBundle && !TrySaveStashBundle(StageBoughtTabs(tabs), next, nextOwned))
             return [ShopSaveError(), InstanceShopPoe2.PurchaseResult(InstanceShopPoe2.DoesNotExist)];
         _shopPoints = next;
         foreach (var m in fresh) _ownedMtx.Add(m.Hash);
         RetireShopReceipts(cosmetics.Select(m => m.Hash));
         foreach (var part in others) ShopPartGrants!.Grant(part.Id, part.Quantity);
         var tabMessages = AddBoughtTabs(tabs);
-        if (!reversible) ShopChanged();
-        // The tabs and the points in one write, as a single tab's purchase ("set_stash_tabs" with the points).
-        if (tabs.Count > 0) SaveStashSettings(_shopPoints);
+        if (!reversible && !stashBundle)
+        {
+            ShopChanged();
+            // The tabs and the points in one write, as a single tab's purchase ("set_stash_tabs" with the points).
+            if (tabs.Count > 0) SaveStashSettings(_shopPoints);
+        }
         ShopLog?.Invoke($"bought {what}: {fresh.Count} cosmetics owned ({string.Join(", ", fresh.Select(m => m.Id))})" +
             (cosmetics.Count > fresh.Count ? $", {cosmetics.Count - fresh.Count} already owned" : "") +
             (tabs.Count > 0 ? $", tabs {string.Join(", ", tabs.Select(t => $"{t.Id} x{t.Count} (StashType {t.Type})"))}" : "") +

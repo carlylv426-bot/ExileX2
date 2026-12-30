@@ -657,6 +657,7 @@ partial class Program
                 session.ShopLog = line => Console.WriteLine($"[gateway] {remote} shop: {line}");
                 // Bundles grant their parts (data/poe2/mtx-bundles.json, from the client's cached catalogue by mtx.py).
                 session.SetUpShopBundles(Poe2BundleTable.Value);
+                session.OnStashBundleSave = (tabs, points, owned) => SavePoe2StashTabs(remote, inventorySaves, tabs, points, owned);
                 // Mystery boxes (wave 58): the unopened ones saved by Auth, the prizes from data/poe2/mystery-boxes.json
                 // (scripts/re/poe2/mystery_boxes.py).
                 session.SetUpMysteryBoxes(ticket.MysteryBoxes, Poe2MysteryBoxTable.Value,
@@ -1121,12 +1122,19 @@ partial class Program
     }
 
     // The stash tabs bought in the shop go to Auth ("set_stash_tabs") at each change, with the points a purchase left
-    // (one write: the tabs and their price; wave 57).
-    static void SavePoe2StashTabs(string remote, Poe2InventorySaves saves, IReadOnlyList<SavedStashTab> tabs, uint? points)
+    // and (for a bundle with cosmetics) the owned microtransactions in one write (wave 57).
+    static void SavePoe2StashTabs(string remote, Poe2InventorySaves saves, IReadOnlyList<SavedStashTab> tabs, uint? points,
+        IReadOnlyList<uint>? owned = null)
     {
-        saves.Report(new ControlRequest { Op = "set_stash_tabs", StashTabs = [.. tabs], StashTabPoints = points }, saved =>
+        saves.Report(new ControlRequest
         {
-            Console.WriteLine(saved.Ok ? $"[gateway] {remote} {tabs.Count} bought stash tabs saved" + (points is { } p ? $", shop points {p}" : "")
+            Op = "set_stash_tabs", StashTabs = [.. tabs], StashTabPoints = points,
+            Microtransactions = owned is null ? null : [.. owned],
+        }, saved =>
+        {
+            Console.WriteLine(saved.Ok ? $"[gateway] {remote} {tabs.Count} bought stash tabs saved"
+                    + (points is { } p ? $", shop points {p}" : "")
+                    + (owned is not null ? $", {owned.Count} microtransactions" : "")
                 : $"[gateway] {remote} bought stash tabs not saved: {saved.Error ?? "no answer"}");
         });
     }

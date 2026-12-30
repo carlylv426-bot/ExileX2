@@ -402,8 +402,11 @@ public sealed class AccountService(IAccountStore store, TimeProvider? clock = nu
     }
 
     /// <summary>Replaces the bought stash tabs of a PoE2 character's account (wave 57), with its shop points when
-    /// <paramref name="points"/> is given (a purchase: the tabs and what they cost are saved in one write).</summary>
-    public Result<Account> SetStashTabs(string characterName, IReadOnlyList<SavedStashTab> tabs, uint? points)
+    /// <paramref name="points"/> is given (a purchase: the tabs and what they cost are saved in one write), and with
+    /// its owned microtransactions when <paramref name="microtransactions"/> is given (a bundle with both tabs and
+    /// cosmetics saved in one write).</summary>
+    public Result<Account> SetStashTabs(string characterName, IReadOnlyList<SavedStashTab> tabs, uint? points,
+        IReadOnlyList<uint>? microtransactions = null)
     {
         lock (_gate)
         {
@@ -416,7 +419,10 @@ public sealed class AccountService(IAccountStore store, TimeProvider? clock = nu
             {
                 Poe2StashTabs = [.. tabs.Where(t => !t.FreeTab.HasValue)],
                 Poe2FreeTabUpgrades = upgrades.Length == 0 ? account.Poe2FreeTabUpgrades : upgrades,
-                Poe2ShopPoints = points ?? account.Poe2ShopPoints
+                Poe2ShopPoints = points ?? account.Poe2ShopPoints,
+                Poe2Microtransactions = microtransactions is null
+                    ? account.Poe2Microtransactions
+                    : [.. microtransactions.Distinct().Order()],
             };
             store.UpdateAccount(u);
             return Result<Account>.Success(u);

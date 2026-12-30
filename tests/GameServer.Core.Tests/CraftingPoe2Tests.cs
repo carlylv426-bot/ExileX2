@@ -477,7 +477,7 @@ public partial class CraftingPoe2Tests
     {
         var session = InWorld([new SavedItem(Main, 0, 0, MirrorType.Hash, 1), new SavedItem(Main, 2, 0, Cuirass.Hash, 1)]);
         uint cuirass = IdOf(session, Cuirass);
-        var reply = session.Handle(UseOn(Main, IdOf(session, MirrorType), Main, cuirass), 0);
+        var reply = session.Handle(UseOn(Main, IdOf(session, MirrorType), Main, cuirass), 0).Heard(MirrorType.Hash);
         Assert.Equal(["00DE", "00DE"], Ids(reply));
         var cuirasses = session.MainInventory.Where(e => e.Item.TypeHash == Cuirass.Hash).ToList();
         Assert.Equal(2, cuirasses.Count);
@@ -491,7 +491,7 @@ public partial class CraftingPoe2Tests
     {
         var session = InWorld([new SavedItem(Main, 0, 0, ChanceType.Hash, 2), new SavedItem(Main, 2, 0, Cuirass.Hash, 1),
             new SavedItem(Weapon1, 0, 0, Wand.Hash, 1)], unique: (type, _) => Poe2Items.Create(type) with { Rarity = ItemRarity.Unique });
-        var reply = session.Handle(UseOn(Main, IdOf(session, ChanceType), Main, IdOf(session, Cuirass)), 0);
+        var reply = session.Handle(UseOn(Main, IdOf(session, ChanceType), Main, IdOf(session, Cuirass)), 0).Heard(ChanceType.Hash);
         Assert.Equal(["00DE", "00DE"], Ids(reply));
         Assert.DoesNotContain(session.MainInventory, e => e.Item.TypeHash == Cuirass.Hash && e.Item.Rarity == ItemRarity.Normal);
         // a worn item is not destroyed: the use is refused
@@ -503,10 +503,10 @@ public partial class CraftingPoe2Tests
     {
         var session = InWorld([new SavedItem(Main, 0, 0, ExaltType.Hash, 2), new SavedItem(Main, 1, 0, GreaterExaltationOmen.Hash, 1),
             new SavedItem(Main, 2, 0, Wand.Hash, 1, ItemLevel: 10, Rarity: 2, Mods: [new(Spell.Hash, [30]), new(Cast.Hash, [10])])]);
-        Assert.Equal(["00DE"], Ids(session.Handle(RightClick(IdOf(session, GreaterExaltationOmen)), 0)));
+        Assert.Equal(["00DE"], Ids(session.Handle(RightClick(IdOf(session, GreaterExaltationOmen)), 0).Heard(GreaterExaltationOmen.Hash)));
         Assert.Equal([GreaterExaltationOmen.Id], session.ActiveOmens);
 
-        var reply = session.Handle(UseOn(Main, IdOf(session, ExaltType), Main, IdOf(session, Wand)), 0);
+        var reply = session.Handle(UseOn(Main, IdOf(session, ExaltType), Main, IdOf(session, Wand)), 0).Heard(ExaltType.Hash);
 
         Assert.Equal(["00DE", "00DE", "00DE"], Ids(reply));
         Assert.Equal(4, Explicits(session.MainInventory.First(e => e.Item.TypeHash == Wand.Hash).Item).Count);
@@ -618,24 +618,24 @@ public partial class CraftingPoe2Tests
         IReadOnlyList<byte[]> Apply(Poe2Items.ItemType currency, Poe2Items.ItemType target) =>
             session.Handle(UseOn(Main, IdOf(session, currency), Main, IdOf(session, target)), 0);
 
-        Assert.Equal(["00DE"], Ids(session.Handle(RightClick(IdOf(session, GreaterExaltationOmen)), 0)));
+        Assert.Equal(["00DE"], Ids(session.Handle(RightClick(IdOf(session, GreaterExaltationOmen)), 0).Heard(GreaterExaltationOmen.Hash)));
         Assert.Equal([GreaterExaltationOmen.Id], session.ActiveOmens);
         Assert.Empty(Apply(ExaltType, Cuirass));
         Assert.Equal(2, Count(ExaltType));
         Assert.Equal(1, Count(GreaterExaltationOmen));
         Assert.Equal([GreaterExaltationOmen.Id], session.ActiveOmens);
 
-        Assert.Equal(["00DE", "00DE"], Ids(Apply(ScrapType, Cuirass)));
+        Assert.Equal(["00DE", "00DE"], Ids(Apply(ScrapType, Cuirass).Heard(ScrapType.Hash)));
         Assert.Equal(1, Count(ScrapType));
         Assert.Equal(1, Count(GreaterExaltationOmen));
         Assert.Equal([GreaterExaltationOmen.Id], session.ActiveOmens);
         if (cancel)
         {
-            Assert.Equal(["00DE"], Ids(session.Handle(RightClick(IdOf(session, GreaterExaltationOmen)), 0)));
+            Assert.Equal(["00DE"], Ids(session.Handle(RightClick(IdOf(session, GreaterExaltationOmen)), 0).Heard(GreaterExaltationOmen.Hash)));
             Assert.Empty(session.ActiveOmens);
         }
 
-        var reply = Apply(ExaltType, Wand);
+        var reply = Apply(ExaltType, Wand).Heard(ExaltType.Hash);
         Assert.Equal(cancel ? 2 : 3, reply.Count);
         Assert.Equal(cancel ? 3 : 4, Explicits(session.MainInventory.Single(e => e.Item.TypeHash == Wand.Hash).Item).Count);
         Assert.Equal(1, Count(ExaltType));
@@ -663,7 +663,7 @@ public partial class CraftingPoe2Tests
         foreach (bool active in new[] { true, false })
         {
             uint old = IdOf(session, GreaterExaltationOmen);
-            var reply = Assert.Single(session.Handle(RightClick(old), 0));
+            var reply = Assert.Single(session.Handle(RightClick(old), 0).Heard(GreaterExaltationOmen.Hash));
             var omen = Assert.Single(session.MainInventory);
             Assert.NotEqual(old, omen.Id);
             Assert.Equal((1, 0, 3, active), (omen.X, omen.Y, omen.Item.StackSize, omen.Item.Active));
@@ -679,7 +679,7 @@ public partial class CraftingPoe2Tests
         var session = InWorld([new SavedItem(Main, 0, 0, ExaltType.Hash, 2), new SavedItem(Main, 1, 0, GreaterExaltationOmen.Hash, 3),
             new SavedItem(Main, 2, 0, Wand.Hash, 1, ItemLevel: 10, Rarity: 2, Mods: [new(Spell.Hash, [30]), new(Cast.Hash, [10])])]);
         session.Handle(RightClick(IdOf(session, GreaterExaltationOmen)), 0);
-        Assert.Equal(["00DE", "00DE", "00DE"], Ids(session.Handle(UseOn(Main, IdOf(session, ExaltType), Main, IdOf(session, Wand)), 0)));
+        Assert.Equal(["00DE", "00DE", "00DE"], Ids(session.Handle(UseOn(Main, IdOf(session, ExaltType), Main, IdOf(session, Wand)), 0).Heard(ExaltType.Hash)));
         var left = session.MainInventory.Single(e => e.Item.TypeHash == GreaterExaltationOmen.Hash);
         Assert.Equal((1, 0, 2, false), (left.X, left.Y, left.Item.StackSize, left.Item.Active));
         Assert.Empty(session.ActiveOmens);
@@ -743,7 +743,7 @@ public partial class CraftingPoe2Tests
             int left = 20;
             for (int quality = initial; quality < 20;)
             {
-                Assert.Equal(["00DE", "00DE"], Ids(ApplyTo(Cuirass)));
+                Assert.Equal(["00DE", "00DE"], Ids(ApplyTo(Cuirass).Heard(ScrapType.Hash)));
                 quality = Math.Min(20, quality + gain);
                 Check(quality, --left);
                 var snapshot = Assert.Single(saved);

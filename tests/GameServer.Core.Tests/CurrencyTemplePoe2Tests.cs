@@ -203,7 +203,7 @@ public class CurrencyTemplePoe2Tests : SharedState
         {
             var s = With(seed, null, new(Main, 0, 0, Core.Hash, 1), new(Main, 5, 0, Types[Poe2Crafting.CoreDestabiliser].Hash, 2));
             uint core = s.MainInventory.Single(e => e.Item.TypeHash == Core.Hash).Id, orb = s.MainInventory.Single(e => e.Item.TypeHash != Core.Hash).Id;
-            int told = s.Handle(Convert.FromHexString($"008F00{Main:X8}{orb:X8}{Main:X8}{core:X8}"), 0).Count;
+            int told = s.Handle(Convert.FromHexString($"008F00{Main:X8}{orb:X8}{Main:X8}{core:X8}"), 0).Heard(Types[Poe2Crafting.CoreDestabiliser].Hash).Count;
             Assert.Equal(s.MainInventory.Any(e => e.Id != core && e.Item.TypeHash != Types[Poe2Crafting.CoreDestabiliser].Hash && s.MainInventory.Count > 1) ? 3 : 2, told);
         }
         Assert.False(Took(With(1, null, new(Main, 0, 0, Rune.Hash, 1), new(Main, 5, 0, Types[Poe2Crafting.CoreDestabiliser].Hash, 2)), Poe2Crafting.CoreDestabiliser, Rune.Hash));

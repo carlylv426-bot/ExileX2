@@ -39,7 +39,7 @@ public partial class CraftingPoe2Tests
         var before = Current().Payload();
         Assert.Empty(Apply(wrong));
         Assert.Empty(writes);
-        var reply = Apply(correct);
+        var reply = Apply(correct).Heard(correct.Hash);
         Assert.Equal(["00DE", "00DE"], Ids(reply));
         var after = Current().Payload();
         Assert.Equal(19, before[^2]);   // Quality precedes the empty socket list.

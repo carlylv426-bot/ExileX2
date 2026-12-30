@@ -9166,8 +9166,8 @@
     "test": "SqliteAccountStoreTests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "SqliteAccountStoreTests.A_late_rename_moves_no_save_of_another_character (the character deleted and replaced, renamed before, and current): RenameCharacter compares the id's name with the old name inside the transaction and answers false with nothing moved, and AccountService.RenameCharacter then fails with NotFound. The two stale cases fail without the check. Run on disposable databases, not in the client."
   },
   {
     "id": "SAVE-43",

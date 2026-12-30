@@ -54,13 +54,16 @@ public sealed class SqliteAccountStore(SaveDatabase db) : IAccountStore
 
     /// <summary>The record under its new name and the Gateway's save of that character (the characters table, keyed by
     /// name) moved to it, in one transaction. A save left under the new name (a character of that name that no longer
-    /// exists) is set aside first, as a deleted character's is.</summary>
-    public void RenameCharacter(Character renamed, string oldName) => db.Atomically(() =>
+    /// exists) is set aside first, as a deleted character's is. False, with nothing changed, when the character is gone or
+    /// has another name by now: the save under the old name is then another character's.</summary>
+    public bool RenameCharacter(Character renamed, string oldName) => db.Atomically(() =>
     {
+        if (!string.Equals(GetCharacter(renamed.Id)?.Name, oldName, StringComparison.OrdinalIgnoreCase)) return false;
         Upsert(renamed, onlyIfThere: true);
         if (!string.Equals(renamed.Name, oldName, StringComparison.OrdinalIgnoreCase)) db.SetAside(renamed.Name);
         using var c = db.Command("UPDATE characters SET name = $new WHERE name = $old", ("$new", renamed.Name), ("$old", oldName));
         c.ExecuteNonQuery();
+        return true;
     });
 
     /// <summary>Removes the character and sets its save aside (<see cref="SaveDatabase.SetAside"/>), together: a crash can't

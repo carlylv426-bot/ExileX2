@@ -291,6 +291,41 @@ public class SqliteAccountStoreTests : IDisposable
         Assert.Null(again.Get(SaveDatabase.Table.Characters, "Gone"));
     }
 
+    // Two processes write the file (Auth and the dev host): one renames from a record it read before the other deleted the character
+    // and made a new one of its name. The Gateway's save lies under the name, so only the id tells whose it is.
+    [Theory]
+    [InlineData("replaced")]
+    [InlineData("renamed")]
+    [InlineData("current")]
+    public void A_late_rename_moves_no_save_of_another_character(string state)
+    {
+        var a = NewAccount("Sepehr");
+        Character held = NewCharacter(a, "Seppy"), fresh = NewCharacter(a, "Seppy");
+        bool stale = state != "current";
+        using (var db = new SaveDatabase(DbPath))
+        {
+            var store = new SqliteAccountStore(db);
+            store.AddAccount(a);
+            store.AddCharacter(held);
+            db.Put(SaveDatabase.Table.Characters, "Seppy", "{\"of\":\"held\"}");
+            if (state == "replaced") store.DeleteCharacter(held.Id);
+            if (state == "renamed") Assert.True(store.RenameCharacter(held with { Name = "Elsewhere" }, "Seppy"));
+            if (stale)
+            {
+                store.AddCharacter(fresh);
+                db.Put(SaveDatabase.Table.Characters, "Seppy", "{\"of\":\"fresh\"}");
+            }
+            Assert.Equal(!stale, store.RenameCharacter(held with { Name = "After" }, "seppy"));
+        }
+        using var again = new SaveDatabase(DbPath);
+        var reopened = new SqliteAccountStore(again);
+        Assert.Equal(stale ? null : held.Id, reopened.FindCharacter("After")?.Id);
+        Assert.Equal(stale ? fresh.Id : null, reopened.FindCharacter("Seppy")?.Id);
+        Assert.Equal(stale ? null : "{\"of\":\"held\"}", again.Get(SaveDatabase.Table.Characters, "After"));
+        Assert.Equal(stale ? "{\"of\":\"fresh\"}" : null, again.Get(SaveDatabase.Table.Characters, "Seppy"));
+        Assert.Equal(state == "renamed" ? "{\"of\":\"held\"}" : null, again.Get(SaveDatabase.Table.Characters, "Elsewhere"));
+    }
+
     [Fact]
     public void A_late_update_of_a_deleted_character_does_not_reach_a_new_one_with_its_name()
     {

@@ -547,8 +547,7 @@ public sealed class AccountService(IAccountStore store, TimeProvider? clock = nu
             if (c is null) return Result<Character>.Fail(AuthError.NotFound);
             if (store.FindCharacter(newName) is { } other && other.Id != c.Id) return Result<Character>.Fail(AuthError.CharacterNameTaken);
             var u = c with { Name = newName };
-            store.RenameCharacter(u, c.Name);
-            return Result<Character>.Success(u);
+            return store.RenameCharacter(u, c.Name) ? Result<Character>.Success(u) : Result<Character>.Fail(AuthError.NotFound);
         }
     }
 

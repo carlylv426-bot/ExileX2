@@ -177,6 +177,8 @@ public class SupportHitsPoe2Tests : SkillSurveyKitPoe2
         NearlyStunned(s);
         double stun = Strike(s, 2, 5, t => s.ForgedInFlame > 0);
         double now = stun + 0.1;
+        // Boneshatter's shockwave strikes the stunned one a frame behind the blow (recorded, official server, 29 Dec, 1.0.1): over before the next blow is timed by the life it takes.
+        s.Tick(stun + 0.09);
         Assert.True(s.MonsterHeavyStunned(0, now));
         Assert.Equal(grants, s.ForgedInFlame);
 
@@ -201,6 +203,7 @@ public class SupportHitsPoe2Tests : SkillSurveyKitPoe2
         Strike(fast, 0.5, 2);
         NearlyStunned(fast);
         double first = Strike(fast, 2, 5, t => fast.ForgedInFlame > 0);
+        fast.Tick(first + 0.09);     // its shockwave
         double next = Strike(fast, first + 0.1, first + 0.49);
         Assert.InRange(next - first, 0.3, 0.49);
         Assert.True(fast.MonsterHeavyStunned(0, next));

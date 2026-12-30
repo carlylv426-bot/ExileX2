@@ -232,7 +232,8 @@ public sealed partial class InstanceSessionPoe2
         var s = HitSupports(m);
         // A sceptre's Bat Idol applies to physical minion attacks even with no linked gem.
         int rate = (s?.LifeLeechPermyriad ?? 0) + (m.TotemRadius == 0 && Poe2PassiveStats.Enabled
-            ? S(PassiveStatBag(), "minion_base_life_leech_from_physical_attack_damage_permyriad") : 0);
+            ? S(PassiveStatBag(), "minion_base_life_leech_from_physical_attack_damage_permyriad") : 0)
+            + SquireItem(m, "base_life_leech_from_physical_attack_damage_permyriad") + (IsSquire(m) ? SquireStriking("local_life_leech_from_physical_damage_permyriad") : 0);
         if (s is null && rate <= 0) return [];
         int dealt = Math.Max(0, before - _monsterLife[i]);
         var sent = new List<byte[]>();

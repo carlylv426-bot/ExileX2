@@ -40,14 +40,19 @@ public sealed partial class InstanceSessionPoe2
     }
 
     // "Deal {0}% of Overkill damage to enemies within 2 metres of the enemy killed": once the blow is dealt out, as it may kill again; the
-    // damage is what is written, no hit of its own that the others' defences would meet (inferred). Only the player's own kills.
+    // damage is what is written, no hit of its own that the others' defences would meet (inferred). The player's own kills, and the
+    // Squire's by what he wears.
     private void SpreadOverkill(int dead, int overkill, double now)
     {
-        if (overkill <= 0 || _hitBy is not null || !Poe2PassiveStats.Enabled) return;
-        if (overkill * S(PassiveStatBag(), "overkill_damage_%_to_nearby_enemies") / 100 is not (> 0 and var damage)) return;
+        if (overkill <= 0 || _hitBy is { } other && !IsSquire(other) || !Poe2PassiveStats.Enabled) return;
+        const string Spread = "overkill_damage_%_to_nearby_enemies";
+        var (by, elements) = (_hitBy, _hitElements);
+        if ((long)overkill * (by is null ? S(PassiveStatBag(), Spread) : SquireItem(by, Spread)) / 100 is not (> 0 and var spread)) return;
+        int damage = (int)Math.Min(int.MaxValue, spread);
         var at = MonsterCell(dead, now);
         Schedule(now, t => Enumerable.Range(0, _monsters.Count).Where(i => i != dead && MonsterAlive(i) && InArea(i, at, AreaCells(20), t)).ToList()
-            .SelectMany(i => MonsterAlive(i) ? DamageMonster(i, damage, t, mitigated: true, hit: false) : []));
+            .SelectMany(i => !MonsterAlive(i) ? [] : by is null ? DamageMonster(i, damage, t, mitigated: true, hit: false)
+                : HitWith(elements, by, () => DamageMonster(i, damage, t, mitigated: true, hit: false))));
     }
 
     private IEnumerable<byte[]> UniqueArmourTick(Dictionary<string, int> s, double now)

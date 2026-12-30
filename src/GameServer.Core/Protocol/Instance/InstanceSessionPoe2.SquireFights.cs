@@ -140,6 +140,10 @@ public sealed partial class InstanceSessionPoe2
                 skills.Add(skill with { Socketed = true, Follows = SquireTriggered(socketed.Effect.Id) is { } then && _gemTable.Triggered(then) is { } follows
                     ? Made(follows, EquippedLevel(socketed, at, supports), supports, id) : null });
         }
+        foreach (byte row in new[] { Poe2Squire.WeaponRow, Poe2Squire.OffhandRow })
+            if (SquireLocal(row, MoltenShowerChance) > 0 && _gemTable.Gems.FirstOrDefault(g => g.Effect.Id == MoltenShowerEffect) is { } shower
+                && Made(shower, GrantedGemLevel(_squireGear[row].Items[0].Item.ItemLevel), [], 0) is { } falls)
+                squire.Showers[row] = row == Poe2Squire.OffhandRow ? falls.Other ?? falls : falls;
         return skills;
 
         SquireSkill? Made(Poe2Gems.Gem g, int at, IReadOnlyList<(Poe2Gems.Gem Gem, int Level)> with, uint id)
@@ -469,6 +473,8 @@ public sealed partial class InstanceSessionPoe2
         }
         if (WordOf(inMain) is { } word) Add("damage_+%", t.GetValueOrDefault(word + "_damage_+%"));   // as ConditionalAttackIncrease
         AddShieldDamage(t, k.OffHand ? default : SquireShieldDefences());
+        AddFireByStrength(t, squire.Strength);
+        SpellDamageForAttacks(t);
         var stats = new Poe2OffenceStats(n => t.GetValueOrDefault(n));
         (int Min, int Max) Of(DamageType type) => stats.Damage("main_hand", type.ToString().ToLowerInvariant());
         return (DamagePoe2.From(type => Of(type).Min), DamagePoe2.From(type => Math.Max(Of(type).Min, Of(type).Max)));

@@ -293,7 +293,7 @@ public sealed partial class InstanceSessionPoe2
     private double CarriedWarMore(Minion m, double now) => CastsSpells(m) || _carried.Count == 0 ? 1
         : CarriedOver(m, now).FirstOrDefault(b => b.Rule.Reservation == WarBannerEffect)?.AttackMore ?? 1;
 
-    private double AllyMoveSpeed(Minion m, double now) => Math.Max(0.1, 1 + (AllyStat(m, "base_movement_velocity_+%", now) + Puppet(PuppetMoveSpeed, now) + CompanionStat(m, "companion_movement_speed_%") + UniqueTamedStat(m, "tame_beasts_unique_movement_velocity_+%")
+    private double AllyMoveSpeed(Minion m, double now) => Math.Max(0.1, 1 + (AllyStat(m, "base_movement_velocity_+%", now) + Puppet(PuppetMoveSpeed, now) + CompanionStat(m, "companion_movement_speed_%") + SquireItem(m, "base_movement_velocity_+%") + UniqueTamedStat(m, "tame_beasts_unique_movement_velocity_+%")
         + (HasOnslaught(m, now) ? OnslaughtMovement : 0)
         + OwnStat(m, "minion_movement_speed_+%") + (now - m.CriticalAt < RecentlySeconds ? OwnStat(m, "minion_movement_speed_+%_if_crit_recently") : 0)) / 100.0);
 }

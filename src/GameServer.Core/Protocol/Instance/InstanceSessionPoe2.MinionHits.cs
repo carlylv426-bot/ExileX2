@@ -114,7 +114,7 @@ public sealed partial class InstanceSessionPoe2
         var added = PresenceAttackParts(m, now) + HolyAttack(m, now);
         double scale = MinionBeforeGains(m, i, now, projectileIncrease) * critical;
         double addedScale = scale * (IsSquire(m) ? MinionDamageIncreaseOn(m, i, now) : 1);
-        int stun = m.TotemRadius > 0 ? 0 : (int)Math.Round(100 * (1 + (MinionStat(m, "minion_hit_damage_stun_multiplier_+%") + InheritedHitStat(m, now, "hit_damage_stun_multiplier_+%") + MinionStat(m, "minion_hit_damage_immobilisation_multiplier_+%")) / 100.0)
+        int stun = m.TotemRadius > 0 ? 0 : (int)Math.Round(100 * (1 + (MinionStat(m, "minion_hit_damage_stun_multiplier_+%") + InheritedHitStat(m, now, "hit_damage_stun_multiplier_+%") + SquireStunIncrease(m) + MinionStat(m, "minion_hit_damage_immobilisation_multiplier_+%")) / 100.0)
             * (1 + MinionGemStat(m.SkillId, "active_skill_minion_hit_damage_stun_multiplier_+%_final") / 100.0)
             * (1 + (m.With?.Stat("active_skill_hit_damage_stun_multiplier_+%_final") ?? 0) / 100.0) * (IsSquire(m) ? 1 + _squireStun / 100.0 : 1) - 100, MidpointRounding.AwayFromZero);
         if (!CombatRules)
@@ -142,6 +142,7 @@ public sealed partial class InstanceSessionPoe2
             bool bled = HasBuff(MonsterId(i), "bleeding", now);
             var sent = WithChaosShare(taken.Chaos, taken.Total, () => WithParts(taken, () => DamageMonster(i, WholeHit(taken.Total), now, stun, mitigated: true)), taken.Physical, taken.Cold);
             sent.AddRange(AfterMinionHit(m, i, before, taken, now));
+            if (IsSquire(m)) sent.AddRange(AfterSquireHit(m, i, before, now));
             // A manifested sword's clones rupture a bleeding, as the player's skills with the stat (InstanceSessionPoe2.BloodyStrikes.cs).
             if (bled && _monsterLife[i] > 0 && KitStat(m, Ruptures) is > 0 and var ruptures) sent.AddRange(RuptureBleeding(m.SkillId, i, taken.Physical * ruptures / 100, now));
             if (MonsterTargetable(i, now)) sent.AddRange(AllyAilments(m, i, parts, taken, now));
@@ -399,7 +400,7 @@ public sealed partial class InstanceSessionPoe2
         {
             double life = m.MaximumLife * (MinionStat(m, "minion_life_regeneration_rate_per_minute_%") +
                 HolyRareStat(m, now, "life_regeneration_rate_per_minute_%")) / 100.0 / 60 * dt;
-            life += StolenHealing(m, now) * dt;
+            life += StolenHealing(m, now) * dt + SquireRegeneration(m) * dt;
             for (int k = 0; k < m.Recoups.Count; k++)
             {
                 var (perSecond, left) = m.Recoups[k];

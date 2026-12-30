@@ -440,6 +440,26 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [COMBAT-51](https://ehco.github.io/ExileX2/#COMBAT-51) | P2 | Investigation | Scale monster accuracy by monster type | — |
 | [COMBAT-52](https://ehco.github.io/ExileX2/#COMBAT-52) | P1 | Investigation | Land arrow damage when the drawn arrow arrives | — |
 | [COMBAT-53](https://ehco.github.io/ExileX2/#COMBAT-53) | P1 | Investigation | Count position corrections during a fight | — |
+| [COMBAT-54](https://ehco.github.io/ExileX2/#COMBAT-54) | P1 | Investigation | Attribute recoup only to the time since each contributing hit | — |
+| [COMBAT-55](https://ehco.github.io/ExileX2/#COMBAT-55) | P1 | Regression | Keep the duration chosen by each recoup grant when gear changes | — |
+| [COMBAT-56](https://ehco.github.io/ExileX2/#COMBAT-56) | P1 | Investigation | Account for typed recoup after a companion takes part of a mixed hit | — |
+| [COMBAT-57](https://ehco.github.io/ExileX2/#COMBAT-57) | P1 | Investigation | Pay the weaker leech for the interval before a stronger one starts | — |
+| [COMBAT-58](https://ehco.github.io/ExileX2/#COMBAT-58) | P1 | Regression | Route pending leech when its conversion to shield changes | — |
+| [COMBAT-59](https://ehco.github.io/ExileX2/#COMBAT-59) | P1 | Regression | Combine Restraint and Petrified Blood on the same life loss | — |
+| [COMBAT-60](https://ehco.github.io/ExileX2/#COMBAT-60) | P1 | Investigation | Check for unpaid wounds after death from a different hit | — |
+| [COMBAT-61](https://ehco.github.io/ExileX2/#COMBAT-61) | P1 | Regression | Replace a partly consumed guard with a stronger short grant | — |
+| [COMBAT-62](https://ehco.github.io/ExileX2/#COMBAT-62) | P1 | Regression | Separate guard, shield, mana and lethal ward on one hit | — |
+| [COMBAT-63](https://ehco.github.io/ExileX2/#COMBAT-63) | P1 | Regression | Carry a ward deficit through two changes of maximum and a refill | — |
+| [COMBAT-64](https://ehco.github.io/ExileX2/#COMBAT-64) | P1 | Investigation | Trace a lethal Corrupted Blood surcharge with ward remaining | — |
+| [COMBAT-65](https://ehco.github.io/ExileX2/#COMBAT-65) | P1 | Investigation | Re-evaluate the Petrified Blood threshold after changing maximum life | — |
+| [COMBAT-66](https://ehco.github.io/ExileX2/#COMBAT-66) | P1 | Investigation | Cross a periodic ward guard deadline during a stalled beat | — |
+| [COMBAT-67](https://ehco.github.io/ExileX2/#COMBAT-67) | P1 | Regression | Calculate an ending flask’s guard from ward left after a skill cost | — |
+| [COMBAT-68](https://ehco.github.io/ExileX2/#COMBAT-68) | P1 | Regression | Interrupt wardless flask life loss by regaining one point of ward | — |
+| [COMBAT-69](https://ehco.github.io/ExileX2/#COMBAT-69) | P1 | Regression | Apply active block direction independently of projectile reach | — |
+| [COMBAT-70](https://ehco.github.io/ExileX2/#COMBAT-70) | P1 | Regression | Spend one Magma Barrier imbuement across simultaneous blocks | — |
+| [COMBAT-71](https://ehco.github.io/ExileX2/#COMBAT-71) | P1 | Investigation | Reconcile predicted life drain with a shield absorbing damage over time | — |
+| [COMBAT-72](https://ehco.github.io/ExileX2/#COMBAT-72) | P1 | Regression | Recheck a predicted damage-over-time death after a last-moment heal | — |
+| [COMBAT-73](https://ehco.github.io/ExileX2/#COMBAT-73) | P1 | Investigation | Recreate a draining enemy after it leaves visibility | — |
 
 ### [Passives & ascendancy](https://ehco.github.io/ExileX2/#BUILD)
 

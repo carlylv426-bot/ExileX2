@@ -13937,5 +13937,383 @@
     "needs": [],
     "done": false,
     "proof": ""
+  },
+  {
+    "id": "COMBAT-54",
+    "title": "Attribute recoup only to the time since each contributing hit",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "NoteRecoup adds remaining amount and rate. RecoupTick uses a common previous tick for the list. GearRecoupPoe2Tests.The_share_comes_back_evenly_over_the_duration places a single hit at the start of the interval.",
+    "task": "Queue a second hit partway through an interval with active recoup. Replay once with an explicit tick just before the second hit and once with a delayed tick. Keep pools below their caps.",
+    "verify": "Compare each pool against the amount earned since each hit and measure any early credit on the second contribution. Show the eventual totals after both expire.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.PassiveStats.cs",
+      "tests/GameServer.Core.Tests/GearRecoupPoe2Tests.cs"
+    ],
+    "test": "GearRecoupPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-55",
+    "title": "Keep the duration chosen by each recoup grant when gear changes",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "NoteRecoup stores a PerSecond rate at grant time. GearRecoupPoe2Tests.The_instead_stats_change_the_duration queries alternate duration stats without changing a running effect.",
+    "task": "Equip a synthetic source that shortens life recoup after a first hit and take a second hit after the change. Restore the original gear before either expires. Include mana recoup as a control.",
+    "verify": "Contributions follow their original rates and finish at independently computed deadlines. The life-only change leaves mana timing unchanged and no amount is granted twice.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.PassiveStats.cs",
+      "src/GameServer.Core/World/Poe2PassiveStats.cs",
+      "tests/GameServer.Core.Tests/GearRecoupPoe2Tests.cs"
+    ],
+    "test": "GearRecoupPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-56",
+    "title": "Account for typed recoup after a companion takes part of a mixed hit",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "CompanionTakes runs before NoteRecoup. The latter divides typed parts by the remaining damage while ShareOfHit uses the sum of parts. GearRecoupPoe2Tests.The_share_comes_back_evenly_over_the_duration passes one amount directly.",
+    "task": "Trace a fixed physical and fire hit through a synthetic companion share using separate generic, elemental and fire-only recovery sources. Compare with the same hit without a companion.",
+    "verify": "Record original parts, redirected damage, each denominator and the eventual pool gains. Identify any disagreement between equivalent single-element and elemental shares after redirection.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.PassiveStats.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Monsters.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Companions.cs",
+      "tests/GameServer.Core.Tests/GearRecoupPoe2Tests.cs"
+    ],
+    "test": "GearRecoupPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-57",
+    "title": "Pay the weaker leech for the interval before a stronger one starts",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "LeechTick sorts by PerSecond and maintains one covered endpoint per pool. CombatRulesPoe2TestsLeech.Small_steps_and_one_long_step_recover_the_same compares step sizes after both strikes are established.",
+    "task": "Begin a faster life leech in the middle of a long step while a slower one is active. Compare with a tick at each start and expiry, using a long enough weak instance to outlast the faster one.",
+    "verify": "Show the time integral of the strongest active rate, split into weak-only, overlap and resumed periods. Attribute any missing prefix or duplicated recovery to an interval and check remaining leech.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.CombatRules.cs",
+      "tests/GameServer.Core.Tests/CombatRulesPoe2TestsLeech.cs"
+    ],
+    "test": "CombatRulesPoe2TestsLeech",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-58",
+    "title": "Route pending leech when its conversion to shield changes",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Leech chooses LeechedPool before storing each instance. LeechTick groups by the saved pool. CombatRulesPoe2TestsLeech.Leech_runs_from_the_hit_not_from_the_frame_before_it pins an instance to its hit time.",
+    "task": "Start life leech, gain life-to-shield conversion for a second strike, then remove the conversion. Use a partially instant source and sufficient space in both pools. Suppress ordinary recharge.",
+    "verify": "The instant and sustained portions go to the pools chosen at their respective strikes. Removing conversion neither migrates nor erases a live grant and both streams stop at their own limits.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.CombatRules.cs",
+      "tests/GameServer.Core.Tests/CombatRulesPoe2TestsLeech.cs"
+    ],
+    "test": "CombatRulesPoe2TestsLeech",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-59",
+    "title": "Combine Restraint and Petrified Blood on the same life loss",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "SpreadLifeLoss bounds the petrified portion by what remains after wounds and applies a separate later-loss multiplier. With preset data loaded, MasterAtArmsPoe2Tests.Restraint_spreads_the_life_a_hit_takes_by_the_rage isolates Restraint.",
+    "task": "Use synthetic stats to apply both deferrals to one hit, then remove the effects before the last payment. Include an odd-sized hit to exercise rounding and each mechanism by itself.",
+    "verify": "Immediate loss deducts both bounded shares once. Four seconds of later loss use the original wound amount plus the scaled petrified share, with no retroactive change.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Ascendancies.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.PetrifiedBlood.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.WeaponMasteries.cs",
+      "tests/GameServer.Core.Tests/MasterAtArmsPoe2Tests.cs"
+    ],
+    "test": "MasterAtArmsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-60",
+    "title": "Check for unpaid wounds after death from a different hit",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "LifeLossTick clears the list when its own payment kills the player. With preset data loaded, MasterAtArmsPoe2Tests.Restraint_spreads_the_life_a_hit_takes_by_the_rage survives the full payment schedule.",
+    "task": "Start a delayed loss on a synthetic player, die to an unrelated direct hit and revive before the original schedule ends. Compare with death from the final delayed payment and with resurrection after expiry.",
+    "verify": "Show the new life’s pool trace, remaining instalments, death events and any later loss attributable to the old hit. Isolate a surviving schedule from a fresh damage event.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Ascendancies.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Monsters.cs",
+      "tests/GameServer.Core.Tests/MasterAtArmsPoe2Tests.cs"
+    ],
+    "test": "MasterAtArmsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-61",
+    "title": "Replace a partly consumed guard with a stronger short grant",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Guarded weights the losing grant’s remaining time by amount and caps duration at the winner’s original length. GearCharmGuardPoe2Tests.The_higher_guard_is_kept_and_at_most_twice_the_life keeps an untouched larger grant.",
+    "task": "Consume enough guard to reverse which grant wins. Add a shorter grant between hits and compare with the same pair on an untouched player. Decode the updated buff amount and check its effective deadline.",
+    "verify": "The current residual determines the winner. Guard never sums both amounts, never exceeds the winning duration and leaves no protection on the first hit after expiry.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Guard.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Monsters.cs",
+      "tests/GameServer.Core.Tests/GearCharmGuardPoe2Tests.cs"
+    ],
+    "test": "GearCharmGuardPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-62",
+    "title": "Separate guard, shield, mana and lethal ward on one hit",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Damage to life passes through GuardTakes, ShieldTakes and TakeFromManaFirst before WardTakes. With preset data loaded, RunicWardPoe2Tests.It_takes_only_what_would_kill varies shield and life against a lethal hit.",
+    "task": "In a synthetic fight, apply an unmitigated physical hit that exhausts a small guard and energy shield, consumes limited mana and reaches a lethal life remainder. Remove only the mana redirect for comparison.",
+    "verify": "Each depleted pool and guard removal is reported once in the observed order. Ward pays exactly the remaining lethal excess where available and the control’s larger ward cost matches the missing mana contribution.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Monsters.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Ward.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Guard.cs",
+      "tests/GameServer.Core.Tests/RunicWardPoe2Tests.cs"
+    ],
+    "test": "RunicWardPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-63",
+    "title": "Carry a ward deficit through two changes of maximum and a refill",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "MoveWard routes a capacity reduction through MovedPool with _wardOwed. FillWard resets the debt. With preset data loaded, RunicWardPoe2Tests.The_maximum_follows_the_clients_calculator checks the calculated maximum.",
+    "task": "Use constructed equipment to reduce capacity below an existing deficit, restore it in two smaller increases and repeat with a full refill between increases. Suppress passive recovery.",
+    "verify": "A round trip without refill restores the exact missing amount. A full refill cancels remaining debt, leaving the final increase usable. Client ward updates agree at each step.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Ward.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Equipment.cs",
+      "tests/GameServer.Core.Tests/RunicWardPoe2Tests.cs"
+    ],
+    "test": "RunicWardPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-64",
+    "title": "Trace a lethal Corrupted Blood surcharge with ward remaining",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "The hit path calls WardTakes before adding PlayerBloodLoss. With preset data loaded, RunicWardPoe2Tests.It_takes_only_what_would_kill uses lethal incoming damage without a blood surcharge.",
+    "task": "Give a synthetic target enough Corrupted Blood to turn an otherwise survivable hit lethal while ward remains. Compare the same total loss delivered directly and a hit already large enough to spend ward before the surcharge.",
+    "verify": "Show the ward, blood and life deltas and death count in each ordering. Identify which component can cross the last point of life and whether any ward was spent twice.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.PlayerBlood.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Ward.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Monsters.cs",
+      "tests/GameServer.Core.Tests/RunicWardPoe2Tests.cs"
+    ],
+    "test": "RunicWardPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-65",
+    "title": "Re-evaluate the Petrified Blood threshold after changing maximum life",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "InflictPlayerBlood preserves an existing amount above a reduced cap. PetrifyTick compares to half the current maximum. With its fixture data loaded, ItemStatNamedPoe2Tests.Half_the_life_in_corrupted_blood_petrifies starts with a fixed maximum and varies the inflicted share.",
+    "task": "Accumulate blood below the threshold, lower maximum life through a synthetic item change and restore it on either side of the next tick. Disable passive blood removal and repeat without the conversion stat.",
+    "verify": "Map the first conversion time, amount cleared, armour change and buff lifetime. Distinguish a cap change alone from another application of blood and check that one crossing cannot grant twice.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.PlayerBlood.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.PetrifiedBlood.cs",
+      "tests/GameServer.Core.Tests/ItemStatNamedPoe2Tests.cs"
+    ],
+    "test": "ItemStatNamedPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-66",
+    "title": "Cross a periodic ward guard deadline during a stalled beat",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "GuardOfWardTick advances the next deadline with the maximum of the old deadline plus four and now. With preset data loaded, WardCostPoe2Tests.Guard_comes_every_four_seconds_for_two observes regular frames.",
+    "task": "With a synthetic ward source and a fixed maximum, jump beyond more than one interval, consume the resulting guard immediately and issue the next tick. Compare with regularly stepped time and pause across the same wall interval.",
+    "verify": "Report grant timestamps, remaining protection and time until the next distinct grant. Identify any immediate repeat after the stall separately from protection retained over pause.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Ward.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Guard.cs",
+      "tests/GameServer.Core.Tests/WardCostPoe2Tests.cs"
+    ],
+    "test": "WardCostPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-67",
+    "title": "Calculate an ending flask’s guard from ward left after a skill cost",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "WardWhenFlaskEnds calculates its loss from _playerWard and grants guard from the amount actually lost. With preset data loaded, WardCostPoe2Tests.Olroths_Resolve_fills_the_ward_and_turns_half_of_it_into_guard_at_its_end tracks the unspent flask cycle.",
+    "task": "Use a synthetic recovery with an end conversion, disable ward regeneration and pay a known ward cost just before expiry. Repeat with a cost that leaves too little ward for a whole point of loss.",
+    "verify": "Both the pool debit and guard scale from the remaining amount using the two integer cuts. No guard appears on a zero debit and later ticks cannot repeat the conversion.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Ward.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Flasks.cs",
+      "tests/GameServer.Core.Tests/WardCostPoe2Tests.cs"
+    ],
+    "test": "WardCostPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-68",
+    "title": "Interrupt wardless flask life loss by regaining one point of ward",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "LifeLostWithoutWard resets its fractional loss when the wardless condition ends and caps deductions at life minus one. With preset data loaded, WardCostPoe2Tests.Uhtreds_Chalice_takes_a_twentieth_of_life_a_second_while_there_is_no_ward checks continuous loss without ward.",
+    "task": "Start an active synthetic flask at zero ward and build a fraction of life loss. Recover one point, spend it again during the same flask and step through the end of the effect with low life.",
+    "verify": "There is no loss while ward is held. The next unprotected period starts a fresh fraction, never kills the player and stops at the flask end.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Ward.cs",
+      "tests/GameServer.Core.Tests/WardCostPoe2Tests.cs"
+    ],
+    "test": "WardCostPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-69",
+    "title": "Apply active block direction independently of projectile reach",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "ActivelyBlocks checks facing before bypassing its distance limit for a projectile. When the fixture is ready, ActiveBlockPoe2Tests.A_raised_shield_blocks_every_hit_from_before_the_player samples attackers around one raised shield.",
+    "task": "Use an in-memory active block with a finite non-projectile reach. Compare distant melee and projectile attacks from front and rear. Enable all-direction blocking and unlimited reach one at a time with random blocks disabled.",
+    "verify": "A distant frontal projectile passes the reach check but a rear shot still needs the angle override. Unlimited range alone does not open the rear arc and the angle override alone does not extend melee reach.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.ActiveBlock.cs",
+      "tests/GameServer.Core.Tests/ActiveBlockPoe2Tests.cs"
+    ],
+    "test": "ActiveBlockPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-70",
+    "title": "Spend one Magma Barrier imbuement across simultaneous blocks",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "AfterActiveBlock updates _imbuedAt before scheduling cone damage. When the fixture is ready, ActiveBlockPoe2Tests.Magma_Barrier_answers_a_block_every_four_seconds_and_gives_an_endurance_charge checks the response over a series of blocks.",
+    "task": "Use a synthetic imbued shield and two frontal attackers contacting at the same timestamp. Reverse attacker order, then land one more hit after the next imbuement. Track trigger actions separately from cone victims.",
+    "verify": "Both first hits block, only one response and charge grant occur before recharge and each in-cone victim takes one response hit. The next eligible block can trigger again.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.ActiveBlock.cs",
+      "tests/GameServer.Core.Tests/ActiveBlockPoe2Tests.cs"
+    ],
+    "test": "ActiveBlockPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-71",
+    "title": "Reconcile predicted life drain with a shield absorbing damage over time",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "LifeDrain sums active rates with DotFactor. ShieldAbsorbs distinguishes effects that bypass the shield. LifeDrainPoe2Tests.The_bar_falls_evenly_under_Contagion_and_agrees_with_the_server compares the displayed drain with server life under Contagion.",
+    "task": "On synthetic shielded targets compare equal-rate poison and ordinary elemental damage over time. Decode displayed life between updates, including the step when the shield empties.",
+    "verify": "Trace current shield, real and displayed life and predicted death time. Identify an early drain or kill separately from the expected bypass of poison.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.LifeDrain.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MonsterShield.cs",
+      "tests/GameServer.Core.Tests/LifeDrainPoe2Tests.cs"
+    ],
+    "test": "LifeDrainPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-72",
+    "title": "Recheck a predicted damage-over-time death after a last-moment heal",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "WakeDotDeath schedules the next lethal instant. DotDeathTick compares the amount due with current life. LifeDrainPoe2Tests.A_hit_during_the_damage_over_time_brings_the_death_nearer advances death by dealing a hit.",
+    "task": "Schedule a lethal drain, restore enough life just before the predicted death and let the effect continue. Include a heal sufficient to survive expiry and an unrelated target already draining.",
+    "verify": "The old wake cannot kill a now-surviving monster. A still-lethal effect resolves once at the revised time, the rescued monster lives and the other target keeps its original schedule.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.LifeDrain.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MonsterRecovery.cs",
+      "tests/GameServer.Core.Tests/LifeDrainPoe2Tests.cs"
+    ],
+    "test": "LifeDrainPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "COMBAT-73",
+    "title": "Recreate a draining enemy after it leaves visibility",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "The sight path rebuilds PresentLife via LifeAt and drops the displayed bar entry. LifeDrainTick skips a rate equal to its last recorded value. LifeBarStepsPoe2Tests.The_bar_falls_point_by_point_and_never_goes_back_up watches a continuously visible target.",
+    "task": "Take a target with a long constant drain out of sight and return it mid-effect. Replay with a rate change while absent and reconstruct the bar using only visible creation and update records.",
+    "verify": "Compare the returned life and client rate with server values until expiry. Identify a missing restart or repeated correction, distinguishing it from fractional display rounding.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.LifeDrain.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Sight.cs",
+      "tests/GameServer.Core.Tests/LifeBarStepsPoe2Tests.cs"
+    ],
+    "test": "LifeBarStepsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
   }
 ]

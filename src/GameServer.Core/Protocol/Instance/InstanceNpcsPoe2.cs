@@ -272,10 +272,18 @@ public static class InstanceNpcsPoe2
 
     public const ushort TradeOpenId = 0xd9, TradeCloseId = 0xda;
 
-    /// <summary>0xd9 flags bit 0: the trade is the active one (Ctrl + click on an inventory item then offers it, C→S
-    /// 0xd3 with x = y = 0xff), and bit 4: Accept needs no mouse-over of the other side's items (the Accept handler
-    /// 0x140de7c20 sends 0xd7 only with 0x10 set and 0x04 clear). PoE1's 0xb8 flags.</summary>
-    public const byte TradeActive = 0x01, TradeNoMouseOver = 0x10;
+    /// <summary>0xd9 flags (<c>TradeState + 0x30</c>, message <c>+0x48</c>):
+    /// <list type="bullet">
+    /// <item><see cref="TradeActive"/> (<c>0x01</c>): local side active (alone with non-zero <c>other</c>: outgoing pending request;
+    /// combined with <see cref="TradeIncomingRequest"/> <c>0x02</c>: open player trade window; with <c>other == 0</c>: vendor sale).</item>
+    /// <item><see cref="TradeIncomingRequest"/> (<c>0x02</c>): partner side active (alone with non-zero <c>other</c>: incoming trade request
+    /// HUD notification at <c>0x1411b9ef3</c> and <c>0x1403104ca</c>).</item>
+    /// <item><see cref="TradeSelfAccepted"/> (<c>0x04</c>): local player clicked Accept (Accept button then sends C→S 0xd8).</item>
+    /// <item><see cref="TradePartnerAccepted"/> (<c>0x08</c>): partner clicked Accept (<c>0x140f89e47</c> / <c>0x140f906c1</c>).</item>
+    /// <item><see cref="TradeNoMouseOver"/> (<c>0x10</c>): Accept needs no mouse-over of partner's items (set for vendor sales, clear for player trades).</item>
+    /// </list></summary>
+    public const byte TradeActive = 0x01, TradeIncomingRequest = 0x02, TradeSelfAccepted = 0x04,
+        TradePartnerAccepted = 0x08, TradeNoMouseOver = 0x10;
 
     /// <summary>The sell window's two offers ("Your Offer", the NPC's), manager-1 inventories above the shop tabs.</summary>
     public const uint SaleMineId = FirstShopTabId + 0x10, SaleTheirsId = SaleMineId + 1;
@@ -306,9 +314,13 @@ public static class InstanceNpcsPoe2
         new LoginWriter().U16(TradeCloseId).U8(0).U32(other).U8((byte)(accepted ? 1 : 0)).ToArray();
 
     public const ushort TradeAnswerId = 0xd2, TradeOfferId = 0xd3, TradeMoveId = 0xd4, TradeMoveAllId = 0xd6,
-        TradeAcceptId = 0xd7, TradeUnacceptId = 0xd8;
+        TradeAcceptId = 0xd7, TradeUnacceptId = 0xd8, TradeRequestId = 0xdb;
     public const int TradeAnswerLength = 8, TradeOfferLength = 17, TradeMoveLength = 13, TradeAcceptLength = 7,
-        TradeUnacceptLength = 5;
+        TradeUnacceptLength = 5, TradeRequestLength = 7;
+
+    /// <summary>C→S 0xdb (7 bytes, 1.0.1 wire 0xe8; InitiateTrade): u8 route, u32 BE target player object id.</summary>
+    public static uint? ReadTradeRequest(ReadOnlySpan<byte> m) =>
+        m.Length == TradeRequestLength && m[0] == 0 && m[1] == TradeRequestId ? U32(m[3..]) : null;
 
     /// <summary>C→S 0xd2 (8 bytes, the "u8 route, u32, u8" class 0x1434fba00, sent by 0x1421237a0 and many windows'
     /// buttons; the trade window's Cancel 0x140de7e50 sends it with its +0x380 and 0): u8 route, u32 BE trade (0 for the

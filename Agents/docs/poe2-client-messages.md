@@ -1405,3 +1405,36 @@ sections above.
 | `0x39c` | `0x36b` | main | `0x1434fb5e8` / `0x141f47ee0` | `1 2 (= 3 bytes after the id)` |  |  |
 | `0x39e` | `0x36c` | main | `0x1434fb748` / `0x141f46980` | `1 1 (= 2 bytes after the id)` |  |  |
 
+## Player-to-player trade vs vendor sale (PARTY-09)
+
+Read from PoE2 1.0.1 (`PathOfExileSteam.exe`, instance factory `0x14256f3d5`, per-player dispatcher `0x1424fff20`, `GameUI` trade listeners `0x1411b9a70` / `0x1411ba0ad`, `GamepadInvitesSidebar::TradeStateChangedHandler` `0x140310460`, `TradeState::PartnerName` `0x142156df0`).
+
+### How a player trade request and partner name work
+
+- **No separate S→C trade request message exists.** Both incoming/outgoing player trade requests and open player trade windows travel in `S→C 0x0d9` (1.0.1 wire `0x0e6`, `TradeOpen`, reader `0x142555bf0`, per-player case `0x142500c77` → `[player + 0x7da8]` and listener `[player + 0x5e10]`).
+- **`other` (`u32 BE` at message `+0x40` / `TradeState + 0x28`) separates vendor sales from player trades (`0x1411b9aa0`):**
+  - `other == 0`: vendor sale (`SellingItem`, vendor sell panel `[ui + 0x8d0]`/`[ui + 0x8d8]`, `npcRow` at `+0x44` selects the NPC portrait).
+  - `other != 0`: player-to-player trade, branched on `flags` (`u8` at message `+0x48` / `TradeState + 0x30`, checked at `0x1411b9d8c`):
+    - `flags & 0x03 == 0x01` (`TradeActive` only): **outgoing pending request** (`0x1411b9df4` plays `"FourSocialTradeInvite"`, opens waiting dialog `[ui + 0xae8]` whose Cancel sends `C→S 0x0d2` `TradeAnswer(other, 0)`).
+    - `flags & 0x03 == 0x02` (`TradeIncomingRequest` only): **incoming trade request** (`0x1411b9ef3` plays `"FourSocialTradeInvite"`, creates the `0x378`-byte HUD notification `0x140e29ff0` in `[ui + 0xc38]`; `0x1403104ca` matches the same bits for gamepad). Accept sends `C→S 0x0d2` `TradeAnswer(other, 1)`; Decline sends `C→S 0x0d2` `TradeAnswer(other, 0)`.
+    - `flags & 0x03 == 0x03` (`TradeActive | TradeIncomingRequest`): **open player trade window** (`0x1411b9da3` opens `[ui + 0x8e0]`).
+  - Additional `flags` bits on the open trade window: `0x04` (`TradeSelfAccepted`, local side accepted → Accept button sends `C→S 0x0d8` `TradeUnaccept`), `0x08` (`TradePartnerAccepted`, partner accepted, checked at `0x140f89e47` / `0x140f906c1`), `0x10` (`TradeNoMouseOver`, set for vendor sales `0x11`, clear for player trades so the client requires hovering partner items before Accept).
+- **How the window names a partner who is not a vendor (`TradeState::PartnerName`, `0x142156df0`):**
+  - Checks `npcRow` (`TradeState + 0x2c` / message `+0x44`). When `npcRow != 0xffffffff` (`NoNpcRow`), it reads the NPC name from `Data/Balance/NPCs.dat`.
+  - When `npcRow == 0xffffffff` (`0x142156ed7`), it returns the `wstr name` field (`message +0x18` / `TradeState + 0x00`) verbatim as the partner's character name. `GameUI` (`0x1411b9f67`), `GamepadInvitesSidebar` (`0x1403104e5`), and `TradeWindow` (`0x140f89a70`, `0x140f8b700`, `0x140f8d830`, `0x140f901f3`) all call `0x142156df0`, and the invite UI also resolves the partner's `ClientContact` from that name via `0x142526280`.
+
+### Message comparison (both directions) and sale-code reuse
+
+| Step | Dir | Code id | 1.0.1 wire | Name | Fields (after u16 BE id) | Reuse of `InstanceNpcsPoe2` / `Sale` code |
+|---|---|---|---|---|---|---|
+| Request | C→S | `0x0db` | `0x0e8` | `TradeRequest` | `u8 route`, `u32 BE targetPlayerObjectId` | **Player-trade only** (`InstanceNpcsPoe2.ReadTradeRequest`, not used by vendor sales) |
+| Request / Open / State update | S→C | `0x0d9` | `0x0e6` | `TradeOpen` (`0x142555bf0`) | `u8 route`, `u32 BE other`, `u32 BE mineInv`, `u32 BE theirsInv`, `u8 flags`, `wstr name`, `u32 BE npcRow`, `u16 BE u4a` | **Reuse unchanged** (`InstanceNpcsPoe2.TradeOpen`); player trade uses non-zero `other`, `npcRow = 0xffffffff`, `name = partnerName`, and `flags` without `0x10` |
+| Answer / Decline / Cancel | C→S | `0x0d2` | `0x0df` | `TradeAnswer` | `u8 route`, `u32 BE other`, `u8 answer` (`0` = decline/cancel, `1` = accept request) | **Reuse unchanged** (`InstanceNpcsPoe2.ReadTradeAnswer`); sale only handles `other == 0, answer == 0` |
+| Offer item | C→S | `0x0d3` | `0x0e0` | `TradeOffer` | `u8 route`, `u32 BE sourceInv`, `u32 BE itemId`, `u16 BE`, `u8 x`, `u8 y`, `u16 LE` | **Reuse unchanged** (`InstanceNpcsPoe2.ReadTradeOffer`) |
+| Move offered item | C→S | `0x0d4` / `0x0d5` / `0x0d6` | `0x0e1` / `0x0e2` / `0x0e3` | `TradeMove` / `Alt` / `All` | `u8 route`, `u32 BE itemId`, `u32 BE invId`, `u16 LE` | **Reuse unchanged** (`InstanceNpcsPoe2.ReadTradeMove` for `0x0d4`/`0x0d6`; `0x0d5` shares layout) |
+| Offer grids & items | S→C | `0x0df` / `0x0de` | `0x0ec` / `0x0eb` | `AddInventory` / `InventoryChange` | Manager `1` (`ShopManager`) offer inventories and item updates | **Reuse unchanged** (`InstanceInventoriesPoe2`) |
+| Accept offer | C→S | `0x0d7` | `0x0e4` | `TradeAccept` | `u8 route`, `u32 BE partnerOfferRevision` | **Reuse unchanged** (`InstanceNpcsPoe2.ReadTradeAccept`); player trade validates `partnerOfferRevision` and updates `0x0d9` flags `0x04`/`0x08` |
+| Unaccept offer | C→S | `0x0d8` | `0x0e5` | `TradeUnaccept` | `u8 route`, `u16 BE 0` | **Reuse unchanged** (`InstanceNpcsPoe2.IsTradeUnaccept`) |
+| Close / Cancel / Complete | S→C | `0x0da` | `0x0e7` | `TradeClose` (`0x14216bd50`) | `u8 route`, `u32 BE other`, `u8 accepted` (`0` = cancelled/declined, `1` = completed) | **Reuse unchanged** (`InstanceNpcsPoe2.TradeClose`); non-zero `other` also dismisses waiting dialog `[ui + 0xae8]` (`0x1411ba138`) |
+
+

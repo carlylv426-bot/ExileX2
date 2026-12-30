@@ -7991,13 +7991,14 @@
     "files": [
       "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Sale.cs",
       "src/GameServer.Core/Protocol/Instance/InstanceNpcsPoe2.cs",
-      "Agents/docs/poe2-client-messages.md"
+      "Agents/docs/poe2-client-messages.md",
+      "tests/GameServer.Core.Tests/SalePoe2Tests.cs"
     ],
     "test": "SalePoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Traced 1.0.1 player trade request/open/close in PathOfExileSteam.exe (TradeOpen 0x0d9/wire 0x0e6 reader 0x142555bf0, GameUI listener 0x1411b9a70, TradeState::PartnerName 0x142156df0, GamepadInvitesSidebar 0x140310460): documented all bidirectional request/answer/open/offer/move/accept/unaccept/close fields and sale-code reuse in Agents/docs/poe2-client-messages.md, added TradeRequest reader and flag constants to InstanceNpcsPoe2, and verified wire formats in SalePoe2Tests."
   },
   {
     "id": "PARTY-10",

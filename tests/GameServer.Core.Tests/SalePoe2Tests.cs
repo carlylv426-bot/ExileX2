@@ -77,6 +77,33 @@ public class SalePoe2Tests : RulesBeforeTheRecording
     }
 
     [Fact]
+    public void Player_trade_request_open_accept_and_cancel_reuse_sale_wire_formats_with_partner_name()
+    {
+        // C->S TradeRequest (0x0db -> 1.0.1 wire 0x0e8): u8 route, u32 BE target player object id.
+        byte[] request = Convert.FromHexString("00DB0000002005");
+        Assert.Equal(0x2005u, InstanceNpcsPoe2.ReadTradeRequest(request));
+        Assert.Equal((ushort)0x00e8, Poe2WireIds.Client.ToWire(InstanceNpcsPoe2.TradeRequestId));
+
+        // S->C TradeOpen (0x0d9 -> wire 0x0e6) carries incoming/outgoing request states and the open player window
+        // via non-zero other, npcRow = NoNpcRow (0xffffffff -> partner character name from wstr), and flags bits 0..3.
+        const uint TradeId = 0x00000042u;
+        string partner = Convert.ToHexString(new LoginWriter().WStr("ExilePartner").ToArray());
+        Assert.Equal("00D900" + "00000042" + "00000000" + "00000000" + "02" + partner + "FFFFFFFF" + "0000",
+            Convert.ToHexString(InstanceNpcsPoe2.TradeOpen(TradeId, 0, 0, InstanceNpcsPoe2.TradeIncomingRequest, "ExilePartner")));
+        Assert.Equal("00D900" + "00000042" + "00000410" + "00000411" + "0B" + partner + "FFFFFFFF" + "0000",
+            Convert.ToHexString(InstanceNpcsPoe2.TradeOpen(TradeId, InstanceNpcsPoe2.SaleMineId, InstanceNpcsPoe2.SaleTheirsId,
+                InstanceNpcsPoe2.TradeActive | InstanceNpcsPoe2.TradeIncomingRequest | InstanceNpcsPoe2.TradePartnerAccepted,
+                "ExilePartner")));
+
+        // C->S TradeAnswer (0x0d2 -> wire 0x0df) accepts (1) or declines/cancels (0) by non-zero trade id.
+        Assert.Equal((TradeId, (byte)1), InstanceNpcsPoe2.ReadTradeAnswer(Convert.FromHexString("00D2000000004201")));
+        Assert.Equal((TradeId, (byte)0), InstanceNpcsPoe2.ReadTradeAnswer(Convert.FromHexString("00D2000000004200")));
+        Assert.Equal("00DA000000004200", Convert.ToHexString(InstanceNpcsPoe2.TradeClose(TradeId, accepted: false)));
+        Assert.Equal((ushort)0x00e6, Poe2WireIds.Client.ToWire(InstanceNpcsPoe2.TradeOpenId));
+        Assert.Equal((ushort)0x00e7, Poe2WireIds.Client.ToWire(InstanceNpcsPoe2.TradeCloseId));
+    }
+
+    [Fact]
     public void Buy_or_sell_items_opens_the_buy_window_then_the_sale()
     {
         var session = Selling(out var opened);

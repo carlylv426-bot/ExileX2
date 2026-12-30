@@ -85,7 +85,7 @@ public class GoldWalkByPoe2Tests
         s.LayDown(Poe2Items.Create(Coin, 1), 204, 200);
         s.Tick(0.2);
         Assert.Equal(5u, s.Gold);
-        s.Handle(Convert.FromHexString("01A50000000103040000FF" + "0000000A00000000"), 0.3);
+        s.Handle(Convert.FromHexString("01A500000001030400FF000000001000000000"), 0.3);
         for (double t = 0.31; t < 0.7; t += 0.0333) s.Tick(t);
         Assert.Equal(6u, s.Gold);
     }

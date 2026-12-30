@@ -13186,5 +13186,375 @@
     "needs": [],
     "done": false,
     "proof": ""
+  },
+  {
+    "id": "CLIENT-57",
+    "title": "Keep valid format warnings when one stamped version is unreadable",
+    "priority": "P0",
+    "kind": "Implementation",
+    "evidence": "Poe2OlderData reads GetInt32 for each format inside a single try and discards the list on InvalidOperationException. DataStagePoe2Tests.A_file_older_than_the_server_is_named_with_what_goes_wrong checks an obsolete format alone.",
+    "task": "Use a disposable stamp containing one valid outdated file, a nonnumeric or out-of-range format and a fresh file. Isolate bad version metadata to its own entry and report it alongside any reliable warnings.",
+    "verify": "Both input orders name the malformed entry and the known old file with its remedy. The current file gets no downgrade warning and a bad number cannot abort the check.",
+    "files": [
+      "src/GameServer.Gateway/Program.Poe2Stage.cs",
+      "tests/GameServer.Gateway.Tests/DataStagePoe2Tests.cs"
+    ],
+    "test": "DataStagePoe2Tests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-58",
+    "title": "Detect ambiguous file entries in a stage stamp",
+    "priority": "P0",
+    "kind": "Implementation",
+    "evidence": "Poe2StageCheck materializes files with ToDictionary, and its recovery list omits ArgumentException. DataStagePoe2Tests.Without_a_stamp_or_the_clients_files_nothing_is_claimed covers absent or structurally incomplete stamps.",
+    "task": "Write a synthetic manifest with the same file key twice, first with matching values and then conflicting ones. Return an explicit ambiguous-stamp diagnostic and keep a control with distinct valid key names.",
+    "verify": "Neither duplicate can report a matching stage or throw from the background check. The diagnostic identifies the repeated logical file and a corrected manifest verifies normally.",
+    "files": [
+      "src/GameServer.Gateway/Program.Poe2Stage.cs",
+      "tests/GameServer.Gateway.Tests/DataStagePoe2Tests.cs"
+    ],
+    "test": "DataStagePoe2Tests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-59",
+    "title": "Stop a missing experience row from shifting later level thresholds",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "LoadExperience sorts records by Level and drops the level numbers. ExperienceFor indexes the result by level minus one. Poe2ServerDefaultsTests.Level_starts_come_from_the_staged_Poe2_table_in_level_order supplies an out-of-order but complete table.",
+    "task": "Check the level sequence before exposing thresholds. With temporary tables omit a middle level and duplicate a different one, including a case where both defects leave the original row count.",
+    "verify": "No lookup can silently take another level’s experience. The diagnostic identifies the gap or duplicate. A shuffled complete table, a missing file and high unsigned values retain their existing behavior.",
+    "files": [
+      "src/GameServer.Gateway/Poe2Experience.cs",
+      "tests/GameServer.Gateway.Tests/Poe2ServerDefaultsTests.cs"
+    ],
+    "test": "Poe2ServerDefaultsTests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-60",
+    "title": "Match the entire seed when reading a tour failure",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "ClientFailure finds the last line containing the area and decimal seed as a substring. Poe2TourTests.A_seed_the_client_cannot_generate_ends_the_stop_as_failed gives it a single matching generation attempt.",
+    "task": "Use a synthetic log containing the same area with two seeds where one decimal spelling prefixes the other. Bound the seed match and keep the next generation header as the end of the attempt.",
+    "verify": "Failure for the longer seed cannot mark the shorter one missed. A matching error still belongs to its own attempt, including when the most recent attempt succeeded.",
+    "files": [
+      "src/GameServer.Gateway/Poe2Tour.cs",
+      "tests/GameServer.Gateway.Tests/Poe2TourTests.cs"
+    ],
+    "test": "Poe2TourTests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-61",
+    "title": "Keep a tour retry from inheriting a failure from the previous run",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "Load resumes an in-flight stop. Failed can read the entire previous log before a new generation begins. Poe2TourTests.A_stop_under_way_is_tried_again_after_a_restart checks queue recovery in the absence of an old error.",
+    "task": "Associate the failure scan with the current attempt’s start in a disposable log. Restart the same area and seed after an earlier failed run. Append a fresh result and include a log that rotates on restart.",
+    "verify": "Stale matching text cannot advance the resumed queue. A new failure is counted once before arrival, and a new successful arrival ignores late failure polling.",
+    "files": [
+      "src/GameServer.Gateway/Poe2Tour.cs",
+      "src/GameServer.Gateway/Program.Poe2.cs",
+      "tests/GameServer.Gateway.Tests/Poe2TourTests.cs"
+    ],
+    "test": "Poe2TourTests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-62",
+    "title": "Resume a cancelled capture without counting a timeout",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "WaitForCapture awaits a cancellable delay before updating counters. RunPoe2TourStop catches cancellation. Poe2TourTests.A_trace_older_than_the_stop_does_not_count takes the normal timeout path.",
+    "task": "Cancel during settling after MarkArrived, then reload the persisted queue. Complete the interrupted stop with fresh synthetic files and follow it with a genuine timeout on another seed.",
+    "verify": "Cancellation adds no captured or missed count, the same stop leads the resumed queue and subsequent completion and timeout each advance the durable counters exactly once.",
+    "files": [
+      "src/GameServer.Gateway/Poe2Tour.cs",
+      "src/GameServer.Gateway/Program.Poe2.cs",
+      "tests/GameServer.Gateway.Tests/Poe2TourTests.cs"
+    ],
+    "test": "Poe2TourTests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-63",
+    "title": "Validate tour state before declaring a resumed route finished",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "Load reads counters and enqueues Read(...).Stops from the state file without checking Unknown. An empty queue reports completion. Poe2TourTests.A_finished_tour_stays_finished_until_its_state_is_deleted loads an intentionally drained queue.",
+    "task": "Distinguish a damaged pending line from a completed queue. Test a state with only a truncated final stop and one with valid stops around unreadable data. Keep the original state available for repair.",
+    "verify": "A malformed resume identifies the bad input without claiming completion or overwriting recoverable stops. Clean completed and in-flight state files follow the existing restart rules.",
+    "files": [
+      "src/GameServer.Gateway/Poe2Tour.cs",
+      "tests/GameServer.Gateway.Tests/Poe2TourTests.cs"
+    ],
+    "test": "Poe2TourTests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-64",
+    "title": "Separate an old trace from a new tour miss in the recorded comparison",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "WaitForCapture considers file age but Record reads an existing trace regardless of its age or the outcome. Poe2TourTests.A_stop_ends_once_its_trace_is_written_and_its_files_settle compares a freshly captured trace.",
+    "task": "Time out a stop that has an old matching tile hash and a different recorded final seed. Compare the saved JSON line with a fresh capture, a missing trace and a trace with an actual hash disagreement.",
+    "verify": "List outcome, input and used seeds, hash comparison and file provenance for every row. Show which rows can support a current match and identify any stale success signal.",
+    "files": [
+      "src/GameServer.Gateway/Poe2Tour.cs",
+      "tests/GameServer.Gateway.Tests/Poe2TourTests.cs"
+    ],
+    "test": "Poe2TourTests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-65",
+    "title": "Count one tour stop once when two sessions report arrival",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "RunPoe2TourStop checks IsCurrent and subsequently marks arrival. WaitForCapture increments totals even if Current has since changed. Poe2TourTests.A_stop_ends_once_its_trace_is_written_and_its_files_settle has one waiter.",
+    "task": "Claim a pending stop atomically for capture. Coordinate two arriving sessions for the same stop with controlled completion order, including a delayed completion after the next stop starts.",
+    "verify": "One accepted arrival writes one outcome and advances the queue once. The other cannot clear the next stop, double the counters or suppress recovery after an interrupted capture.",
+    "files": [
+      "src/GameServer.Gateway/Poe2Tour.cs",
+      "src/GameServer.Gateway/Program.Poe2.cs",
+      "tests/GameServer.Gateway.Tests/Poe2TourTests.cs"
+    ],
+    "test": "Poe2TourTests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-66",
+    "title": "Isolate stream offsets when two recorded connections interleave",
+    "priority": "P2",
+    "kind": "Regression",
+    "evidence": "Begin assigns connection numbers and each Connection owns its chunk, offset and pending bytes. Poe2ProtocolLogTests.A_message_in_two_reads_is_one_line_and_what_never_came_is_marked splits one message on a single stream.",
+    "task": "Write to one temporary log through two connections. Alternate chunks so one stream resumes a partial message while the other completes a chunk and ends with an incomplete header. Use a controlled time provider.",
+    "verify": "Each JSON line parses and belongs to one connection. Offsets advance by its own consumed lengths, only the incomplete stream records missing data and both end records follow their respective messages.",
+    "files": [
+      "src/GameServer.Gateway/Poe2ProtocolLog.cs",
+      "tests/GameServer.Gateway.Tests/Poe2ProtocolLogTests.cs"
+    ],
+    "test": "Poe2ProtocolLogTests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-67",
+    "title": "Redact an unfinished text report when the connection closes",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Connection.Read applies Redacted to complete messages. End passes a pending suffix through Unframed using the wire ID. Poe2ProtocolLogTests.Tickets_reports_and_text_are_not_written checks a complete error report.",
+    "task": "Close after several prefixes of a synthetic error report with a known shifted wire ID and dummy body. Prepend a normal message and include an unfinished non-sensitive control.",
+    "verify": "Once the ID is available every missing-report row is marked redacted with no body. The offset and length describe the unfinished suffix and the control remains distinguishable.",
+    "files": [
+      "src/GameServer.Gateway/Poe2ProtocolLog.cs",
+      "src/GameServer.Core/Protocol/Instance/Poe2ClientMessages.cs",
+      "tests/GameServer.Gateway.Tests/Poe2ProtocolLogTests.cs"
+    ],
+    "test": "Poe2ProtocolLogTests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-68",
+    "title": "Rank the worst delivery gaps separately in adjacent beat reports",
+    "priority": "P2",
+    "kind": "Regression",
+    "evidence": "Sent keeps five gaps furthest from 33 ms, reorders them by time and clears the beat list. Poe2FramesTests.The_beat_log_tells_an_uneven_beat_from_work_between_two_beats reports one uneven pair in one window.",
+    "task": "Produce two simulated reporting windows with more than five unequal outliers in the first and a second window containing one late beat. Put distinct due work and collection deltas on the boundary.",
+    "verify": "The five largest deviations appear in chronological order. Independently calculated median, 95th percentile, pause and due values for the late beat exclude the first window’s samples.",
+    "files": [
+      "src/GameServer.Gateway/Poe2BeatLog.cs",
+      "tests/GameServer.Gateway.Tests/Poe2FramesTests.cs"
+    ],
+    "test": "Poe2FramesTests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-69",
+    "title": "Serialize simultaneous first entries around the idle collection",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Enter increments _playing and may call collect while holding the lock. Poe2FramesTests.Garbage_is_collected_before_the_first_frame_only_when_memory_is_short_and_nobody_plays enters and leaves sequentially.",
+    "task": "Inject a blocking collection callback under high simulated memory pressure. Start two entries together, hold the first callback, let one player leave and another join, then release all players and start a new group.",
+    "verify": "Nobody passes the first collection while it is blocked. There is one callback in each occupied interval and a join while anyone remains cannot collect again.",
+    "files": [
+      "src/GameServer.Gateway/Poe2RestCollection.cs",
+      "src/GameServer.Gateway/Program.Poe2.cs",
+      "tests/GameServer.Gateway.Tests/Poe2FramesTests.cs"
+    ],
+    "test": "Poe2FramesTests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-70",
+    "title": "Tie queued movement timings to the read that supplied the direction",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Arrived updates one read timestamp. Handled uses it for all seen records, including callbacks deferred to a beat. AnswersInBeatPoe2Tests.A_way_a_turn_and_a_stop_in_one_beat_are_each_answered_in_their_order queues several moves before one beat.",
+    "task": "Queue movement from two simulated reads before either is handled. Emit the walk timing rows to disposable storage, then compare them with immediate handling of the same inputs.",
+    "verify": "Map every row to its input read and lock time. Report whether the first read’s queue delay, away time or collection delta is attributed to the second read, without relying on real-time limits.",
+    "files": [
+      "src/GameServer.Gateway/Program.Poe2.cs",
+      "src/GameServer.Gateway/Poe2WalkRecordLog.cs",
+      "src/GameServer.Gateway/Program.Poe2Frames.cs",
+      "tests/GameServer.Gateway.Tests/AnswersInBeatPoe2Tests.cs"
+    ],
+    "test": "AnswersInBeatPoe2Tests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-71",
+    "title": "Check every build-bearing file after an accepted stage stamp",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Refusal tracks known data while iterating the stamp and three optional files. DataBuildPoe2Tests.A_file_of_another_build_names_the_folder_and_the_fix names a mismatched file in isolation.",
+    "task": "Create an internally mixed temporary folder with a valid stage, matching first clip, unlabelled second clip and a different numeric build in the last file. Replace that file and run the same check again.",
+    "verify": "The reported refusal names the late conflicting file and its build. Replacing it with a supported value removes the refusal while an absent optional file stays optional.",
+    "files": [
+      "src/GameServer.Core/World/Poe2DataBuild.cs",
+      "tests/GameServer.Core.Tests/DataBuildPoe2Tests.cs"
+    ],
+    "test": "DataBuildPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-72",
+    "title": "Limit alignment to candidate starts when a trace repeats its opening",
+    "priority": "P2",
+    "kind": "Regression",
+    "evidence": "DrawDiff.Align limits starting offsets and replaces the best match only for a strictly longer run. Poe2TraceDiffTests.AlignSkipsTheClientsDrawsBeforeThePortsFirst chooses between unequal prefixes without a search bound.",
+    "task": "Use two equally long runs within the limit, a longer one outside it and a run that starts just inside but ends outside. Include an empty port trace and vary only the search limit.",
+    "verify": "The earliest tied candidate wins, an eligible run can extend past the limit and increasing the limit admits the better start. No eligible start yields null.",
+    "files": [
+      "scripts/re/levelgen/Poe2Trace.cs",
+      "tests/GameServer.Data.Tests/Poe2TraceDiffTests.cs"
+    ],
+    "test": "Poe2TraceDiffTests",
+    "suite": "Data",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-73",
+    "title": "Mark the unalignable remainder of a generation comparison",
+    "priority": "P2",
+    "kind": "Regression",
+    "evidence": "Blocks searches a bounded window for a matching run and can emit an Unresolved tail. Poe2TraceDiffTests.BlocksResyncAfterADrawOnlyOneSideMakes resynchronizes after a one-sided insertion.",
+    "task": "Start after matching preambles with different starting offsets. Change both streams, add tempting short interior matches and put the first complete common run outside the window. Repeat with enough room to reach it.",
+    "verify": "The narrow run yields a single unresolved remainder at the true absolute offsets. The wider run separates the changed block and common suffix without consuming the preambles.",
+    "files": [
+      "scripts/re/levelgen/Poe2Trace.cs",
+      "tests/GameServer.Data.Tests/Poe2TraceDiffTests.cs"
+    ],
+    "test": "Poe2TraceDiffTests",
+    "suite": "Data",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-74",
+    "title": "Locate graph snapshots in a filtered draw stream after alignment",
+    "priority": "P2",
+    "kind": "Regression",
+    "evidence": "Poe2Diff subtracts the aligned start from DrawsBefore, which counts eligible records up to the graph marker. Poe2TraceDiffTests.GraphSnapshotsReadAsText uses one snapshot with no alignment offset.",
+    "task": "Construct a trace with state records and raw draws on both sides of a skipped prefix and snapshots before and after it. Use the linked trace helpers to compute offsets with raw draws on and off.",
+    "verify": "Each reported position equals the number of eligible records before that snapshot minus its selected start. State records never shift the comparison and a pre-start snapshot stays distinguishable from draw zero.",
+    "files": [
+      "scripts/re/levelgen/Poe2Trace.cs",
+      "scripts/re/levelgen/Poe2Diff.cs",
+      "tests/GameServer.Data.Tests/Poe2TraceDiffTests.cs"
+    ],
+    "test": "Poe2TraceDiffTests",
+    "suite": "Data",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-75",
+    "title": "Qualify a draw match when the trace dropped records",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "Parse retains Dropped. Poe2Diff prints the count in the header but uses an unconditional all-draws match line on equal streams. Poe2TraceDiffTests.RecordsKeepTheirLayouts parses a zero-drop trace.",
+    "task": "Factor the comparison verdict into a helper testable by the Data suite. Compare identical surviving draws with and without dropped records and a third case with a definite mismatch.",
+    "verify": "An incomplete capture reports agreement only for retained draws and includes the dropped count. Full equality and a proven divergence remain visibly different outcomes.",
+    "files": [
+      "scripts/re/levelgen/Poe2Trace.cs",
+      "scripts/re/levelgen/Poe2Diff.cs",
+      "tests/GameServer.Data.Tests/Poe2TraceDiffTests.cs"
+    ],
+    "test": "Poe2TraceDiffTests",
+    "suite": "Data",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "CLIENT-76",
+    "title": "Match repeated doodads by orientation before counting angle differences",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "CompareDoodads removes the first matching model and cell before considering its angle. Poe2TraceDiffTests.RecordsKeepTheirLayouts covers trace tile records but does not pair duplicate placed models.",
+    "task": "Extract the multiset comparison into a helper accessible to the Data fixture. Reverse two placements sharing model and cell with different angles. Add a true angle change, a full-turn equivalent and an unmatched copy.",
+    "verify": "Reordering alone affects the sequence diagnostic but leaves the exact-match count intact. Equivalent angles pair once each, and changed or excess placements appear once in their respective counts.",
+    "files": [
+      "scripts/re/levelgen/Poe2Diff.cs",
+      "scripts/re/levelgen/Poe2Trace.cs",
+      "tests/GameServer.Data.Tests/Poe2TraceDiffTests.cs"
+    ],
+    "test": "Poe2TraceDiffTests",
+    "suite": "Data",
+    "needs": [],
+    "done": false,
+    "proof": ""
   }
 ]

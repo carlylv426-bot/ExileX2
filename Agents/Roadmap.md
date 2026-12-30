@@ -736,6 +736,26 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [CLIENT-54](https://ehco.github.io/ExileX2/#CLIENT-54) | P1 | Regression | Follow a listed character through a rename on another connection | — |
 | [CLIENT-55](https://ehco.github.io/ExileX2/#CLIENT-55) | P1 | Regression | Keep request records separate across character creation and deletion | — |
 | [CLIENT-56](https://ehco.github.io/ExileX2/#CLIENT-56) | P2 | Investigation | Reconcile restored bar positions with the editable slot range | — |
+| [CLIENT-57](https://ehco.github.io/ExileX2/#CLIENT-57) | P0 | Implementation | Keep valid format warnings when one stamped version is unreadable | — |
+| [CLIENT-58](https://ehco.github.io/ExileX2/#CLIENT-58) | P0 | Implementation | Detect ambiguous file entries in a stage stamp | — |
+| [CLIENT-59](https://ehco.github.io/ExileX2/#CLIENT-59) | P1 | Implementation | Stop a missing experience row from shifting later level thresholds | — |
+| [CLIENT-60](https://ehco.github.io/ExileX2/#CLIENT-60) | P1 | Implementation | Match the entire seed when reading a tour failure | — |
+| [CLIENT-61](https://ehco.github.io/ExileX2/#CLIENT-61) | P1 | Implementation | Keep a tour retry from inheriting a failure from the previous run | — |
+| [CLIENT-62](https://ehco.github.io/ExileX2/#CLIENT-62) | P1 | Regression | Resume a cancelled capture without counting a timeout | — |
+| [CLIENT-63](https://ehco.github.io/ExileX2/#CLIENT-63) | P1 | Implementation | Validate tour state before declaring a resumed route finished | — |
+| [CLIENT-64](https://ehco.github.io/ExileX2/#CLIENT-64) | P1 | Investigation | Separate an old trace from a new tour miss in the recorded comparison | — |
+| [CLIENT-65](https://ehco.github.io/ExileX2/#CLIENT-65) | P1 | Implementation | Count one tour stop once when two sessions report arrival | — |
+| [CLIENT-66](https://ehco.github.io/ExileX2/#CLIENT-66) | P2 | Regression | Isolate stream offsets when two recorded connections interleave | — |
+| [CLIENT-67](https://ehco.github.io/ExileX2/#CLIENT-67) | P1 | Regression | Redact an unfinished text report when the connection closes | — |
+| [CLIENT-68](https://ehco.github.io/ExileX2/#CLIENT-68) | P2 | Regression | Rank the worst delivery gaps separately in adjacent beat reports | — |
+| [CLIENT-69](https://ehco.github.io/ExileX2/#CLIENT-69) | P1 | Regression | Serialize simultaneous first entries around the idle collection | — |
+| [CLIENT-70](https://ehco.github.io/ExileX2/#CLIENT-70) | P1 | Investigation | Tie queued movement timings to the read that supplied the direction | — |
+| [CLIENT-71](https://ehco.github.io/ExileX2/#CLIENT-71) | P1 | Regression | Check every build-bearing file after an accepted stage stamp | — |
+| [CLIENT-72](https://ehco.github.io/ExileX2/#CLIENT-72) | P2 | Regression | Limit alignment to candidate starts when a trace repeats its opening | — |
+| [CLIENT-73](https://ehco.github.io/ExileX2/#CLIENT-73) | P2 | Regression | Mark the unalignable remainder of a generation comparison | — |
+| [CLIENT-74](https://ehco.github.io/ExileX2/#CLIENT-74) | P2 | Regression | Locate graph snapshots in a filtered draw stream after alignment | — |
+| [CLIENT-75](https://ehco.github.io/ExileX2/#CLIENT-75) | P1 | Implementation | Qualify a draw match when the trace dropped records | — |
+| [CLIENT-76](https://ehco.github.io/ExileX2/#CLIENT-76) | P1 | Implementation | Match repeated doodads by orientation before counting angle differences | — |
 
 ### [Parties & shared areas](https://ehco.github.io/ExileX2/#PARTY)
 

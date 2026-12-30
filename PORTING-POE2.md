@@ -8371,6 +8371,7 @@ flags `0x80`, her id, the monster's cell, her cell, the attack's skill id, the n
 - The monster's cell in an order is **the last one whose middle it has reached**, not the nearest (`Poe2WalkCell`, `Game_POE2_CELL_REACHED`): at the second order after standing it is
   half a cell behind time times speed, 0.48 to 0.56 cells at 10 to 60 cells a second (597 walks). The client's own cell changes in the same way (342,393 readings of monsters,
   194,764 of players). On a slanted way the longer axis decides. A turn sets nothing back: the way goes on from the exact place, its search begins at the cell.
+- Noticing her: at MinAgroRange + 3 cells (1,450 first orders of kinds with 105: 95 % at most 2.7 beyond it, median 1.5 within; `Game_POE2_NOTICE_MARGIN`).
 - Letting go (28 and 29 Dec, 46,592 orders): at the first decision, which come every 0.2 s, with her farther than MaxAgroRange + 3 cells. Of 206 orders beyond the maximum to unhurt ones
   that had been inside it 203 were at most 3 beyond. No delay, and neither how long it chased (0 to 15 s) nor how far it came from its place (0 to 330 cells) counts (168 ends). **A hurt one
   lets go at the same distance**: the 10 orders to such ones are at most 2.4 beyond, and they gave up 2.9 to 36 s after the last wound. The earlier "10 s after it last lost life" was a

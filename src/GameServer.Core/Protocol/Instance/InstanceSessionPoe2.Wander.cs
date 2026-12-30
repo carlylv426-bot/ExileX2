@@ -15,6 +15,10 @@ public sealed partial class InstanceSessionPoe2
     /// <summary>Whether they notice her from MinAgroRange (env <c>Game_POE2_NOTICE_MIN</c>, on unless "0": from MaxAgroRange, as before).</summary>
     public static bool NoticeFromMin { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_NOTICE_MIN") != "0";
 
+    /// <summary>Whether they notice her 3 cells before that range (env <c>Game_POE2_NOTICE_MARGIN</c>, on unless "0": at it). Recorded on the official server (28 and 29 Dec 2026,
+    /// 1.0.1): 1,450 first orders of kinds with 105, 95 % with her at most 2.7 cells beyond it.</summary>
+    public static bool NoticeMargin { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_NOTICE_MARGIN") != "0";
+
     /// <summary>Whether only those walk whose way is long enough and which are not kinds that keep their place (env <c>Game_POE2_WANDER_RECORDED</c>, on unless "0": all,
     /// however short the way). Recorded on the official server, 28 Dec, 1.0.1: of 1,341 such walks none is under 4 cells, and the 20 kinds whose Pathfinding is immobile
     /// began none in 1,098 s, the bloom serpents in the ground none in 746 s (134 of them). The client does not carry out most of those under 3 cells, nor any of a
@@ -40,7 +44,11 @@ public sealed partial class InstanceSessionPoe2
     private double WanderPace(int i) => _wandered.Contains(i) && !_monsterStates[i].Aggro ? WanderSpeed : 1;
 
     /// <summary>From how far the variety notices the player.</summary>
-    internal static int NoticeRange(Poe2Monsters.Variety v) => NoticeFromMin && v.MinAgroRange > 0 ? v.MinAgroRange : v.MaxAgroRange;
+    internal static int NoticeRange(Poe2Monsters.Variety v)
+    {
+        int range = NoticeFromMin && v.MinAgroRange > 0 ? v.MinAgroRange : v.MaxAgroRange;
+        return range > 0 && NoticeMargin ? range + RangeMargin : range;
+    }
 
     private IEnumerable<byte[]> Wander(int i, MonsterState s, (int X, int Y) at, double toPlayer, double now)
     {

@@ -69,6 +69,7 @@ Environment variables of the Gateway. The defaults are the merged code's.
 | `Game_POE2_WANDER_RECORDED` | on | `0` also lets those wander that are immobile or wait in the ground, and ways under 4 cells | a chase by orders |
 | `Game_POE2_ORDER_AGAIN_PHASE` | on | `0`: an order told again early to a monster without a way carries the header of a regular one (phase 0x0a, step 0) instead of the recorded phase 9, step 1 | a chase by orders |
 | `Game_POE2_GIVE_UP` | on | `0`: a monster follows without end instead of letting go at its first decision with her more than 3 cells beyond its MaxAgroRange, also in the default chase by direction moves | a chase by orders |
+| `Game_POE2_NOTICE_MARGIN` | on | `0`: a monster notices her at its MinAgroRange instead of 3 cells before it | a chase by orders |
 | `Game_POE2_RUNS_AT_HER` | on | `0`: the male axe Picts and the werewolf prowlers walk at her and do not run | a chase by orders |
 | `Game_POE2_HURT_GIVES_UP` | on | `0`: a hurt monster follows without end instead of letting go at the same distance as any other | a chase by orders |
 | `Game_POE2_WAITS_AFTER_CHASE` | on | `0`: the time of a monster's own blow counts as a chase that brings it nowhere, so it can stand idle afterwards | a chase by orders |

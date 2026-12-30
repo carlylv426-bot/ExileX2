@@ -382,6 +382,26 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [SKILL-37](https://ehco.github.io/ExileX2/#SKILL-37) | P2 | Implementation | Give Manifest Weapon its attack by weapon type | — |
 | [SKILL-38](https://ehco.github.io/ExileX2/#SKILL-38) | P2 | Implementation | Overgrow plants that enter the player’s Presence | — |
 | [SKILL-39](https://ehco.github.io/ExileX2/#SKILL-39) | P2 | Implementation | Enter Blood Stance from a consumed Parry | — |
+| [SKILL-40](https://ehco.github.io/ExileX2/#SKILL-40) | P1 | Implementation | Stop a running trap at walls skipped by a long tick | — |
+| [SKILL-41](https://ehco.github.io/ExileX2/#SKILL-41) | P1 | Investigation | Track a delayed trap's first proximity check through a rearm | — |
+| [SKILL-42](https://ehco.github.io/ExileX2/#SKILL-42) | P1 | Regression | Resolve a cluster bomb's fuse and an external detonator in one tick | — |
+| [SKILL-43](https://ehco.github.io/ExileX2/#SKILL-43) | P1 | Investigation | Trace Weaver's Trap with only some inner skills ready | — |
+| [SKILL-44](https://ehco.github.io/ExileX2/#SKILL-44) | P1 | Regression | Trim excess traps before triggering them at plan expiry | — |
+| [SKILL-45](https://ehco.github.io/ExileX2/#SKILL-45) | P1 | Investigation | Compare scrap generation across trap detonation routes | — |
+| [SKILL-46](https://ehco.github.io/ExileX2/#SKILL-46) | P1 | Regression | Reset Chain Reaction between two stealth breaks in one fight | — |
+| [SKILL-47](https://ehco.github.io/ExileX2/#SKILL-47) | P1 | Investigation | Reapply Grasp of Darkness to a target already immobilised | — |
+| [SKILL-48](https://ehco.github.io/ExileX2/#SKILL-48) | P1 | Investigation | Resolve a laid trap after its gem slot is reused | — |
+| [SKILL-49](https://ehco.github.io/ExileX2/#SKILL-49) | P1 | Regression | Filter calculated traps by both arming time and detonator coverage | — |
+| [SKILL-50](https://ehco.github.io/ExileX2/#SKILL-50) | P1 | Investigation | Follow an airborne trap when the throwing action is cancelled | — |
+| [SKILL-51](https://ehco.github.io/ExileX2/#SKILL-51) | P1 | Implementation | Check the meta totem body before consuming placement costs | — |
+| [SKILL-52](https://ehco.github.io/ExileX2/#SKILL-52) | P1 | Regression | Rotate past an unaffordable spell on a working totem | — |
+| [SKILL-53](https://ehco.github.io/ExileX2/#SKILL-53) | P1 | Investigation | Compare a standing totem's skill list with live socket edits | — |
+| [SKILL-54](https://ehco.github.io/ExileX2/#SKILL-54) | P1 | Investigation | Trace pending totem attacks when the caster is replaced before contact | — |
+| [SKILL-55](https://ehco.github.io/ExileX2/#SKILL-55) | P1 | Investigation | Trace Cannons Ready when the answering totem cannot pay | — |
+| [SKILL-56](https://ehco.github.io/ExileX2/#SKILL-56) | P1 | Regression | Separate Mortar Cannon placement costs from inner grenade cooldowns | — |
+| [SKILL-57](https://ehco.github.io/ExileX2/#SKILL-57) | P1 | Investigation | Check fallback when the first ready mortar cannot reach a target | — |
+| [SKILL-58](https://ehco.github.io/ExileX2/#SKILL-58) | P1 | Investigation | Track Dark Effigy aggro on nearby enemies with no eligible debuff | — |
+| [SKILL-59](https://ehco.github.io/ExileX2/#SKILL-59) | P1 | Investigation | Observe summon bonuses when Spirit blocks a meta totem | — |
 
 ### [Combat & movement](https://ehco.github.io/ExileX2/#COMBAT)
 

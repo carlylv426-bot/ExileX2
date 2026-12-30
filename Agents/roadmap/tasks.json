@@ -15471,5 +15471,387 @@
     "needs": [],
     "done": false,
     "proof": ""
+  },
+  {
+    "id": "SKILL-40",
+    "title": "Stop a running trap at walls skipped by a long tick",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "RunTraps checks walkability at the rounded destination of a step. When HitSupports is enabled, RequirementSupportsPoe2Tests.Skitterbots_make_a_trap_run_at_an_enemy follows a trap on clear ground.",
+    "task": "Check the swept route of a moving trap. Put a one-cell wall on a synthetic grid between a landed Skitterbot and an enemy with a walkable destination beyond the wall. Compare a long step to short ones and an open path.",
+    "verify": "Neither schedule crosses the wall or detonates on the far target. On clear ground the trap still closes at the configured speed and can trigger.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Traps.cs",
+      "tests/GameServer.Core.Tests/RequirementSupportsPoe2Tests.cs"
+    ],
+    "test": "RequirementSupportsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-41",
+    "title": "Track a delayed trap's first proximity check through a rearm",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "TrapTick distinguishes the first check from subsequent checks for a timed trap. RearmTrap resets Checked. When HitSupports is enabled, RequirementSupportsPoe2Tests.Delayed_Reaction_goes_off_at_once_or_at_its_end moves a target during the initial lifetime.",
+    "task": "Give a synthetic delayed trap one guaranteed rearm. Let its timer fire with no nearby target, bring a monster into range during the delay and compare with entry just after the second arming check.",
+    "verify": "Record both arm times, first eligible checks, bursts and final removal. Show whether the second lifetime uses its own first check and whether the previous deadline can trigger it.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Traps.cs",
+      "tests/GameServer.Core.Tests/RequirementSupportsPoe2Tests.cs"
+    ],
+    "test": "RequirementSupportsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-42",
+    "title": "Resolve a cluster bomb's fuse and an external detonator in one tick",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "DetonateBombs and TrapTick each remove scheduled bombs before bursting them. With the trap data loaded, TrapsPoe2Tests.The_bombs_of_a_cluster_trap_burst_after_their_fuse observes natural fuses.",
+    "task": "Use a synthetic cluster with a fixed spread and aim a detonator at a subset exactly when one covered bomb's fuse expires. Compare a detonation before the minimum age and one just after it.",
+    "verify": "No bomb bursts twice or before eligibility. Account for every bomb by cell and hit source, including uncovered bombs still due on their own timers.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Traps.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.GasClouds.cs",
+      "tests/GameServer.Core.Tests/TrapsPoe2Tests.cs"
+    ],
+    "test": "TrapsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-43",
+    "title": "Trace Weaver's Trap with only some inner skills ready",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "ThrownTraps cycles through ready sockets, builds a ring from the requested count and can retry a socket. WithSocketedCost sums all sockets. With the trap data loaded, TrapsPoe2Tests.Weavers_trap_throws_one_of_each_trap_in_it_and_spends_their_uses starts with both ready.",
+    "task": "In a synthetic two-socket setup, exhaust one inner cooldown and leave multiple uses on the other. Cast the meta skill, then repeat with all sockets cooling down. Compare mana, requested slots and actual thrown cells against the fully ready case.",
+    "verify": "Report each inner debit, the outer cost and the placed skills in order. No exhausted socket may fire. Identify whether an available one fills extra positions or an empty cast still pays.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TrapSkills.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Traps.cs",
+      "tests/GameServer.Core.Tests/TrapsPoe2Tests.cs"
+    ],
+    "test": "TrapsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-44",
+    "title": "Trim excess traps before triggering them at plan expiry",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "SettlePlan removes oldest traps above the restored cap at the start of TrapTick. With the trap data loaded, TrapsPoe2Tests.Contingency_Plan_throws_two_traps_a_use_each_lets_nine_lie_and_hastens_their_cooldown checks recovery and records at expiry with fewer than five traps in its three-use case.",
+    "task": "Fill the expanded capacity with distinct synthetic traps. Keep the oldest near an enemy that first becomes eligible on the expiry tick. Cross the deadline in a single update and try to restart the plan.",
+    "verify": "Only the newest normal allowance survives to trigger. Trimmed traps deal no damage. The cooldown starts at the plan deadline and one normal set of limits is advertised.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TrapSkills.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Traps.cs",
+      "tests/GameServer.Core.Tests/TrapsPoe2Tests.cs"
+    ],
+    "test": "TrapsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-45",
+    "title": "Compare scrap generation across trap detonation routes",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "TrapTick calls LeaveScraps after a proximity trigger. DetonateTraps and PrototypeTick call Detonate directly. When the fixture is ready, OrdnancePoe2Tests.What_goes_off_leaves_a_scrap_by_the_gems_chance measures drop chance by skill.",
+    "task": "Give a synthetic trap guaranteed scrap drops and no chance to rearm. Trigger equivalent fixtures by proximity, manual detonation, a Calculated Traps detonator and a prototype pulse. Count spawned remnants before collection.",
+    "verify": "Show successful detonations, scraps created and collected and ordnance progress per route. Locate any omitted or duplicate reward without assuming which routes should qualify.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Traps.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TrapSkills.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Ordnance.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Hazards.cs",
+      "tests/GameServer.Core.Tests/OrdnancePoe2Tests.cs"
+    ],
+    "test": "OrdnancePoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-46",
+    "title": "Reset Chain Reaction between two stealth breaks in one fight",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "ChainReaction increments a session counter. TrapTick resets it on a new stealth break. When HitSupports is enabled, ChainReactionPoe2Tests.Chain_Reaction_raises_each_trap_that_goes_off_when_Stealth_ends measures a single sequence of three traps.",
+    "task": "Simulate two stealth windows with different trap counts and a normal trigger between them. Break the first by proximity on exit and the second by manual Detonate. Compare each hit with an isolated sequence.",
+    "verify": "The first trap of each window has no previous-trap increment. Later traps count only eligible predecessors in that window and the intervening trigger receives no sequence bonus.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Traps.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TrapSkills.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.StealthNodes.cs",
+      "tests/GameServer.Core.Tests/ChainReactionPoe2Tests.cs"
+    ],
+    "test": "ChainReactionPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-47",
+    "title": "Reapply Grasp of Darkness to a target already immobilised",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Engulf replaces the displayed sequence, resets the extraction count and can retain Held. GraspTick detects transitions into immobilisation. With the trap data loaded, TrapsPoe2Tests.The_grasp_of_darkness_explodes_once_for_a_freeze_and_outlasts_a_pause follows one application through a freeze.",
+    "task": "In a simulated fight, refresh the effect on an engulfed monster during the same freeze after a partial extraction. Let the old timer lapse, thaw it, then immobilise again before the replacement expires.",
+    "verify": "Trace shown sequence IDs, extraction uses and explosions. Separate events caused by refresh from a new immobilisation and verify the first deadline cannot remove the replacement.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Traps.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.ShadowExtraction.cs",
+      "tests/GameServer.Core.Tests/TrapsPoe2Tests.cs"
+    ],
+    "test": "TrapsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-48",
+    "title": "Resolve a laid trap after its gem slot is reused",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Trap stores a skill ID and detonation descriptor. Detonate resolves SecondEffect and TriggeredUse later. With the trap data loaded, TrapsPoe2Tests.The_detonation_is_shown_once_where_the_trap_lies keeps the skill installed.",
+    "task": "Lay a synthetic trap out of range, remove its gem and install a different skill in the same slot before an enemy approaches. Compare an empty slot and an unchanged trap. Include one guaranteed rearm.",
+    "verify": "Report which effect, cost, damage and client record each trigger uses. The new occupant must never be cast or charged on behalf of the old trap. Track any lingering invisible rearm.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Traps.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.GemSlots.cs",
+      "tests/GameServer.Core.Tests/TrapsPoe2Tests.cs"
+    ],
+    "test": "TrapsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-49",
+    "title": "Filter calculated traps by both arming time and detonator coverage",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "DetonatePlannedTraps accepts a coverage callback from attack and spell paths and checks ArmedAt. When HitSupports is enabled, ObjectSupportsPoe2Tests.Calculated_Traps_wait_for_a_detonator triggers one trap with a leap.",
+    "task": "On a synthetic grid, place planned traps inside, outside and exactly at a common coverage edge, plus an unarmed one inside. Use an attack and a spell with equivalent areas on fresh fixtures. Repeat after the late trap arms.",
+    "verify": "Both paths trigger just the armed covered traps once, including the edge. The late trap remains available to the second action and the distant one stays in place.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Traps.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Spells.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.StandingObjects.cs",
+      "tests/GameServer.Core.Tests/ObjectSupportsPoe2Tests.cs"
+    ],
+    "test": "ObjectSupportsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-50",
+    "title": "Follow an airborne trap when the throwing action is cancelled",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "ThrowTrap schedules a cancellable action. Land records a future LandsAt and ArmedAt once the scheduled callback runs. TrapsPoe2Tests.The_throw_and_the_wave_follow_the_clients_numbers compares flight and wave numbers.",
+    "task": "Interrupt a throw before release and again in a separate run after release but before landing. Place another trap at the same aim during flight, then wait for both deadlines.",
+    "verify": "Compare use counts, cells considered occupied, visible landings and triggers against an uninterrupted throw. Identify the cancellation boundary and any trap that acts before landing or survives a cancelled release.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Traps.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TrapSkills.cs",
+      "tests/GameServer.Core.Tests/TrapsPoe2Tests.cs"
+    ],
+    "test": "TrapsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-51",
+    "title": "Check the meta totem body before consuming placement costs",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "The ordinary totem path calls LacksType before spending. ReadyMetaTotem spends mana and charges before PlaceMetaTotem resolves the body. When the fixture is ready, MinionGemChangesPoe2Tests.A_raise_or_totem_without_a_type_costs_nothing covers Shockwave Totem and zombies.",
+    "task": "Extend the existing missing-type guard to the meta path. In a synthetic catalogue, supply a valid socketed spell, a legal weapon and enough mixed charges but omit only the summonable variety. Restore the variety and repeat.",
+    "verify": "The missing body consumes no mana, charges or cooldown and sends no summon. The valid retry creates one totem and pays the configured placement price once.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MinionSkills.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MetaTotems.cs",
+      "tests/GameServer.Core.Tests/MinionGemChangesPoe2Tests.cs"
+    ],
+    "test": "MinionGemChangesPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-52",
+    "title": "Rotate past an unaffordable spell on a working totem",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "MetaTotemTick tries skills from Turn until UseTotemSkill succeeds. When the fixture is ready, MetaTotemsPoe2Tests.Spell_Totem_waits_when_the_player_cannot_pay_its_spell gives the totem one spell and a fixed mana balance.",
+    "task": "Socket two eligible synthetic spells with distinct costs and action records. Start with enough mana only for the second, then refill for both. Include an interval where neither can be paid.",
+    "verify": "The affordable spell fires alone for its own cost. An unfunded interval emits no action and consumes no turn. On refill the sequence resumes at the correct next socket with one action per interval.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MetaTotems.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TotemCosts.cs",
+      "tests/GameServer.Core.Tests/MetaTotemsPoe2Tests.cs"
+    ],
+    "test": "MetaTotemsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-53",
+    "title": "Compare a standing totem's skill list with live socket edits",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "PlaceMetaTotem materializes skills for the body. MetaTotemTick queries TotemSkills again. When the fixture is ready, MetaTotemsPoe2Tests.Spell_Totem_takes_three_charges_and_casts_the_socketed_spell keeps one inner spell throughout.",
+    "task": "Let a simulated totem cast once. Remove the inner spell, leave an idle interval, then insert a different eligible spell. Track the original body and compare against placing a fresh totem with the final sockets.",
+    "verify": "Report any despawn and the skills advertised for each surviving body, action IDs, mana debits and hit types. No action may refer to a removed skill without a matching record.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MetaTotems.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.GemSlots.cs",
+      "tests/GameServer.Core.Tests/MetaTotemsPoe2Tests.cs"
+    ],
+    "test": "MetaTotemsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-54",
+    "title": "Trace pending totem attacks when the caster is replaced before contact",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "The scheduled spell in UseTotemSkill checks the caster at contact. StrikeFor schedules melee hits against the target. When the fixture is ready, MetaTotemsPoe2Tests.Ancestral_Warrior_Totem_takes_three_endurance_charges_and_strikes_every_one_and_a_half_attacks measures the warrior's normal rhythm.",
+    "task": "Set the limit to one in a synthetic encounter. Replace the totem after ActionStarted but before contact. Compare a direct strike and a direct spell on stationary targets, and replace each just after contact as a control.",
+    "verify": "Correlate action sequence, original body ID, mana payments and hit times. Separate already released attacks from callbacks that fire for a missing or replacement caster.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MetaTotems.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Minions.cs",
+      "tests/GameServer.Core.Tests/MetaTotemsPoe2Tests.cs"
+    ],
+    "test": "MetaTotemsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-55",
+    "title": "Trace Cannons Ready when the answering totem cannot pay",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "DecideTotem records AnsweredShot before PayTotemUse. With both world tables loaded, AscendancyRulesPoe2Tests.Cannons_Ready_makes_totems_answer_the_players_shots_and_faster varies the owner's shot times with a functioning totem.",
+    "task": "Simulate one owner shot with mana below the totem's use cost. Refill before firing again, observe an idle interval and then take a second shot. Compare a funded run with the same timing.",
+    "verify": "Trace which shot each response answers, the payment and any hit. Determine whether an unpaid attempt consumes the first opportunity. Never charge twice for one emitted action.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MinionSkills.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TotemCosts.cs",
+      "tests/GameServer.Core.Tests/AscendancyRulesPoe2Tests.cs"
+    ],
+    "test": "AscendancyRulesPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-56",
+    "title": "Separate Mortar Cannon placement costs from inner grenade cooldowns",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "WithSockets sums grenade cooldowns and halves total added mana. BallistaSkill tracks FullAt per shot. When the fixture is ready, SkillsMercenaryPoe2Tests.Mortar_Cannon_takes_its_grenades_cooldown_and_half_their_mana uses one grenade.",
+    "task": "Socket two synthetic grenades with odd mana costs and different use counts. Verify the placement record, exhaust the first grenade, fire the other and span the first recovery boundary.",
+    "verify": "Placement adds half the combined mana rounded down and both cooldowns. Only the fired grenade advances its own recharge and incurs its shot cost. Its sibling stays independently usable.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Ballistas.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TotemCosts.cs",
+      "tests/GameServer.Core.Tests/SkillsMercenaryPoe2Tests.cs"
+    ],
+    "test": "SkillsMercenaryPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-57",
+    "title": "Check fallback when the first ready mortar cannot reach a target",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "DecideBallista picks the first ready skill before testing minimum range and sight. When the fixture is ready, SkillsMercenaryPoe2Tests.Mortar_Cannon_throws_the_socketed_grenade_for_half_its_damage_three_times_as_often uses a single grenade with a reachable enemy.",
+    "task": "Give a simulated cannon two ready grenades with different minimum ranges. Keep an enemy in range only of the second. Reverse socket order, then block the path to all targets.",
+    "verify": "Report selected skill and target, cooldowns, pool costs and launched shots. Show whether socket order alone prevents an otherwise legal shot. No blocked grenade should bill the owner.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Ballistas.cs",
+      "tests/GameServer.Core.Tests/SkillsMercenaryPoe2Tests.cs"
+    ],
+    "test": "SkillsMercenaryPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-58",
+    "title": "Track Dark Effigy aggro on nearby enemies with no eligible debuff",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "DecideTotem requires an eligible target. EffigyFires calls Provoke on each in-range target before counting its projectiles. When the fixture is ready, DarkEffigyPoe2Tests.It_fires_once_for_each_debuff_of_chaos_damage_over_time measures damage by debuff count.",
+    "task": "In a simulated fight, put one debuffed and one unaffected monster within range but outside each other's blast. Fire a volley, transfer the debuff and compare with no eligible enemies. Disable unrelated proximity aggro.",
+    "verify": "Record bolt targets, hit cells and each monster's grudge before and after firing. Identify any monster provoked despite receiving no shot, hit or other stimulus.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.DarkEffigy.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MinionSkills.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Monsters.cs",
+      "tests/GameServer.Core.Tests/DarkEffigyPoe2Tests.cs"
+    ],
+    "test": "DarkEffigyPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-59",
+    "title": "Observe summon bonuses when Spirit blocks a meta totem",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "PlaceMetaTotem sets _totemAt and calls RageFor before testing available Spirit against the number leaving. With preset data loaded, KeystonesPoe2Tests.Ancestral_Bond_doubles_the_totem_limit_for_75_spirit_each measures the Ancestral Bond limit.",
+    "task": "With a synthetic gain-on-summon bonus, attempt a new meta totem just short of the required free Spirit. Compare a replacement at the limit that can reuse the old reservation and a fully funded placement.",
+    "verify": "List surviving bodies, reservation changes, Rage, recent-summon state and messages per attempt. Establish whether a failed placement grants effects belonging to an actual summon.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.MetaTotems.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Keystones.cs",
+      "tests/GameServer.Core.Tests/KeystonesPoe2Tests.cs"
+    ],
+    "test": "KeystonesPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
   }
 ]

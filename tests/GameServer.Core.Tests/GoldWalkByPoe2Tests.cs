@@ -23,6 +23,9 @@ public class GoldWalkByPoe2Tests
         return session;
     }
 
+    // One step to the east: she walks in the next tick.
+    static void Walks(InstanceSessionPoe2 s, double now) => s.Handle(Convert.FromHexString("00630080B400000000"), now);
+
     static List<byte[]> GoldMessages(IEnumerable<byte[]> sent) => [.. sent.Where(m => m[0] == 0x02 && m[1] is 0xfa or 0xdb)];
 
     [Fact]
@@ -32,6 +35,7 @@ public class GoldWalkByPoe2Tests
         uint a = s.LayDown(Poe2Items.Create(Coin, 7), 200, 200), b = s.LayDown(Poe2Items.Create(Coin, 11), 215, 200);
         uint far = s.LayDown(Poe2Items.Create(Coin, 100), 240, 200), scroll = s.LayDown(Poe2Items.Create(Wisdom, 1), 201, 200);
 
+        Walks(s, 0.19);
         var sent = GoldMessages(s.Tick(0.2));
 
         Assert.Equal([InstanceProtocolPoe2.RemoveObject(a), InstanceProtocolPoe2.RemoveObject(b), InstancePassivesPoe2.Gold(23)], sent);
@@ -43,17 +47,47 @@ public class GoldWalkByPoe2Tests
     }
 
     [Fact]
-    public void The_reach_is_the_one_a_clicked_item_is_taken_in()
+    public void The_reach_is_twenty_cells()
     {
         int reach = Enumerable.Range(1, 60).TakeWhile(d =>
         {
             var s = Session();
-            s.LayDown(Poe2Items.Create(Coin, 1), 200 + d, 200);
+            Walks(s, 0.2);
+            var from = s.Walk.Cell(0.2);
+            s.LayDown(Poe2Items.Create(Coin, 1), from.X, from.Y - d);
             s.Tick(0.2);
             return s.Gold == 6;
         }).Count();
-        Assert.True(reach < 60);
-        Assert.InRange(reach, InstanceSessionPoe2.PickupReach, (int)Poe2ClientReach.InteractionMaximum(InstanceSessionPoe2.ItemObjectSize, InstanceSessionPoe2.PickupReach) + 6);
+        Assert.Equal(20, reach);
+    }
+
+    // Recorded on the official server: heaps within 10 cells of a standing player stayed for up to 3.4 s and went with the first step.
+    [Fact]
+    public void Who_stands_takes_none_until_the_first_step()
+    {
+        var s = Session();
+        s.LayDown(Poe2Items.Create(Coin, 1), 202, 200);
+        for (double t = 0.2; t < 3.6; t += 0.0333) s.Tick(t);
+        Assert.Equal(5u, s.Gold);
+        Walks(s, 3.6);
+        s.Tick(3.6333);
+        Assert.Equal(6u, s.Gold);
+    }
+
+    // A roll is no walk, but it moves her.
+    [Fact]
+    public void A_roll_takes_it()
+    {
+        var s = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 58, Skills: Poe2StartingSkills.For(Poe2Classes.Of(GameServer.Core.Accounts.CharacterClass.Ranger))),
+            gold: 5, itemTypes: new Dictionary<string, Poe2Items.ItemType> { [Coin.Id] = Coin });
+        s.Handle(Convert.FromHexString("009A003533F5D53A64F181"), 0);
+        s.Tick(0.1);
+        s.LayDown(Poe2Items.Create(Coin, 1), 204, 200);
+        s.Tick(0.2);
+        Assert.Equal(5u, s.Gold);
+        s.Handle(Convert.FromHexString("01A50000000103040000FF" + "0000000A00000000"), 0.3);
+        for (double t = 0.31; t < 0.7; t += 0.0333) s.Tick(t);
+        Assert.Equal(6u, s.Gold);
     }
 
     [Fact]
@@ -61,6 +95,7 @@ public class GoldWalkByPoe2Tests
     {
         var s = Session((x, _) => x != 205);
         s.LayDown(Poe2Items.Create(Coin, 1), 210, 200);
+        Walks(s, 0.19);
         s.Tick(0.2);
         Assert.Equal(5u, s.Gold);
     }
@@ -70,6 +105,7 @@ public class GoldWalkByPoe2Tests
     {
         var s = Session(life: 0);
         s.LayDown(Poe2Items.Create(Coin, 1), 200, 200);
+        Walks(s, 0.19);
         s.Tick(0.2);
         Assert.Equal(5u, s.Gold);
         Assert.Single(s.GroundItems);
@@ -98,6 +134,7 @@ public class GoldWalkByPoe2Tests
     {
         var s = Session();
         uint id = s.LayDown(Poe2Items.Create(Coin, 1), 200, 200);
+        Walks(s, 0.19);
         s.Tick(0.2);
         s.Handle(Convert.FromHexString($"01A5002000C2660400FF08{id:X8}000000C8000000C8"), 0.3);
         Assert.Empty(GoldMessages(s.Tick(0.4)));

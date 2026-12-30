@@ -5,8 +5,8 @@ findings on 1.0 from before the move.
 
 ## What this branch includes
 
-- The corrected [0.5.5 release commit](https://github.com/Ehco/ExileX2/commit/d89dac53bb497819fa11606cd73f6fd51a1a772b), including the inventory and stash fixes and [@fdarkam's early port](https://github.com/Ehco/ExileX2/pull/1).
-- [@sealils](https://github.com/sealils/LocalExile2/tree/49d4914c4825b6070fb9654db6052d138ce8591e) contributed PR #5 and the following 224 commits covering simulation, bosses, combat, areas and progression. The merge retains that history.
+- The corrected [0.5.5 release commit](https://github.com/TheEvilLarry/ExileX2/commit/d89dac53bb497819fa11606cd73f6fd51a1a772b), including the inventory and stash fixes and [@fdarkam's early port](https://github.com/TheEvilLarry/ExileX2/pull/1).
+- [@TheEvilLarry](https://github.com/TheEvilLarry) contributed PR #5 and the following 224 commits covering simulation, bosses, combat, areas and progression. The merge retains that history.
 - [@overabstractor](https://github.com/overabstractor/LocalExile2/tree/c70a7e49c576598fd641d34f2182122f5e1f7e7f) contributed the 1.0 message mappings, layouts, stat changes, terrain variant and data tools used here. Their fork covers Steam builds 27347227 and 27353744. This branch leaves out viewer integration, automatic pickup, automatic ground cleanup and the client preparation package.
 
 Both servers run PoE2 only. Leave `Game_CLIENT` unset or set it to `poe2`.
@@ -36,7 +36,7 @@ client) are no beats; counting them from the log's lines makes the beat look les
 
 ## Renly and moving attacks
 
-This release adapts [osmnbtrclk’s PR #8](https://github.com/Ehco/ExileX2/pull/8) to the Echo build.
+This release adapts [osmnbtrclk’s PR #8](https://github.com/TheEvilLarry/ExileX2/pull/8) to the Echo build.
 
 - After the Miller quest, choose Renly's reward and place it in an empty backpack cell. The 1.0 client
   uses the same message for reward picks and vendor purchases. The server assigns fresh item IDs across

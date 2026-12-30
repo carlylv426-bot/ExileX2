@@ -9,7 +9,7 @@ import sys
 from typing import NamedTuple
 
 
-REPO = "Ehco/ExileX2"
+REPO = "TheEvilLarry/ExileX2"
 API = "repos/" + REPO
 WEB = "https://github.com/" + REPO
 BOARD = "https://ehco.github.io/ExileX2/#"

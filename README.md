@@ -2,7 +2,7 @@
 
 A local C# server for **Path of Exile 2**, built with .NET 10. Everybody works on client **1.0.1, Steam build 27643583**, until the maintainers announce a move ([exact build](Agents/ClientBuild.md)). Start in Clearfell Encampment for testing, or opt into the Riverbank introduction and the Bloated Miller fight. The campaign and endgame are still in development.
 
-[Latest source release](https://github.com/Ehco/ExileX2/releases/latest) · [Feature tracker](https://ehco.github.io/ExileX2/) · [Build guide](Agents/GettingStarted.md) · [PoE2 data setup](Agents/docs/poe2-1.0.md#generate-a-private-trial-dataset)
+[Latest source release](https://github.com/TheEvilLarry/ExileX2/releases/latest) · [Feature tracker](https://ehco.github.io/ExileX2/) · [Build guide](Agents/GettingStarted.md) · [PoE2 data setup](Agents/docs/poe2-1.0.md#generate-a-private-trial-dataset)
 
 ## What you can test
 
@@ -65,7 +65,7 @@ python -B scripts/dev/poe2_work.py next
 
 Thanks to [@keepprogress](https://github.com/keepprogress) for testing weapon quality and fixing stair travel, and [@liberodark](https://github.com/liberodark) for the PoE2 1.0.1 and gamepad work in v1.0.6.
 
-Thanks to [@keepprogress](https://github.com/keepprogress), [@hoecakes](https://github.com/hoecakes) and [@Huey10086](https://github.com/Huey10086) for the v1.0.5 contributions, and [@mingyue8621](https://github.com/mingyue8621) for the [Riverbank start and click-to-move](https://github.com/Ehco/ExileX2/pull/10).
+Thanks to [@keepprogress](https://github.com/keepprogress), [@hoecakes](https://github.com/hoecakes) and [@Huey10086](https://github.com/Huey10086) for the v1.0.5 contributions, and [@mingyue8621](https://github.com/mingyue8621) for the [Riverbank start and click-to-move](https://github.com/TheEvilLarry/ExileX2/pull/10).
 
 <details>
 <summary>Project origins and earlier contributions</summary>
@@ -74,16 +74,16 @@ ExileX2 builds on the work of the [LocalExile contributors](https://github.com/L
 
 - [@fdarkam](https://github.com/fdarkam) brought the PoE2 port from login and character creation through
   Clearfell gameplay on 0.5.5e and 0.5.5f, including combat, area travel and progression
-  ([PR #1](https://github.com/Ehco/ExileX2/pull/1), waves 3–36).
-- [@sealils](https://github.com/sealils) (Catwarezz) contributed work on movement, skill bar saves, minion gems,
+  ([PR #1](https://github.com/TheEvilLarry/ExileX2/pull/1), waves 3–36).
+- [@TheEvilLarry](https://github.com/TheEvilLarry) (Catwarezz) contributed work on movement, skill bar saves, minion gems,
   level generation, combat, items and stash support for Steam build 26744644 in
-  [PR #5](https://github.com/Ehco/ExileX2/pull/5). This branch also incorporates
-  [their later work](https://github.com/sealils/LocalExile2/commit/49d4914c4825b6070fb9654db6052d138ce8591e)
+  [PR #5](https://github.com/TheEvilLarry/ExileX2/pull/5). This branch also incorporates
+  their later work (commit 49d4914c4 of their former repository)
   on later acts, endgame, monster behavior, skills and server timing.
 - [@overabstractor](https://github.com/overabstractor) mapped the 1.0 login and instance messages, inventory layouts,
   stat IDs and table changes. The 1.0 server and staged data tools adapt
   [their work](https://github.com/overabstractor/LocalExile2/tree/c70a7e49c576598fd641d34f2182122f5e1f7e7f).
-- [@osmnbtrclk](https://github.com/osmnbtrclk) contributed the 1.0 reward message, moving attacks, stance and levelgen build fixes in [PR #8](https://github.com/Ehco/ExileX2/pull/8).
+- [@osmnbtrclk](https://github.com/osmnbtrclk) contributed the 1.0 reward message, moving attacks, stance and levelgen build fixes in [PR #8](https://github.com/TheEvilLarry/ExileX2/pull/8).
 
 </details>
 

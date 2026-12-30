@@ -10,8 +10,8 @@ import poe2_work
 
 
 SHA = "a" * 40
-API = "repos/Ehco/ExileX2"
-WEB = "https://github.com/Ehco/ExileX2"
+API = "repos/TheEvilLarry/ExileX2"
+WEB = "https://github.com/TheEvilLarry/ExileX2"
 
 
 def row(ident, priority="P0", kind="Implementation", done=False, suite="Core", needs=()):

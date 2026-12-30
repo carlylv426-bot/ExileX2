@@ -1,7 +1,7 @@
 # Third-party notices
 
 This source tree includes the [LocalExile license](LICENSE). The PoE2 server incorporates
-[@sealils's work](https://github.com/sealils/LocalExile2/tree/49d4914c4825b6070fb9654db6052d138ce8591e)
+[@TheEvilLarry](https://github.com/TheEvilLarry)'s work (commit 49d4914c4 of their former repository)
 and adapts the 1.0 protocol, schema and data tools from
 [@overabstractor's fork](https://github.com/overabstractor/LocalExile2/tree/c70a7e49c576598fd641d34f2182122f5e1f7e7f).
 The following components are used when building, running or generating local data.

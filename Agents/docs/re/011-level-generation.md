@@ -526,7 +526,7 @@ and G3_1 seed 1 agree in every draw of the generator and in the tile hash):
 
 New in this build, the placer also clears the height of the vertices inside the spot (`0x1423ff8e0`).
 
-For implementation history of the shared terrain algorithms, consult the [archived generator notes](https://github.com/Ehco/ExileX2/blob/965c2b49796275cbb06e1e192415cb5a9aea9ae3/Agents/docs/re/011-level-generation.md). The active generator reads PoE2 files only.
+For implementation history of the shared terrain algorithms, consult the [archived generator notes](https://github.com/TheEvilLarry/ExileX2/blob/965c2b49796275cbb06e1e192415cb5a9aea9ae3/Agents/docs/re/011-level-generation.md). The active generator reads PoE2 files only.
 
 `poe2 which <area> <seed> <tile hash>` generates the area with each of its topologies in each orientation and says which
 gives the client's hash. With none, the layout itself is generated differently, whatever the world map chose. Then a

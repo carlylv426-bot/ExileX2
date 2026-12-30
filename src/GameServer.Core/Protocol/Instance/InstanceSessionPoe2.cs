@@ -1515,6 +1515,7 @@ public sealed partial class InstanceSessionPoe2
         sent.AddRange(SummonTick(now));         // a summoned ally out of its portal
         sent.AddRange(ExpeditionTick(now));     // Plunder's Point's explosives going off
         sent.AddRange(FarrowTick(now));         // the scene of the Deserted Post
+        sent.AddRange(LeftBehindTick(now));     // a one-time item left lying in an instance that is over
         sent.AddRange(UseDropTick(now));        // the Water Goddess' Essence, once she has burned
         sent.AddRange(BeastEndTick(now));
         sent.AddRange(StandUpTick(now));

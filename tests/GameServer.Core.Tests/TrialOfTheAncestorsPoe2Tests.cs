@@ -107,6 +107,15 @@ public class TrialOfTheAncestorsPoe2Tests
         var passed = Arena(20, "G4_4_2_TawhoasTrialStarted", "G4_4_2_TawhoasTrialCompleted");
         passed.Tick(1);
         Assert.Empty(Awake(passed));
+        // Its coin was left lying when the instance ended: no test gives a second one, so it lies there again, and only once.
+        passed.Tick(2);
+        Assert.Single(passed.GroundItems.Values, g => g.Item.TypeHash == Types[Coin].Hash);
+        foreach (string had in new[] { "BlankTattoo1Held", "BlankTattoo1Given" })
+        {
+            var done = Arena(20, "G4_4_2_TawhoasTrialStarted", "G4_4_2_TawhoasTrialCompleted", had);
+            done.Tick(1);
+            Assert.Empty(done.GroundItems);
+        }
         Assert.Equal((2, 1), (passed.ServerObjects[1].State("visuals"), passed.ServerObjects[1].State("becomenpc")));
     }
 

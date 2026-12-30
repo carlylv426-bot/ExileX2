@@ -61,9 +61,19 @@ public sealed class Poe2MonsterSkills
     /// data", released effects): the server places the MiscAnimated <paramref name="Misc"/> (.ao <paramref name="Ao"/>) at
     /// the target, its default clip detonates at <paramref name="ContactMs"/> (its `contact`) and ends at
     /// <paramref name="LengthMs"/>; <paramref name="ArtRadius"/> is MiscAnimated column 4, the radius in world units the
-    /// art is drawn for. The Vile Hag's UrchinCollectorDelayedBlast: HagDelayedBlast, contact 1470 of 2670 ms, 300.
+    /// art is drawn for, by which the server sizes it (<see cref="Scale"/>). The Vile Hag's UrchinCollectorDelayedBlast: HagDelayedBlast,
+    /// contact 1470 of 2670 ms, 300.
     /// </summary>
-    public sealed record ReleasedData(string Misc, string Ao, int ContactMs, int LengthMs, int ArtRadius);
+    public sealed record ReleasedData(string Misc, string Ao, int ContactMs, int LengthMs, int ArtRadius)
+    {
+        /// <summary>The size the art is created with for an area of this radius (cells): the official server's 0.543478 for the Hag's blast is
+        /// 15 cells of its 300 units, and the 1.358696 of her revive's wave (HagReviveAreaOfEffect, 400) is 50.</summary>
+        public float Scale(double cells) => ArtRadius > 0 ? (float)(cells * InstanceSessionPoe2.UnitsPerCell / ArtRadius) : 1;
+    }
+
+    /// <summary>The radius of a delayed blast without a radius stat (cells), from the size the official server gives the Vile Hag's
+    /// (<see cref="ReleasedData.Scale"/>; five blasts on 2026-12-29). Neither her skill's stats nor the client's class (0x143714498) name it.</summary>
+    public const double DelayedBlastCells = 15;
 
     /// <summary>A further stat set of a minion's skill: its damage multiplier (1/10000 more) and its own stats.</summary>
     public sealed record FurtherSet(string Id, int Multiplier, Dictionary<string, int> Stats);
@@ -679,11 +689,9 @@ public sealed class Poe2MonsterSkills
             ? (ownParts ? new[] { source, s }.Concat(parts) : [s]).Select(x => x.GeometryShape).FirstOrDefault(x => x is not null) : null;
         if (geometry is { ReachCells: > 0 } reachOf)
             radius = reachOf.ReachCells * (v.ModelSizeMultiplier > 0 && reachOf.Data.SizeScales ? v.ModelSizeMultiplier / 100.0 : 1);
-        // A released effect without a radius stat of its own: the radius its art is drawn for (MiscAnimated column 4, world
-        // units; the Hag's 300, 27.6 cells), not DefaultAreaUnits. The real server's radius is not in the data.
         var released = s.Released ?? parts.Select(p => p.Released).FirstOrDefault(r => r is not null);
-        if (released is { ArtRadius: > 0 } art && source.Stat("active_skill_base_area_of_effect_radius", s.Stat("active_skill_base_area_of_effect_radius")) == 0)
-            radius = art.ArtRadius / InstanceSessionPoe2.UnitsPerCell;
+        if (released is not null && source.Stat("active_skill_base_area_of_effect_radius", s.Stat("active_skill_base_area_of_effect_radius")) == 0)
+            radius = DelayedBlastCells;
         MonsterMoveKind kind;
         double min = 0, max;
         bool fromReach = false;

@@ -264,10 +264,11 @@ dotnet build scripts/re/poe2/steamdump/SteamDump.csproj -c Release
 dotnet build scripts/re/levelgen/LevelGen.csproj -c Release
 npm ci --prefix Tools/ooz --ignore-scripts --no-audit --no-fund
 python -B scripts/re/poe2/install_data.py --check
-python -B scripts/re/poe2/install_data.py --stage artifacts/poe2-trial --later-acts --endgame --client-tables
+python -B scripts/re/poe2/install_data.py --stage artifacts/poe2-trial --later-acts --endgame --client-tables --late-bosses
+python -B scripts/re/poe2/install_data.py --verify artifacts/poe2-trial
 ```
 
-The Clearfell route alone does without the last three options. The other private Gateway tests need `--later-acts` and
+`--verify` compares the finished stage with the installation and writes nothing. The Clearfell route alone does without the last four options. The other private Gateway tests need `--later-acts` and
 `--client-tables`, and `ObjectLayoutsPoe2Tests` also `--endgame`, for the maps' monsters.
 
 The generator reads this client only and stops on another one. The Gateway and the test suites refuse data that name another build, or none
@@ -294,7 +295,19 @@ something in play is then missing or wrong. The Gateway names those files and wh
 [gateway]   player-clips.json: arrows start one cell too far out
 ```
 
-Generate a new stage as above and copy its `data/` over yours. The numbers behind it stand in
+Generate a new stage as above, keep a copy of your `data/`, and copy the stage's `data/` over it. **Never replace the folder:** the stage does not write everything
+that is in it. Lost would be `poe2/uniques.json` (no unique item is known then), the login keys, the instance secret, account files, and the shop's two files if the client has no
+shop catalogue cached.
+
+```powershell
+Copy-Item data data-before -Recurse
+robocopy artifacts/poe2-trial/data data /E    # adds and overwrites, deletes nothing; exit codes below 8 are success
+```
+
+Without an older `data/`, make `uniques.json` afterwards with `python -B scripts/re/poe2/uniques.py`, which loads one page for each unique from poe2db.tw
+([more about it](#generate-the-echo-catalogue)).
+
+The numbers behind it stand in
 [data-formats.json](../../src/GameServer.Gateway/data-formats.json): the stage writes them into `stage.json`, and the Gateway has the same
 list built in. A file that is not listed has 1, as have all files of a stage from before the numbers. A change to what a
 generator writes raises the number of its file, and of every file made from that one, and says what goes wrong in play with the

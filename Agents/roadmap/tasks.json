@@ -8088,8 +8088,8 @@
     "test": "Poe2LevelTests",
     "suite": "Data",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Traced Clearfell Conquerors bridge rooms (bridge_wide_conquerors.arm, bridge_mid_conquerors.arm, bridge_slash_conquerors.arm in variant 57 league_felling_*.tgr), all 8 room-line object types (CourtGuardsClearfell, PrisonerCart, PrisonerCartDoor, VarekTutorial, ClearfellEncounterController, G1_2EncounterMinimapIcon, ConquerorsBlocker, ConquerorZombieCorpse) plus Prisoner.ot, VarekTutorial NPCTalk rows 2376-2378 and ConquerorsVarekRescued completion state in poe2-npcs.md and poe2-tile-objects.md; verified on generated G1_2 seeds 1 and 2 in Poe2LevelTests."
   },
   {
     "id": "LEAGUE-05",

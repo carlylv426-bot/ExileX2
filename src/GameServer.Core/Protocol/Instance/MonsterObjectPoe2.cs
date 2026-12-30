@@ -421,6 +421,9 @@ public sealed record Poe2Monster(string VarietyId, ushort Row, byte Level, Monst
     /// InstanceSessionPoe2.Emerge.cs); null for neither.</summary>
     public World.Poe2MonsterEmerge.Entry? Emerge { get; init; }
 
+    /// <summary>What its type says of its body (<see cref="World.Poe2MonsterBodies"/>); null: it has one as long as it lives.</summary>
+    public World.Poe2MonsterBodies.Entry? Body { get; init; }
+
     /// <summary>Its skill set and AI hints (wave 96, InstanceSessionPoe2.MonsterSkills.cs); null: the generic AI.</summary>
     public World.MonsterKit? Kit { get; init; }
 

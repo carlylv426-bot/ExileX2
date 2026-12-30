@@ -66,7 +66,7 @@ public sealed partial class InstanceSessionPoe2
         int size = MonsterBody(i).Size;
         if (!LeavesHerAlone && ShovesPlayer(i, now) && Walk.Peek(now).Cell is var she && Poe2Bodies.Blocks(cell, size, new(she.X, she.Y, Poe2ClientReach.Player.Size))) return true;
         for (int j = 0; j < _monsters.Count; j++)
-            if (j != i && _monsterLife[j] > 0 && !WaitingToEmerge(j) && _monsterStates[j].HasBody(now) && Shoves(i, _monsters[j].Variety?.Pushiness ?? 0)
+            if (j != i && _monsterLife[j] > 0 && !WaitingToEmerge(j) && _monsterStates[j].HasBody(now) && HasBodyByStates(j) && Shoves(i, _monsters[j].Variety?.Pushiness ?? 0)
                 && _monsterStates[j].Walk.StandsOn(now) is var c && Poe2Bodies.Blocks(cell, size, new(c.X, c.Y, MonsterBody(j).Size))) return true;
         return false;
     }

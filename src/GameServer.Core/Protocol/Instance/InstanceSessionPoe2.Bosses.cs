@@ -193,6 +193,7 @@ public sealed partial class InstanceSessionPoe2
     {
         _bosses.Clear();
         _addObjects.Clear();
+        _stateBodies.Clear();
         if (BossTable.Count == 0 && _bossOverrides.Count == 0) return;
         for (int i = 0; i < _monsters.Count; i++)
         {
@@ -1769,6 +1770,7 @@ public sealed partial class InstanceSessionPoe2
         ForgetStance(k);
         _usedCorpses.Remove(k);
         _monsterGone.Remove(k);
+        BeginsAnew(k);
         var o = CurrentObject(k) with { GridX = cell.X, GridY = cell.Y };
         if (_bosses.TryGetValue(k, out var own)) { own.Object = o; own.Initial = o; own.Spawn = cell; }
         else if (ScriptFor(_monsters[k].VarietyId) is { } script)
@@ -1782,6 +1784,7 @@ public sealed partial class InstanceSessionPoe2
         s.Walk.Place(cell, now);
         (s.Aggro, s.NextDecision, s.FreeAt) = (true, now + DecisionSeconds, now);
         foreach (var m in FreePrisoner(k, cell, o) ?? WokenObject(k, acting is null ? o : o with { Acting = acting })) yield return m;
+        FadeIn(k, now);
         if (!emerge) yield break;
         // An obelisk's soldier stands hidden for a moment first (recorded, 1.0.1: 0.29 to 0.31 s, the Rust King's own rise at once).
         if (_monsters[k].ObeliskSoldier is not null && EmergeClips)

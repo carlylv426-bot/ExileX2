@@ -56,7 +56,7 @@ public sealed partial class InstanceSessionPoe2
     private readonly HashSet<int> _waitsWithoutBody = [];
 
     // Whether the j-th monster stands in the way at `t`: a living one, or one that waits to emerge.
-    private bool InTheWay(int j, double t) => !_dormant[j] && _monsterStates[j].HasBody(t)
+    private bool InTheWay(int j, double t) => !_dormant[j] && _monsterStates[j].HasBody(t) && HasBodyByStates(j)
         && (WaitingToEmerge(j) ? HiddenBodies && !_waitsWithoutBody.Contains(j) : _monsterLife[j] > 0);
 
     // On entering the world, after the bosses are known: every emerge monster that is not a boss or a boss's kept-back

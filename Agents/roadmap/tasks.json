@@ -9804,8 +9804,8 @@
     "test": "Poe2InventorySavesTestsOverlap",
     "suite": "Gateway",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "PoE2 1.0.1 · Poe2InventorySavesTestsOverlap.OpenVisit_recovers_only_the_confirmed_prefix_of_queued_merchant_receipts passed in the offline Gateway suite: reopening on a deserialized copy of the middle snapshot (including nested mods, craft and socketed jewel data) credits only the first two batches in order (including both sales in the middle batch), leaves the third absent after late replies and a subsequent visit, and confirms nothing when only the final backpack matches with a different stash."
   },
   {
     "id": "TRADE-41",

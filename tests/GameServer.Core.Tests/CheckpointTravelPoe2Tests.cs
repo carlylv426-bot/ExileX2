@@ -202,7 +202,7 @@ public class CheckpointTravelPoe2Tests
 
         // Beside it, on the side the player came from (toward (200, 200)), 6 cells off, where its body lets him stand; then named current.
         Assert.Equal([InstanceMovementPoe2.Teleport(InstanceSessionPoe2.DefaultPlayerId, 594, 598),
-            InstanceCheckpointsPoe2.CurrentCheckpoint(0x1002)], sent);
+            InstanceCheckpointsPoe2.CurrentCheckpoint(0x1002)], MoveProtectionPoe2Tests.Without(sent));
         Assert.Equal((594, 598), session.Walk.Cell(1));
         Assert.Equal(1, session.LastCheckpoint);
         Assert.Equal([0, 1], saved.Checkpoints);
@@ -247,7 +247,7 @@ public class CheckpointTravelPoe2Tests
         var to = session.Walk.Cell(0.8);
         Assert.Equal([InstanceMovementPoe2.DirectionMoveEcho(InstanceSessionPoe2.DefaultPlayerId, 0, 0, from.X, from.Y),
             InstanceMovementPoe2.Teleport(InstanceSessionPoe2.DefaultPlayerId, to.X, to.Y),
-            InstanceCheckpointsPoe2.CurrentCheckpoint(0x1002)], sent);
+            InstanceCheckpointsPoe2.CurrentCheckpoint(0x1002)], MoveProtectionPoe2Tests.Without(sent));
         Assert.False(session.Walk.Walking);
     }
 
@@ -259,7 +259,7 @@ public class CheckpointTravelPoe2Tests
 
         var sent = session.Handle(Pick(0), 1);
 
-        Assert.Equal([InstanceMovementPoe2.Teleport(InstanceSessionPoe2.DefaultPlayerId, 597, 597)], sent);
+        Assert.Equal([InstanceMovementPoe2.Teleport(InstanceSessionPoe2.DefaultPlayerId, 597, 597)], MoveProtectionPoe2Tests.Without(sent));
         Assert.Equal(0, session.LastCheckpoint);               // the client's current checkpoint stays ...
         Assert.True(session.WaypointReachedLast);              // ... but a respawn comes back here (KeywordPopups row 259)
 
@@ -325,6 +325,7 @@ public class CheckpointTravelPoe2Tests
         var session = Session(new Saved(), activated: [1, 0], monsters: [Killer(603, 600)],
             objects: [Checkpoint(205, 200), Checkpoint(600, 600)]);
         Assert.Contains(session.Handle(Pick(2), 0), m => Is(m, InstanceMovementPoe2.TeleportId));
+        MoveProtectionPoe2Tests.Acts(session);
         for (int i = 0; i <= 40 && session.PlayerLife > 0; i++) session.Tick(i * 0.25);
         Assert.Equal(0, session.PlayerLife);
 
@@ -491,6 +492,7 @@ public class CheckpointTravelPoe2Tests
 
     static void Die(InstanceSessionPoe2 session, double from)
     {
+        MoveProtectionPoe2Tests.Acts(session);
         for (int i = 0; i <= 40 && session.PlayerLife > 0; i++) session.Tick(from + i * 0.25);
         Assert.Equal(0, session.PlayerLife);
     }
@@ -628,7 +630,7 @@ public class CheckpointTravelPoe2Tests
         // He stood already, so no stop (0x64) goes before the new cell.
         var from = Assert.Single(session.InAreaTaken).From;
         Assert.InRange(from.X, 205, 215);
-        Assert.Equal([InstanceMovementPoe2.Teleport(InstanceSessionPoe2.DefaultPlayerId, 400, 400)], sent);
+        Assert.Equal([InstanceMovementPoe2.Teleport(InstanceSessionPoe2.DefaultPlayerId, 400, 400)], MoveProtectionPoe2Tests.Without(sent));
         Assert.Null(session.LeavingTo);
         Assert.Equal((400, 400), session.Walk.Cell(2.5));
         Assert.Empty(session.Tick(3));                         // not taken back while on them

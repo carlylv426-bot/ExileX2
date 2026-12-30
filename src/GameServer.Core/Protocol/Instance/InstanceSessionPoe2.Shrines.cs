@@ -52,6 +52,7 @@ public sealed partial class InstanceSessionPoe2
         ? ShrineEffectsAre([.. _shrineEffects.Where(s => HasBuff(PlayerId, s.Buff, now))], now) : [];
 
     // "You cannot be Damaged" (the Divine Shrine).
+    // Nor is she after a move inside the area, until she acts (.MoveProtection.cs).
     // Nor is she while a boss takes the fight to another arena (.SecondArena.cs: ours, no file says so).
-    internal bool CannotBeDamaged => observationTime < _unharmedUntil || S(PassiveStatBag(), "base_cannot_be_damaged") > 0;
+    internal bool CannotBeDamaged => observationTime < _unharmedUntil || ProtectedByMove || S(PassiveStatBag(), "base_cannot_be_damaged") > 0;
 }

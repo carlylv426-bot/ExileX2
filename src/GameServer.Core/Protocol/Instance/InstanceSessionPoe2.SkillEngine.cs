@@ -951,7 +951,8 @@ public sealed partial class InstanceSessionPoe2
     /// bookkeeping).</summary>
     public IReadOnlyList<(uint Object, ushort Instance)> BuffInstancesShown
     {
-        get { lock (_lock) return [.. _buffs.Where(b => b.Value.Sent).Select(b => (b.Key.Object, b.Value.Instance)), .. _movedShown.Values.Select(b => (PlayerId, b.Instance))]; }
+        get { lock (_lock) return [.. _buffs.Where(b => b.Value.Sent).Select(b => (b.Key.Object, b.Value.Instance)), .. _movedShown.Values.Select(b => (PlayerId, b.Instance)),
+            .. _graceBuff is { } grace ? new[] { (PlayerId, grace) } : []]; }
     }
 
     /// <summary>Whether the object has the buff (the server's record) at <paramref name="now"/>.</summary>

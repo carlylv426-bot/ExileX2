@@ -159,7 +159,9 @@ public sealed partial class InstanceSessionPoe2
 
     private void NoteFirstAct(ReadOnlySpan<byte> message)
     {
-        if (!_firstAct) _firstAct = InstanceMovementPoe2.ReadDirectionMove(message, out _) is { IsStop: false } || InstanceSkillsPoe2.ReadUseSkill(message, out _) is not null;
+        if (_firstAct && !ProtectedByMove) return;
+        bool act = InstanceMovementPoe2.ReadDirectionMove(message, out _) is { IsStop: false } || InstanceSkillsPoe2.ReadUseSkill(message, out _) is not null;
+        (_firstAct, _actedInGrace) = (_firstAct || act, _actedInGrace || act);
     }
 
     private double ArrivalRest => WaitForClient ? 0 : ArrivalSeconds;      // (HoldMonsters holds them)

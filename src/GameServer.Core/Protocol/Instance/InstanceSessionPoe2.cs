@@ -1520,6 +1520,7 @@ public sealed partial class InstanceSessionPoe2
         sent.AddRange(ArrivalTick(now));
         sent.AddRange(DelayedRefreshTick(now));
         sent.AddRange(DelayedFlagTick(now));    // the flags a dialogue script sets after a Delay
+        sent.AddRange(MoveProtectionTick());    // her first act after a move inside the area
         sent.AddRange(WayTakenTick());          // the flags of a way taken within the area (the time portal)
         if (PortalLiftTick(now) is { } rides) sent.AddRange(rides);
         sent.AddRange(LiftTick(now));           // an in-area lift (InstanceSessionPoe2.Lifts.cs)

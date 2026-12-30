@@ -195,7 +195,7 @@ public class ExitClickPoe2Tests
         Assert.Null(s.LeavingTo);
 
         s.Handle(Click(0x1002, 400, 400), 6);
-        Assert.Equal([InstanceMovementPoe2.Teleport(s.PlayerId, At.X, At.Y)], s.Tick(6.01));
+        Assert.Equal([InstanceMovementPoe2.Teleport(s.PlayerId, At.X, At.Y)], MoveProtectionPoe2Tests.Without(s.Tick(6.01)));
     }
 
     // The checkpoint closes the cells round it on the player's own map only.

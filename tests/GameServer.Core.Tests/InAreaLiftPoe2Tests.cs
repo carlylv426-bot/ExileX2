@@ -30,7 +30,7 @@ public class InAreaLiftPoe2Tests
     {
         var sent = new List<byte[]>();
         for (int i = (int)Math.Round(from * 10); i <= (int)Math.Round(to * 10); i++) sent.AddRange(session.Tick(i / 10.0));
-        return sent;
+        return [.. MoveProtectionPoe2Tests.Without(sent)];
     }
 
     [Fact]

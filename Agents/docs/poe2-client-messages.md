@@ -665,6 +665,12 @@ areas without a monster, show no end. A move inside an area (`0x1dd`) gives it a
 On the server the monsters rest that long instead (`InstanceSessionPoe2.HoldMonsters`, `Game_POE2_ARRIVAL_REST`); the buff and its stats are not sent, and a move inside an area
 does not protect. After a resurrection nothing is recorded: there they wait at most 3 s, as before.
 
+**Protected after a move** (1.0.1, recorded 2026-12-29: 15 of 16 moves inside an area). In the frame of the `0x1dd`, all with the cause `0xfffffffe`: `0x1fc`, `0x1df` (angle 0, not
+locked), `0x1dd` (`0x7fffffff`, `0x7f7fffff`), `0x1eb` of `grace_period` (row 6, no source, flag 2, 10, 5 or 1 s) and `0x1d3` with fourteen stats at 1, among them `in_grace_period`
+(key 7579). Her first act (a movement key, a click to walk, a skill) ends it about 0.05 s later: `0x1ec` and the fourteen at 0. The seconds do not: a buff of 5 s stayed for 27.8 s.
+On the server: `InstanceSessionPoe2.MoveProtection.cs`, `ProtectMoved` behind every exit and checkpoint inside an area, `Game_POE2_MOVE_PROTECTION`. Not told so far: the `0x1fc`
+and the `0x1df`. After a resurrection nothing is recorded, so it does not protect.
+
 **The globes** (1.0.1, build 27643583; recorded on the official server on 28 and 29 Dec 2026). The client draws the player's pool with
 its part of a point (the float at `+0x30`) at every world beat and does not ease. It fills by itself: the life pool's frame
 (`0x1421f85a0`) and the mana pool's (`0x1421fc6f0`) add rate x time / 60 of the stats it was told:

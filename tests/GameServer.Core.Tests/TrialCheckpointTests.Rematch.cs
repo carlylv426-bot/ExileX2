@@ -160,6 +160,8 @@ public sealed partial class TrialCheckpointTests
         _ = trial.DamageMonsterQuietly(0, 40, now + .1).ToList();
         Assert.Equal(before - 10, trial.MonsterLife(0));
         before = trial.PlayerLife;
+        MoveProtectionPoe2Tests.Acts(trial);
+        trial.Tick(now + .15);
         _ = trial.BossHitPlayer(0, _ => true, (10, 10), now + .2).ToList();
         Assert.Equal(before - 20, trial.PlayerLife);
         Kill(trial, 0, now + .3);

@@ -393,7 +393,7 @@ public sealed partial class InstanceSessionPoe2
         PlaceFar(x, y, now);
         _minionsLeftBehind = true;
         _lift = null;   // a ride leads nowhere from here
-        return [.. stop, InstanceMovementPoe2.Teleport(PlayerId, x, y)];
+        return [.. stop, InstanceMovementPoe2.Teleport(PlayerId, x, y), .. ProtectMoved(now)];
     }
 
     // Everything the player is doing ends: a walk to a target left running would take it away again.

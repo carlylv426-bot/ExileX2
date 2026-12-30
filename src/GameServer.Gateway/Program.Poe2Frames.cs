@@ -50,6 +50,7 @@ partial class Program
             while (_waiting.TryDequeue(out var answer)) made.AddRange(answer(now));
             if (session.ExitRequested) _exit.TrySetResult();
             made.AddRange(session.Tick(now));
+            session.KeepNewestOrder(made);
             return made;
         }
 

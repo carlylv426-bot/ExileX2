@@ -66,4 +66,79 @@ public class ClientMessageCatalogPoe2Tests
             Assert.False(s!.StartsWith("Not handled", StringComparison.Ordinal), $"0x{entry.Id:x} {entry.Name}: \"{s}\"");
         }
     }
+
+    [Fact]
+    public void Party_invite_and_member_list_messages_round_trip_with_1_0_1_wire_ids_and_doc_entries()
+    {
+        var invite = new InstancePartyPoe2.PartyState(
+            Route: 0,
+            PartyId: 0x12345678u,
+            Description: "Act 1 Clearfell",
+            InviteText: "Join us",
+            LocalMemberIndex: 1,
+            LootAllocation: 2,
+            LevelDownscaling: 1,
+            NotifyChange: 0,
+            Members:
+            [
+                new(InstancePartyPoe2.PartyMemberStatus.Leader, "LeaderAcc#0001", "Alice", 0x01),
+                new(InstancePartyPoe2.PartyMemberStatus.Invited, "InviteeAcc#0002", "Bob", 0xff),
+            ]);
+
+        byte[] inviteWire = InstancePartyPoe2.WritePartyState(invite);
+        Assert.Equal((ushort)0x00d5, Poe2WireIds.Client.ToWire(InstancePartyPoe2.PartyStateId));
+        byte[] translated = Poe2WireIds.Client.ToWire(inviteWire);
+        Assert.Equal(0x00, translated[0]);
+        Assert.Equal(0xd5, translated[1]);
+        var decodedInvite = Assert.IsType<InstancePartyPoe2.PartyState>(InstancePartyPoe2.ReadPartyState(inviteWire));
+        Assert.Equal(invite.PartyId, decodedInvite.PartyId);
+        Assert.Equal(invite.Description, decodedInvite.Description);
+        Assert.Equal(invite.InviteText, decodedInvite.InviteText);
+        Assert.Equal(invite.LocalMemberIndex, decodedInvite.LocalMemberIndex);
+        Assert.Equal((invite.LootAllocation, invite.LevelDownscaling, invite.NotifyChange),
+            (decodedInvite.LootAllocation, decodedInvite.LevelDownscaling, decodedInvite.NotifyChange));
+        Assert.Equal(invite.Members, decodedInvite.Members);
+
+        var memberList = new InstancePartyPoe2.PartyState(
+            Route: 0,
+            PartyId: 0x12345678u,
+            Description: "Act 1 Clearfell",
+            InviteText: "",
+            LocalMemberIndex: 0,
+            LootAllocation: 1,
+            LevelDownscaling: 0,
+            NotifyChange: 1,
+            Members:
+            [
+                new(InstancePartyPoe2.PartyMemberStatus.Leader, "LeaderAcc#0001", "Alice", 0x01),
+                new(InstancePartyPoe2.PartyMemberStatus.Member, "MemberAcc#0002", "Bob", 0x02),
+                new(InstancePartyPoe2.PartyMemberStatus.Invited, "ThirdAcc#0003", "Cara", 0xff),
+            ]);
+        var decodedList = Assert.IsType<InstancePartyPoe2.PartyState>(
+            InstancePartyPoe2.ReadPartyState(InstancePartyPoe2.WritePartyState(memberList)));
+        Assert.Equal(memberList.PartyId, decodedList.PartyId);
+        Assert.Equal(memberList.LocalMemberIndex, decodedList.LocalMemberIndex);
+        Assert.Equal(memberList.Members, decodedList.Members);
+
+        Assert.Equal((ushort)0x00d6, Poe2WireIds.Client.ToWire(InstancePartyPoe2.PartyRemovedId));
+        var removed = InstancePartyPoe2.ReadPartyRemoved(InstancePartyPoe2.WritePartyRemoved(0x12345678u, reason: 2));
+        Assert.Equal(new InstancePartyPoe2.PartyRemoved(0, 0x12345678u, 2), removed);
+
+        Assert.Equal((ushort)0x00d8, Poe2WireIds.Client.ToWire(InstancePartyPoe2.PublicPartyDisbandedId));
+        var disbanded = InstancePartyPoe2.ReadPublicPartyDisbanded(InstancePartyPoe2.WritePublicPartyDisbanded(0x12345678u));
+        Assert.Equal(new InstancePartyPoe2.PublicPartyDisbanded(0, 0x12345678u), disbanded);
+
+        Assert.Equal((ushort)0x00da, Poe2WireIds.Client.ToWire(InstancePartyPoe2.PublicPartyListId));
+        var pub = new InstancePartyPoe2.PublicPartyList(0,
+            [new(0x99u, 0x0102030405060708ul, "Act 2 Boss", 1, 2, 3, 4, 5)]);
+        var decodedPub = Assert.IsType<InstancePartyPoe2.PublicPartyList>(
+            InstancePartyPoe2.ReadPublicPartyList(InstancePartyPoe2.WritePublicPartyList(pub)));
+        Assert.Equal(pub.Entries, decodedPub.Entries);
+
+        string doc = File.ReadAllText(Path.Combine(RepoRoot(), "Agents", "docs", "poe2-client-messages.md"));
+        Assert.Contains("0x142554a30", doc);
+        Assert.Contains("0x142177ae0", doc);
+        Assert.Contains("0x1409bd3d0", doc);
+        Assert.Contains("0x142558fc0", doc);
+    }
 }

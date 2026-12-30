@@ -1053,11 +1053,11 @@ sections above.
 | `0xd1` | `0xc4` | main | `0x1430b5960` / `0x140870050` | `1 4 (= 5 bytes after the id)` |  |  |
 | `0xd3` | `0xc6` | main | `0x1435209e0` / `0x142165a10` | `1 c141f44810` |  |  |
 | `0xd4` | `0xc7` | main | `0x1434fb5a8` / `0x141f46870` | `1 wstr` |  |  |
-| `0xd5` | `0xc8` | main | `0x143521928` / `0x142165f00` | `1 4 wstr wstr 4@70 1@70 1@70 1@70 1@70 1@70 *c140147df0 *c140147df0 ?c14218a600 *1@70 *wstr *wstr *1@70` |  |  |
-| `0xd6` | `0xc9` | main | `0x1434fb6a8` / `0x141f528d0` | `1 4 1@18 (= 6 bytes after the id)` |  |  |
+| `0xd5` | `0xc8` | main | `0x143521928` / `0x142165f00` | `1 4 wstr wstr 4@70 1@70 1@70 1@70 1@70 1@70 *c140147df0 *c140147df0 ?c14218a600 *1@70 *wstr *wstr *1@70` | InstancePartyPoe2.PartyStateId (1.0.1 wire `0xd5`, reader `0x142554a30`, dispatcher `0x1425000ed`: both party invite and active party member list; see [Party server messages](#party-server-messages-sc-party-01)) | documented |
+| `0xd6` | `0xc9` | main | `0x1434fb6a8` / `0x141f528d0` | `1 4 1@18 (= 6 bytes after the id)` | InstancePartyPoe2.PartyRemovedId (1.0.1 wire `0xd6`, reader `0x142177ae0`, dispatcher `0x14250084b`: leave/disband active party or remove pending invite) | documented |
 | `0xd7` | `0xca` | main | `0x143520a60` / `0x1408a5f10` | `1 4 8@18 (= 13 bytes after the id)` |  |  |
-| `0xd8` | `0xcb` | main | `0x1430b5960` / `0x140870050` | `1 4 (= 5 bytes after the id)` |  |  |
-| `0xda` | `0xcd` | main | `0x1435209a0` / `0x14216a210` | `1 c142186890` |  |  |
+| `0xd8` | `0xcb` | main | `0x1430b5960` / `0x140870050` | `1 4 (= 5 bytes after the id)` | InstancePartyPoe2.PublicPartyDisbandedId (1.0.1 wire `0xd8`, reader `0x1409bd3d0`, dispatcher `0x142500987`: selected public party disbanded) | documented |
+| `0xda` | `0xcd` | main | `0x1435209a0` / `0x14216a210` | `1 c142186890` | InstancePartyPoe2.PublicPartyListId (1.0.1 wire `0xda`, reader `0x142558fc0` → `0x1425757a0`, dispatcher `0x142501886`: public party list) | documented |
 | `0xdb` | `0xce` | main | `0x143520c98` / `0x142166b00` | `1 2 1@18 1@18 *c140147d60 ?c14218a3e0 *8@18 *4@18 *1@30 *1@30 *c141830ba0 *wstr` |  |  |
 | `0xe6` | `0xd9` | main | `0x143520ae0` / `0x142167090` | `1 4 4@40 4@38 1@3c wstr 4@3c 2@44` | InstanceNpcsPoe2.TradeOpenId | sent |
 | `0xe7` | `0xda` | main | `0x1434fba00` / `0x141f477c0` | `1 4 1@18 (= 6 bytes after the id)` | InstanceNpcsPoe2.TradeCloseId | sent |
@@ -1404,4 +1404,36 @@ sections above.
 | `0x39a` | `0x369` | main | `0x143521728` / `0x14217d710` | `1 4 4 4 4 (= 17 bytes after the id)` |  |  |
 | `0x39c` | `0x36b` | main | `0x1434fb5e8` / `0x141f47ee0` | `1 2 (= 3 bytes after the id)` |  |  |
 | `0x39e` | `0x36c` | main | `0x1434fb748` / `0x141f46980` | `1 1 (= 2 bytes after the id)` |  |  |
+
+## Party server messages (S→C, PARTY-01)
+
+Read from PoE2 1.0.1 (`PathOfExileSteam.exe`, instance factory `0x14256f3d5`, jump table `BASE + 0x2572180`, per-player dispatcher `0x1424fff20`). The code-side codec is `InstancePartyPoe2`.
+
+| Wire id (1.0.1) | Code id | Name | Vtable / Reader (1.0.1) | Dispatcher case | Wire fields (after u16 BE id) |
+|---|---|---|---|---|---|
+| `0x0d5` | `0x0c8` | `PartyState` (invite & member list) | `0x143ae15f0` / `0x142554a30` (writer `0x142554820`) | `0x1425000ed` | `u8 route`, `u32 BE partyId`, `wstr description`, `wstr inviteText`, `u32 BE partyId` (duplicate, overwrites first), `u8 localMemberIndex` (`0xff` = not in party), `u8 lootAllocation`, `u8 levelDownscaling`, `u8 notifyChange`, `u8 memberCount`, `memberCount × (u8 status, wstr accountName, wstr characterName, u8 flags)` |
+| `0x0d6` | `0x0c9` | `PartyRemoved` | `0x143aa08b0` / `0x142177ae0` | `0x14250084b` | `u8 route`, `u32 BE partyId`, `u8 reason` |
+| `0x0d8` | `0x0cb` | `PublicPartyDisbanded` | `0x1435aab48` / `0x1409bd3d0` | `0x142500987` | `u8 route`, `u32 BE partyId` |
+| `0x0da` | `0x0cd` | `PublicPartyList` | `0x143ae08e8` / `0x142558fc0` → `0x1425757a0` | `0x142501886` | `u8 route`, `u16 BE count`, `count × (u32 BE partyId, 8 raw bytes meta, wstr description, u8, u8, u8, u8, u8)` |
+
+### How `0x0c8` (`0x0d5`) opens a party invite vs fills the party panel
+
+The same message (`0x0c8` / wire `0x0d5`) drives both incoming invitations and the active party member list. Each `wstr` uses `0x14214f920` (`u16 BE` UTF-16 code-unit count followed by UTF-16LE characters).
+
+- **Member status mapping (`0x1424ff940`, also inline at `0x142500258`):**
+  - Wire `0` → internal `1` (**Invited**).
+  - Wire `1` → internal `2` (**Member**).
+  - Wire `2` → internal `0` (**Leader**).
+  - Any other value (or `localMemberIndex == 0xff`) → internal `3` (**None**, public party preview).
+- **Incoming party invite (`localMemberIndex` points to a member with wire status `0` → internal `1`):**
+  - Copies `inviteText` (`+0x50`) into `PartyState+0x118` (`0x1425002e0`).
+  - Appends or updates the `PartyState` in `[player + 0x7960]` (`_partyInvitations`, via `0x142504c90` or social check `0x142505280`), firing `[player + 0x5a90]` (HUD invite popup notification) and `0x14250eeb0` → `[player + 0x5a10]` (`PartyInvitationsUpdated`, which fills `PartyPage` and `GamepadInvitesSidebar`).
+  - Accepting sends C→S `0x0b8` (wire `0x0c5`, `PartyInviteAccept`: `u8 route, u32 BE partyId`); declining sends C→S `0x0b9` (wire `0x0c6`, `PartyLeave`: `u8 route, u32 BE partyId`).
+- **Active party member list (`localMemberIndex` points to wire status `1` Member or `2` Leader):**
+  - Removes any matching pending invitation from `[player + 0x7960]` (firing `0x14250eeb0`), fires `[player + 0x5b10]` (`PartyJoined`, for status `1` Member), diffs member changes firing `[player + 0x5c10]` (with `notifyChange` `+0x77`) when `partyId` matches the current party, and stores the active `PartyState` at `[player + 0x1a8]` (`0x142525580`).
+- **Removal (`0x0c9` / wire `0x0d6`):**
+  - If `partyId` matches `[player + 0x1a8]`, clears the active party (`0xa0` bytes) and fires `[player + 0x5b90]` with `reason`; otherwise removes the matching invitation from `[player + 0x7960]` and calls `0x14250eeb0`.
+- **Public party preview (`0x0cb` / wire `0x0d8`, `0x0cd` / wire `0x0da`):**
+  - `0x0cd` (`0x0da`) delivers the public noticeboard list to `[player + 0x5c90]`; `0x0c8` with `partyId == [player + 0x7978]` updates the selected public party (`[player + 0x5d10]`); `0x0cb` (`0x0d8`) clears `[player + 0x7978]` and fires `[player + 0x5d90]` (`SelectedPartyDisbandedHandler`).
+
 

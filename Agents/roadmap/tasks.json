@@ -7837,13 +7837,15 @@
     "verify": "The message table lists at least the invite and the member list with id, field order and reader address. A test encodes one of each and reads the same fields back.",
     "files": [
       "src/GameServer.Core/Protocol/Instance/Poe2ClientLayouts.g.cs",
-      "Agents/docs/poe2-client-messages.md"
+      "src/GameServer.Core/Protocol/Instance/InstancePartyPoe2.cs",
+      "Agents/docs/poe2-client-messages.md",
+      "tests/GameServer.Core.Tests/ClientMessageCatalogPoe2Tests.cs"
     ],
     "test": "ClientMessageCatalogPoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Documented 1.0.1 S->C party messages 0x0c8/wire 0x0d5 (PartyState invite & member list, reader 0x142554a30, dispatcher 0x1425000ed, status map 0x1424ff940), 0x0c9/wire 0x0d6 (PartyRemoved, 0x142177ae0), 0x0cb/wire 0x0d8 (PublicPartyDisbanded, 0x1409bd3d0), and 0x0cd/wire 0x0da (PublicPartyList, 0x142558fc0) in Agents/docs/poe2-client-messages.md; added InstancePartyPoe2 codec and round-trip tests in ClientMessageCatalogPoe2Tests."
   },
   {
     "id": "PARTY-02",

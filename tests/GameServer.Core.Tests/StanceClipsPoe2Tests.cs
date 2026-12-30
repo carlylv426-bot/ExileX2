@@ -100,7 +100,7 @@ public class StanceClipsPoe2Tests
         Assert.InRange(Assert.Single(clips.KeyEventPlaces(bell, "GroundSlam", "geotrigger")!)!.Value.Y, -256, -255);
     }
 
-    /// <summary>A monster created in a stance is sent with no weapon state (-1). With 0 the client drops every attack it is told, without a word
+    /// <summary>A monster created in a stance whose own number is not told is sent with no weapon state (-1). With 0 and no number the client drops every attack it is told, without a word
     /// (seen in the 1.0.1 client, 2026-12-28).</summary>
     [Fact]
     public void A_creation_stance_comes_with_no_weapon_state()
@@ -124,6 +124,7 @@ public class StanceClipsPoe2Tests
         {
             var plain = new MonsterObjectPoe2(200, 200, 33, MonsterObjectPoe2.BaseComponents) { OwnId = 0x1116 };
             var stands = plain with { Stance = 2 };
+            MonsterObjectPoe2.StanceAtRest = false;
             byte[] old = stands.Blob(), none = plain.Blob(), unnamed = (stands with { OwnId = null }).Blob();
             MonsterObjectPoe2.StanceAtRest = true;
             byte[] with = stands.Blob();

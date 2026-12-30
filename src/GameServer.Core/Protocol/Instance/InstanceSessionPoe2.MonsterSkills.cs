@@ -659,12 +659,12 @@ public sealed partial class InstanceSessionPoe2
                         {
                             if (!MonsterAlive(i)) return [];
                             KitCircle(i, impact, Aimed(blastAt), move.RadiusCells, damage, t + move.LandsAfterSeconds, needsAlive: true);
-                            return ReleasedEffectObjects ? [ReleasedEffectObject(released, Aimed(blastAt), t)] : [];
+                            return ReleasedEffectObjects ? [ReleasedEffectObject(released, move.RadiusCells, Aimed(blastAt), t)] : [];
                         });
                         break;
                     }
                     if (ReleasedEffectObjects)
-                        Schedule(now + delay, t => MonsterAlive(i) ? [ReleasedEffectObject(released, blastAt, t)] : []);
+                        Schedule(now + delay, t => MonsterAlive(i) ? [ReleasedEffectObject(released, move.RadiusCells, blastAt, t)] : []);
                     KitCircle(i, impact, aim, move.RadiusCells, damage, now + delay + move.LandsAfterSeconds, needsAlive: true);
                 }
                 // A geometry skill: the client's shape from the caster towards its target (Poe2GeometryAttack).
@@ -990,7 +990,8 @@ public sealed partial class InstanceSessionPoe2
     public const string ReleasedEffectType = "Metadata/Effects/PermanentServerEffect";
 
     // The released effect's object at the target, removed when its clip ends (S→C 0x2f7, then 0x2fa).
-    private byte[] ReleasedEffectObject(Poe2MonsterSkills.ReleasedData r, (int X, int Y) at, double now) => ShowEffect(r.Ao, at, now, r.LengthMs / 1000.0);
+    private byte[] ReleasedEffectObject(Poe2MonsterSkills.ReleasedData r, double cells, (int X, int Y) at, double now) =>
+        ShowEffect(r.Ao, at, now, r.LengthMs / 1000.0, r.Scale(cells));
 
     internal byte[] ShowEffect(string ao, (int X, int Y) at, double now, double seconds, float scale = 1) =>
         SpawnObject(ReleasedEffectType, new ServerObjectPoe2(ReleasedEffectType, at.X, at.Y, ["Positioned", "BaseEvents", "Animated"], Model: ao)

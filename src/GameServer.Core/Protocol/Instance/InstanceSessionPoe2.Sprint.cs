@@ -82,6 +82,7 @@ public sealed partial class InstanceSessionPoe2
         // that nor a click on the ground or its release takes the key back.
         // The same with WASD for the button of an attack held all along: it waits until the sprint is over; a new press ends the sprint.
         if ((ClicksToMove || _wasd) && (_sprinting || _rollHeldSince is not null) && (IsMoveButton(message) || IsHeldUseReleased(message))) return sent;
+        if (IsHeldRoll(message)) return sent;
         if (InstanceSkillsPoe2.ReadUseSkill(message, out _) is { } use)
         {
             sent.AddRange(EndCoast(now));
@@ -187,7 +188,7 @@ public sealed partial class InstanceSessionPoe2
         return [.. buff, .. InstanceCombatPoe2.PlayerStatsUpdate(PlayerId, [(StunPoe2.AllHitsStunYouKey, _allHitsStunShown ? 1 : 0)])];
     }
 
-    private IEnumerable<byte[]> SprintTick(double now) => [.. SprintKeyTick(now), .. SprintStep(now), .. SprintStunFlag(now), .. AgilityTick(now)];
+    private IEnumerable<byte[]> SprintTick(double now) => [.. SprintKeyTick(now), .. SprintStep(now), .. SprintOrderTick(now), .. SprintStunFlag(now), .. AgilityTick(now)];
 
     // Whether a roll plays that a press now does not replace.
     private bool RollsOn(double now) => _roll is { Motion: null } r && now < r.End - DodgeRollQueueSeconds;
@@ -204,11 +205,16 @@ public sealed partial class InstanceSessionPoe2
         return _sprintKeyToldUp < r.Began && now < SprintStartOf(r) ? r.Began : null;
     }
 
-    // The roll's button held on through a sprint: a gamepad's client asks for the roll again, without the press flag, once
-    // its own roll action has ended (live 2026-12-24, 2.2 and 2.6 s after the press). Only a new press rolls.
-    private bool RepeatsRollWhileSprinting(ReadOnlySpan<byte> message) =>
-        _sprinting && InstanceSkillsPoe2.ReadUseSkill(message, out _) is { SkillId: Poe2StartingSkills.DodgeRollId } use
-        && (use.Flags & InstanceHeldPoe2.PressFlag) == 0;
+    /// <summary>Whether the roll's key held down rolls again and again (env <c>Game_POE2_HELD_KEY_ROLLS=1</c>). Off: recorded on the official
+    /// server, 29 Dec, 1.0.1, 100 uses of the roll without the press flag started none, sprinting or not; each roll had a press of its own.</summary>
+    public static bool HeldKeyRolls { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_HELD_KEY_ROLLS") == "1";
+
+    // The roll's button held on: the client asks for the roll again, without the press flag, once its own roll action has ended (a gamepad
+    // in a sprint, live 2026-12-24, 2.2 and 2.6 s after the press; the keyboard after any roll). Only a new press rolls.
+    private static bool IsHeldRoll(ReadOnlySpan<byte> message) => !HeldKeyRolls && HoldsRoll(message);
+
+    private static bool HoldsRoll(ReadOnlySpan<byte> message) =>
+        InstanceSkillsPoe2.ReadUseSkill(message, out _) is { SkillId: Poe2StartingSkills.DodgeRollId } use && (use.Flags & InstanceHeldPoe2.PressFlag) == 0;
 
     // The sprint starts at the roll's sprint_start while the key is held and the player walks; it ends at death. With click-to-move it
     // starts out of any roll: the client names its way to the cursor (0x63) only once it has is_sprinting.
@@ -248,6 +254,7 @@ public sealed partial class InstanceSessionPoe2
     {
         if (!_sprinting) return [];
         _sprinting = _sprintHeldOn = _sprintLetGo = false;
+        _sprintOrder = null;
         List<byte[]> wolf = [.. WolfSprintChanged(now)];
         _sprintStunUntil = now >= _sprintStunFrom ? now + (lingers || !_sprintToldWhole ? SprintStunLingerSeconds : 0) : double.NegativeInfinity;   // not out of its first moments
         Walk.SetSpeed(_walkSpeed, now);
@@ -315,7 +322,7 @@ public sealed partial class InstanceSessionPoe2
             (Poe2CharacterStats.MovementVelocityPermyriad, permyriad),
             .. _agilityLeft > 0 ? [(SprintBenefitsStat, 1), (MoveSpeedFromAgilityStat, SprintMovementPercent)] : _agilityShown ? [(SprintBenefitsStat, 0), (MoveSpeedFromAgilityStat, 0)] : Array.Empty<(uint, int)>(),
             // The client's getter (0x142b74a70) takes the player's own value over Character.ot's: 150, not 300.
-            (SprintTurnRateStat, SprintTurn * (RealSprint ? WasdSprintTurnRateSent / SprintTurnRate : 1)), (SprintTurnLimitStat, on && _sprintTurns ? 1 : 0),
+            (SprintTurnRateStat, SprintTurn * (RealSprint && !SprintOrders ? WasdSprintTurnRateSent / SprintTurnRate : 1)), (SprintTurnLimitStat, on && _sprintTurns ? 1 : 0),
             .. !_sprintToldWhole ? Array.Empty<(uint, int)>() :
             [
                 .. SprintFlags.Select(k => (k, on ? 1 : 0)), (EffectiveSprintSpeedStat, on && _sprintFast ? SprintMovementPercent : 0),

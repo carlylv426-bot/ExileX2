@@ -96,8 +96,7 @@ public class SpellsPoe2Tests
     // The monsters (by index) the hits name, in order.
     static List<int> Struck(InstanceSessionPoe2 s, IEnumerable<byte[]> sent, int monsters) => [.. sent.Where(m => m[0] == 0x01 && m[1] == 0xcd).Select(m =>
     {
-        int at = 16 + ((m[15] & 0x10) != 0 ? 2 : 0) + ((m[15] & 0x20) != 0 ? 1 : 0);     // the target, a compact unsigned int
-        uint id = m[at] < 0x80 ? m[at] : (uint)((m[at] & 0x3f) << 8 | m[at + 1]);
+        uint? id = InstanceSkillsPoe2.PlayedNowOn(m);
         return Enumerable.Range(0, monsters).Single(i => s.MonsterId(i) == id);
     })];
 
@@ -204,36 +203,34 @@ public class SpellsPoe2Tests
 
             // Apply now (0x01), a sequence (0x10) and a detach index (0x20): the cast's own sequence and the
             // spark's own clone, from 2 on; then the target.
-            Assert.Equal(0x31, hit[KindAt]);
+            Assert.Equal(0xb1, hit[KindAt]);
             Assert.Equal(0x8001, hit[KindAt + 1] << 8 | hit[KindAt + 2]);
             byte spark = hit[KindAt + 3];
             Assert.InRange(spark, InstanceSkillsPoe2.FirstDetachedClone, InstanceSkillsPoe2.FirstDetachedClone + 30);
             Assert.Equal(HitPlacesPoe2.Placed(InstanceSkillsPoe2.ProjectileHit(InstanceSessionPoe2.DefaultPlayerId, s.MonsterId(0), 0x4088, hit[^5], sequence: 0x8001, clone: spark),
-                0x8001, InstanceSessionPoe2.DefaultPlayerId, spark), hit);
+                0x8001, InstanceSessionPoe2.DefaultPlayerId, spark), HitBytes.Plain(hit));
         }
 
         [Fact]
-        public void A_spark_hit_while_the_cast_is_the_clients_current_action_names_the_cast()
+        public void A_spark_hit_while_the_cast_is_the_clients_current_action_names_the_clone_too()
         {
-            // A monster beside the player: struck at the release (2/3 of 700 ms), before the client's volley has made
-            // the clone and while the cast is its current action (PlayerProjectileHit).
+            // A monster beside the player: struck at the release (2/3 of 700 ms), while the cast is the client's current action. The official
+            // server names the clone in 99 of 100; before the client has made it, the hit's skill gives the effect (HitPicturePoe2).
             var s = InWorld(Spark, 1000, (203, 200));
 
             Cast(s, CastAt(30, 0), 0);
             var hit = Run(s, 0.033, 0.69).First(m => Convert.ToHexString(m, 0, 2) == "01CD");
 
-            // Apply now and a sequence (0x11), no detach index: matched to the current action by its sequence.
-            Assert.Equal(0x11, hit[KindAt]);
-            // Its place is still the spark's that strikes.
-            var plain = InstanceSkillsPoe2.ActionHit(InstanceSessionPoe2.DefaultPlayerId, s.MonsterId(0), 0x4088, hit[^5], 0x8001);
-            Assert.Contains(Enumerable.Range(2, 30), k => HitPlacesPoe2.Placed(plain, 0x8001, InstanceSessionPoe2.DefaultPlayerId, (byte)k).SequenceEqual(hit));
+            Assert.Equal(0xb1, hit[KindAt]);
+            byte spark = hit[KindAt + 3];
+            var plain = InstanceSkillsPoe2.ProjectileHit(InstanceSessionPoe2.DefaultPlayerId, s.MonsterId(0), 0x4088, hit[^5], sequence: 0x8001, clone: spark);
+            Assert.Equal(HitPlacesPoe2.Placed(plain, 0x8001, InstanceSessionPoe2.DefaultPlayerId, spark), HitBytes.Plain(hit));
         }
 
         [Fact]
-        public void A_spark_hit_names_whichever_cast_of_spark_the_client_is_playing_and_the_clone_after_the_last()
+        public void Each_spark_hit_names_a_clone_of_its_own_cast()
         {
-            // Two casts 0.75 s apart. The first cast's hit (about 0.79 s) lands while the second is the current action:
-            // the same skill, so the same stats. The second's (about 1.54 s) lands after its action (0.75 + 0.7 s).
+            // Two casts 0.75 s apart. The first cast's hit (about 0.79 s) lands while the second is the current action.
             var s = InWorld(Spark, 100000, (230, 200));
             Cast(s, CastAt(30, 0), 0);
             Run(s, 0.033, 0.75);
@@ -242,9 +239,9 @@ public class SpellsPoe2Tests
             var after = Run(s, 1.473, 2.5).Where(m => Convert.ToHexString(m, 0, 2) == "01CD").ToList();
 
             Assert.NotEmpty(during);
-            Assert.All(during, h => Assert.Equal(0x11, h[KindAt]));
+            Assert.All(during, h => Assert.Equal((0xb1, 0x8001), (h[KindAt], h[KindAt + 1] << 8 | h[KindAt + 2])));
             Assert.NotEmpty(after);
-            Assert.All(after, h => Assert.Equal(0x31, h[KindAt]));
+            Assert.All(after, h => Assert.Equal((0xb1, 0x8002), (h[KindAt], h[KindAt + 1] << 8 | h[KindAt + 2])));
         }
 
         [Fact]
@@ -262,7 +259,7 @@ public class SpellsPoe2Tests
             s.Handle(w.U8(0).ToArray(), 0.48);
             var hit = Run(s, 0.5, 1.2).First(m => Convert.ToHexString(m, 0, 2) == "01CD");
 
-            Assert.Equal(0x31, hit[KindAt]);
+            Assert.Equal(0xb1, hit[KindAt]);
         }
 
         [Fact]
@@ -274,7 +271,7 @@ public class SpellsPoe2Tests
             Cast(s, CastAt(30, 0), 0);
             var hit = Run(s, 0.033, 0.69).First(m => Convert.ToHexString(m, 0, 2) == "01CD");
 
-            Assert.Equal(0x31, hit[KindAt]);
+            Assert.Equal(0xb1, hit[KindAt]);
         }
 
         [Fact]
@@ -286,7 +283,7 @@ public class SpellsPoe2Tests
             Cast(s, CastAt(30, 0), 0);
             var hit = Run(s, 0.033, 1.2).First(m => Convert.ToHexString(m, 0, 2) == "01CD");
 
-            Assert.Equal(0x01, hit[KindAt]);
+            Assert.Equal(0x81, hit[KindAt]);
         }
 
         [Fact]
@@ -297,7 +294,7 @@ public class SpellsPoe2Tests
             Cast(s, CastAt(0, 0), 0);
             var hit = Run(s, 0.033, 1.5).First(m => Convert.ToHexString(m, 0, 2) == "01CD");
 
-            Assert.Equal(0x01, hit[KindAt]);
+            Assert.Equal(0x81, hit[KindAt]);
         }
 
         [Fact]

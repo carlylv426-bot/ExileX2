@@ -104,7 +104,7 @@ public sealed partial class InstanceSessionPoe2
         }
         if (_objects[ServerObjectIndex(t.Npc)!.Value].IsHealingWell)
         {
-            foreach (var m in UseHealingWell()) yield return m;   // InstanceSessionPoe2.Wells.cs
+            foreach (var m in UseHealingWell(t.Npc, now)) yield return m;   // InstanceSessionPoe2.Wells.cs
             yield break;
         }
         if (_objects[ServerObjectIndex(t.Npc)!.Value].IsStash)
@@ -299,10 +299,12 @@ public sealed partial class InstanceSessionPoe2
             // "Identify Items" (the Hooded One; NPCTalkCategory IdentifyItems): its Script is triggerer.IdentifyItems()
             // and no FinishNPCChat, and the row has no NPCTextAudio, so there is no talk to play: the items are
             // identified and the window shows the options again, as PoE1's server answers the same row (0x84 0xff,
-            // Agents/docs/protocol/17-npcs.md §3). The script's SendSoundEffect(IdentifyAll) is not sent (its PoE2
-            // message is not known).
+            // Agents/docs/protocol/17-npcs.md §3). Its SendSoundEffect(IdentifyAll) is 0x1f4.
             (_inNpcTalk, _finishFlag) = (false, null);
-            sent.AddRange(IdentifyItems());
+            var identified = IdentifyItems();
+            // Without any the script plays IdentifyAllClick; its row is not known here yet.
+            if (identified.Count > 0) sent.Add(InstanceProtocolPoe2.SoundEffect(InstanceProtocolPoe2.IdentifyAllSound));
+            sent.AddRange(identified);
             sent.Add(InstanceNpcsPoe2.Talk(_talkingTo));
             return sent;
         }

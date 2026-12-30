@@ -733,7 +733,10 @@ public sealed partial class RealWorldPoe2Tests(ITestOutputHelper output, LocalBu
                 var man = guides[0];
                 uint id = opening.ServerObjectId(0);
                 Assert.True(paths.CanReach((man.GridX, man.GridY), InstanceSessionPoe2.TalkReach));
-                opening.Handle(Convert.FromHexString($"01A5002000C2660400FF08{id:X8}{man.GridX:X8}{man.GridY:X8}"), 0);
+                var click = Convert.FromHexString($"01A5002000C2660400FF08{id:X8}{man.GridX:X8}{man.GridY:X8}");
+                opening.Handle(click, 0);        // she lies washed ashore: her first act is no more than standing up
+                opening.Tick(InstanceSessionPoe2.WashedUpSeconds);
+                opening.Handle(click, InstanceSessionPoe2.WashedUpSeconds);
                 Assert.Contains(opening.Tick(60), m => m.SequenceEqual(InstanceNpcsPoe2.Talk(id, 0)));      // his unheard talk at the click
                 opening.Handle(Convert.FromHexString("00A400"), 60.2);
                 Assert.Contains("SamuelZombieAttackSeen", opening.QuestFlags);

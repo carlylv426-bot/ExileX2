@@ -71,10 +71,49 @@ public class HealingWellPoe2Tests
         Assert.Contains(InstanceCombatPoe2.LifeUpdate(Player, 58), used);
         Assert.Equal(58, session.PlayerLife);
         Assert.Equal(2, used.Count(m => m[0] == 0x00 && m[1] == 0xde));   // one per flask refilled
+        AssertShown(used, well);
         Assert.Equal([60, 60], session.Flasks.OrderBy(f => f.X).Select(f => f.Item.Charges));
         Assert.Equal(48, session.PlayerMana);
         // Saved with the inventory: the flask bar's items carry their charges.
         Assert.Contains(session.SavedItems, s => s.InventoryId == InstanceFlasksPoe2.FlaskInventoryId && s.TypeHash == LifeFlask.Hash);
+    }
+
+    static readonly Poe2Items.ItemType Charm = new("Test/Charm", 10, "Charm", 0x44444444, 1, 1, 1, 5, ["Base", "Quality", "Mods", "Flask", "Charges"],
+        Flask: new(Poe2Items.CharmFlaskType, 0, 0, 30, 40, 40));
+
+    static InstanceSessionPoe2 WithCharm(int charges, ServerObjectPoe2 at, bool town)
+    {
+        var session = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 58, Mana: 48, Skills: WarriorSkills), walkSpeed: 10,
+            random: new Random(1), itemTypes: new Dictionary<string, Poe2Items.ItemType> { [Charm.Id] = Charm }, serverObjects: [at],
+            items: [new SavedItem(InstanceFlasksPoe2.FlaskInventoryId, InstanceSessionPoe2.FirstCharmSlot, 0, Charm.Hash, 1, FlaskCharges: charges)],
+            area: new Poe2Areas.Area(town ? "G1_town" : "G1_2", 1, 1, [], Town: town));
+        session.Handle(AreaGenerated, -InstanceSessionPoe2.ArrivalSeconds);
+        return session;
+    }
+
+    // With life, mana and flasks full, a charm that lacks charges is filled alone.
+    [Fact]
+    public void A_click_on_the_well_fills_a_charm_alone()
+    {
+        var session = WithCharm(5, Well(203, 200), town: true);
+        Assert.Equal(5, Assert.Single(session.Flasks).Item.Charges);
+        uint well = session.ServerObjectId(0);
+        session.Handle(Click(well, 203, 200), 0);
+        var used = session.Tick(0.1);
+        Assert.Equal(40, Assert.Single(session.Flasks).Item.Charges);
+        Assert.Single(used, m => m[0] == 0x00 && m[1] == 0xde);
+        Assert.DoesNotContain(used, m => m[0] == 0x01 && m[1] == 0xcf);
+        AssertShown(used, well);
+    }
+
+    [Theory]
+    [InlineData(ServerObjectPoe2.CheckpointPath)]
+    [InlineData("Metadata/MiscellaneousObjects/Waypoint")]
+    public void A_checkpoint_and_a_waypoint_outside_a_town_fill_a_charm_alone(string path)
+    {
+        var session = WithCharm(5, new ServerObjectPoe2(path, 210, 200, ["Positioned", "BaseEvents"]), town: false);
+        for (int i = 1; i <= 5; i++) session.Tick(i * 0.1);
+        Assert.Equal(40, Assert.Single(session.Flasks).Item.Charges);
     }
 
     [Fact]
@@ -93,7 +132,7 @@ public class HealingWellPoe2Tests
     }
 
     [Fact]
-    public void A_full_character_s_use_sends_nothing()
+    public void A_full_character_s_use_is_seen_and_heard_and_fills_nothing()
     {
         var session = InWorld(town: true);
         uint well = session.ServerObjectId(0);
@@ -103,6 +142,31 @@ public class HealingWellPoe2Tests
         var used = session.Tick(0.1);
         Assert.DoesNotContain(used, m => m[0] == 0x00 && m[1] == 0xde);
         Assert.DoesNotContain(used, m => m.Length > 1 && m[0] == 0x01 && m[1] == 0xcf);
+        Assert.Equal((58, 48), (session.PlayerLife, session.PlayerMana));
+        AssertShown(used, well);
+        // And again at the next click.
+        session.Handle(InstanceCombatPoe2Tests.Release, 1.9);
+        session.Handle(Click(well, 203, 200), 2);
+        AssertShown(session.Tick(2.1), well);
+    }
+
+    // The effect from the well to the player and the sound, in the official server's order: the effect, what it filled, its source, the sound.
+    static void AssertShown(IReadOnlyList<byte[]> used, uint well)
+    {
+        var sent = used.ToList();
+        int At(byte[] message) => sent.FindIndex(m => m.AsSpan().SequenceEqual(message));
+        int effect = At(InstanceSessionPoe2.HealEffect(Player)), source = At(InstanceSessionPoe2.HealSource(Player, well));
+        string path = Convert.ToHexString(System.Text.Encoding.Unicode.GetBytes(InstanceSessionPoe2.WellUseAudio));
+        int sound = sent.FindIndex(m => m[0] == 0x02 && m[1] == 0xf7 && Convert.ToHexString(m).Contains(path));
+        Assert.True(effect >= 0 && source > effect && sound > source);
+    }
+
+    // The two messages' own bytes as recorded from the official server (4739774100, 29 December 2026): there her well was object 35.
+    [Fact]
+    public void The_effect_and_its_source_carry_the_official_bytes()
+    {
+        Assert.EndsWith("2D87" + "000D" + "073E030000" + "0000803F" + "00000000", Convert.ToHexString(InstanceSessionPoe2.HealEffect(Player)));
+        Assert.EndsWith("0C" + "01D4801A6400010123000000", Convert.ToHexString(InstanceSessionPoe2.HealSource(Player, 35)));
     }
 
     [Fact]

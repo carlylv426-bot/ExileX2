@@ -680,7 +680,7 @@ public class HitBuildupPoe2Tests
             for (double t = 0.02; t < 1.5; t += 0.02) sent.AddRange(s.Tick(t));
             var hits = sent.Where(m => Is(m, InstanceSkillsPoe2.ActionHitId)).ToList();
             Assert.Equal(order.Length, hits.Count);
-            return hits.ToDictionary(h => order[Enumerable.Range(0, order.Length).Single(i => s.MonsterId(i) == (uint)((h[16] & 0x3f) << 8 | h[17]))],
+            return hits.ToDictionary(h => order[Enumerable.Range(0, order.Length).Single(i => s.MonsterId(i) == InstanceSkillsPoe2.PlayedNowOn(h))],
                 h => HitBuildupPoe2.Decode(HitBuildupPoe2.Of(h)[HitBuildupPoe2.HeavyStun])) is var by
                 ? order.Select((id, i) => (id, (by[id], s.MonsterStunShare(i)))).ToDictionary(x => x.id, x => x.Item2) : [];
         }

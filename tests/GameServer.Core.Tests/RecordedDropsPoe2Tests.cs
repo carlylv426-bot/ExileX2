@@ -90,8 +90,82 @@ public sealed class RecordedDropsPoe2Tests : SharedState
     public void Above_the_recorded_levels_the_drops_are_as_before()
     {
         if (Dir is null) return;
-        Assert.False(Poe2Drops.RecordedAt(new(14)));
+        Assert.True(Poe2Drops.RecordedAt(new(15)));
+        Assert.False(Poe2Drops.RecordedAt(new(16)));
         Assert.Contains(Kills(new(60), 20000).SelectMany(k => k), i => IsGear(i) && i.Rarity == ItemRarity.Rare);
+    }
+
+    // ---- The rates against the recorded ones (27 to 29 Dec, levels 1 to 15): each within what the number of recorded cases leaves open (95 %) ----
+
+    static bool IsCurrency(Item i) => TypeOf(i).Id.StartsWith("Metadata/Items/Currency/Currency", StringComparison.Ordinal);
+    static bool IsShard(Item i) => TypeOf(i).Id.EndsWith("Shard", StringComparison.Ordinal);
+
+    [Theory]
+    [InlineData(MonsterRarity.Normal, 0.043, 0.062, 0.052, 0.072)]   // 118 items and 130 piles of 2,293
+    [InlineData(MonsterRarity.Magic, 0.18, 0.40, 0.29, 0.59)]        // 26 and 41 of 95
+    [InlineData(MonsterRarity.Rare, 2.05, 3.41, 1.15, 2.22)]         // 64 and 39 of 24
+    [InlineData(MonsterRarity.Unique, 3.5, 5.6, 1.19, 2.52)]         // 76 and 30 of 17
+    public void A_kill_gives_as_many_items_and_piles_as_recorded(MonsterRarity rarity, double fewest, double most, double fewestGold, double mostGold)
+    {
+        if (Dir is null) return;
+        int kills = rarity == MonsterRarity.Normal ? 60000 : 6000;
+        var all = Kills(Poe2Drops.ForMonster(8, rarity), kills);
+        Assert.InRange(all.Sum(k => k.Count(i => !IsGold(i))) / (double)kills, fewest, most);
+        Assert.InRange(all.Sum(k => k.Count(IsGold)) / (double)kills, fewestGold, mostGold);
+    }
+
+    static List<IReadOnlyList<Item>> Chests(MonsterRarity rarity, int level, int chests) => [.. Enumerable.Range(0, chests).Select(seed =>
+    {
+        var random = new Random(seed);
+        var (items, gold) = Poe2Drops.RecordedChest(rarity, random);
+        return Poe2Drops.RollItems(new(Types!, Gems, Mods), new(level, rarity, Source: Poe2DropSource.Chest), items, 100, random, gold);
+    })];
+
+    [Theory]
+    [InlineData(MonsterRarity.Normal, 0.57, 1.48, 0.01, 0.36, ItemRarity.Magic)]   // 19 items and 2 piles of 20
+    [InlineData(MonsterRarity.Magic, 2.04, 3.18, 0.61, 1.30, ItemRarity.Magic)]    // 82 and 29 of 32
+    [InlineData(MonsterRarity.Rare, 1.71, 3.97, 0.61, 2.19, ItemRarity.Rare)]      // 24 and 11 of 9
+    public void A_chest_gives_as_many_items_and_piles_as_recorded(MonsterRarity rarity, double fewest, double most, double fewestGold, double mostGold, ItemRarity best)
+    {
+        if (Dir is null) return;
+        var all = Chests(rarity, 8, 6000);
+        Assert.InRange(all.Average(c => c.Count(i => !IsGold(i))), fewest, most);
+        Assert.InRange(all.Average(c => c.Count(IsGold)), fewestGold, mostGold);
+        Assert.DoesNotContain(all.SelectMany(c => c), i => IsGear(i) && i.Rarity > best);
+        if (rarity != MonsterRarity.Normal)
+            Assert.All(all.Where(c => c.Any(i => !IsGold(i))), c => Assert.Contains(c, i => i.Rarity == best));   // a flask, too
+    }
+
+    [Fact]
+    public void Only_a_boss_gives_a_shard_and_it_is_the_regal_one()
+    {
+        if (Dir is null) return;
+        List<Item> Found(IEnumerable<IReadOnlyList<Item>> from) => [.. from.SelectMany(k => k).Where(IsCurrency)];
+        foreach (int level in new[] { 1, 2, 5, 13, 15 })
+        {
+            foreach (var rarity in new[] { MonsterRarity.Normal, MonsterRarity.Magic, MonsterRarity.Rare })
+            {
+                Assert.DoesNotContain(Found(Kills(Poe2Drops.ForMonster(level, rarity), rarity == MonsterRarity.Normal ? 20000 : 3000)), IsShard);
+                Assert.DoesNotContain(Found(Chests(rarity, level, 3000)), IsShard);
+            }
+        }
+        var boss = Found(Kills(Poe2Drops.ForMonster(10, MonsterRarity.Unique), 6000));
+        Assert.InRange(boss.Count(IsShard) / (double)boss.Count, 0.03, 0.06);   // 1 of 22
+        Assert.All(boss.Where(IsShard), i => Assert.Equal("Metadata/Items/Currency/CurrencyUpgradeMagicToRareShard", TypeOf(i).Id));
+        Assert.DoesNotContain(boss, i => TypeOf(i).Id.EndsWith("CurrencyIdentification", StringComparison.Ordinal));   // none of 22
+    }
+
+    [Fact]
+    public void A_heap_of_gold_gives_gold_only()
+    {
+        if (Dir is null) return;
+        var heaps = (bool high) => Enumerable.Range(0, 2000).Select(seed => Poe2Drops.GoldHeap(new(Types!), new(7, Source: Poe2DropSource.Chest), high, new Random(seed))).ToList();
+        Assert.All(heaps(false), h => Assert.True(IsGold(Assert.Single(h))));
+        Assert.All(heaps(true), h =>
+        {
+            Assert.InRange(h.Count, 4, 5);
+            Assert.All(h, i => Assert.Equal((true, 0), (IsGold(i), (int)i.StackSize % 3)));
+        });
     }
 
     // ---- The vendors ----

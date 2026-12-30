@@ -39,14 +39,17 @@ public class ChestsPoe2Tests : SharedState
 
     // The player at (200, 200) walking 10 cells/s; no monsters, exits or server objects: chest i is 0x1001 + i.
     static InstanceSessionPoe2 Session(Saved saved, IReadOnlyList<ChestObjectPoe2> chests, IEnumerable<int>? opened = null,
-        Func<int, int, bool>? walkable = null)
+        Func<int, int, bool>? walkable = null, Poe2Areas.Area? area = null)
     {
         var session = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 58, Skills: WarriorSkills),
             walkSpeed: 10, random: new Random(3), walkable: walkable, chests: chests, openedChests: opened, onChests: list => saved.Opened = list,
-            itemTypes: new Dictionary<string, Poe2Items.ItemType> { [Wisdom.Id] = Wisdom });
+            itemTypes: new Dictionary<string, Poe2Items.ItemType> { [Wisdom.Id] = Wisdom }, area: area);
         session.Handle(AreaGenerated, -InstanceSessionPoe2.ArrivalSeconds);
         return session;
     }
+
+    // Above the levels whose chests are as recorded (Poe2Drops.RecordedToLevel), where every fourth is empty.
+    static readonly Poe2Areas.Area Later = new("Later", 1, 40, []);
 
     static string Hex(byte[] b) => Convert.ToHexString(b);
 
@@ -83,8 +86,8 @@ public class ChestsPoe2Tests : SharedState
     {
         var chest = Poe2Chests.Of(Campsite, 1160, 1348, 0.08f);
 
-        Assert.EndsWith(Interaction + "0100" + "0002" + "00", Hex(chest.Blob()));       // InteractionAction, 1 state 0 + 02, tasks
-        Assert.EndsWith(Interaction + "0100" + "0102" + "00", Hex(chest.Open().Blob()));
+        Assert.EndsWith(Interaction + "0100" + "0000" + "00", Hex(chest.Blob()));       // InteractionAction, 1 state 0 + 00, tasks
+        Assert.EndsWith(Interaction + "0100" + "0100" + "00", Hex(chest.Open().Blob()));
         Assert.True(chest.Open().Opened);
     }
 
@@ -259,7 +262,7 @@ public class ChestsPoe2Tests : SharedState
     public void A_click_walks_to_the_chest_opens_it_once_and_drops_its_items_there()
     {
         var saved = new Saved();
-        var session = Session(saved, [Poe2Chests.Of(Mossy, 230, 200)]);
+        var session = Session(saved, [Poe2Chests.Of(Mossy, 230, 200)], area: Later);
         session.DropFlight = true;
 
         var echo = session.Handle(Click(0x1001), 0);
@@ -297,7 +300,7 @@ public class ChestsPoe2Tests : SharedState
     public void Chests_opened_beside_each_other_put_every_item_on_a_cell_of_its_own()
     {
         using var scattered = new DropCellsPoe2Tests.Scattered();
-        var session = Session(new(), [.. Enumerable.Range(0, 6).Select(k => Poe2Chests.Of(Mossy, 210, 200 + k % 2))]);
+        var session = Session(new(), [.. Enumerable.Range(0, 6).Select(k => Poe2Chests.Of(Mossy, 210, 200 + k % 2))], area: Later);
         session.LayDown(Poe2Items.Create(Wisdom, 1), 210, 200);
         for (uint k = 0; k < 6; k++) { session.Handle(Click(0x1001 + k), 3 * k); session.Tick(3 * k + 2.9); }
 
@@ -310,7 +313,7 @@ public class ChestsPoe2Tests : SharedState
     [Fact]
     public void A_chest_in_a_wall_is_opened_from_the_open_ground_before_it()
     {
-        var session = Session(new(), [Poe2Chests.Of(Mossy, 230, 200)], walkable: (x, _) => x <= 221);
+        var session = Session(new(), [Poe2Chests.Of(Mossy, 230, 200)], walkable: (x, _) => x <= 221, area: Later);
         session.Handle(Click(0x1001), 0);
         session.Tick(4);
 
@@ -365,8 +368,8 @@ public class ChestsPoe2Tests : SharedState
 
         Assert.Equal(2, sent.Count);
         Assert.Equal(ChestObjectPoe2.OpenedMessage(0x1001, 0x1000), sent[0]);
-        // 0x2f9 to the StateMachine (component 7): 1 state, 0 timers, open = 1, 02.
-        Assert.Equal(InstanceProgressionPoe2.ComponentUpdate(0x1001, 7, Convert.FromHexString("0100" + "0102")), sent[1]);
+        // 0x2f9 to the StateMachine (component 7): 1 state, 0 timers, open = 1, 00.
+        Assert.Equal(InstanceProgressionPoe2.ComponentUpdate(0x1001, 7, Convert.FromHexString("0100" + "0100")), sent[1]);
         // A figurine has neither: the opened message alone.
         var boulder = Poe2Chests.Of(Boulder, 0, 0);
         Assert.Single(InstanceSessionPoe2.ChestOpenedMessages(0x1002, boulder, boulder.Open(), 0x1000));
@@ -400,7 +403,7 @@ public class ChestsPoe2Tests : SharedState
     public void A_second_click_on_the_way_opens_only_the_second_chest()
     {
         var saved = new Saved();
-        var session = Session(saved, [Poe2Chests.Of(Mossy, 230, 206), Poe2Chests.Of(Mossy, 290, 200)]);
+        var session = Session(saved, [Poe2Chests.Of(Mossy, 230, 206), Poe2Chests.Of(Mossy, 290, 200)], area: Later);
         session.Handle(Click(0x1001), 0);
         session.Handle(Click(0x1002), 0.3);
         var sent = new List<byte[]>();

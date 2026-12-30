@@ -122,6 +122,7 @@ public sealed class CurrencyMatrixPoe2Tests : IDisposable
         var after = In().FirstOrDefault(e => e.X == before.X && e.Y == before.Y && e.Item.TypeHash != orb.Hash)?.Item;
         int left = session.MainInventory.Where(e => e.Item.TypeHash == orb.Hash).Sum(e => e.Item.StackSize);
         bool done = reply.Count > 0;
+        if (done) reply = reply.Heard(orb.Hash);
         string what = $"{orb.Name} on {target}";
         Assert.True(left == (done ? 1 : 2), $"{what}: {left} left, answered {done}");
         if (!done)

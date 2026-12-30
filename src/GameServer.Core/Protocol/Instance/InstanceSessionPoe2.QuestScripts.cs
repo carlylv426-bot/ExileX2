@@ -228,15 +228,15 @@ public sealed partial class InstanceSessionPoe2
     public const string ExitsOff = "DisableAreaTransitions";
     private bool ExitsLocked => _questFlags.Contains(ExitsOff);
 
-    /// <summary>A new character on the Riverbank: <c>WashedUp</c> with her first step, <c>G1_1AudioStandUp</c> 2.0 s after it. Recorded on
-    /// the official server, 28 Dec, 1.0.1 (once). <c>Game_POE2_ARRIVAL_FLAGS=0</c>: never set, as until then.</summary>
+    /// <summary>A character on the Riverbank who does not lie there (InstanceSessionPoe2.WashedUp.cs): <c>WashedUp</c> with her first step,
+    /// <c>G1_1AudioStandUp</c> 2.0 s after it (ours). <c>Game_POE2_ARRIVAL_FLAGS=0</c>: never set.</summary>
     public static bool ArrivalFlags { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_ARRIVAL_FLAGS") != "0";
     public const double StandUpSeconds = 2.0;
     private const string WashedUp = "WashedUp", StandUpFlag = "G1_1AudioStandUp";
 
     private IEnumerable<byte[]> ArrivalTick(double now)
     {
-        if (!ArrivalFlags || _area?.Id != "G1_1" || _questFlags.Contains(StandUpFlag) || _quests.FlagRow(StandUpFlag) is null || _delayedFlags.Any(d => d.Flag == StandUpFlag)
+        if (!ArrivalFlags || LiesWashedUp || _standsUpAt is not null || _area?.Id != "G1_1" || _questFlags.Contains(StandUpFlag) || _quests.FlagRow(StandUpFlag) is null || _delayedFlags.Any(d => d.Flag == StandUpFlag)
             || !_questFlags.Contains(WashedUp) && !PlayerWalksNow(now)) return [];
         DelayFlags([(StandUpFlag, _questFlags.Contains(WashedUp) ? 0 : StandUpSeconds)], now);
         return SetQuestFlags([WashedUp]);

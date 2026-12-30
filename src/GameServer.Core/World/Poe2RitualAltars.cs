@@ -73,15 +73,15 @@ public static class Poe2RitualAltars
             SharedStates: [.. states.Select(s => s.Item2)])
         {
             StateDefaults = states, MaximumLife = 1, Height = o.Height, Pose = o.Pose, Body = new(boss ? 12 : 3),
-            Interaction = boss ? new(12, 35) : new(3, 40), CannotInteract = true, StateFlag = 0,
+            Interaction = boss ? new(12, 35) : new(3, 40), CannotInteract = true,
         };
     }
 
     private static ServerObjectPoe2 RingAt(Poe2Areas.PlacedObject o) => new(Ring, o.X, o.Y, [.. Inanimate, "StateMachine"], SharedStates: [0])
-        { StateDefaults = [("current_state", 0)], MaximumLife = 1, StateFlag = 0, Height = o.Height };
+        { StateDefaults = [("current_state", 0)], MaximumLife = 1, Height = o.Height };
 
     private static ServerObjectPoe2 LightAt(Poe2Areas.PlacedObject o) => new(Light, o.X, o.Y, ["Positioned", "Animated", "StateMachine"], SharedStates: [0])
-        { StateDefaults = [("current_state", 0)], StateFlag = 0, Height = o.Height };
+        { StateDefaults = [("current_state", 0)], Height = o.Height };
 
     // ---- The guards ----
 

@@ -288,7 +288,7 @@ public sealed partial class InstanceSessionPoe2
     {
         var tables = new Poe2DropTables(_itemTypes, _gemTable, _modTable);
         var context = new Poe2DropContext(ChestLevel, (MonsterRarity)box.Rarity, Source: Poe2DropSource.Chest, ItemLevelBonus: box.ItemLevelBonus,
-            ItemRarity: Poe2ItemFind.Together(1, box.ItemRarity, MapRun?.ItemRarity ?? 0));
+            ItemRarity: Poe2ItemFind.Together(1, box.ItemRarity, MapRun?.ItemRarity ?? 0)) { Strongbox = true };
         LastChestDrop = context;
         int count = Poe2Drops.Count(box.Kind.Items * (StrongboxTimer && ChestLevel <= Poe2MonsterRarity.RecordedToLevel ? RecordedItemShare : 100), box.ItemQuantity, _random);
         List<Item> drops = [.. Poe2Drops.RollOnly(tables, context, count, Poe2Strongboxes.OnlyOf(box.Kind), Poe2Strongboxes.GearOf(box.Kind), _random)];

@@ -433,6 +433,8 @@ public sealed partial class InstanceSessionPoe2
         // Nor does one riding a lift (InstanceSessionPoe2.Lifts.cs).
         if (InWorld && RidingLift && (InstanceMovementPoe2.ReadDirectionMove(message, out _) is not null ||
             InstanceSkillsPoe2.ReadUseSkill(message, out _) is not null)) return [];
+        // Nor one lying washed ashore, whose first act is to stand up (InstanceSessionPoe2.WashedUp.cs).
+        if (InWorld && WashedUpInput(message, now) is { } standsUp) return standsUp;
         if (InWorld) NoteFirstAct(message);
         if (InWorld && ReadWalkRecord(message, now)) return [];   // InstanceSessionPoe2.WalkRecords.cs
         if (InWorld && _playerLife > 0 && InstanceSkillsPoe2.ReadUseSkill(message, out _) is not null && ReturnToOpenGround(now) is { } returned)
@@ -462,7 +464,7 @@ public sealed partial class InstanceSessionPoe2
         // The key still down of a skill that only a press uses: nothing, and a press of it that waits goes on waiting.
         if (InWorld && InstanceSkillsPoe2.ReadUseSkill(message, out _) is { } heldOn && InstanceHeldPoe2.IsContinuation(heldOn) && PressOnly(heldOn.SkillId))
             return [];
-        if (InWorld && RepeatsRollWhileSprinting(message)) return [];
+        if (InWorld && (IsHeldRoll(message) || _sprinting && HoldsRoll(message))) return [];
 
         // A use while the player's action plays starts now (cutting it) or waits for it, as the client's own queue
         // decides (InstanceSessionPoe2.ActionQueue.cs).
@@ -536,7 +538,7 @@ public sealed partial class InstanceSessionPoe2
             }
             _recordWay = (move.Dx, move.Dy);
             if (!move.IsStop) _walkedSince = _recordWay;
-            return [InstanceMovementPoe2.DirectionMoveEcho(PlayerId, move.Dx, move.Dy, x, y, move.Flag != 0)];
+            return [SprintAnswer(move, x, y) ?? InstanceMovementPoe2.DirectionMoveEcho(PlayerId, move.Dx, move.Dy, x, y, move.Flag != 0)];
         }
         if (InWorld && InstanceProtocolPoe2.ReadSetSkillSlot(message) is { } bind) return BindSlot(bind.Slot, bind.SkillId);
         if (InWorld && ReadBindInteract(message) is { } interact) return BindInteract(interact);
@@ -596,8 +598,9 @@ public sealed partial class InstanceSessionPoe2
         if (InWorld && InstanceItemsPoe2.ReadGridPlace(message) is { } gridPlace)
             return gridPlace.InventoryId == _saleMine?.InventoryId ? [.. PlaceItem(gridPlace), .. Quote()] : PlaceItem(gridPlace);
         if (InWorld && InstanceItemsPoe2.ReadPlace(message) is { } place) return PlaceItem(place);
-        if (InWorld && InstanceItemsPoe2.ReadUseOn(message) is { } useOn) return UseItemOn(useOn);
-        if (InWorld && InstanceItemsPoe2.ReadUseTypeOn(message) is { } useTypeOn) return UseItemOn(useTypeOn);
+        if (InWorld && InstanceItemsPoe2.ReadUseOn(message) is { } useOn)
+            return Used(CraftingInventoryOf(useOn.InventoryId)?.Find(useOn.ItemId)?.Item.TypeHash, () => UseItemOn(useOn));
+        if (InWorld && InstanceItemsPoe2.ReadUseTypeOn(message) is { } useTypeOn) return Used(useTypeOn.TypeHash, () => UseItemOn(useTypeOn));
         if (InWorld && InstanceItemsPoe2.ReadUseOnObject(message) is { } useOnObject) return UseItemOnObject(useOnObject, now);
         if (InWorld && InstanceForesightPoe2.Read(message) is { } foresee) return Foresee(foresee);
         if (InWorld && InstanceItemsPoe2.ReadQuickEquip(message) is { } quickEquip) return QuickEquipItem(quickEquip);
@@ -625,11 +628,12 @@ public sealed partial class InstanceSessionPoe2
         if (InWorld && InstanceEquipmentPoe2.ReadSwapWeaponSet(message) is byte weaponSet) return SwapWeaponSet(weaponSet);
         // 0x70 names the inventory: a right-click in the main inventory uses the item there (a quest item, wave 50).
         if (InWorld && InstanceFlasksPoe2.ReadUseFlask(message) is { } flask)
-            return IsBag(flask.InventoryId) ? UseItem(flask.ItemId) : UseFlask(flask, now);
+            return Used((IsBag(flask.InventoryId) ? _mainInventory : _flasks).Find(flask.ItemId)?.Item.TypeHash,
+                () => IsBag(flask.InventoryId) ? UseItem(flask.ItemId) : UseFlask(flask, now));
         // The flask bar's slot (build 26744644): the flask whose cell is that slot.
         if (InWorld && InstanceFlasksPoe2.ReadUseFlaskSlot(message) is uint slot)
             return _flasks.Items.FirstOrDefault(e => e.X == slot) is { } inSlot
-                ? UseFlask(new(_flasks.InventoryId, inSlot.Id), now) : [];
+                ? Used(inSlot.Item.TypeHash, () => UseFlask(new(_flasks.InventoryId, inSlot.Id), now)) : [];
         // Before all that answers with the used skill's action, also on a chest, an item or a person.
         if (InWorld && InstanceSkillsPoe2.ReadUseSkill(message, out _) is { } ender && ClientEnderRefused(ender.SkillId))
         {
@@ -1232,7 +1236,7 @@ public sealed partial class InstanceSessionPoe2
             ? ProjectileHitAction
                 ? PlayerProjectileHit(a.SkillId, MonsterId(a.Monster), shotFlags, angle, now)
                 : InstanceSkillsPoe2.ActionHit(PlayerId, MonsterId(a.Monster), shotFlags, angle, sequence: null)
-            : InstanceSkillsPoe2.ActionHit(PlayerId, MonsterId(a.Monster), InstanceSkillsPoe2.MeleeHitFlags, angle, _clientSequence), a.Monster, now);
+            : InstanceSkillsPoe2.ActionHit(PlayerId, MonsterId(a.Monster), InstanceSkillsPoe2.MeleeHitFlags, angle, _clientSequence), a.Monster, now, a.SkillId);
         bool wasShocked = now < SpellAilmentOf(a.Monster).ShockUntil, wasFrozen = FrozenForSkills(a.Monster, now) || ShattersAsFrozen(a.Monster, now);
         int before = _monsterLife[a.Monster];
         foreach (var m in attack
@@ -1262,7 +1266,8 @@ public sealed partial class InstanceSessionPoe2
         if (TrialChallengesOn && TrialRoutesOn && SekhemasBossLocked(i)) yield break;
         double chaosShare = lifeLoss ? 0 : TakeChaosShare(i, now);   // for those whose fate is linked (InstanceSessionPoe2.LinkedFates.cs)
         bool once = TypesRoundedDown && hit && !lifeLoss && !kill && !_dotDamage && damage > 0;     // InstanceSessionPoe2.WholeDamage.cs
-        var exact = TakeExactParts(damage) ?? DamagePoe2.Of(DamageType.Physical, damage);
+        var known = TakeExactParts(damage);
+        var exact = known ?? DamagePoe2.Of(DamageType.Physical, damage);
         double factor = 1;
         // Pain Attunement's buff: 20 % more of all the player deals (not its minions). Here and nowhere else, so a hit, and
         // a tick of an ailment made from the hit's damage before this, each take it once.
@@ -1298,6 +1303,7 @@ public sealed partial class InstanceSessionPoe2
         int toLife = ShieldAbsorbs(i, damage, chaosShare, pastShield || lifeLoss || _pastShield, now), absorbed = damage - toLife;
         if (toLife > 0 || absorbed == 0) toLife = BossAdjustDamage(i, toLife, now);   // a boss's phases go by its life
         damage = absorbed + toLife;
+        if (hit && !blocked && damage > 0) StampPicture(i, HitTypesOf(known, damage), now);
         int overkill = toLife - _monsterLife[i];
         _monsterLife[i] = Math.Max(0, _monsterLife[i] - toLife);
         LoseBlood(i, before, now);
@@ -1489,7 +1495,7 @@ public sealed partial class InstanceSessionPoe2
         sent.AddRange(TalkTick(now));
         sent.AddRange(WaypointTick(now));
         sent.AddRange(CheckpointTick(now));
-        sent.AddRange(ReachedRefillTick(now));
+        sent.AddRange(WaypointRefillTick(now));
         sent.AddRange(ChestTick(now));
         sent.AddRange(StrongboxTick(now));
         sent.AddRange(ObeliskFightTick(now));
@@ -1505,6 +1511,7 @@ public sealed partial class InstanceSessionPoe2
         sent.AddRange(FarrowTick(now));         // the scene of the Deserted Post
         sent.AddRange(UseDropTick(now));        // the Water Goddess' Essence, once she has burned
         sent.AddRange(BeastEndTick(now));
+        sent.AddRange(StandUpTick(now));
         sent.AddRange(ArrivalTick(now));
         sent.AddRange(DelayedRefreshTick(now));
         sent.AddRange(DelayedFlagTick(now));    // the flags a dialogue script sets after a Delay

@@ -261,7 +261,7 @@ code ID because its wire ID already means something else on the older client.
 | `0xc1` | `0xce` | SocialSelect | u8 route, u32 entry; sent by the social panel `0x140afe4e0` / `0x140afe5a0` | `0x140afe4e0` (+1) |  | Ignored (framed from the catalogue; no handler) |
 | `0xcc` | `0xd9` | SetChatLanguage | u8 route, u8 language; sent by `0x142124430` ("chat_language") | `0x142124430` |  | Ignored (framed from the catalogue; no handler); answer: none |
 | `0xcf` | `0xdc` | InstanceChooserAnswer | u8 route, u8 choice; sent by InstanceChooserWindow `0x140d76570` / `0x140d7ae80` | `0x140d76570` (+1) |  | Ignored (framed from the catalogue; no handler); the server sends no instance list; answer: the transfer to the instance chosen |
-| `0xd0` | `0xdd` | CreateTownPortal | u8 route (the HUD's "Create a Portal to Town"; not sent while the player's `+0x8c08` is set or its stat `disable_player_portals` is not 0; input action 0x42 in `0x14016ff10`, the controller menu `0x140176950`) | `0x1421236f0` | 5 | Handled ("Town portal": the BasicTownPortal cast `0x1c8` skill `0x20009759`, the portal, S→C `0xb2`; `+0x8c08` is an input lock set by S→C `0x96`, not by the cast, so presses during the cast arrive and the server ignores them until its `lock_cancelling` ends, 2.21 s) |
+| `0xd0` | `0xdd` | CreateTownPortal | u8 route (the HUD's "Create a Portal to Town"; not sent while the player's `+0x8c08` is set or its stat `disable_player_portals` is not 0; input action 0x42 in `0x14016ff10`, the controller menu `0x140176950`) | `0x1421236f0` | 5 | Handled ("Town portal": the BasicTownPortal cast `0x1c8` skill `0x20009759`, the portal, S→C `0xb2`; `+0x8c08` is an input lock set by S→C `0x96`, not by the cast, so presses during the cast arrive and the server ignores them until its `lock_cancelling` ends, 2.21 s. The cast is an action to the queue: a use pressed during it waits for that end, the player stands, and only a dodge roll or a stun cuts it; cut before its contact at 1.5 s, it opens no portal) |
 | `0xd1` | `0xde` | Cs0D1 | u8 route, u32; sent by `0x140c85760` (sets a pending flag +0x390 first), `0x140de34a0`, `0x140de9e70` (trade window) | `0x140c85760` (+2) |  | Ignored (framed from the catalogue; no handler); answer: not settled |
 | `0xd2` | `0xdf` | TradeAnswer | u8 route, u32, u8 | `0x1406520e0` (+18) | 4 | Handled (wave 44) |
 | `0xd3` | `0xe0` | TradeOffer | u8 route, u32, u32, u16, 4 × u8 | `0x142123800` (+1) |  | Handled (wave 44) |
@@ -753,6 +753,14 @@ to 0, else its angle comes too late for the fall (PORTING-POE2.md, "By the side 
 step up and plays at once what waits for it (`0x14252dcf0`), and a hit (`0x14222a1d0`) passes several before it writes its angle (`0x14222aebb`). A monster's death behind a placed hit therefore
 has step `0xffff` (played when the projectile's component ends, in the same frame). Seen in the client on 29 Dec with step 7: 1 of 48 bodies fell by the side, 16 of 16 with the death sent first;
 step `0xffff` is not seen there yet. The life still falls some 10 cells before the drawn arrow is there (official 3), with `Game_POE2_RELEASE_FRAMES` on or off: open.
+
+**What a hit looks and sounds like, on `0x1cd`** (75 recorded hits of one damage type, levels 1 to 15, official server, 28 and 29 Dec, 1.0.1; reader `0x141c4b0f0`): the u16 behind the target
+is the hit's picture. Bits 0-2 are its main type (0 physical, 1 fire, 2 cold, 3 lightning, 4 chaos), bits 3-5 its strength, bits 6-8 the strength of its physical part, bits 9-13 the further
+types whose own strength is at least 1. A strength is floor(14 × the part / a measure), at most 7: the measure is the ailment threshold of the monster's level for the main type (144 at level 15)
+and the most life for the physical part; the recorded hits fit but for one or two at the edge of a step. The flags' bits 0-4 name the types that did damage. The client takes from it the
+effect with its sound (`0x1419c9b20`), and the flinch's weight, max(0.35, strength / 7 × 10), at most 1. `HitPicturePoe2` writes it when the damage is known; `Game_POE2_HIT_PICTURE=0` leaves type
+and strength at 0, as before. The kind's bit `0x80` names the skill, for the player's own hits. On film (29 Dec, single arrows at 20 to 50 cells) the flash came 1 to 2 pictures after the arrow
+in both games, but the official one was three times as large and stayed twice as long, with other picture settings. Open: the skill of monsters' and minions' hits, the skill part, a film with it.
 
 **Block, on `0x1cd`**: flag `0x40`; the type bits name only what did damage, none when nothing passes, and the stun bytes come in full.
 
@@ -1293,7 +1301,7 @@ sections above.
 | `0x2b2` | `0x292` | main | `0x1434fb900` / `0x141f54a50` | `1 4 2@18 (= 7 bytes after the id)` |  |  |
 | `0x2b5` | `0x295` | world | `0x143522b78` / `0x141f79b80` | `hdr 4 4@24 1@20 (= 20 bytes after the id)` |  |  |
 | `0x2b6` | `0x296` | world | `0x1434fe5a0` / `0x141f78570` | `hdr 4 (= 15 bytes after the id)` |  |  |
-| `0x2b7` | `0x297` | main | `0x143520ef8` / `0x142174c90` | `1 4 4@18 4@1c 4@20 (= 17 bytes after the id)` |  |  |
+| `0x2b7` | `0x297` | main | `0x143520ef8` / `0x142174c90` | `1 4 4@18 4@1c 4@20 (= 17 bytes after the id)` | InstanceSessionPoe2.ItemUsedId: an item was used (u32 type hash, u32, u32, u32 error string); the client plays the type's SoundEffect | sent |
 | `0x2ba` | `0x29a` | main | `0x14339fd58` / `0x1415ecb60` | `1 1 (= 2 bytes after the id)` |  |  |
 | `0x2bb` | `0x29b` | main | `0x143521158` / `0x14217f9a0` | `1 1 (= 2 bytes after the id)` |  |  |
 | `0x2bc` | `0x29c` | main | `0x143520bd8` / `0x14217ff90` | `1 c14217fcd0` |  |  |

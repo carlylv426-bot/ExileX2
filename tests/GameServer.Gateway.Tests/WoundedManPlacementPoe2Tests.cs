@@ -138,7 +138,11 @@ public sealed class WoundedManPlacementPoe2Tests(LocalBundles bundles) : IClassF
         Assert.Empty(s.Weapon1);
 
         byte[] Click(uint id, int x, int y) => Convert.FromHexString($"01A5002000C2660400FF08{id:X8}{x:X8}{y:X8}");
+        // She lies washed ashore: her first act is no more than standing up.
         s.Handle(Click(s.ServerObjectId(0), man.GridX, man.GridY), 0);
+        s.Tick(InstanceSessionPoe2.WashedUpSeconds);
+        Assert.Equal(0u, s.TalkingTo);
+        s.Handle(Click(s.ServerObjectId(0), man.GridX, man.GridY), InstanceSessionPoe2.WashedUpSeconds);
         s.Tick(60);
         Assert.Equal(s.ServerObjectId(0), s.TalkingTo);
         s.Handle(Convert.FromHexString("00A10000"), 61);

@@ -42,11 +42,26 @@ public class AnswersInBeatPoe2Tests : SharedState
     static byte[] Echo(InstanceSessionPoe2 session, int dx, int dy) => InstanceMovementPoe2.DirectionMoveEcho(session.PlayerId, dx, dy, 200, 200);
 
     [Fact]
-    public void A_way_a_turn_and_a_stop_in_one_beat_are_each_answered_in_their_order()
+    public void A_beat_gives_her_the_newest_order_alone()
     {
         var session = InWorld();
-        var made = Beat(session, 1, Move(180, 0), Move(0, 180), Move(0, 0));
-        Assert.Equal([Echo(session, 180, 0), Echo(session, 0, 180), Echo(session, 0, 0)], made.Where(m => Id(m) == InstanceMovementPoe2.DirectionMoveEchoId));
+        IEnumerable<byte[]> Orders(double now, params byte[][] sent) => Beat(session, now, sent).Where(m => Id(m) == InstanceMovementPoe2.DirectionMoveEchoId);
+        Assert.Equal([Echo(session, 0, 0)], Orders(1, Move(180, 0), Move(0, 180), Move(0, 0)));
+        Assert.False(session.Walk.Walking);
+        // As at 807 s of 29 Dec: a key let go, the other 8 ms later.
+        Assert.Equal([Echo(session, 0, 0)], Orders(1.033, Move(-127, 127), Move(0, 0)));
+        Assert.Equal([Echo(session, 0, 180)], Orders(1.066, Move(0, 0), Move(0, 180)));
+        Assert.True(session.Walk.Walking);
+    }
+
+    [Fact]
+    public void An_order_before_her_teleport_and_other_objects_orders_stay()
+    {
+        var session = InWorld();
+        byte[] teleport = InstanceMovementPoe2.Teleport(session.PlayerId, 300, 300), others = InstanceMovementPoe2.DirectionMoveEcho(session.PlayerId + 1, 180, 0, 5, 5);
+        List<byte[]> beat = [Echo(session, 180, 0), Echo(session, 0, 0), others, teleport, Echo(session, 0, 180), others, Echo(session, 180, 0)];
+        session.KeepNewestOrder(beat);
+        Assert.Equal([Echo(session, 0, 0), others, teleport, others, Echo(session, 180, 0)], beat);
     }
 
     [Fact]
@@ -71,7 +86,7 @@ public class AnswersInBeatPoe2Tests : SharedState
         session.Handle(Move(180, 0), 0.9);
         var made = Beat(session, 1, Move(0, 180), Roll).ToList();
         int turned = made.FindIndex(m => Id(m) == InstanceMovementPoe2.DirectionMoveEchoId), rolled = made.FindIndex(m => Id(m) == InstanceSkillsPoe2.ActionStartedId);
-        Assert.InRange(turned, 0, rolled - 1);
+        Assert.InRange(turned, rolled + 1, made.Count);     // as recorded: before it the client's roll out of an attack went a third of the way
         var from = session.Walk.Cell(1);
         for (double t = 1.033; t < 1.8; t += 0.033) session.Tick(t);
         Assert.Equal(from.X, session.Walk.Cell(1.8).X);

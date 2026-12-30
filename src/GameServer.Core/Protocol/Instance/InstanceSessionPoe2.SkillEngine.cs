@@ -523,7 +523,7 @@ public sealed partial class InstanceSessionPoe2
             ? PlayerProjectileHit(cast.SkillId, MonsterId(monster), flags ?? HitFlags(cast), angle, now, knockback, cast.Sequence)
             : InstanceSkillsPoe2.ActionHit(cast.By ?? PlayerId, MonsterId(monster), flags ?? HitFlags(cast), angle,
                 cast.By is { } by ? _actionSequences.TryGetValue(by, out ushort n) ? ActionSequence(n) : NoActionSequence : withAction ? _clientSequence : null, knockback: knockback),
-            monster, now));
+            monster, now, cast.SkillId));
         if (knockback is short push)
         {
             PushMonster(monster, angle, push, now);
@@ -584,7 +584,8 @@ public sealed partial class InstanceSessionPoe2
     /// which looks the action up as the hit itself would.
     /// </summary>
     internal byte[] PlayerProjectileHit(uint skillId, uint target, ushort flags, byte angle, double now, short? knockback = null, ushort? use = null) =>
-        ProjectileHitCast && _clientActionSkill == skillId && now < _clientActionEnds
+        // With its skill told, a hit needs no action to have its effect, and it names the clone that owns its projectile, as the recorded ones do (99 of 100).
+        !(HitPicturePoe2.Enabled && _hitClone is not null) && ProjectileHitCast && _clientActionSkill == skillId && now < _clientActionEnds
             ? HitPlacesPoe2.Placed(InstanceSkillsPoe2.ActionHit(PlayerId, target, flags, angle, _clientSequence, knockback: knockback), use ?? _clientSequence, PlayerId, _hitClone)
             : ShotHit(PlayerId, target, flags, angle, knockback, use ?? _clientSequence);
 

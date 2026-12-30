@@ -153,14 +153,15 @@ public class CurrencyPoe2Tests
 
         var reply = session.Handle(UseOn(Main, orb, Weapon1, wand), 0);
 
-        Assert.Equal(["00DE", "00DE"], Ids(reply));
+        Assert.Equal(["0297", "00DE", "00DE"], Ids(reply));
+        Assert.Equal(InstanceSessionPoe2.ItemUsed(Transmute.Hash), reply[0]);   // its sound
         var crafted = session.Weapon1.Single();
         Assert.NotEqual(wand, crafted.Id);
         Assert.Equal(ItemRarity.Magic, crafted.Item.Rarity);
         Assert.Single(crafted.Item.Mods);
         Assert.Equal(2, session.MainInventory.Single().Item.StackSize);
         // the inventory change carries the item data: the crafted wand with its one mod
-        Assert.Contains(Convert.ToHexString(crafted.Item.Payload()), Convert.ToHexString(reply[0]));
+        Assert.Contains(Convert.ToHexString(crafted.Item.Payload()), Convert.ToHexString(reply[1]));
         var weapon = Assert.Single(saved[^1], s => s.InventoryId == Weapon1);
         Assert.Equal((byte)ItemRarity.Magic, weapon.Rarity);
         Assert.Equal(crafted.Item.Mods[0].Hash, Assert.Single(weapon.Mods!).Hash);
@@ -178,7 +179,7 @@ public class CurrencyPoe2Tests
         Assert.Empty(session.Handle(UseOn(Main, 99, Weapon1, wand), 0));        // no such orb
         Assert.Equal(2, session.MainInventory.Count);
 
-        Assert.Equal(["00DE", "00DE"], Ids(session.Handle(UseOn(Main, orb, Weapon1, session.Weapon1.Single().Id), 0)));
+        Assert.Equal(["0297", "00DE", "00DE"], Ids(session.Handle(UseOn(Main, orb, Weapon1, session.Weapon1.Single().Id), 0)));
         Assert.Equal(Wisdom.Hash, session.MainInventory.Single().Item.TypeHash);
 
         Assert.Empty(session.Handle(UseOn(Main, scroll, Weapon1, session.Weapon1.Single().Id), 0));
@@ -356,7 +357,7 @@ public class CurrencyPoe2Tests
         byte[] Use(uint type) => Convert.FromHexString("009000" + type.ToString("X8") + Weapon1.ToString("X8") + wand.ToString("X8") + "000000000100010000");
 
         Assert.Empty(session.Handle(Use(Augment.Hash), 0));   // none in the inventory
-        Assert.Equal(["00DE", "00DE"], Ids(session.Handle(Use(Transmute.Hash), 0)).Take(2));
+        Assert.Equal(["0297", "00DE", "00DE"], Ids(session.Handle(Use(Transmute.Hash), 0)).Take(3));
         Assert.Equal(ItemRarity.Magic, session.Weapon1.Single().Item.Rarity);
         Assert.Equal(1, session.MainInventory.Single().Item.StackSize);
     }
@@ -406,7 +407,7 @@ public class CurrencyPoe2Tests
         var worn = InWorld([new(Main, 0, 0, Wisdom.Hash, 2), Unknown(Weapon1, 0)], mods: table);
         string before = Stats(worn);
         var reply = worn.Handle(UseOn(Main, worn.MainInventory.Single().Id, Weapon1, worn.Weapon1.Single().Id), 0);
-        Assert.NotEmpty(reply);
+        Assert.Equal(InstanceSessionPoe2.ItemUsed(Wisdom.Hash), reply[0]);   // the scroll's sound
         Assert.True(worn.Weapon1.Single().Item.Identified);
         Assert.Equal(1, worn.MainInventory.Single().Item.StackSize);
         Assert.Empty(worn.Handle(UseOn(Main, worn.MainInventory.Single().Id, Weapon1, worn.Weapon1.Single().Id), 1));   // known already

@@ -31,6 +31,10 @@ public sealed record PlayerObjectPoe2(int GridX, int GridY, uint Life, uint Ener
     /// <summary>The Player component's input device (+0x44f; 1.0.1 only): <see cref="PlayerInputPoe2.Gamepad"/>, or 0 for the mouse.</summary>
     public byte InputDevice { get; init; }
 
+    /// <summary>She lies on the ground as washed ashore (Player +0x20e, bit 0 of the flags the client reads at 0x1420f4dc5): the Actor plays its basic
+    /// action WashedUp, and in area 0x0f14 (G1_1) alone the client asks "Select a movement type" (0x1411abc03).</summary>
+    public bool WashedUp { get; init; }
+
     /// <summary>The Runic Ward: full, the maximum among <see cref="Stats"/>.</summary>
     public uint Ward => (uint)Math.Max(0, (Stats ?? []).FirstOrDefault(s => s.Key == Poe2CharacterStats.MaximumWard).Value);
 
@@ -98,7 +102,7 @@ public sealed record PlayerObjectPoe2(int GridX, int GridY, uint Life, uint Ener
         if (LeagueQuestFlags is { Count: > 0 } league) InstanceQuestsPoe2.WriteFlagSet(w, league);
         else w.U16(0);
         // 1.0.1 (reader 0x1420f49b0): the six bytes, two u16 keys, u8 flags and u8 +0x20d, then the input device (+0x44f, 0x1420f4f19).
-        w.Zeros(11).U8(InputDevice).Zeros(3);
+        w.Zeros(10).U8((byte)(WashedUp ? 1 : 0)).U8(0).U8(InputDevice).Zeros(2);
         // Inventories (vtable 0x1434c8c38, read 0x141d82bc0): u8 count of (u8 visual slot, the character screen's
         // record 0x1426c41a0), then a u8 count of a second list (none).
         w.U8((byte)(Visible?.Count ?? 0));

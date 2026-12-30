@@ -120,7 +120,7 @@ public sealed partial class InstanceSessionPoe2
                 if (x.Released is { } released)
                 {
                     Schedule(t + x.LandsAfterSeconds, landed => Hits(Round(c, landed), landed));
-                    return ReleasedEffectObjects ? [ReleasedEffectObject(released, c, t)] : [];
+                    return ReleasedEffectObjects ? [ReleasedEffectObject(released, x.RadiusCells, c, t)] : [];
                 }
                 if (x.Geometry is not { } shape) return Hits(Round(c, t), t);
                 if (shape.WithMoreArea(AllyAreaModifier(m, t)).Place(MinionCell(m, t), c, scale) is not { } cast) return [];

@@ -300,6 +300,7 @@ sealed class ClientObjectReader(ClientObjectTypes.ClientType type, byte[] data, 
                 Zero(U8(), "the worn cosmetics' third list"); Zero(U8(), "the worn cosmetics' fourth list");
                 U8();
                 break;
+            case 0x1f4: U32(); U16(); U16(); break;                    // wire 0x209, 0x14255daf0: an object, the row of SoundEffects
             case 0x227: for (uint n = Big32(); n > 0; n--) Cosmetic(); U8(); break;     // wire 0x242, 0x14254bed0
             case 0x228: U8(); Take((int)CompactU()); break;           // wire 0x243, 0x14254c160
             case 0x229: Take(16); break;                              // wire 0x244, 0x14254af80
@@ -307,7 +308,9 @@ sealed class ClientObjectReader(ClientObjectTypes.ClientType type, byte[] data, 
             case 0x239: U8(); U8(); U32(); break;                     // wire 0x255, 0x142167990
             case 0x242: U32(); Take(8); break;                        // wire 0x25f, 0x140a0ecb0
             case 0x27a: for (int n = U8(); n > 0; n--) MessageMod(); break;             // wire 0x29a, 0x14254e7f0 -> 0x142b4be70
+            case 0x2ad: Take(8); U32(); U8(); U32(); break;           // wire 0x2cd, 0x142563f80: a cell, an object, the row of the popup, the amount
             case 0x2d1: U16(); U32(); for (ulong n = BinaryPrimitives.ReadUInt64LittleEndian(Take(8)); n > 0; n--) ItemBlock(); break;     // wire 0x2f2, 0x1421710e0
+            case 0x2dc: U32(); U8(); break;                           // wire 0x2fd, 0x142566630
             case 0x2e1: for (uint n = CompactU(); n > 0; n--) { Take(8); U32(); U32(); U8(); ItemBlock(); } U8(); break;                   // wire 0x302, 0x1425565f0
             case 0x2e2: for (uint n = CompactU(); n > 0; n--) { U32(); U32(); } break;  // wire 0x303, 0x14216c480
             case 0x2e5: U16(); U32(); break;                          // wire 0x306, 0x1425551f0
@@ -322,7 +325,7 @@ sealed class ClientObjectReader(ClientObjectTypes.ClientType type, byte[] data, 
 
     /// <summary>What is wrong with any message the server sends in the world, by its id: the world factory's are about an object.</summary>
     public string? SentFault(Func<uint, ClientObjectTypes.ClientType?> typeOf) =>
-        BinaryPrimitives.ReadUInt16BigEndian(data) is 0x64 or 0xa3 or (>= 0x1c0 and <= 0x1ff) or 0x2ba or (>= 0x2f7 and <= 0x300) or 0x30e or 0x324
+        BinaryPrimitives.ReadUInt16BigEndian(data) is 0x64 or 0xa3 or (>= 0x1c0 and <= 0x1ff and not 0x1f4) or 0x2ba or (>= 0x2f7 and <= 0x300) or 0x30e or 0x324
             ? MessageFault(typeOf) : RouteFault();
 
     void Block() => Take(Big16());

@@ -544,7 +544,14 @@ full. A stash item takes a free cell of a stash tab. A skill gem whose slot was 
 supports, a support whose socket was filled alone, on entering and while there is room (ours). The save names the gem that
 a support kept aside belongs to (`Host`), so another gem in the slot never gets it.
 
-The starting weapon and flasks go only to a character whose items were never saved (`Items` null).
+The starting weapon, the flasks and three Scrolls of Wisdom (the bag's last cell, 11/4) go only to a character whose items were never saved
+(`Items` null). The scrolls are measured: two new characters of the official server, a Ranger and a Titan, had them at the first look. The
+client's data has no table of starting items that names them.
+
+**Auto-equip** (`InstanceSessionPoe2.AutoEquip.cs`, `Game_POE2_AUTO_EQUIP`). The client's option auto_equip travels as bit 8 of a use's flags
+(0x1401ddc63), and the server puts the item into its slot; the client asks for nothing else. Official, 2 characters: 4 of 4 identified pieces with
+an empty slot were worn at once (bow, quiver, mace, shield), 9 of 9 unidentified ones with an empty slot went into the bag. Not recorded, and left
+to the bag: the other weapon set, a weapon for the off hand, a flask or charm for an empty place. That the item must be wearable is inferred.
 
 ## A held stack across a reconnect
 
@@ -617,7 +624,14 @@ Characters that already hold their weapon, or any equipment without that flag, a
 within 90 cells (his .ot's radius; heard at 87), 12115 in the scene, 12116 with a delay of 1300 ms at its end, each an `0x1f2`; the
 weapon falls 5.6 s into the scene; `SamuelDyingWords`, which starts "Find Clearfell", comes 4.7 s after the last line. The server
 sends them and waits with the flag (`Poe2WoundedMan`, `Game_POE2_WOUNDED_MAN_WORDS`); an area without him gives the flag at entry.
-`WashedUp` came with her first step and `G1_1AudioStandUp` 2.0 s later (`Game_POE2_ARRIVAL_FLAGS`).
+
+**She lies on the ground at first** (the same recording, once; `InstanceSessionPoe2.WashedUp.cs`, `Game_POE2_WASHED_UP`). The Player component's
+flags byte (after the six bytes and two keys) has bit 0: the Actor then plays its stance WashedUp, refuses every act, and in area 0x0f14 the client
+asks "Select a movement type". That bit and the area are its only conditions (0x1411abc03); no setting and no tutorial flag is asked. The choice is
+an ordinary move (0x1a5, 0x20002909). The server answers with the action WashedUp (0x2000b7d9), 6.2 s: the clip `getup`, the same for all classes.
+`WashedUp` and `G1_1AudioStandUp` come together 2.0 s into it, an empty Player update (`06 0000`) at its end. The input device is the second
+byte after the flags; until 2026-12-29 the server wrote it one byte early. A character that does not lie (played before this) keeps
+the flags with her first step (`Game_POE2_ARRIVAL_FLAGS`).
 
 Still missing in the intro: the opening cinematic and the four barriers.
 
@@ -717,6 +731,13 @@ New names follow BackendErrors row 21: letters and underscores. Characters with 
 
 ### The order of the entry, and the old connection
 
+**Gold is taken while the player moves** (155 heaps on the official server, 28 and 29 Dec, 1.0.1): 149 went while she walked, rolled or moved in an attack, the other six at the start of a
+move. Heaps within 10 cells of her lay there as long as she stood, up to 3.4 s, and went one or two frames after the first step. The reach is 20 cells as the crow flies (75 heaps she came up
+to: middle 19.3, nine of ten at most 21.3). `InstanceSessionPoe2.Gold.cs`; `Game_POE2_GOLD_WHILE_MOVING=0` is the way before: standing too, in a clicked item's reach. Not through a wall is
+ours, no such heap was recorded. For each heap goes `0x2db` (the total), `0x2dc` (the coins' sound),
+`0x2ad` (the floating "+N Gold") and `0x300` (an effect at the heap), then all heaps go (`0x2fa`). `0x300` is not sent yet: it needs the heap created with the task it names. The fields of
+`0x2dc` and `0x2ad` are read in the client, the official ones were recorded by length only.
+
 Recorded over 60 area changes on the official server (28 Dec, 1.0.1). Its enter area message `0x23` comes after the skills, the gold,
 the waypoints and the objects near the arrival, not first; the server does so since (`InstanceSessionPoe2.Entering.cs`,
 `Game_POE2_ENTER_AREA_LAST=0`: first again; "near" is 200 cells here, ours). The connection to the area left gets an `0x28` once the
@@ -738,6 +759,13 @@ their names. In G2_3 the marker (855, 3925) is walkable but in a corridor below 
 at `entrance` (863, 3943) it is in full view (real client).
 
 A checkpoint may stand 7 to 11 cells from any ground; a player revived there lands on the first ring with ground, up to 20 cells away.
+
+**Checkpoints, waypoints and the well.** Recorded on the official server, 28 and 29 December 2026, 1.0.1. A checkpoint lights from 40 cells as the
+crow flies (41 cases, 36.8 to 40.1), the type CheckpointRadius60 from 60 (4 cases); some before a boss's arena lit from 134 to 139, why was not
+found. It refills life, mana, flasks and charms once, when it lights (14 of 14 with something missing), and not when the player comes by
+again (0 of 15). A town's waypoint refills nothing (0 of 10); outside a town one case did, once a visit here. The healing well plays its light
+on the player and its sound at every click (15 of 15, 7 with nothing missing; `0x2ff` pack 829, `0x2fe` the well, Well_UseAudio.ao), and is lit
+only while something is missing. `InstanceSessionPoe2.Checkpoints.cs`, `.Wells.cs`.
 `ArrivalCellsPoe2Tests` checks the arrivals of every campaign area on the real levels (`LE2_STAGE`; `LE2_ARRIVALS` writes the list).
 
 ### Riverbank to Clearfell Encampment

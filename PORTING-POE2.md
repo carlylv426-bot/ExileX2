@@ -4749,6 +4749,8 @@ message. Sprinting is a state the server gives:
   and the player walks, the sprint starts: S→C `0x1d3` with the player's whole stat list plus `is_sprinting` 1,
   `base_move_speed_+%_from_sprint` 50 and `0xec` raised by 5000 (+50 %), and the walk estimate goes 1.5 times as
   fast (the player's own movement increase adds: +10 % gives +60 %, 1.6 times the base; worn armour multiplies the sum);
+- a use that only repeats the held key starts no roll (0 of 100 on the official server, 28 and 29 Dec, 1.0.1): each roll
+  needs its own press (`Game_POE2_HELD_KEY_ROLLS=1`: as before);
 - the sprint ends on `0x1ad` with the dodge roll's id, on `0x1ac` while sprinting, on a stop (`0x63` with 0, 0), on any
   other skill use and at death: `0x1d3` with the stats back (`0x5746` and `0xae` at 0), the walk at its own speed. A
   `0x1ac` before the sprint starts does not take back the hold (it also follows plain clicks);
@@ -4775,6 +4777,12 @@ Not done: the buff itself (S→C `0x1eb` with row 2737; the format is not decode
   sprint). Only when the client plays `SprintEndBonk` (she bumps into something) do they stay about 0.23 s more (11 of 11). There she stands
   about 0.93 s; while the roll's key stays down the server names the roll again each frame, with her cell unchanged.
 
+- *Orders, recorded on 28 and 29 Dec (4,374):* from the first new direction in a sprint on, a `0x64` to her in every frame (4,304 of 4,304 steps) until
+  the sprint's stats go: the held direction at a length of 550 instead of 180, e.g. (388, -388), and her cell, which turns 150 degrees a second. A
+  sprint straight on has none.
+
+Built: `Game_POE2_SPRINT_ORDERS=1`, off until seen in the game: these orders, and 150 as the rate the client is sent. Without them our client turned at
+half the rate it was sent, so it is sent 300; that the missing orders are the reason is a guess.
 Built: `Game_POE2_SPRINT_TOLD_WHOLE`, on, acts at once. Off, the flag comes late, stays 0.2 s after every sprint, and `must_sprint` is not sent.
 Not built: the bump. What makes a touch a bump is not known (the clip is not named in the client's code, so it is chosen by data); this
 server lets her glide along the wall, which left the two 18.7 cells apart once in the lab.
@@ -8419,9 +8427,26 @@ Ours, not recorded: one that finds no way through walls for 0.5 s is led round t
 
 A kit measures a monster in order mode by whole cells too, as the range test does; else a move that starts at the ring where its bodies touch never came.
 
-**Open.** (1) In packs ours are blocked more often: 8.6 to 11 orders a second and monster against 5 to 7 (`MonsterBodiesPoe2Tests`, the pack of thirty, is red for that).
-(2) With the recorded cell a monster one and a half times as fast as a player who runs straight away never comes into range, here and in the tests' client alike; the recording has 1.6 s of
-such a chase, so whether the official ones do is not known. (3) After a blow has begun 66 % of 891 official monsters stand on their cell's middle, as ours do; the rest is not explained.
+**How many orders in a pack** (2026-12-29). *Recorded* in three official sessions (28 and 29 Dec 2026, 1.0.1): a blocked monster keeps its cell and is told in every frame, at any distance from
+her (most at 10 to 60 cells, some at over 100), for as long as it has no way: up to 207 times in a row. Nothing slows that down. So the number of orders depends on whether she walks (told
+cell moved 20 cells a second or more) or stands (under 3). Orders a second and monster over gaps up to 1 s, in brackets the share repeated on the cell in the next frame; "together" are
+those ordered in the same second within 40 cells; ours is the pack of thirty of `MonsterBodiesPoe2Tests` (standing, 9 to 15: the packs of twelve and twenty):
+
+| together | official, she walks | ours | official, she stands | ours |
+| --- | --- | --- | --- | --- |
+| 9 to 15 | 7.3 (29 %) | 5.3 (0 %) | 21.5 (91 %) | 16.9 and 14.7 (83 and 74 %) |
+| 16 or more | 10.3 (41 %) | 7.2 (14 %) | 27.4 (97 %) | 23.8 (91 %) |
+
+Ours are not blocked more often than the official ones. The 5 to 7 that stood here before came from 28 Dec alone, whose packs were small: 7 monsters and 2 s with more than 15 together. The kinds,
+their sizes and the ground differ between the recordings and the test. The measure is weak: it hangs on how many are blocked, and 16 or more together are 52 monsters and 82 s, only 10 s of it
+walking. Another count (per second in which a monster got any order) gives 13.0 walking and 13.5 standing in 20261229-181535, but 3.9 and 4.1 in a fourth session, 20261229-201458. Certain is only
+that 7 is no official maximum and that a blocked monster is told in nearly every frame.
+One that is not blocked keeps to the low rate: orders between which its cell changed came 4.8 times a second with up to 3 together, 5.1 up to 8, 5.6 up to 15 and 6.8 with 16 or more (all four
+sessions; the last 188 orders in 28 s). Ours: 6.5. `A_pack_of_thirty_gets_no_more_orders_than_recorded` holds the pack to 10.3 walking, 27.4 standing and 6.8 unblocked (expectation changed: it
+was 7 for all). Told again every 4 frames instead of 6, ours would break only the last of the three.
+
+**Open.** (1) With the recorded cell a monster one and a half times as fast as a player who runs straight away never comes into range, here and in the tests' client alike; the recording has 1.6 s of
+such a chase, so whether the official ones do is not known. (2) After a blow has begun 66 % of 891 official monsters stand on their cell's middle, as ours do; the rest is not explained.
 
 **Beside the recording.** 112 approaches of 28 Dec played through the server (each alone, without the others round it, its stance chosen by its recorded
 speed): one never strikes; the blow begins 1 frame early in the middle, within 3 frames for 55, and 10 % each are over 13 early or 17 late; 836 of 1142

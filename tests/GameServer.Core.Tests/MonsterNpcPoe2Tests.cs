@@ -61,7 +61,7 @@ public class MonsterNpcPoe2Tests
         // Then StateMachine (4 states, 1 timer), NPC, Transitionable 1, MinimapIcon, InteractionAction; ControlZone,
         // SectorEvents and Preload write nothing; the tasks byte.
         var rest = new BlobWriter().U8(4).U8(1);
-        foreach (int v in new[] { 1, 0, 0, 0 }) rest.CompactI(v).U8(0x02);
+        foreach (int v in new[] { 1, 0, 0, 0 }) rest.CompactI(v).U8(0);
         rest.U32(0).U8(0).U8(1).U8(0xff).U8(1).U8(0x02).U8((byte)1).U8(0);
         Assert.Equal(rest.ToArray(), blob[(monster.Length - 1)..]);
     }

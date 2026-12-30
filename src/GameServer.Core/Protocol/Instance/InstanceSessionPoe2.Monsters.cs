@@ -995,6 +995,7 @@ public sealed partial class InstanceSessionPoe2
             var hit = CarryPlayerStun(InstanceSkillsPoe2.ActionHit(MonsterId(i), PlayerId, InstanceSkillsPoe2.MeleeHitFlags,
                 InstanceSkillsPoe2.HitAngle(player.X - from.X, player.Y - from.Y), sequence: sequence,
                 applyNow: !held)).ToList();
+            if (LastDefence == DefenceOutcome.Hit) foreach (var m in hit) StampPlayerPicture(m);
             if (held && DeferredDamage && strikeAt is double strike)
             {
                 var later = sent;

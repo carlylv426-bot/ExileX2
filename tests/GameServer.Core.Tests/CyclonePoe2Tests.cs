@@ -240,7 +240,7 @@ public class CyclonePoe2Tests : SharedState
             byte[] Hit(ushort? sequence) => InstanceSkillsPoe2.ActionHit(s.PlayerId, s.MonsterId(0), InstanceSkillsPoe2.MeleeHitFlags, InstanceSkillsPoe2.HitAngle(6, 0), sequence);
             var hits = sent.Where(m => BinaryPrimitives.ReadUInt16BigEndian(m) == InstanceSkillsPoe2.ActionHitId).ToList();
             Assert.NotEmpty(hits);
-            Assert.All(hits, m => Assert.Equal(Convert.ToHexString(Hit(named ? action : null)), Convert.ToHexString(m)));
+            Assert.All(hits, m => Assert.Equal(Convert.ToHexString(Hit(named ? action : null)), Convert.ToHexString(HitBytes.Plain(m, InstanceSkillsPoe2.MeleeHitFlags))));
         }
         finally { InstanceSessionPoe2.CycloneHitAction = before; }
     }

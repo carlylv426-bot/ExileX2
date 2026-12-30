@@ -57,11 +57,13 @@ public class InstanceCombatPoe2Tests
         Assert.Empty(early);
         // The action hit (0x1cd: the punch's effects on the zombie, east of the player), then its life.
         Assert.Equal([InstanceSkillsPoe2.ActionHit(0x1000, 0x1001, InstanceSkillsPoe2.MeleeHitFlags, 64, 0x8001),
-            InstanceCombatPoe2.LifeUpdate(0x1001, 20 - damage), InstanceTasksPoe2.AddRequirementIcon(0x1001)], hit);    // its first loss of life: the fight's task, once
+            InstanceCombatPoe2.LifeUpdate(0x1001, 20 - damage), InstanceTasksPoe2.AddRequirementIcon(0x1001)], hit.Select(PlainHit));    // its first loss of life: the fight's task, once
         Assert.Equal(20 - damage, session.MonsterLife(0));
         Assert.Equal((203, 200), session.Walk.Cell(0.40));
         Assert.Empty(session.Tick(1));
     }
+
+    private static byte[] PlainHit(byte[] m) => InstanceSkillsPoe2.PlayedNowOn(m) is null ? m : HitBytes.Plain(m);
 
     [Fact]
     public void Life_stops_at_zero_and_a_dead_monster_takes_no_more_hits()
@@ -76,7 +78,7 @@ public class InstanceCombatPoe2Tests
 
         // The blow behind the death: the client lets the body fall by the blow's side only when its life is at 0 already.
         Assert.Equal([InstanceCombatPoe2.StatsUpdate(0x1001, [(InstanceCombatPoe2.HideMiniLifeBar, 1)]), InstanceCombatPoe2.LifeUpdate(0x1001, 0),
-            InstanceSkillsPoe2.ActionHit(0x1000, 0x1001, InstanceSkillsPoe2.MeleeHitFlags, 64, 0x8001), InstanceTasksPoe2.AddRequirementIcon(0x1001)], kill);
+            InstanceSkillsPoe2.ActionHit(0x1000, 0x1001, InstanceSkillsPoe2.MeleeHitFlags, 64, 0x8001), InstanceTasksPoe2.AddRequirementIcon(0x1001)], kill.Select(PlainHit));
         Assert.Equal("01D3" + "00001001" + "00000000" + "00" + "0000" + "00" + "01" + "A675" + "01", Convert.ToHexString(kill[0]));
         Assert.Equal(InstanceSkillsPoe2.ActionStartedId, (ushort)(echo.Single()[0] << 8 | echo.Single()[1]));
         Assert.Empty(session.Tick(5));

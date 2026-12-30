@@ -7,7 +7,7 @@ namespace GameServer.Core.Protocol.Instance;
 /// <list type="bullet">
 /// <item>The HUD's "Create a Portal to Town" (C→S 0xd0), which costs nothing, or a Portal Scroll used from the main inventory
 /// (C→S 0x70; one is spent; only old saves hold any) outside a town: the player casts BasicTownPortal (S→C 0x1c8, skill <see cref="TownPortalPoe2.CastSkillId"/>)
-/// and at its contact (1.5 s) a portal opens beside the player (0x2f7 MultiplexPortal, then 0xb2 with the act's town),
+/// and at its contact (1.5 s), unless a dodge roll, a stun or a death has ended the cast before, a portal opens beside the player (0x2f7 MultiplexPortal, then 0xb2 with the act's town),
 /// replacing the character's previous one.</item>
 /// <item>The town shows the portal back at its first TownPortal marker (0xb2 with the area it came from).</item>
 /// <item>A click on a portal (C→S 0x1a5 on its object) walks there; then the field portal leads to the town, arriving by
@@ -66,7 +66,6 @@ public sealed partial class InstanceSessionPoe2
 
     private StandingPortal? _portal;
     private double? _portalContactAt;
-    private double _portalCastUntil;   // presses before this are ignored (the cast's lock_cancelling end)
     private bool _portalEntered;
     // Started: the 0x1c8 the client walks by, as the exit's (PendingExit).
     private (uint Id, GroundWay Way, byte[] Started)? _portalWalk;
@@ -76,6 +75,9 @@ public sealed partial class InstanceSessionPoe2
     {
         get { lock (_lock) return _portal is { } p ? (p.Id, p.X, p.Y, p.LeadsTo) : null; }
     }
+
+    // Whether the cast is the player's action at `t`: a roll or a stun ends it, and a cast that was cut opens nothing.
+    private bool PortalCasting(double t) => _playerAction is { SkillId: TownPortalPoe2.CastSkillId } cast && t < cast.End;
 
     private IReadOnlyList<byte[]>? HandleTownPortal(ReadOnlySpan<byte> message, double now)
     {
@@ -94,10 +96,10 @@ public sealed partial class InstanceSessionPoe2
     private IReadOnlyList<byte[]> BeginTownPortal(double now, uint? scroll)
     {
         string how = scroll is null ? "0xd0" : "Portal Scroll";
-        if (CampLocked || LeavingTo is not null || _playerLife <= 0 || _portalContactAt is not null) return [];
-        if (now < _portalCastUntil)
+        if (CampLocked || LeavingTo is not null || _playerLife <= 0 || !TownPortalCast && _portalContactAt is not null) return [];
+        if (PortalCasting(now) && _playerAction!.Start + TownPortalPoe2.CastLockSeconds - now is > 0 and var left)
         {
-            PortalLog?.Invoke($"{how}: ignored, the cast is still locked ({_portalCastUntil - now:0.00} s left)");
+            PortalLog?.Invoke($"{how}: ignored, the cast is still locked ({left:0.00} s left)");
             return [];
         }
         if (Poe2TownPortals.TownFor(_area, _waypoints) is not { } town)
@@ -117,10 +119,15 @@ public sealed partial class InstanceSessionPoe2
         var (x, y) = Walk.Cell(now);
         Walk.Place(x, y, now);
         _portalContactAt = now + (TownPortalCast ? TownPortalPoe2.ContactSeconds : 0);
-        _portalCastUntil = TownPortalCast ? now + TownPortalPoe2.CastLockSeconds : 0;
         PortalLog?.Invoke($"{how}: casting a portal to {town.Id} at ({x}, {y})");
         if (TownPortalCast)
+        {
+            // An action like any other to the queue (ActionLocks): what is pressed during it waits, and the player stands.
+            InterruptPlayerAction(now);
+            _attackFreeAt = now + TownPortalPoe2.CastSeconds;
+            NoteActionTiming(TownPortalPoe2.CastSkillId, now, TownPortalPoe2.CastSeconds);
             sent.Add(StartPlayerAction(x, y, x, y, TownPortalPoe2.CastSkillId, MonsterActionFlags));
+        }
         return sent;
     }
 
@@ -158,7 +165,8 @@ public sealed partial class InstanceSessionPoe2
         if (_portalContactAt is { } at && now >= at)
         {
             _portalContactAt = null;
-            foreach (var m in OpenTownPortal(now)) yield return m;
+            if (TownPortalCast && !PortalCasting(at)) PortalLog?.Invoke("the cast was cut before its contact: no portal");
+            else foreach (var m in OpenTownPortal(now)) yield return m;
         }
         if (_portalWalk is not { } w) yield break;
         if (_playerLife <= 0 || PlayerStunBlocks(now))

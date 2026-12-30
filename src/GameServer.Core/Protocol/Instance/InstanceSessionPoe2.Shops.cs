@@ -60,7 +60,7 @@ public sealed partial class InstanceSessionPoe2
         using var together = IsIdol(entry.Item) ? SaveTogether() : default;
         _gold += (uint)gold;
         TradeChanged();
-        return [removed, GoldMessage(), .. IdolsSold([entry.Item]), .. RememberSold([new(entry.Item, type, gold)]), .. VendorLine(InstanceNpcsPoe2.VendorEvent.Sell)];
+        return [removed, GoldMessage(), InstancePassivesPoe2.GoldSound((uint)gold, 1), .. IdolsSold([entry.Item]), .. RememberSold([new(entry.Item, type, gold)]), .. VendorLine(InstanceNpcsPoe2.VendorEvent.Sell)];
     }
 
     /// <summary>Saves a vendor trade (a buy, a sale, a buyback): the whole inventory after it with the experience and gold,

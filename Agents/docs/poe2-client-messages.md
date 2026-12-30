@@ -642,8 +642,9 @@ objects of 13 arts). The client's ground code never sizes the model: the radius 
 Positioned's three factors (its reader is the only one that stores +0x47c, +0x474 and +0x478 there). The factor is the radius byte /
 (0.092 x the art's radius, GroundEffects column 4), equal to the last bit with single precision. GroundEffects column 16 says which one it is:
 1 (husk cloud, burning, chilled, shocked ground) the two of x and y, so that the art keeps its height; 0 (poison cloud, living blood, webbed
-ground) the whole model's. The angle is random and the team is 0, for monsters' grounds too. No growing ground (flag 0x10) was recorded: ours
-sends the factor of its first radius. `Game_POE2_GROUND_SIZE=0`: no factors, angle 0, team 1 for a monster's.
+ground) the whole model's. The angle is random. The team is the monsters': 0 on the
+official server, where the player's things (345 lightning rods) have 1; ours numbers the two the other way round, everywhere. No growing ground (flag 0x10) was recorded: ours
+sends the factor of its first radius. `Game_POE2_GROUND_SIZE=0`: no factors, angle 0.
 
 **The globes** (1.0.1, build 27643583; recorded on the official server on 28 and 29 Dec 2026). The client draws the player's pool with
 its part of a point (the float at `+0x30`) at every world beat and does not ease. It fills by itself: the life pool's frame

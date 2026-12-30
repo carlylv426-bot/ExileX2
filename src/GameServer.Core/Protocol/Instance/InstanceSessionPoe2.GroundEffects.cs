@@ -67,7 +67,7 @@ public sealed partial class InstanceSessionPoe2
     /// <summary>The ground effect table (data/poe2/ground-effects.json): the art rows the objects name.</summary>
     public Poe2GroundEffects GroundEffectTable { get; set; } = Poe2GroundEffects.Default;
 
-    /// <summary>Whether a ground is drawn as wide as it is, turned at random and with no team, as recorded (env <c>Game_POE2_GROUND_SIZE</c>, on
+    /// <summary>Whether a ground is drawn as wide as it is and turned at random, as recorded (env <c>Game_POE2_GROUND_SIZE</c>, on
     /// unless "0": the art's own size, always the same way round). Official server, 29 Dec, 1.0.1: all 305 grounds.</summary>
     public static bool GroundSizeTold { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_GROUND_SIZE") != "0";
 
@@ -194,7 +194,7 @@ public sealed partial class InstanceSessionPoe2
         if (GroundObjects && spec.Seen && GroundEffectTable.Art(spec.Type, spec.Variation) is { } art)
         {
             var obj = new GroundEffectObjectPoe2((int)Math.Round(spec.Centre.X), (int)Math.Round(spec.Centre.Y), (ushort)art.Row,
-                spec.RadiusCells, (float)seconds, art.Ao is [var ao, ..] ? ao : null, Team: (ushort)(spec.Hostile && !GroundSizeTold ? 1 : 0),
+                spec.RadiusCells, (float)seconds, art.Ao is [var ao, ..] ? ao : null, Team: (ushort)(spec.Hostile ? 1 : 0),
                 Grows: ((int)Math.Round(spec.Grows.PerSecond * 100), (int)Math.Round(spec.Grows.Most * 100)),
                 Size: GroundSizeTold && art.Flat is bool flat ? GroundEffectObjectPoe2.SizeOf(spec.RadiusCells, art.ArtRadius, flat) : null,
                 Rotation: g.Turn);

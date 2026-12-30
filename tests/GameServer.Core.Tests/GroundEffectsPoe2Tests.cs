@@ -179,7 +179,7 @@ public class GroundEffectsPoe2Tests : SharedState
             float[] turns = [.. sent.Select(m => BitConverter.ToSingle(m, 28))];
             Assert.Equal(told ? 6 : 1, turns.Distinct().Count());
             Assert.All(turns, t => Assert.InRange(t, 0, (float)Math.Tau));
-            Assert.All(sent, m => Assert.Equal(told ? 0 : 1, BitConverter.ToUInt16(m, 32)));
+            Assert.All(sent, m => Assert.Equal(1, BitConverter.ToUInt16(m, 32)));       // the monsters' team, 0 on the official server
             Assert.All(sent, m => Assert.Equal(told && flat is not null ? 0x20 : 0, m[34]));
             if (told && flat is bool f) Assert.All(sent, m => Assert.Equal(6 / (0.092f * 200), BitConverter.ToSingle(m, f ? 41 : 37)));
         }

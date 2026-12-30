@@ -35,6 +35,42 @@ public sealed partial class InstanceSessionPoe2
     /// was not found; sent 300, it turns as the real game does by eye.</summary>
     public const int WasdSprintTurnRateSent = 2 * SprintTurnRate;
 
+    /// <summary>
+    /// The sprint's orders as the official server sends them (env <c>Game_POE2_SPRINT_ORDERS</c>; off unless "1": not seen in the game yet).
+    /// From the first new direction in a sprint on, she gets an order (0x64) in every frame until the sprint's stats go: the held direction at
+    /// a length of <see cref="SprintOrderLength"/> instead of the client's 180, and the server's cell. A sprint straight on gets none. Recorded
+    /// on 28 and 29 December 2026, 1.0.1: 4,374 orders, one in each of 4,304 frames without a gap; the cells turn 150 degrees a second. With it
+    /// the client is sent that rate and not twice it: that the missing orders were the reason for the half is a guess.
+    /// </summary>
+    public bool SprintOrders { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_SPRINT_ORDERS") == "1";
+
+    /// <summary>The length of a sprint's order: (550, 0), (388, -388).</summary>
+    public const double SprintOrderLength = 550;
+
+    private (int Dx, int Dy)? _sprintOrder;      // what the sprint's orders name, once a direction was pressed in it
+
+    private static (int Dx, int Dy) SprintOrderOf(int dx, int dy)
+    {
+        double by = SprintOrderLength / Math.Sqrt((double)dx * dx + (double)dy * dy);
+        return ((int)(dx * by), (int)(dy * by));
+    }
+
+    // The answer to a direction pressed in a sprint; null when it gets the plain one.
+    private byte[]? SprintAnswer(InstanceMovementPoe2.DirectionMove move, int x, int y)
+    {
+        if (!SprintOrders || !_sprinting || !RealSprint || move.IsStop) { _sprintOrder = null; return null; }
+        var (dx, dy) = (_sprintOrder = SprintOrderOf(move.Dx, move.Dy)).Value;
+        return InstanceMovementPoe2.DirectionMoveEcho(PlayerId, dx, dy, x, y);
+    }
+
+    private IEnumerable<byte[]> SprintOrderTick(double now)
+    {
+        if (_sprintOrder is not var (dx, dy)) return [];
+        if (!_sprinting) { _sprintOrder = null; return []; }
+        var (x, y) = Walk.Cell(now);
+        return [InstanceMovementPoe2.DirectionMoveEcho(PlayerId, dx, dy, x, y)];
+    }
+
     /// <summary>How long the run-out lasts and how far it goes, from the walking speed to a stop: 1.1 s and 23 to 25 cells on two
     /// recordings of the real 1.0.1 game (2026-12-25).</summary>
     public static double SprintCoastSeconds => RunoutAsRecorded ? 31 * FrameMs / 1000.0 : 1.1;

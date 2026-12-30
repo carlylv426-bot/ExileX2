@@ -538,7 +538,7 @@ public sealed partial class InstanceSessionPoe2
             }
             _recordWay = (move.Dx, move.Dy);
             if (!move.IsStop) _walkedSince = _recordWay;
-            return [InstanceMovementPoe2.DirectionMoveEcho(PlayerId, move.Dx, move.Dy, x, y, move.Flag != 0)];
+            return [SprintAnswer(move, x, y) ?? InstanceMovementPoe2.DirectionMoveEcho(PlayerId, move.Dx, move.Dy, x, y, move.Flag != 0)];
         }
         if (InWorld && InstanceProtocolPoe2.ReadSetSkillSlot(message) is { } bind) return BindSlot(bind.Slot, bind.SkillId);
         if (InWorld && ReadBindInteract(message) is { } interact) return BindInteract(interact);

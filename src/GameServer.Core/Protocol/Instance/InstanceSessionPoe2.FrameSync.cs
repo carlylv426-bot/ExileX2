@@ -37,6 +37,30 @@ public sealed partial class InstanceSessionPoe2
     /// (<see cref="GameServer.Core.World.DirectionWalk.StopOnTheBeat"/>).</summary>
     public static bool AnswersInBeat { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_ANSWERS_IN_BEAT") != "0";
 
+    /// <summary>Whether one beat gives the player one order to walk or stand (S→C 0x64) at most, the newest (env <c>Game_POE2_ONE_ORDER_A_BEAT</c>,
+    /// on unless "0": one for every change of the keys). The official client samples its keys once in 33 ms (3 of 12,090 changes lay
+    /// under 30 ms apart, recorded 28 and 29 Dec, 1.0.1), and the official server never sent two in a frame (10,981 orders); a client that names its cell in every picture
+    /// changes them 8 ms apart. Of a walk and the stop behind it in one frame ours kept the walk once: 0.44 s, 15 cells (29 Dec).</summary>
+    public static bool OneOrderABeat { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_ONE_ORDER_A_BEAT") != "0";
+
+    /// <summary>Takes from a beat's messages the player's orders that a newer one in the same beat replaces. One before a teleport of hers
+    /// stays: it ends her walk at the old place (EndActionsForTeleport).</summary>
+    public void KeepNewestOrder(List<byte[]> beat)
+    {
+        if (!OneOrderABeat) return;
+        bool OfPlayer(byte[] m, int id) => m.Length > 6 && (m[0] << 8 | m[1]) == id && System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(m.AsSpan(2)) == PlayerId;
+        bool newer = false;
+        for (int i = beat.Count - 1; i >= 0; i--)
+        {
+            if (OfPlayer(beat[i], InstanceMovementPoe2.TeleportId)) newer = false;
+            else if (OfPlayer(beat[i], InstanceMovementPoe2.DirectionMoveEchoId))
+            {
+                if (newer) beat.RemoveAt(i);
+                newer = true;
+            }
+        }
+    }
+
     /// <summary><see cref="Answer"/> for a message that has waited for the beat: its answers go into the frame the beat ends.</summary>
     public IReadOnlyList<byte[]> AnswerInBeat(ReadOnlySpan<byte> message, double now)
     {

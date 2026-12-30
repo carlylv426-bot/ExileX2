@@ -217,7 +217,10 @@ frames of 33 ms with an aim followed from the start of the frame it goes into, f
 turned 2 to 7 degrees less than it says in 10 of 10: `Game_POE2_TURN_FRAMES` stays off (`In_frames_a_shot_turns_by_whole_frames`).
 
 `Game_POE2_ANSWERS_IN_BEAT` (on) goes back to the beat for all of it: what the client sends waits for the next beat, is answered there in its order, before the
-tick, and goes out with the tick's messages directly before the frame's end; the player's due work runs on the beat too. Recorded on the official server (28 Dec,
+tick, and goes out with the tick's messages directly before the frame's end; the player's due work runs on the beat too. Of several orders to the
+player to walk or stand (`0x64`) in one beat only the newest goes out (`Game_POE2_ONE_ORDER_A_BEAT`, on): the official server never sent two in a
+frame (10,981 orders), as its client samples the keys once in 33 ms; a client that names its cell in every picture changes them 8 ms apart, and of a
+walk with its stop behind it in one frame it once kept the walk, 0.44 s and 15 cells (29 Dec). Recorded on the official server (28 Dec,
 1.0.1): 9,810 echoes of a start, a turn or a stop and 1,974 actions, all directly before a frame's end, 30.1 frame ends a second and none in between. The client goes on walking for
 one frame after a stop: her way there is the time between the two echoes plus 0.99 beats (54 walks), while in the lab, with a frame of 1 ms for each answer, it was
 plus 0.01 (21 walks), and she stood a cell short of the server. An answer comes 17 ms later on average, 33 at most. The frame length the server sends on

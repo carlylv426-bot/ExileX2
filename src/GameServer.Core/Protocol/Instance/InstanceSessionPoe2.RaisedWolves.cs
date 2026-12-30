@@ -63,4 +63,22 @@ public sealed partial class InstanceSessionPoe2
         InstanceSkillsPoe2.TriggeredAtEvent(MonsterId(i), BossSkillId(i, effect), NextActionSequence(MonsterId(i)), ReviveWaveEvent, at.X, at.Y, MonsterId(i)),
         ShowEffect(ReviveWaveArt, at, now, ReviveWaveSeconds),
     ];
+
+    /// <summary>Whether her wolves revive as her wave reaches them (env <c>Game_POE2_BEIRA_REVIVE_BY_DISTANCE</c>, on unless "0": all of them with it).</summary>
+    public static bool WolvesReviveByDistance { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_BEIRA_REVIVE_BY_DISTANCE") != "0";
+
+    /// <summary>How long after the wave a wolf so many cells from her begins to revive. Recorded for fifteen wolves 30 to 70 cells from her: 0.04 to 0.17 s. Ours: the line through them.</summary>
+    public static double ReviveDelay(double cells) => WolvesReviveByDistance ? Math.Max(OfficialFrame, (cells - 20) / 300) : 0;
+
+    // It revives, told as recorded: aimed at itself, with a number of its own, begun in the same frame; stance 2 as it ends.
+    internal IEnumerable<byte[]> WolfRevives(BossContextPoe2 b, int k, double now, double seconds)
+    {
+        if (!WolvesReviveByDistance) return PlayBasicAction(k, "ChangeToStance2", now, seconds);
+        if (!BossBasicActions || !BossBasicActionsPoe2.Declares(_monsters[k].VarietyId, "ChangeToStance2") || BossBasicActionsPoe2.SkillId("ChangeToStance2") is not { } skill) return [];
+        var at = MonsterCell(k, now);
+        BossBusy(k, now + seconds);
+        NoteStance(k, "ChangeToStance2");
+        b.Schedule(now + seconds, _ => MonsterAliveInWorld(k) ? TellStance(k, 2) : []);
+        return ToldAsRecorded(k, at, at, skill, MonsterId(k), NextOrderNumber(MonsterId(k)), ActingPoe2.RiseFlags);
+    }
 }

@@ -166,4 +166,27 @@ public class BeiraRaisedWolvesPoe2Tests : SharedState
         Assert.InRange(sent.Single(x => Is(x.M, InstanceProtocolPoe2.RemoveObjectId) && ObjectOf(x.M) == ObjectOf(wave.M)).T - wave.T, 1.99, 2.02);
         Assert.DoesNotContain(sent, x => Is(x.M, InstanceSkillsPoe2.TriggeredActionId) && ObjectOf(x.M) == BossId);
     }
+
+    [Fact]
+    public void Her_wolves_revive_as_her_wave_reaches_them()
+    {
+        var (session, sent, wolves) = OneSummon();
+        double wave = sent.Single(x => Is(x.M, InstanceSkillsPoe2.TriggeredAtEventId) && ObjectOf(x.M) == BossId).T;
+        uint revive = BossBasicActionsPoe2.SkillId("ChangeToStance2")!.Value;
+        // Recorded for the wolves 30, 40, 50, 60 and 70 cells from her, the earliest and the latest of three summons; a frame either way.
+        (double From, double To)[] recorded = [(0.037, 0.063), (0.060, 0.065), (0.096, 0.104), (0.130, 0.136), (0.164, 0.168)];
+        for (int n = 0; n < 5; n++)
+        {
+            uint w = wolves[n];
+            var order = sent.Single(x => Is(x.M, InstanceSkillsPoe2.ActionStartedId) && ObjectOf(x.M) == w && SkillOf(x.M) == revive);
+            Assert.InRange(order.T - wave, recorded[n].From - 0.034, recorded[n].To + 0.034);
+            Assert.Equal(0x0880, BinaryPrimitives.ReadUInt16BigEndian(order.M.AsSpan(13)));
+            Assert.Equal(w, BinaryPrimitives.ReadUInt32BigEndian(order.M.AsSpan(15)));
+            Assert.Contains(sent, x => x.T == order.T && Is(x.M, InstanceSkillsPoe2.ActionBeginsId) && ObjectOf(x.M) == w);
+            Assert.Equal(1, sent.Last(x => Is(x.M, InstanceSkillsPoe2.SetStanceId) && ObjectOf(x.M) == w).M[^1]);
+        }
+        var orders = wolves.Select(w => sent.Single(x => Is(x.M, InstanceSkillsPoe2.ActionStartedId) && ObjectOf(x.M) == w && SkillOf(x.M) == revive).T).ToList();
+        Assert.Equal(orders.Order(), orders);
+        Assert.True(orders[4] - orders[0] > 0.1);
+    }
 }

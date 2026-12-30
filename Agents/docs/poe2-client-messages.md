@@ -637,6 +637,13 @@ build's; 1.0 (handler `0x1421f11f0`, a jump table) has 3 rage `+0x298`, **4 Runi
 6 `+0x2e0`. In the entity record the Life component's pools come in the order life, mana, energy shield, rage, `+0x2e0`, Runic
 Ward, divinity (reader `0x1421edba0`; rage and `+0x2e0` 14 bytes, the others 18).
 
+**A freeze is told as a stat too** (1.0.1, build 27643583). Behind the `0x1eb` of `frozen` (BuffDefinitions row 2) stands a `0x1d3` with `is_frozen` (1785) 1,
+behind its `0x1ec` one with 0, both with the header of the buff's message. Recorded 2026-12-29: 3 of 3 freezes, all of players (no monster was frozen in those
+recordings). The official update holds more, for a player the action speed of -100 % among it; ours sends `is_frozen` alone.
+The client needs the 0. When a hit fills an actor's freeze bar it sets a mark by itself (Actor `+0x2b4`, bit 2, `0x1422299c7`), and only `is_frozen` going to 0
+drops it (`0x14223b2dc`). A marked actor counts as one that cannot be frozen (`0x14222834f`, `0x142228b8c`). The bar over an enemy shows its freeze part while
+there is build-up or `is_frozen` (`0x14043b7e0`). Read in the code; not yet filmed. `Game_POE2_FROZEN_MARK=0` leaves the stat out.
+
 **The globes** (1.0.1, build 27643583; recorded on the official server on 28 and 29 Dec 2026). The client draws the player's pool with
 its part of a point (the float at `+0x30`) at every world beat and does not ease. It fills by itself: the life pool's frame
 (`0x1421f85a0`) and the mana pool's (`0x1421fc6f0`) add rate x time / 60 of the stats it was told:

@@ -297,6 +297,9 @@ public static class InstanceProtocolPoe2
     /// <summary>SoundEffects row IdentifyAll. Behind the Hooded One's "Identify Items" the official recordings have 0x1f4 and a sound (11 of 13).</summary>
     public const ushort IdentifyAllSound = 772;
 
+    /// <summary>SoundEffects row IdentifyAllClick: what the same script plays when there was nothing to identify.</summary>
+    public const ushort IdentifyAllClickSound = 773;
+
     public static byte[] SoundEffect(ushort row, uint at = 0) => new LoginWriter().U16(SoundEffectId).U8(0).U32(at).U16(row).U16(0).ToArray();
 
     public static byte[] CreateObject(uint entityId, uint objectType, ReadOnlySpan<byte> blob)

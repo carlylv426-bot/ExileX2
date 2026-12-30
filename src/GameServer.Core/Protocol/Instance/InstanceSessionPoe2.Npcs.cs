@@ -299,11 +299,10 @@ public sealed partial class InstanceSessionPoe2
             // "Identify Items" (the Hooded One; NPCTalkCategory IdentifyItems): its Script is triggerer.IdentifyItems()
             // and no FinishNPCChat, and the row has no NPCTextAudio, so there is no talk to play: the items are
             // identified and the window shows the options again, as PoE1's server answers the same row (0x84 0xff,
-            // Agents/docs/protocol/17-npcs.md §3). Its SendSoundEffect(IdentifyAll) is 0x1f4.
+            // Agents/docs/protocol/17-npcs.md §3). Its SendSoundEffect(IdentifyAll), or IdentifyAllClick without any, is 0x1f4.
             (_inNpcTalk, _finishFlag) = (false, null);
             var identified = IdentifyItems();
-            // Without any the script plays IdentifyAllClick; its row is not known here yet.
-            if (identified.Count > 0) sent.Add(InstanceProtocolPoe2.SoundEffect(InstanceProtocolPoe2.IdentifyAllSound));
+            sent.Add(InstanceProtocolPoe2.SoundEffect(identified.Count > 0 ? InstanceProtocolPoe2.IdentifyAllSound : InstanceProtocolPoe2.IdentifyAllClickSound));
             sent.AddRange(identified);
             sent.Add(InstanceNpcsPoe2.Talk(_talkingTo));
             return sent;

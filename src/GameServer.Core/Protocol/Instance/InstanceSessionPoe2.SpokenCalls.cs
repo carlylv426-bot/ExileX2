@@ -14,7 +14,9 @@ namespace GameServer.Core.Protocol.Instance;
 /// <item>Varek at Clearfell's bridge: <c>say_fight_callout</c> once the last of his guards has turned on her (0.03 s after it, seen once),
 /// <c>say_kill_enemy</c> as one of them dies, once for each that still lives (5, 4, 3, 2, 1 and none), <c>say_intro_a1</c> 1 s and
 /// <c>say_intro_a2</c> 5.44 s after the last. Not sent: what the encounter's controller plays (<c>varek_guard_talk</c>, <c>guard_aggro</c>,
-/// the music), an object the server does not have.</item>
+/// the music), an object the server does not have. NOT HEARD YET: the server leaves the bridge's encounter out, Varek with it (poe2-npcs.md,
+/// "Clearfell's bridge prisoners"). Recorded for whoever builds it: he climbs out as she opens the cart's door (clip 3, then 4, his state
+/// encounter_complete 1) and can be spoken to 3.56 s after that (clip 4, state 2).</item>
 /// <item>Varek in the Grelwood: <c>GrelwoodCallout</c> as she comes within <see cref="VarekHears"/> cells (38.1), <c>GrelwoodGetMoving</c> as
 /// she leaves them (38.8) with his words heard; each seen once. OURS: once a visit.</item>
 /// </list>

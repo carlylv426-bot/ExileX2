@@ -24,6 +24,39 @@ namespace GameServer.Core.Protocol.Instance;
 /// </summary>
 public sealed partial class InstanceSessionPoe2
 {
+    /// <summary>
+    /// A monster that waits hidden is told as hidden (env <c>Game_POE2_WAITING_HIDDEN</c>, on unless "0"): its creation record carries the buff
+    /// hidden_monster and the eight stats of it at 1, and in the frame in which it rises the buff goes, then the stats go to 0, then the action starts.
+    /// Recorded on the official server (29 Dec 2026, 1.0.1) for every kind that emerges: 146 Sickle Guardians, 131 dropping spiders, 52 Sabre Spiders ...
+    /// Before, only its .ot hid it: is_hidden_monster is what the client asks before it shows a life bar (0x1402a8692), and
+    /// ignored_by_enemy_target_selection is asked by 423 places that look for a target.
+    /// </summary>
+    public static bool WaitingHidden { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_WAITING_HIDDEN") != "0";
+
+    // The number of its hidden buff on each monster that the client was given as hidden (0: the stats alone, no such buff in the data).
+    private readonly Dictionary<int, ushort> _waitsUnseen = [];
+
+    private MonsterObjectPoe2 WaitingUnseen(int i, MonsterObjectPoe2 o)
+    {
+        // (The first records are made before ArriveEmerge.)
+        if (!WaitingHidden || o.Dead || _monsters[i] is not { Emerge: { Emerges: true, Hidden: true }, ComesAfter: null } || _bosses.ContainsKey(i)
+            || i < _emerge.Length && _emerge[i] != EmergePhase.Waiting) return o;
+        var hidden = Buffs.Find("hidden_monster");
+        if (!_waitsUnseen.TryGetValue(i, out ushort number)) _waitsUnseen[i] = number = hidden is null ? (ushort)0 : NextBuffInstance(MonsterId(i));
+        return o with
+        {
+            ExtraStats = [.. o.ExtraStats.Where(s => !HiddenStats.Contains(s.Key)), .. HiddenStats.Select(k => (k, 1))],
+            Buffs = hidden is null ? o.Buffs : [.. o.Buffs, (number, hidden)],
+        };
+    }
+
+    private IEnumerable<byte[]> ComesIntoSight(int i)
+    {
+        if (!_waitsUnseen.Remove(i, out ushort number)) yield break;
+        if (number != 0) yield return InstanceBuffsPoe2.RemoveBuff(MonsterId(i), number);
+        yield return InstanceCombatPoe2.StatsUpdate(MonsterId(i), [.. HiddenStats.Select(k => (k, 0))]);
+    }
+
     private enum EmergePhase : byte { None, Waiting, Risen }
 
     private EmergePhase[] _emerge = [];
@@ -135,6 +168,7 @@ public sealed partial class InstanceSessionPoe2
             s.Walk.Place(cell, now);
             foreach (var m in MonsterCreated(i, CurrentObject(i) with { GridX = cell.X, GridY = cell.Y })) yield return m;
         }
+        foreach (var m in ComesIntoSight(i)) yield return m;
         s.Aggro = true;
         var (sequence, seconds) = RiseRoll(i, e) ?? (0xffff, e.RiseSeconds);
         s.FreeAt = s.NextDecision = now + seconds;

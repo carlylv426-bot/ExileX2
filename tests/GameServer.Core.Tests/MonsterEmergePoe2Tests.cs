@@ -57,6 +57,25 @@ public class MonsterEmergePoe2Tests : SharedState
     }
 
     [Fact]
+    public void One_that_waits_hidden_is_told_as_hidden_until_it_rises()
+    {
+        // Recorded (a dropping spider, 1.0.1): 0x01e6 "0880880082cb008365008497009747009aa2009aa300c045dd00", then its action.
+        const string Shown = "0880880082CB008365008497009747009AA2009AA300C045DD00";
+        var world = InWorld(Monster(Larva, 235, WithTransitionable, LarvaEntry));
+        var sent = new List<byte[]>();
+        for (double t = 0; t < 2; t += 0.1) sent.AddRange(world.Tick(t));
+        int stats = sent.FindIndex(m => Convert.ToHexString(m).EndsWith(Shown, StringComparison.Ordinal));
+        int rise = sent.FindIndex(m => Convert.ToHexString(m).StartsWith("01C8" + First.ToString("X8"), StringComparison.Ordinal));
+        Assert.True(stats >= 0 && stats < rise, $"stats {stats}, rise {rise}");
+
+        InstanceSessionPoe2.WaitingHidden = false;
+        world = InWorld(Monster(Larva, 235, WithTransitionable, LarvaEntry));
+        sent.Clear();
+        for (double t = 0; t < 2; t += 0.1) sent.AddRange(world.Tick(t));
+        Assert.DoesNotContain(sent, m => Convert.ToHexString(m).EndsWith(Shown, StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void A_boss_created_hidden_rises_once_when_its_fight_starts_and_an_immobile_one_does_not_walk()
     {
         // MudBurrowerHeadBoss.ot: create_untransitioned DisableRendering, on_transition EnableRendering, Emerge3, immobile.

@@ -110,7 +110,7 @@ public sealed partial class InstanceSessionPoe2
     // Its object as the client gets it: a body lies in the default stance.
     private byte[] CreationBlob(int i, MonsterObjectPoe2 o)
     {
-        o = CrowbellBorn(i, WithStunStats(i, o));
+        o = CrowbellBorn(i, WaitingUnseen(i, WithStunStats(i, o)));
         return (o.Dead || !StandsInItsStance(i) ? o : o with { Stance = StanceNumberOf(i) }).Blob();
     }
 

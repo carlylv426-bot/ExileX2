@@ -1047,6 +1047,16 @@ the buffs follow as messages. With `Game_POE2_SIGHT_BUFFS_IN_RECORD=1` they stan
 Not done: only the area's own monsters take part. Called and kept back ones, a boss from the start of his fight, minions, chests, NPCs and other objects stay. `0x1c6` / `0x1c7`
 (a second, smaller ring in which things are awake) are not sent.
 
+## A monster that waits to emerge is told as hidden
+
+On the official server (recorded 2026-12-29, build 1.0.1) every kind that emerges is created with the buff `hidden_monster` (Buffs row 152) and
+these stats at 1: `base_cannot_be_damaged`, `base_cannot_be_stunned`, `is_hidden_monster`, `cannot_be_stunned`,
+`ignored_by_enemy_target_selection`, `cannot_be_stunned_by_spells`, `cannot_be_stunned_by_attacks`, `cannot_be_damaged`. In the frame of
+its rise the buff goes (0x1ec), the stats go to 0 (0x1d3), the action starts (0x1c8, 0x1ca) and the Transitionable steps (0x2f9). Ours
+does the same since 2026-12-29 (`Game_POE2_WAITING_HIDDEN`); before, only the .ot's script hid it and the client could show its life bar.
+Open: four kinds (dropping spiders, Sabre Spiders ...) carry a second buff with `disable_rarity_epk` (row 144), which ours does not send, and two
+kinds that our data has as visible while they wait (`TerracottaGuardianSceptre`, `TerracottaGuardianSickleShield_`) are hidden there too.
+
 ## An object is made at the end of the client's frame
 
 A message about an object begins with u32 object, u32 cause, u8 phase, u16 step. The cause says when in the frame the client does it: 0 before the first

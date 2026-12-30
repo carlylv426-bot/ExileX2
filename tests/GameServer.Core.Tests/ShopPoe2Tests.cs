@@ -602,7 +602,8 @@ public class ShopPoe2Tests : RulesBeforeTheRecording
         var sent = session.Handle(Convert.FromHexString("00AD" + "00" + club.Id.ToString("X8") + "00"), 3);
 
         // Then the club in the Buyback tab (A_sold_item_shows_in_the_buyback_tab_at_the_gold_paid).
-        Assert.Equal(["00DE", Convert.ToHexString(InstancePassivesPoe2.Gold(gold + (uint)price), 0, 2), "00DE"], Ids(sent));
+        Assert.Equal(["00DE", Convert.ToHexString(InstancePassivesPoe2.Gold(gold + (uint)price), 0, 2), "02DC", "00DE"], Ids(sent));
+        Assert.Equal(InstancePassivesPoe2.GoldSound((uint)price, 1), sent[2]);
         Assert.Equal(InstancePassivesPoe2.Gold(gold + (uint)price), sent[1]);
         Assert.Empty(session.MainInventory);
         Assert.Empty(saved[^1]);

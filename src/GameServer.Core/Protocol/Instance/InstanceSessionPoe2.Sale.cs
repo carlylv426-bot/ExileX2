@@ -164,7 +164,7 @@ public sealed partial class InstanceSessionPoe2
         List<SoldItem> bought = [.. mine.Items.Select(e => (e.Item, Type: _itemTypesByHash[e.Item.TypeHash])).Select(s => new SoldItem(s.Item, s.Type, SellPrice(s.Item, s.Type)))];
         (_saleMine, _saleTheirs) = (null, null);
         TradeChanged();
-        byte[][] sold = [GoldMessage(), .. IdolsSold(mine.Items.Select(e => e.Item)), .. RememberSold(bought), InstanceNpcsPoe2.TradeClose(0, accepted: true)];
+        byte[][] sold = [GoldMessage(), InstancePassivesPoe2.GoldSound((uint)total, 1), .. IdolsSold(mine.Items.Select(e => e.Item)), .. RememberSold(bought), InstanceNpcsPoe2.TradeClose(0, accepted: true)];
         return _shop.Count > 0 ? [.. sold, .. OpenSale(_saleNpc)] : [.. sold, .. EndDialogue()];
     }
 

@@ -8,10 +8,13 @@
  "ground-effects.json": {"format": 2, "older": "burning, chilled and other grounds are drawn at their art's size and not as wide as they are"},
  "item-types.json": {"format": 2, "older": "crossbows reload without their own time"},
  "mods.json": {"format": 2, "older": "modifiers that only the runes of Aldur make are missing"},
+ "monster-bodies.json": {"format": 1, "missing": "every living monster holds her at the old distance, those without a body too (Game_POE2_STATE_BODIES does nothing)"},
+ "monster-cries.json": {"format": 1, "missing": "monsters do not cry out when they go for the player"},
  "monster-emerge.json": {"format": 2, "older": "monsters new in monster-varieties.json do not rise as they should"},
  "monster-hit-types.json": {"format": 2, "older": "monsters new in monster-varieties.json hit with physical damage only"},
  "monster-mods.json": {"format": 2, "older": "monsters with shields do not block by their own chance"},
  "monster-skills.json": {"format": 2, "older": "some monster spells grow wrongly with the level, and shots do not know their hand"},
+ "monster-speeds.json": {"format": 1, "missing": "monsters attack and walk without their own speeds"},
  "monster-varieties-endgame.json": {"format": 2, "older": "bodies that no skill may use count as usable"},
  "monster-varieties-later.json": {"format": 2, "older": "the guards of the Sekhemas trial are missing, and bodies that no skill may use count as usable"},
  "monster-varieties.json": {"format": 2, "older": "Freythorn's ritual guards, the burning pigs and the helpers of some bosses are missing, and bodies that no skill may use count as usable"},
@@ -22,5 +25,6 @@
  "server-objects-later.json": {"format": 2, "older": "talks have no voice, and the injured Finn and Lily's crew on the ship have the wrong ones"},
  "server-objects.json": {"format": 2, "older": "the medallions, the fungal spawners and the tormented spirit are missing"},
  "strongboxes.json": {"format": 2, "older": "strongboxes do not know which guards belong to their area"},
+ "supply-camps.json": {"format": 1, "missing": "the league's supply camps are not there"},
  "unique-jewels.json": {"format": 2, "older": "Cursecarver has no modifiers"}
 }

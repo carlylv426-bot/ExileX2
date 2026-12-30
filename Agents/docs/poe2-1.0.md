@@ -300,6 +300,14 @@ list built in. A file that is not listed has 1, as have all files of a stage fro
 generator writes raises the number of its file, and of every file made from that one, and says what goes wrong in play with the
 older file. A file written again by a single script is not judged; the line beginning `poe2 data:` names it.
 
+Files that older data does not have at all, and that the server does without, are named in the same way, with or without a stamp. A new
+generated file of that kind gets an entry with `format` 1 and `missing`, which says what goes wrong in play without it:
+
+```text
+[gateway] WARNING: 1 file is missing in data/poe2. Run scripts/re/poe2/install_data.py and put its files in place. Until then:
+[gateway]   missing: supply-camps.json; the league's supply camps are not there
+```
+
 The last step, `client_constants`, reads the 64-byte table of the client's latency side channel from the program beside
 `Bundles2` (`Poe2LatencyAnswers.cs`). It and `side_stream`, which reads the program too, are left out, with a note, when only the bundles are
 there. To add the file to existing data, run `python -B scripts/re/poe2/client_constants.py`; without it the Gateway

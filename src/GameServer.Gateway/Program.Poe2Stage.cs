@@ -9,12 +9,13 @@ partial class Program
     // Beside the start, for it reads some hundred megabytes.
     static void StartPoe2StageCheck() => Task.Run(() =>
     {
-        foreach (string line in Poe2OlderData("data", Poe2DataFormats.Value)) Console.WriteLine($"[gateway] {line}");
+        foreach (string line in Poe2OlderData("data", Poe2DataFormats.Value).Concat(Poe2MissingData("data", Poe2DataFormats.Value))) Console.WriteLine($"[gateway] {line}");
         Console.WriteLine($"[gateway] poe2 data: {Poe2StageCheck("data", ServerLevelsPoe2.Bundles)}");
     });
 
-    /// <summary>The number of a data file's format, and what goes wrong in play with an older file.</summary>
-    internal sealed record Poe2DataFormat(int Format, string Older);
+    /// <summary>The number of a data file's format, what goes wrong in play with an older file, and what without the file: for one that older
+    /// data does not have and that the server does without in silence.</summary>
+    internal sealed record Poe2DataFormat(int Format, string Older = "", string? Missing = null);
 
     // By file name, for the files whose content has changed since numbers are kept; any other has 1.
     internal static readonly Lazy<IReadOnlyDictionary<string, Poe2DataFormat>> Poe2DataFormats = new(() =>
@@ -50,6 +51,19 @@ partial class Program
         }
         // Poe2StageCheck says what is wrong with the stamp.
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or KeyNotFoundException or InvalidOperationException) { return []; }
+    }
+
+    /// <summary>What to print of the files that are not in <paramref name="data"/>'s poe2 folder at all: a line on what to do and one for each, with or
+    /// without a stamp; nothing when there is none, or no such folder.</summary>
+    internal static List<string> Poe2MissingData(string data, IReadOnlyDictionary<string, Poe2DataFormat> formats)
+    {
+        string folder = Path.Combine(data, "poe2");
+        if (!Directory.Exists(folder)) return [];
+        var lines = formats.Where(f => f.Value.Missing is not null && !File.Exists(Path.Combine(folder, f.Key))).OrderBy(f => f.Key, StringComparer.Ordinal)
+            .Select(f => $"  missing: {f.Key}; {f.Value.Missing}").ToList();
+        if (lines.Count > 0)
+            lines.Insert(0, $"WARNING: {(lines.Count == 1 ? "1 file is" : $"{lines.Count} files are")} missing in data/poe2. Run scripts/re/poe2/install_data.py and put its files in place. Until then:");
+        return lines;
     }
 
     private static string HashOf(string path)

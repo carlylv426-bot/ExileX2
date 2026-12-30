@@ -462,7 +462,7 @@ public sealed partial class InstanceSessionPoe2
         // The key still down of a skill that only a press uses: nothing, and a press of it that waits goes on waiting.
         if (InWorld && InstanceSkillsPoe2.ReadUseSkill(message, out _) is { } heldOn && InstanceHeldPoe2.IsContinuation(heldOn) && PressOnly(heldOn.SkillId))
             return [];
-        if (InWorld && RepeatsRollWhileSprinting(message)) return [];
+        if (InWorld && (IsHeldRoll(message) || _sprinting && HoldsRoll(message))) return [];
 
         // A use while the player's action plays starts now (cutting it) or waits for it, as the client's own queue
         // decides (InstanceSessionPoe2.ActionQueue.cs).

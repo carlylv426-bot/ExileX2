@@ -501,6 +501,26 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [TRADE-55](https://ehco.github.io/ExileX2/#TRADE-55) | P2 | Regression | Exercise the separate retention rule for recorded flasks | — |
 | [TRADE-56](https://ehco.github.io/ExileX2/#TRADE-56) | P1 | Investigation | Distinguish adjacent sale windows that reuse a quote revision | — |
 | [TRADE-57](https://ehco.github.io/ExileX2/#TRADE-57) | P1 | Investigation | Compare the visible payout grid with a quote too large to display | — |
+| [TRADE-58](https://ehco.github.io/ExileX2/#TRADE-58) | P0 | Implementation | Commit box records with the debit or prize they represent | — |
+| [TRADE-59](https://ehco.github.io/ExileX2/#TRADE-59) | P0 | Implementation | Carry unknown unopened boxes through a known box update | — |
+| [TRADE-60](https://ehco.github.io/ExileX2/#TRADE-60) | P1 | Implementation | Reject ambiguous box definitions before a purchase | — |
+| [TRADE-61](https://ehco.github.io/ExileX2/#TRADE-61) | P1 | Regression | Retire a return ticket when a box awards the same cosmetic | — |
+| [TRADE-62](https://ehco.github.io/ExileX2/#TRADE-62) | P1 | Investigation | Reconcile an immediate prize record with the next owned list | — |
+| [TRADE-63](https://ehco.github.io/ExileX2/#TRADE-63) | P1 | Implementation | Detect a bundle part whose ID and hash identify different cosmetics | — |
+| [TRADE-64](https://ehco.github.io/ExileX2/#TRADE-64) | P1 | Investigation | Handle a grant provider that fails after bundle preflight | — |
+| [TRADE-65](https://ehco.github.io/ExileX2/#TRADE-65) | P0 | Implementation | Persist a cosmetic and a paid stash expansion as one bundle | — |
+| [TRADE-66](https://ehco.github.io/ExileX2/#TRADE-66) | P1 | Implementation | Publish a character slot purchase only after the save is accepted | — |
+| [TRADE-67](https://ehco.github.io/ExileX2/#TRADE-67) | P1 | Regression | Honour the catalogue owner of a pack with an ambiguous shop ID | — |
+| [TRADE-68](https://ehco.github.io/ExileX2/#TRADE-68) | P2 | Investigation | Compare the filtered catalogue with offline service refusals | — |
+| [TRADE-69](https://ehco.github.io/ExileX2/#TRADE-69) | P1 | Investigation | Recover a special guild stash after disbanding between visits | — |
+| [TRADE-70](https://ehco.github.io/ExileX2/#TRADE-70) | P1 | Implementation | Keep guild membership and metadata unchanged on a rejected save | — |
+| [TRADE-71](https://ehco.github.io/ExileX2/#TRADE-71) | P1 | Regression | Truncate a guild status without splitting a Unicode character | — |
+| [TRADE-72](https://ehco.github.io/ExileX2/#TRADE-72) | P2 | Investigation | Disambiguate the last word of a guild name from a tag | — |
+| [TRADE-73](https://ehco.github.io/ExileX2/#TRADE-73) | P1 | Investigation | Open a guild stash when the saved tab count and type list disagree | — |
+| [TRADE-74](https://ehco.github.io/ExileX2/#TRADE-74) | P1 | Regression | Readdress a guild page when a purchase shifts its list index | — |
+| [TRADE-75](https://ehco.github.io/ExileX2/#TRADE-75) | P1 | Regression | Refuse a guild layout with overlapping page identifiers | — |
+| [TRADE-76](https://ehco.github.io/ExileX2/#TRADE-76) | P1 | Investigation | Trace a guild affinity request past an unusable destination | — |
+| [TRADE-77](https://ehco.github.io/ExileX2/#TRADE-77) | P1 | Regression | Prefer a displayed guild map page only while it can take the waystone | — |
 
 ### [Atlas & waystones](https://ehco.github.io/ExileX2/#ATLAS)
 

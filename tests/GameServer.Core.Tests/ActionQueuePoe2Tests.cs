@@ -331,6 +331,28 @@ public sealed class ActionQueuePoe2Tests
         Assert.Equal([Spark], releases.Select(r => r.Skill));             // the first cast's release went with the roll
     }
 
+    [Theory]
+    [InlineData(0.01, 0.07, true)]       // together with the roll, a tap
+    [InlineData(0.2, 0.1, true)]
+    [InlineData(0.01, 0.07, false)]
+    public void A_skill_tapped_early_in_a_roll_starts_when_the_roll_lets_go(double press, double held, bool on)
+    {
+        bool before = InstanceSessionPoe2.RollKeepsUse;
+        InstanceSessionPoe2.RollKeepsUse = on;
+        try
+        {
+            var (s, releases) = Caster();
+            Assert.Single(Starts(s.Handle(Press(Poe2StartingSkills.DodgeRollId, 10, 0), 0)));
+            Assert.Empty(s.Handle(Press(Spark, 10, 0), press));
+            s.Handle(Release, press + held);
+            var starts = Run(s, press + held + 0.01, 2);
+            if (on) Assert.InRange(Assert.Single(starts), 0.8, 0.8 + InstanceSessionPoe2.FrameMs / 1000.0 + 1e-6);
+            else Assert.Empty(starts);
+            Assert.Equal(on ? [Spark] : [], releases.Select(r => r.Skill));
+        }
+        finally { InstanceSessionPoe2.RollKeepsUse = before; }
+    }
+
     [Fact]
     public void Without_lock_data_the_same_skill_still_waits_and_another_cuts()
     {

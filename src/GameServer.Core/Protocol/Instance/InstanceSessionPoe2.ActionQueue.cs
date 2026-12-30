@@ -253,7 +253,7 @@ public sealed partial class InstanceSessionPoe2
     private void ReleaseQueuedUse(uint? skillId, double now)
     {
         if (_queuedUse is not { } q || skillId is not null && skillId != q.Use.SkillId) return;
-        _queuedUse = !q.Pressed ? null : q.Released || !WaitsWhileHeld(q.Use) ? q with { Released = true }
+        _queuedUse = !q.Pressed ? null : q.Released || !WaitsWhileHeld(q.Use) || WaitsForRoll(now) ? q with { Released = true }
             : q with { Released = true, Expires = now + QueueSeconds(q.Use) };
     }
 
@@ -265,6 +265,14 @@ public sealed partial class InstanceSessionPoe2
 
     // The dodge roll keeps its own rule (InstanceSessionPoe2.Dodge.cs): seven cases were recorded, too few to tell.
     private static bool WaitsWhileHeld(UseSkillPoe2 use) => QueueFromRelease && use.SkillId != Poe2StartingSkills.DodgeRollId;
+
+    /// <summary>Whether a skill pressed in a dodge roll waits for the roll however early its key was let go (env <c>Game_POE2_ROLL_KEEPS_USE</c>, on unless
+    /// "0": the 400 ms from the release count there too, and a tap in the first part of a roll was lost). Recorded on the official server, 28 and 29 Dec 2026, 1.0.1:
+    /// it answered 375 of 377 presses in a roll at once, and of the 10 drawn whose 400 ms were over before the roll let go, 10 attacked, at 750 to 783 ms.
+    /// It tells the action at the press and the client keeps it; this server tells it when it starts.</summary>
+    public static bool RollKeepsUse { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_ROLL_KEEPS_USE") != "0";
+
+    private bool WaitsForRoll(double now) => RollKeepsUse && _playerAction is { SkillId: Poe2StartingSkills.DodgeRollId } && PlayerActionInProgress(now);
 
     private double WaitsUntil(UseSkillPoe2 use, double now) => WaitsWhileHeld(use) ? double.PositiveInfinity : now + QueueSeconds(use);
 

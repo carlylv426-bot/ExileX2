@@ -8933,6 +8933,9 @@ its Player component. Code: `InstanceInputAnswersPoe2` (layouts), `InstanceSessi
   beat, a shot) has its `0x1b1` held back until its `0x1cc`, or its action's end. No channel is in the recording: this is from the code.
 - **The waiting use** counts its 400 ms from the key's release and none while the key is held (`0x14221f1bf`): `Game_POE2_QUEUE_FROM_RELEASE`. The dodge
   roll keeps its own 100 ms from the press.
+- **A skill pressed in a dodge roll** is never too old when the roll lets go (`Game_POE2_ROLL_KEEPS_USE`): the official server answered 375 of 377 such presses at once
+  (62 ms, the way there and back), and the client kept the action until the roll's 750 to 783 ms, 10 of 10 whose key had long been let go (28 and 29 Dec, 1.0.1). Here a tap in
+  the first part of a roll was lost (32 of 32 in the lab). *Open:* this server still tells the action when it starts, not at the press.
 - **A young sprint** holds an attack back until it is 20 frames old (6 of 6; older ones end at the press, 14 of 14): `Game_POE2_SPRINT_HOLDS_ATTACK`. Seen at one roll
   speed: it may be the roll's end and a least time instead. Whether spells wait too is not known.
 - **The mana** of an action runs from its start to its release as `mana_spent_per_minute` (key `0x3579`) under the invisible buff `skill_cost_over_time`; cut before, the rest

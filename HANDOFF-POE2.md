@@ -113,6 +113,7 @@ Environment variables of the Gateway. The defaults are the merged code's.
 | `Game_POE2_OBJECT_TURNS` | on | `0`: lightning rods, their bursts, thunder bolts and a player's portal in the field are never turned | needs a restart |
 | `Game_POE2_ARRIVAL_REST` | on | `0`: after an arrival the monsters wait only 3 s for one who stands still, not until her first step or use (`Agents/docs/poe2-client-messages.md`, "Protected on arrival") | needs a restart |
 | `Game_POE2_MOVE_PROTECTION` | on | `0`: after an exit, a checkpoint or a portal inside an area she can be damaged at once, not only after her first act (`Agents/docs/poe2-client-messages.md`, "Protected after a move") | needs a restart |
+| `Game_POE2_BURNT_DEATHS` | on | `0`: a monster that dies ignited gets no `visual_burnt_death` (its burnt body), and a hit that kills sets nothing alight (`Agents/docs/poe2-client-messages.md`, "A burnt death") | - |
 | `Game_POE2_SHOTS_BY_ORDER` | on | `0`: a shooter or caster walks into its range by direction moves and is told its shot there, instead of being ordered to it from afar | a chase by orders of shooters and casters |
 | `Game_POE2_STANDS_ITS_GROUND` | on | `0`: a shooter or caster steps back from a player nearer than 35 % of its range | shooters and casters, at any distance |
 | `Game_POE2_CLASS_RANGE` | on | `0`: shots and spells begin from 50 cells and their stat instead of the range of the client's class | needs a restart; the `hand` and `beam.cells` entries of `monster-skills.json` |

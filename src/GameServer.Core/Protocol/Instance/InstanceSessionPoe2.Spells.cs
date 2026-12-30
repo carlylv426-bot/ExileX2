@@ -2539,6 +2539,7 @@ public sealed partial class InstanceSessionPoe2
         BreakOwnArmour(rolled.Where(r => r.Type == Poe2DamageType.Physical).Sum(Taken), now);
         if (projectile && !burst) sent.AddRange(SpiritsOnHit(c, now));   // the projectile itself, not what bursts from it
         if (wasFrozen) sent.AddRange(BreakFrozen(c.SkillId, i, physical, now));
+        if (before > 0 && _monsterLife[i] <= 0 && !IsAway(i)) sent.AddRange(OfKillingHit(() => SpellApplyAilments(c, part, i, rolled, now)));
         if (MonsterTargetable(i, now))
         {
             _blackflameHit = Blackflame(c.Cast);

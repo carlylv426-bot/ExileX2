@@ -1606,6 +1606,7 @@ public sealed partial class InstanceSessionPoe2
         if (MonsterTargetable(i, now)) foreach (var m in OpenToElectrocution(use, set, i, now)) yield return m;
         if (MonsterTargetable(i, now) && by is null) foreach (var m in AttachPustule(use, i, now)) yield return m;
         if (MonsterTargetable(i, now)) foreach (var m in AttackAilments(use, set, i, dealt, now, ofWeapon, blow.Ignites)) yield return m;
+        else if (before > 0 && _monsterLife[i] <= 0 && !IsAway(i)) foreach (var m in OfKillingHit(() => AttackAilments(use, set, i, dealt, now, ofWeapon, blow.Ignites))) yield return m;
         if (by is null) RollAggravation(i, use.Value(set, "base_aggravate_bleeding_on_attack_hit_chance_%"));
         if (_monsterLife[i] > 0 && ofWeapon) foreach (var m in UniqueWeaponHit(skill, i, blow, types, now)) yield return m;
         if (freezes) foreach (var m in FreezePrimed(i, use.SkillId, now)) yield return m;

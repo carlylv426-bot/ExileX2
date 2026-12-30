@@ -203,6 +203,21 @@ public sealed partial class InstanceSessionPoe2
             : Own("all_damage_can_shock") || Own(AllElementalAilments) || t == Poe2DamageType.Fire && fireShocks > 0 || t == Poe2DamageType.Chaos && Own("chaos_damage_can_shock") || t == Poe2DamageType.Physical && Own("physical_damage_can_shock") || Shared(t));
         // "Never freeze, shock or ignite" is one flag of some skills.
         bool none = flag("active_skill_never_freeze_shock_ignite") || Own("cannot_inflict_elemental_ailments"), canFreeze = !none && !NeverImmobilises && !ConsumedLately(i, "frozen", now) && !mods.NeverInflicts.Contains(AilmentPoe2.Freeze);
+        // The hit's Flammability counts for its own chance; a flat chance of the supports is this hit's alone.
+        (double Own, double Flat) IgniteChance()
+        {
+            double more = 1 + stat("active_skill_ignite_chance_+%_final") / 100.0, flat = mods.AilmentChanceOf(AilmentPoe2.Ignite) * more;
+            double own = mods.AilmentChanceOf(AilmentPoe2.Ignite, 100 * ShareChance(fire, threshold, Poe2CombatRules.IgniteChanceMultiplier) * Applied(AilmentPoe2.Ignite)) * more - flat;
+            return (own * OilyFlammability(i, now), flat);
+        }
+        // The hit has killed: of its ailments only the ignite is shown, on the body (InstanceSessionPoe2.BurntDeaths.cs).
+        if (_killingHit)
+        {
+            if (fire <= 0 || none || flag(OnIgnitedGround) || flag("never_ignite") || mods.NeverInflicts.Contains(AilmentPoe2.Ignite)) return [];
+            var (own, flat) = IgniteChance();
+            return KillingIgnite(i, flag("always_ignite") ? 1 : (a.Flammability.Sum(now) + own + flat) / 100,
+                IgniteSeconds * (1 + stat("active_skill_ignite_duration_+%_final") / 100.0) * Lasting(AilmentPoe2.Ignite), now);
+        }
         if (chilling > 0 && !Own("cannot_inflict_elemental_ailments") && !flag("cold_damage_cannot_chill") && !flag("never_freeze_or_chill") && !mods.NeverInflicts.Contains(AilmentPoe2.Chill))
         {
             double effect = (1 + stat("active_skill_chill_effect_+%_final") / 100.0) * Magnitude(AilmentPoe2.Chill)
@@ -279,10 +294,7 @@ public sealed partial class InstanceSessionPoe2
         bool ignited = false;
         if (fire > 0 && !none && !(_frostflame.GetValueOrDefault(i) > now) && !flag("never_ignite") && !mods.NeverInflicts.Contains(AilmentPoe2.Ignite))
         {
-            // The hit's Flammability counts for its own chance; a flat chance of the supports is this hit's alone.
-            double more = 1 + stat("active_skill_ignite_chance_+%_final") / 100.0, flat = mods.AilmentChanceOf(AilmentPoe2.Ignite) * more;
-            double own = mods.AilmentChanceOf(AilmentPoe2.Ignite, 100 * ShareChance(fire, threshold, Poe2CombatRules.IgniteChanceMultiplier) * Applied(AilmentPoe2.Ignite)) * more - flat;
-            own *= OilyFlammability(i, now);
+            var (own, flat) = IgniteChance();
             if (!ConsumedLately(i, "ignited", now))
             {
                 a.Flammability.Add(own, Poe2AilmentConstants.FlammabilitySeconds, now);

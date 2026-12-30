@@ -671,6 +671,11 @@ locked), `0x1dd` (`0x7fffffff`, `0x7f7fffff`), `0x1eb` of `grace_period` (row 6,
 On the server: `InstanceSessionPoe2.MoveProtection.cs`, `ProtectMoved` behind every exit and checkpoint inside an area, `Game_POE2_MOVE_PROTECTION`. Not told so far: the `0x1fc`
 and the `0x1df`. After a resurrection nothing is recorded, so it does not protect.
 
+**A burnt death** (1.0.1, recorded 2026-12-29). A monster that dies ignited gets `0x1eb` with row 358 (`visual_burnt_death`: no source, no time, no values) behind its
+`0x1cf` with 0 life, in the same place of the frame: 204 of 204 that died ignited, none of 1,931 others. The row's picture is BuffVisuals row 2078 (`burnt_death`,
+`StatusAilments/Ignited_death.epk`). In 142 of the 204 the hit that killed had lit it itself: `0x1eb` of `ignited` (5 s) stands in front of the life, and it runs out on the
+body. On the server: `InstanceSessionPoe2.BurntDeaths.cs`, `Game_POE2_BURNT_DEATHS`. That the killing hit ignites by the same chance as any other is inferred. Not yet filmed.
+
 **The globes** (1.0.1, build 27643583; recorded on the official server on 28 and 29 Dec 2026). The client draws the player's pool with
 its part of a point (the float at `+0x30`) at every world beat and does not ease. It fills by itself: the life pool's frame
 (`0x1421f85a0`) and the mana pool's (`0x1421fc6f0`) add rate x time / 60 of the stats it was told:

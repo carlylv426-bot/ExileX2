@@ -41,6 +41,38 @@ public class ExpeditionPoe2Tests
             .Select(id => (int)Poe2WireIds.Client.ToWire(id)));
     }
 
+    // The prompt "Place your explosives, then use the Detonator" stood in every later area (live 2026-12-30). However she left Plunder's Point
+    // (travel, portal, death), the next area is a new session.
+    [Theory]
+    [InlineData("G4_3_2")]
+    [InlineData("G1_town")]
+    public void The_areas_after_it_end_the_prompt_for_explosives(string area)
+    {
+        if (!Ready) return;
+        var quests = Poe2Quests.Load(PresetWorldPoe2.Table("quests.json"));
+        // What she is told on entering, and the flags she has with the prompt's: the client replaces its set.
+        (List<byte[]> Sent, byte[] Ended) Enter(string id, bool detonator)
+        {
+            var session = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 1000, GridY: 1000, Life: 100), area: Poe2Areas.ById(id), quests: quests,
+                serverObjects: detonator ? [Poe2ServerObjects.Of(Types[Poe2Expedition.Detonator], 1000, 1000)] : [])
+            { ExplosivesOn = true, ExplosiveObject = Poe2ServerObjects.Of(Types[Poe2Expedition.Explosive], 0, 0), QuestObjectsOn = true };
+            byte[] ended = InstanceQuestsPoe2.PlayerQuestFlags(InstanceSessionPoe2.DefaultPlayerId, quests.FlagRows([.. session.QuestFlags, Poe2Expedition.PromptEnded]));
+            List<byte[]> sent = [.. session.Handle(AreaGenerated, -InstanceSessionPoe2.ArrivalSeconds)];
+            Assert.DoesNotContain(Poe2Expedition.PromptEnded, session.QuestFlags);       // told, not kept
+            return (sent, ended);
+        }
+        static bool Is(byte[] m, ushort id) => m[0] == id >> 8 && m[1] == (byte)id;
+
+        var next = Enter(area, detonator: false);
+        Assert.DoesNotContain(next.Sent, m => Is(m, InstanceExpeditionPoe2.AddRulesetId));
+        // The client looks once, as the area opens.
+        Assert.InRange(next.Sent.FindIndex(m => m.SequenceEqual(next.Ended)), 0, next.Sent.FindIndex(m => Is(m, InstanceProtocolPoe2.EnterAreaId)));
+
+        var island = Enter("G4_13", detonator: true);
+        Assert.Contains(island.Sent, m => Is(m, InstanceExpeditionPoe2.AddRulesetId));
+        Assert.DoesNotContain(island.Sent, m => m.SequenceEqual(island.Ended));
+    }
+
     [Fact]
     public void A_chain_is_placed_and_taken_back()
     {

@@ -14695,5 +14695,393 @@
     "needs": [],
     "done": false,
     "proof": ""
+  },
+  {
+    "id": "BUILD-26",
+    "title": "Protect descendants when moving a shared bridge onto one weapon set",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "AllocateWithRules tests whether the requested node is unconnected. KeptBy compares disconnected nodes before and after removal. PassiveRulesPoe2Tests.A_way_of_the_other_weapon_set_holds_no_node_of_this_one exercises refunds.",
+    "task": "Apply the connectivity comparison to edits of owned nodes. Give a shared bridge children on both sets, then assign the bridge to one. Repeat with a second route and an unrelated loose node from an old save.",
+    "verify": "The move that would strand the other child leaves both sets, points and save untouched. The alternate route permits the move even with the old loose node present.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Passives.cs",
+      "src/GameServer.Core/World/Poe2PassiveTree.cs",
+      "tests/GameServer.Core.Tests/PassiveRulesPoe2Tests.cs"
+    ],
+    "test": "PassiveRulesPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-27",
+    "title": "Keep the incumbent mastery when a lower graph ID competes for its set",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Locked visits graph IDs in order and reserves a mastery per set. PassiveRulesPoe2Tests.A_weapon_mastery_is_one_per_weapon_set_and_never_on_the_main_tree buys the lower ID first.",
+    "task": "Buy the higher mastery first, then try the lower one on its set. Inspect the newly locked incumbent as well as the new request. Retry after freeing the incumbent and reopen the tree.",
+    "verify": "The second request cannot displace or coexist with the first. The legal replacement after refund is the sole saved mastery and charges the expected point pool once.",
+    "files": [
+      "src/GameServer.Core/World/Poe2PassiveTree.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Passives.cs",
+      "tests/GameServer.Core.Tests/PassiveRulesPoe2Tests.cs"
+    ],
+    "test": "PassiveRulesPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-28",
+    "title": "Trace an extra attribute choice after its provider is refunded",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "InvalidAllocation accepts AttributeChoices from an owned provider. KeptBy checks graph locks and points. PassiveRulesPoe2Tests.Other_nodes_with_choices_multiple_choice_options_and_added_attribute_choices_are_taken acquires an extra choice with Wisdom present.",
+    "task": "Place the provider and attribute on independent routes. Try removing the last provider while its option is used, reselect the same option, and compare re-entry with starting from the resulting tree. Include a second provider as a control.",
+    "verify": "Record the offered choices, saved pair, stat totals and refusal reason at each step. Identify any state where the option counts yet the identical selection would be refused.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Passives.cs",
+      "src/GameServer.Core/World/Poe2Passives.cs",
+      "tests/GameServer.Core.Tests/PassiveRulesPoe2Tests.cs"
+    ],
+    "test": "PassiveRulesPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-29",
+    "title": "Count a remaining alternative source of an unlock during reselection",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Locked accepts an unlock ID from either allocations or selected options. PassiveRulesPoe2Tests.A_chosen_option_unlocks_its_nodes_and_may_not_be_changed_under_them changes the sole option under its dependent.",
+    "task": "Use a small graph with a direct unlock and a separate selector supplying the same ID. Change the option while the direct source remains, then attempt to remove that last source. Reverse the order.",
+    "verify": "Only loss of the last source is blocked while the dependent is owned. The echoed choice and gold match each accepted edit and remain unchanged on refusal.",
+    "files": [
+      "src/GameServer.Core/World/Poe2PassiveTree.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Passives.cs",
+      "tests/GameServer.Core.Tests/PassiveRulesPoe2Tests.cs"
+    ],
+    "test": "PassiveRulesPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-30",
+    "title": "Normalize conflicting passive metadata into a stable save",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Split overwrites prior choices, weapon sets and class records by key before pruning orphan sets. PassiveRulesPoe2Tests.Saved_records_are_no_nodes_and_grant_no_stats uses one record per key.",
+    "task": "Interleave conflicting records with a later node, an orphan and a choice whose high bit is set. Compare ModifiersOf with session entry, trigger a save by a separate edit and load the result twice.",
+    "verify": "The last value per key wins with the full unsigned choice preserved. No orphan or duplicate is re-emitted, no metadata spends a point and both reads agree on active stats.",
+    "files": [
+      "src/GameServer.Core/World/Poe2Passives.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Passives.cs",
+      "tests/GameServer.Core.Tests/PassiveRulesPoe2Tests.cs"
+    ],
+    "test": "PassiveRulesPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-31",
+    "title": "Load an intact passive graph after its selected option disappears",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "DropGoneNodes checks allocated keys. Effective falls back to the base node if the option is absent. PassiveRulesPoe2TestsGoneNodes.A_node_the_tree_no_longer_has_goes_on_loading_with_what_hung_only_on_it removes a graph node itself.",
+    "task": "Keep the selector in the graph and remove just the chosen effect from a disposable skills table. Compare entry, an unrelated edit, choosing a surviving option and restoration of the old table.",
+    "verify": "Report the encoded pair, effective stats, points and emitted choice list on each path. Distinguish an untouched recoverable choice from one the player replaced.",
+    "files": [
+      "src/GameServer.Core/World/Poe2Passives.cs",
+      "src/GameServer.Core/World/Poe2PassiveTree.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Passives.cs",
+      "tests/GameServer.Core.Tests/PassiveRulesPoe2TestsGoneNodes.cs"
+    ],
+    "test": "PassiveRulesPoe2TestsGoneNodes",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-32",
+    "title": "Measure collateral removals during a partial weapon point shortfall",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "DropGoneNodes schedules all remaining set keys when the weapon point deficit grows. PassiveRulesPoe2TestsGoneNodes.Set_nodes_go_too_when_the_weapon_set_points_went_with_the_gone_node loses the only set allowance.",
+    "task": "Remove a graph bridge to a point grant, retaining an independent grant. Give one set a short funded branch and the other a longer branch that exceeds the reduced allowance. Compare with the same final budget on an already overdrawn save.",
+    "verify": "List removals by pass, surviving routes and points, and show whether funded nodes are also lost. A second load must produce a stable tree with no additional writes.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Passives.cs",
+      "src/GameServer.Core/World/Poe2PassiveTree.cs",
+      "tests/GameServer.Core.Tests/PassiveRulesPoe2TestsGoneNodes.cs"
+    ],
+    "test": "PassiveRulesPoe2TestsGoneNodes",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-33",
+    "title": "Use tree refund factors for session charges and branch changes",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "Poe2PassiveTree.RefundFactor honors a per-node override and the loaded ascendancy factor. RefundCostOf has its own fixed switch. PassiveRulesPoe2TestsAscendancy.The_file_gives_the_factor_and_one_from_before_it_has_upstreams checks custom values on the tree.",
+    "task": "Use the tree price rule for single refunds, refund all and paid class changes. Load a nondefault factor and an explicit override on a normally free node. Retain the legacy file fallback.",
+    "verify": "All three actions debit the sum for exactly the nodes removed. One gold short changes neither the tree nor the wallet. The default file still charges the documented fivefold price.",
+    "files": [
+      "src/GameServer.Core/World/Poe2PassiveTree.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Passives.cs",
+      "tests/GameServer.Core.Tests/PassiveRulesPoe2TestsAscendancy.cs"
+    ],
+    "test": "PassiveRulesPoe2TestsAscendancy",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-34",
+    "title": "Remove the third weapon set while it is active and allocated",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "WeaponSetCount reads enable_third_weapon_set and PassivesChanged can swap back to zero. When the fixture is ready, ThirdWeaponSetPoe2Tests.A_third_set_can_be_filled_and_held equips the third set.",
+    "task": "Use synthetic equipment and nodes to unlock and select set three, allocate an independent branch on it and refund the unlock. Re-enter, attempt a direct selection and reacquire the unlock.",
+    "verify": "Compare worn item identity, active hand, skill access, set-specific stats, encodings and point usage at each step. Show whether anything is lost or still usable while the set is inaccessible.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Equipment.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Passives.cs",
+      "src/GameServer.Core/World/Poe2Passives.cs",
+      "tests/GameServer.Core.Tests/ThirdWeaponSetPoe2Tests.cs"
+    ],
+    "test": "ThirdWeaponSetPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-35",
+    "title": "Retain a supported grant until its last passive source goes",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "GrantedGems deduplicates by row and RoomForGrantedSupports counts rows about to leave. When the fixture is ready, AscendancySkillsPoe2Tests.Its_supports_stay_over_a_login_and_come_back_with_the_refund refunds a supported grant.",
+    "task": "Give two independent nodes the same synthetic gem row. Fill the bag, refund the first, then the last. Retry with an empty cell and reload. Track the original slot and socket item throughout.",
+    "verify": "The first refund leaves one working grant with its support. The last is blocked until the support fits, then returns that exact item once and clears the skill.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.GrantedSkills.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Passives.cs",
+      "tests/GameServer.Core.Tests/AscendancySkillsPoe2Tests.cs"
+    ],
+    "test": "AscendancySkillsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-36",
+    "title": "Evaluate replacement overrides before releasing granted supports",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "GrantedGems resolves Counting with the current class. AscendancyKeptBy passes the proposed class to KeptBy but its support capacity check uses the current grants. SavedGemFormsPoe2Tests.The_supports_of_two_granted_gems_that_went_are_each_kept_once loses gems on removed nodes.",
+    "task": "Keep a main-tree node whose skill comes from the outgoing class override. With a full bag and a socketed support, request a paid change to a class with no override. Compare an incoming class preserving that grant.",
+    "verify": "Trace preflight, charged gold, skill removals, support location and the next save. Determine whether the capacity decision matches the rows actually lost without duplicating or discarding a support.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.GrantedSkills.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Passives.cs",
+      "src/GameServer.Core/World/Poe2PassiveTree.cs",
+      "tests/GameServer.Core.Tests/SavedGemFormsPoe2Tests.cs"
+    ],
+    "test": "SavedGemFormsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-37",
+    "title": "Compare the two sources of granted passive points",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Spend totals the graph's Points. The session adds GrantedPoints from the skill table to its budget. PassivePointsPoe2Tests.A_nodes_skill_points_granted_count_towards_the_points_left supplies a point-granting skill.",
+    "task": "Vary the presence of a point grant independently in the graph and skills files for one owned node. Exercise entry at the limit, allocation of one more node, refund and reload.",
+    "verify": "Tabulate both reported grants, session balance, accepted writes and refund decisions. Establish which input controls each path and identify any grant spent twice.",
+    "files": [
+      "src/GameServer.Core/World/Poe2PassiveTree.cs",
+      "src/GameServer.Core/World/Poe2Passives.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Passives.cs",
+      "tests/GameServer.Core.Tests/PassivePointsPoe2Tests.cs"
+    ],
+    "test": "PassivePointsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-38",
+    "title": "Count an ascendancy node marked both free and optional only once",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "Spend subtracts separate counts for free ascendancy nodes and options. PassiveRulesPoe2Tests.The_client_counts_weapon_set_nodes_once_for_both_sets_and_ascendancy_nodes_apart has distinct nodes carrying the two flags.",
+    "task": "Handle overlapping exemptions without subtracting a node twice. Build a graph with both flags on one connected node and another paid node. Attempt the second with no earned points, then with a real award.",
+    "verify": "Exempt nodes alone spend zero and create no points. The paid node needs the award. Existing disjoint exemptions and weapon-set sharing keep their current totals.",
+    "files": [
+      "src/GameServer.Core/World/Poe2PassiveTree.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Passives.cs",
+      "tests/GameServer.Core.Tests/PassiveRulesPoe2Tests.cs"
+    ],
+    "test": "PassiveRulesPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-39",
+    "title": "Trace a saved passive that conflicts with the active quest relic",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "PassivesMessage concatenates allocations with RelicInUse. CharacterPassives sorts the choices. PermanentRewardsPoe2Tests.The_altar_takes_a_relic_and_only_one_is_in_use switches relics through the altar alone.",
+    "task": "Enter with a synthetic save in which the relic node has an ordinary allocation choosing the other side. Decode the login tree, refund the ordinary allocation and reload. Compare with a save containing the active flag alone.",
+    "verify": "Report node and choice multiplicity, effective reward, point balance and gold for each path. Determine whether a normal tree edit can change the quest reward or leave contradictory selections.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Passives.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.QuestObjects.cs",
+      "src/GameServer.Core/Protocol/Instance/InstancePassivesPoe2.cs",
+      "tests/GameServer.Core.Tests/PermanentRewardsPoe2Tests.cs"
+    ],
+    "test": "PermanentRewardsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-40",
+    "title": "Send one consistent passive tree per altar choice",
+    "priority": "P2",
+    "kind": "Implementation",
+    "evidence": "SetQuestFlags emits a tree for a new graph flag and the altar handlers append PassivesMessage. PermanentRewardsPoe2Tests.The_tree_names_the_quest_flag_the_relics_node_needs examines the flag block on first use.",
+    "task": "Coalesce the two refresh paths in a single altar response without suppressing later swaps. Activate both quest selectors alongside an ordinary attribute choice, then change just one selector.",
+    "verify": "Decode exactly one tree per accepted change with both current quest choices where active, the ordinary choice and the latest flags. A repeated identical choice sends none and no quest choice consumes a passive point.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.QuestObjects.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Quests.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Passives.cs",
+      "tests/GameServer.Core.Tests/PermanentRewardsPoe2Tests.cs"
+    ],
+    "test": "PermanentRewardsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-41",
+    "title": "Hide unselectable placeholder classes from the ascendancy command",
+    "priority": "P2",
+    "kind": "Implementation",
+    "evidence": "CanBecome excludes DNT-UNUSED names. AscendancyCommand builds its own list from owner, disabled status and base. TrialRewardsPoe2Tests.With_trials_off_old_flags_do_not_disable_the_test_command_or_native_choice uses a trials-off command with a table containing a placeholder.",
+    "task": "Use the same eligibility predicate for command suggestions and matching, retaining the base-class restriction. Exercise list, numeric and name forms against the placeholder, a variant and a valid class.",
+    "verify": "Only valid test choices appear. Requests for a hidden entry cannot print a success message or mutate class, points or flags. The real choice remains usable with trials off.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Passives.cs",
+      "src/GameServer.Core/World/Poe2PassiveTree.cs",
+      "tests/GameServer.Core.Tests/TrialRewardsPoe2Tests.cs"
+    ],
+    "test": "TrialRewardsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-42",
+    "title": "Preserve an explicit selection across class and variant overrides",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Counting substitutes EffectOf only when the stored choice is zero. ClassPassivesPoe2Tests.The_ascendancys_override_goes_before_the_classes orders two sources of override.",
+    "task": "Give the overridden main-tree node a valid explicit option with a third distinct stat. Load it, change to the variant, reload and compare the effective stat with a zero-choice save on each class.",
+    "verify": "An explicit selection wins without changing its stored graph ID. The zero-choice controls follow the current override. The sheet and ModifiersOf agree with no accumulated stats.",
+    "files": [
+      "src/GameServer.Core/World/Poe2PassiveTree.cs",
+      "src/GameServer.Core/World/Poe2Passives.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Passives.cs",
+      "tests/GameServer.Core.Tests/ClassPassivesPoe2Tests.cs"
+    ],
+    "test": "ClassPassivesPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-43",
+    "title": "Recount support colours when a granted skill is removed",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "PassivesChanged produces stat messages before SyncGrantedGems. WithSupportColours counts socketed supports. When the fixture is ready, AscendancyGemsPoe2Tests.Thaumaturgical_Infusion_raises_a_maximum_for_every_third_support_of_its_colour compares fixed colour counts.",
+    "task": "Using synthetic gems, place the support that completes a resistance bonus on a passive-granted skill and the others on ordinary skills. Refund only the grant and decode every stat change before the next action.",
+    "verify": "Compare the last advertised count and resistance with the server's count, a hit of that element and a fresh entry. Locate any stale bonus and confirm the returned support is loose.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Ascendancies.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Passives.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.GrantedSkills.cs",
+      "tests/GameServer.Core.Tests/AscendancyGemsPoe2Tests.cs"
+    ],
+    "test": "AscendancyGemsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-44",
+    "title": "Rebuild evicted passive modifier entries after equal-size edits",
+    "priority": "P2",
+    "kind": "Regression",
+    "evidence": "NodeModifiers retains eight entries keyed in part by the allocations and set map. When the fixture is ready, SkillRecordsTogetherPoe2Tests.The_nodes_stats_are_made_once_for_each_weapon_set repeatedly swaps two warmed sets.",
+    "task": "Drive more distinct states than the cache holds using legitimate option changes on synthetic nodes without changing allocation count. Revisit a recent state and the oldest, comparing each with a cold session.",
+    "verify": "Modifiers, removed stat keys and sheet values match a cold read on every visit. The recent repeat reuses its entry and revisiting the evicted state rebuilds it without reviving stale keys.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Passives.cs",
+      "tests/GameServer.Core.Tests/SkillRecordsTogetherPoe2Tests.cs"
+    ],
+    "test": "SkillRecordsTogetherPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "BUILD-45",
+    "title": "Let overlapping stat sources survive removal of one passive",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "PassiveStatsMessages emits zeroes for previously sent keys missing from the new sheet. PassiveRulesPoe2Tests.An_attribute_node_takes_an_attribute_and_later_another_for_the_same_point checks attribute totals after reselection.",
+    "task": "Arrange two nodes contributing to one otherwise absent transmitted stat and a separate stat unique to one node. Refund them in sequence, decoding the update packets into a running client-side map.",
+    "verify": "The shared key steps down to the remaining amount on the first edit and clears on the second. The unique key clears on the first. No packet assigns both zero and a live value to one key.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Passives.cs",
+      "src/GameServer.Core/World/Poe2Passives.cs",
+      "src/GameServer.Core/Protocol/Instance/InstancePassivesPoe2.cs",
+      "tests/GameServer.Core.Tests/PassiveRulesPoe2Tests.cs"
+    ],
+    "test": "PassiveRulesPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
   }
 ]

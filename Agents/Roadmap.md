@@ -510,6 +510,26 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [BUILD-23](https://ehco.github.io/ExileX2/#BUILD-23) | P1 | Investigation | Measure active charges when a swap lowers the maximum | BUILD-01 |
 | [BUILD-24](https://ehco.github.io/ExileX2/#BUILD-24) | P1 | Investigation | Measure recovery after removing a cooldown support | BUILD-22 |
 | [BUILD-25](https://ehco.github.io/ExileX2/#BUILD-25) | P1 | Investigation | Track stored uses across a temporary weapon swap | BUILD-18 |
+| [BUILD-26](https://ehco.github.io/ExileX2/#BUILD-26) | P1 | Implementation | Protect descendants when moving a shared bridge onto one weapon set | — |
+| [BUILD-27](https://ehco.github.io/ExileX2/#BUILD-27) | P1 | Regression | Keep the incumbent mastery when a lower graph ID competes for its set | — |
+| [BUILD-28](https://ehco.github.io/ExileX2/#BUILD-28) | P1 | Investigation | Trace an extra attribute choice after its provider is refunded | — |
+| [BUILD-29](https://ehco.github.io/ExileX2/#BUILD-29) | P1 | Regression | Count a remaining alternative source of an unlock during reselection | — |
+| [BUILD-30](https://ehco.github.io/ExileX2/#BUILD-30) | P1 | Regression | Normalize conflicting passive metadata into a stable save | — |
+| [BUILD-31](https://ehco.github.io/ExileX2/#BUILD-31) | P1 | Investigation | Load an intact passive graph after its selected option disappears | — |
+| [BUILD-32](https://ehco.github.io/ExileX2/#BUILD-32) | P1 | Investigation | Measure collateral removals during a partial weapon point shortfall | — |
+| [BUILD-33](https://ehco.github.io/ExileX2/#BUILD-33) | P1 | Implementation | Use tree refund factors for session charges and branch changes | — |
+| [BUILD-34](https://ehco.github.io/ExileX2/#BUILD-34) | P1 | Investigation | Remove the third weapon set while it is active and allocated | — |
+| [BUILD-35](https://ehco.github.io/ExileX2/#BUILD-35) | P1 | Regression | Retain a supported grant until its last passive source goes | — |
+| [BUILD-36](https://ehco.github.io/ExileX2/#BUILD-36) | P1 | Investigation | Evaluate replacement overrides before releasing granted supports | — |
+| [BUILD-37](https://ehco.github.io/ExileX2/#BUILD-37) | P1 | Investigation | Compare the two sources of granted passive points | — |
+| [BUILD-38](https://ehco.github.io/ExileX2/#BUILD-38) | P1 | Implementation | Count an ascendancy node marked both free and optional only once | — |
+| [BUILD-39](https://ehco.github.io/ExileX2/#BUILD-39) | P1 | Investigation | Trace a saved passive that conflicts with the active quest relic | — |
+| [BUILD-40](https://ehco.github.io/ExileX2/#BUILD-40) | P2 | Implementation | Send one consistent passive tree per altar choice | — |
+| [BUILD-41](https://ehco.github.io/ExileX2/#BUILD-41) | P2 | Implementation | Hide unselectable placeholder classes from the ascendancy command | — |
+| [BUILD-42](https://ehco.github.io/ExileX2/#BUILD-42) | P1 | Regression | Preserve an explicit selection across class and variant overrides | — |
+| [BUILD-43](https://ehco.github.io/ExileX2/#BUILD-43) | P1 | Investigation | Recount support colours when a granted skill is removed | — |
+| [BUILD-44](https://ehco.github.io/ExileX2/#BUILD-44) | P2 | Regression | Rebuild evicted passive modifier entries after equal-size edits | — |
+| [BUILD-45](https://ehco.github.io/ExileX2/#BUILD-45) | P1 | Regression | Let overlapping stat sources survive removal of one passive | — |
 
 ### [Monsters & bosses](https://ehco.github.io/ExileX2/#BOSS)
 

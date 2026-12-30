@@ -307,7 +307,9 @@ sealed class ClientObjectReader(ClientObjectTypes.ClientType type, byte[] data, 
             case 0x239: U8(); U8(); U32(); break;                     // wire 0x255, 0x142167990
             case 0x242: U32(); Take(8); break;                        // wire 0x25f, 0x140a0ecb0
             case 0x27a: for (int n = U8(); n > 0; n--) MessageMod(); break;             // wire 0x29a, 0x14254e7f0 -> 0x142b4be70
+            case 0x2ad: Take(8); U32(); U8(); U32(); break;           // wire 0x2cd, 0x142563f80: a cell, an object, the row of the popup, the amount
             case 0x2d1: U16(); U32(); for (ulong n = BinaryPrimitives.ReadUInt64LittleEndian(Take(8)); n > 0; n--) ItemBlock(); break;     // wire 0x2f2, 0x1421710e0
+            case 0x2dc: U32(); U8(); break;                           // wire 0x2fd, 0x142566630
             case 0x2e1: for (uint n = CompactU(); n > 0; n--) { Take(8); U32(); U32(); U8(); ItemBlock(); } U8(); break;                   // wire 0x302, 0x1425565f0
             case 0x2e2: for (uint n = CompactU(); n > 0; n--) { U32(); U32(); } break;  // wire 0x303, 0x14216c480
             case 0x2e5: U16(); U32(); break;                          // wire 0x306, 0x1425551f0

@@ -499,7 +499,7 @@ public partial class MonsterSkillsPoe2Tests
         Assert.Equal(MonsterMoveKind.Area, blast.Kind);
         Assert.Equal(("HagDelayedBlast", 1470, 2670), (blast.Released!.Misc, blast.Released.ContactMs, blast.Released.LengthMs));
         Assert.Equal(1.47, blast.LandsAfterSeconds, 6);
-        Assert.Equal(300 / InstanceSessionPoe2.UnitsPerCell, blast.RadiusCells, 6);   // the art's radius, 27.6 cells
+        Assert.Equal(15, blast.RadiusCells, 6);                             // not the 27.6 cells its art is drawn for
 
         var session = InWorld(true, Monster(HagId, 220));
         var sent = Run(session, 9);
@@ -508,6 +508,8 @@ public partial class MonsterSkillsPoe2Tests
         // The blast's effect object (0x2f7) at the release, its hit (0x1cd from the hag) 1.47 s after it, the object
         // removed (0x2fa) when its 2.67 s clip ends.
         var created = sent.First(s => s.At >= cast.At && s.Message[0] == 0x02 && s.Message[1] == 0xf7);
+        // Its art is created at the size the official server gives it, 0.543478 and two factors of 1.
+        Assert.Contains("64210B3F0000803F0000803F", Convert.ToHexString(created.Message));
         var hit = InstanceSkillsPoe2.ActionHit(First, InstanceSessionPoe2.DefaultPlayerId, InstanceSessionPoe2.MonsterShotHitFlags, 0, sequence: null);
         var landed = sent.First(s => s.At > cast.At && s.Message.AsSpan(0, 6).SequenceEqual(hit.AsSpan(0, 6)));
         Assert.InRange(landed.At - created.At, 1.47 - 0.05 - 1e-9, 1.47 + 0.05 + 1e-9);   // both on 50 ms ticks
@@ -516,6 +518,13 @@ public partial class MonsterSkillsPoe2Tests
         var removed = InstanceProtocolPoe2.RemoveObject(0);
         Assert.Contains(sent, s => s.At >= created.At + 2.67 - 0.05 - 1e-9 && s.At <= created.At + 2.67 + 0.05 + 1e-9
             && s.Message.AsSpan(0, 2).SequenceEqual(removed.AsSpan(0, 2)));
+    }
+
+    [Fact]
+    public void A_released_effect_is_sized_by_its_area()
+    {
+        Assert.Equal(0x3f0b2164u, BitConverter.SingleToUInt32Bits(new Poe2MonsterSkills.ReleasedData("HagDelayedBlast", "", 0, 0, 300).Scale(15)));
+        Assert.Equal(0x3fade9bdu, BitConverter.SingleToUInt32Bits(new Poe2MonsterSkills.ReleasedData("HagReviveAreaOfEffect", "", 0, 0, 400).Scale(50)));
     }
 
     [Fact]

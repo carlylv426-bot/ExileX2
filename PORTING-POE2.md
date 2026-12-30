@@ -8399,7 +8399,20 @@ Ours, not recorded: one that finds no way through walls for 0.5 s is led round t
 
 A kit measures a monster in order mode by whole cells too, as the range test does; else a move that starts at the ring where its bodies touch never came.
 
-**Open.** (1) In packs ours are blocked more often: 8.6 to 11 orders a second and monster against 5 to 7 (`MonsterBodiesPoe2Tests`, the pack of thirty, is red for that).
+**How many orders in a pack** (2026-12-29). *Recorded* in three official sessions (28 and 29 Dec 2026, 1.0.1): a blocked monster keeps its cell and is told in every frame, at any distance from
+her (most at 10 to 60 cells, some at over 100), for as long as it has no way: up to 207 times in a row. Nothing slows that down. So the number of orders depends on whether she walks (told
+cell moved 20 cells a second or more) or stands (under 3). Orders a second and monster over gaps up to 1 s, in brackets the share repeated on the cell in the next frame; "together" are
+those ordered in the same second within 40 cells; ours is the pack of thirty of `MonsterBodiesPoe2Tests` (standing, 9 to 15: the packs of twelve and twenty):
+
+| together | official, she walks | ours | official, she stands | ours |
+| --- | --- | --- | --- | --- |
+| 9 to 15 | 7.3 (29 %) | 5.3 (0 %) | 21.5 (91 %) | 16.9 and 14.7 (83 and 74 %) |
+| 16 or more | 10.3 (41 %) | 7.2 (14 %) | 27.4 (97 %) | 23.8 (91 %) |
+
+Ours are not blocked more often than the official ones. The 5 to 7 that stood here before came from 28 Dec alone, whose packs were small: 7 monsters and 2 s with more than 15 together. The test's
+limit (7 a second, mean over 9.4 s of walking and 4.6 s of standing) was taken from it and is still red with 8.4. The kinds, their sizes and the ground differ between the recordings and the test.
+
+**Open.** (1) The limit of `A_pack_of_thirty_sends_no_more_orders_each_than_one_of_six` contradicts the table above.
 (2) With the recorded cell a monster one and a half times as fast as a player who runs straight away never comes into range, here and in the tests' client alike; the recording has 1.6 s of
 such a chase, so whether the official ones do is not known. (3) After a blow has begun 66 % of 891 official monsters stand on their cell's middle, as ours do; the rest is not explained.
 

@@ -70,4 +70,25 @@ public class InstanceWorldPoe2Tests
         Assert.Equal("02F5" + "21", Convert.ToHexString(InstanceProtocolPoe2.FrameLength(33)));
         Assert.Equal("02F401", Convert.ToHexString(InstanceProtocolPoe2.FrameEnd()));
     }
+
+    // PARTY-05: confirm two sessions on the same area inputs allocate overlapping IDs and isolated per-session area state.
+    [Fact]
+    public void Separate_sessions_on_identical_area_inputs_have_overlapping_ids_and_isolated_monster_state()
+    {
+        var player = new PlayerObjectPoe2(GridX: 100, GridY: 100, Life: 100, Skills: []);
+        var exit = new AreaTransitionObjectPoe2(110, 100, 1);
+        var monster = new Poe2Monster("Metadata/Monsters/Zombies/Zombie", 1, 1,
+            new MonsterObjectPoe2(120, 100, 50, MonsterObjectPoe2.BaseComponents));
+        var chest = new ChestObjectPoe2("Metadata/Chests/Chest", 130, 100, ["Positioned", "Chest"]);
+
+        var a = new InstanceSessionPoe2(player, exits: [exit], monsters: [monster], chests: [chest]);
+        var b = new InstanceSessionPoe2(player, exits: [exit], monsters: [monster], chests: [chest]);
+
+        Assert.Equal(a.PlayerId, b.PlayerId);
+        Assert.Equal(a.ExitId(0), b.ExitId(0));
+        Assert.Equal(a.MonsterId(0), b.MonsterId(0));
+        Assert.Equal(a.ChestId(0), b.ChestId(0));
+        Assert.Equal(50, a.MonsterLife(0));
+        Assert.Equal(50, b.MonsterLife(0));
+    }
 }

@@ -11653,5 +11653,387 @@
     "needs": [],
     "done": false,
     "proof": ""
+  },
+  {
+    "id": "WORLD-81",
+    "title": "Compare the last listed checkpoint with the full byte accepted for travel",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Destinations and UseCheckpoint cap the selectable number at 127. ReadTravel takes a byte and TravelByMap checks the activated indices. CheckpointTravelPoe2Tests.The_destination_list_is_the_route_a_count_and_flag_number_x_y_per_entry checks a short list.",
+    "task": "Light enough synthetic objects to cross the seven-bit limit, including a boss marker. Decode the list and send picks for the last visible number and the first omitted one from another lit marker.",
+    "verify": "Record the list bytes, opened node, accepted destination, teleport and current checkpoint for both picks. Identify any route to an unlisted object and verify the boss flag cannot change a listed node’s identity.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceCheckpointsPoe2.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Checkpoints.cs",
+      "tests/GameServer.Core.Tests/CheckpointTravelPoe2Tests.cs"
+    ],
+    "test": "CheckpointTravelPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-82",
+    "title": "Measure current-checkpoint churn where two approach zones meet",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "CheckpointTick activates every marker in range. MakeCurrent moves an older marker to the end and can call CheckpointsChanged. CheckpointTravelPoe2Tests.Walking_by_an_older_lit_checkpoint_makes_it_current_and_saves_the_order walks back to one older marker.",
+    "task": "Hold a stationary player inside two approach zones over several ticks, then move into only one. Compare object orders and collect save callbacks and current-object messages separately from the destination list.",
+    "verify": "Give counts per tick and the restored revive point for both orders. Separate initial lighting from any continued reorder or notification while stationary.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Checkpoints.cs",
+      "tests/GameServer.Core.Tests/CheckpointTravelPoe2Tests.cs"
+    ],
+    "test": "CheckpointTravelPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-83",
+    "title": "Refill once when a map boss checkpoint overlaps an ordinary one",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "ReachedRefillTick remembers individual entries in _refillsAt but combines their healing and shield effects. CheckpointRefillPoe2Tests.Standing_at_a_checkpoint_refills_only_once remains at a single marker.",
+    "task": "Use a marker with IsBossCheckpoint and an ordinary one. Enter both ranges with depleted resources on one tick. Spend resources, step out of only the boss range, then re-enter it while remaining at the ordinary checkpoint. Repeat in reverse object order.",
+    "verify": "The first entry performs one refill and restores shield. Spending while inside triggers no refill. Crossing back into the boss range grants one new refill in either object order.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Checkpoints.cs",
+      "tests/GameServer.Core.Tests/CheckpointRefillPoe2Tests.cs"
+    ],
+    "test": "CheckpointRefillPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-84",
+    "title": "Trace the revive target after a checkpoint trip with no landing",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "CheckpointTravelPoe2Tests.A_travel_to_a_checkpoint_without_ground_in_reach_leaves_the_player_where_it_stood asserts only the unchanged cell. Beside can return the source and TravelToCheckpoint still calls MakeCurrent after TravelBeside.",
+    "task": "Start beside a lit marker, pick another with no landable ground, then restore the destination terrain before death. Re-enter a second session with the saved order and compare a refused unlit pick.",
+    "verify": "Record the teleport, current marker, saved order and both respawn cells. State whether a trip without displacement changes the durable revive target and where the choice is made.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Checkpoints.cs",
+      "tests/GameServer.Core.Tests/CheckpointTravelPoe2Tests.cs"
+    ],
+    "test": "CheckpointTravelPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-85",
+    "title": "Land beside a checkpoint when another standing body occupies the preferred cell",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Beside checks standing bodies before terrain connectivity. CheckpointTravelPoe2Tests.Resurrect_passes_over_a_closed_pocket_beside_the_checkpoint supplies a pocket of walkable terrain.",
+    "task": "Place a blocking stash on the preferred landing beside a lit checkpoint on open terrain. Run a trip and a revival with standing bodies enabled. Remove the stash and repeat from the same direction.",
+    "verify": "The first landings clear both collision radii and allow a step away. Removing the body restores the preferred cell. The selected checkpoint stays the same.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Checkpoints.cs",
+      "src/GameServer.Core/World/Poe2Bodies.cs",
+      "tests/GameServer.Core.Tests/CheckpointTravelPoe2Tests.cs"
+    ],
+    "test": "CheckpointTravelPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-86",
+    "title": "Order late lighting callbacks from two visits in the same login",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Enter captures a Logged dictionary in each Keep callback. MapCheckpointsPoe2Tests.A_campaign_area_enters_with_the_instances_copy_else_the_saved_checkpoints checks Gateway precedence for an existing instance copy.",
+    "task": "Return to the same instance without logging in. Save a newer activation order in the return visit and then invoke the first visit’s delayed callback. Compare the next visit with a fresh-login control.",
+    "verify": "Report the order read from memory and selected by the Gateway after each callback. Establish which session can still replace a more recent revive selection and whether the saved fallback is consulted.",
+    "files": [
+      "src/GameServer.Core/World/Poe2LitCheckpoints.cs",
+      "src/GameServer.Gateway/Program.Poe2Checkpoints.cs",
+      "tests/GameServer.Gateway.Tests/MapCheckpointsPoe2Tests.cs"
+    ],
+    "test": "MapCheckpointsPoe2Tests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-87",
+    "title": "Revisit the ship panel’s opening cell after walking away",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "TownTravel compares the current cell with _shipPanelAt. TalkTick clears the stored cell. LaterActsPoe2Tests.The_ship_sails_from_any_dock_while_its_panel_is_open tries sailing after walking away.",
+    "task": "Open the ship panel, walk out and return to exactly the original cell without another conversation. Request an otherwise unreachable island. Repeat after talking to someone else and after a fresh panel open.",
+    "verify": "Compare area-change messages, refusal reasons and LeavingTo. Identify whether revisiting a coordinate alone revives permission and what event invalidates the stored panel.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Travel.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Npcs.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.QuestObjects.cs",
+      "tests/GameServer.Core.Tests/LaterActsPoe2Tests.cs"
+    ],
+    "test": "LaterActsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-88",
+    "title": "Compare an unlocked waypoint with the gate on the same town pin",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Travel selects an active waypoint before TownTravel tests GateOpen. LaterActsPoe2Tests.A_towns_travel_needs_the_flags_of_the_area exercises a required flag on a town connection.",
+    "task": "Make a served destination both a connected pin and a waypoint. Hold entry history and missing quest requirements fixed, vary only the saved waypoint activation, then satisfy the gate as a control.",
+    "verify": "Record selection, travel note, arrival mode and destination for all requests. Show which check decides access and whether a previously activated route survives a lost requirement.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Quests.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Travel.cs",
+      "src/GameServer.Core/World/Poe2Travel.cs",
+      "tests/GameServer.Core.Tests/LaterActsPoe2Tests.cs"
+    ],
+    "test": "LaterActsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-89",
+    "title": "Exclude shared branches and later towns from proof of passing a gate",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Gate searches beyond the destination but excludes shared connections and towns in later acts. LaterActsPoe2Tests.A_towns_travel_needs_the_flags_of_the_area tests an exclusive neighbour and a later field.",
+    "task": "Build a fork where both sides connect to the same field, and set entry flags for that field and a later town. Add one field exclusive to the far side, then mark that field visited.",
+    "verify": "The shared field and town cannot by themselves open the gate. The exclusive field opens it with a note naming that witness, regardless of connection order.",
+    "files": [
+      "src/GameServer.Core/World/Poe2Travel.cs",
+      "src/GameServer.Core/World/Poe2Areas.cs",
+      "tests/GameServer.Core.Tests/LaterActsPoe2Tests.cs"
+    ],
+    "test": "LaterActsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-90",
+    "title": "Link a newly visible ship ghost to an object that already exists",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "GhostLinks matches a visible counterpart by type and original coordinates. The quest update invokes it when a ghost appears. Act2And3QuestsPoe2Tests.Makoru_on_her_ship_is_spoken_to_through_her_ghost_at_the_pier speaks to a ghost at entry.",
+    "task": "Start with a drawn crew member and a hidden counterpart gated by an appearance flag. Put a different type at the same source cell. Grant the flag twice and compare with entry after the grant.",
+    "verify": "The ghost is created before its one link to the right object ID. No absent object is linked, a repeated flag emits no link and re-entry rebuilds the same pairing.",
+    "files": [
+      "src/GameServer.Core/World/Poe2Ghosts.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Quests.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.ObjectLinks.cs",
+      "tests/GameServer.Core.Tests/Act2And3QuestsPoe2Tests.cs"
+    ],
+    "test": "Act2And3QuestsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-91",
+    "title": "Locate the parked caravan exit when only the side copy was decoded",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "CaravanExit prefers a non-side match, then any match, then the first exit. LaterActsPopulatePoe2Tests.The_caravans_way_out_is_the_parked_stops_door_at_the_council_ramp has a council copy for every destination.",
+    "task": "Keep both ramp markers but truncate the synthetic exit sequence after a side copy and before its matching council copy. Compare a complete list and a list missing both matches with the side ramp blocked.",
+    "verify": "Report the chosen index, object cell, served destination and reachability in each layout. Identify when the fallback advertises a door behind a blocker.",
+    "files": [
+      "src/GameServer.Core/World/Poe2Travel.cs",
+      "tests/GameServer.Core.Tests/LaterActsPopulatePoe2Tests.cs"
+    ],
+    "test": "LaterActsPopulatePoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-92",
+    "title": "Pause across the scheduled departure of Alva’s lift",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "ActivateLift stores a departure time. PortalLiftTick skips work while paused and clears it when due. Act2And3QuestsPoe2Tests.Alvas_lift_takes_up_who_stands_on_it_when_the_screen_is_black varies distance on an uninterrupted ride.",
+    "task": "Activate the Act 3 scripted lift, pause before departure and advance past it. Resume with the player aboard and compare with an uninterrupted run at equal active play time.",
+    "verify": "Report activation, wall time, active time and the first transfer tick. Confirm no area change is sent while paused or twice on resuming. Identify how the departure clock handles the pause.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TimePortalLift.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.cs",
+      "tests/GameServer.Core.Tests/Act2And3QuestsPoe2Tests.cs"
+    ],
+    "test": "Act2And3QuestsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-93",
+    "title": "Restore shared cells when a secret door overlaps an arena field",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Poe2DoorGround.Open restores its saved cells. Poe2FieldGround.Set reapplies closed fields when one is lowered. ArenaFieldsPoe2Tests.A_field_and_a_secret_door_share_the_session_s_grids shares grids with the two obstacles at separate coordinates.",
+    "task": "Overlap a secret door hull and a field along part of one passage. Open the door while the field is up, then reverse the order. Measure cells unique to each obstacle and those in common.",
+    "verify": "Compare walk and shot cells after every operation with a fresh composition of only the remaining obstacles. Identify any premature opening or stale closure and check the original level stays untouched.",
+    "files": [
+      "src/GameServer.Core/World/Poe2FieldGround.cs",
+      "src/GameServer.Core/World/Poe2SwitchDoors.cs",
+      "src/GameServer.Gateway/Program.Poe2ArenaFields.cs",
+      "src/GameServer.Gateway/Program.Poe2SwitchDoors.cs",
+      "tests/GameServer.Gateway.Tests/ArenaFieldsPoe2Tests.cs"
+    ],
+    "test": "ArenaFieldsPoe2Tests",
+    "suite": "Gateway",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-94",
+    "title": "Compare two copies of a secret switch before and after re-entry",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "UseSwitch updates the clicked index but opens doors by type. Served reconstructs switches from a set of used type names. ServerObjectPoe2Tests.A_switch_opens_its_own_door_only_and_a_level_without_them_is_served_as_before separates two different pairs.",
+    "task": "Use two switches of one type at different positions with their doors. Click one, inspect both switches and approach the other. Compare to recreating the objects immediately after the first click.",
+    "verify": "Report per-object state, callbacks, door blockages and repeat interactions in both paths. Show whether entry reconstruction agrees with the live session for the untouched switch.",
+    "files": [
+      "src/GameServer.Core/World/Poe2SwitchDoors.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.SwitchDoors.cs",
+      "tests/GameServer.Core.Tests/ServerObjectPoe2Tests.cs"
+    ],
+    "test": "ServerObjectPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-95",
+    "title": "Open one exit gated by both a quest flag and a local action",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Open requires both configured conditions. OpenWays calls Open, while the quest update iterates matching flags. AreaTransitionPoe2Tests.An_exit_a_quest_flag_opens_is_there_once_the_flag_is supplies a flag alone.",
+    "task": "Give a synthetic exit both an OpenFlag and a switch opener. Satisfy them in both orders, clicking after each event. Replay a duplicate event and compare with entering after both.",
+    "verify": "Tabulate object creation, updates and accepted clicks after each condition. Identify any interval where visibility and usability diverge and count duplicate creates for one exit ID.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/AreaTransitionObjectPoe2.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.InArea.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Quests.cs",
+      "tests/GameServer.Core.Tests/AreaTransitionPoe2Tests.cs"
+    ],
+    "test": "AreaTransitionPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-96",
+    "title": "Reconcile campaign and endgame catalogues that share a travel key",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "ServeLaterActs and ServeEndgame filter against Act 1 and their own lists. ByHash checks later acts first, while checkpoint saving scans EndgameAreas. LaterActsPoe2Tests.Areas_past_act_one_are_served_by_hash_and_id_after_act_ones tests Act 1 precedence.",
+    "task": "Register two small catalogues with a shared hash and different IDs, then a shared ID and different hashes. Resolve a route by both keys and check checkpoint policy. Restore both catalogues afterwards.",
+    "verify": "List round trips from ID to hash and back, selected destination and checkpoint lifetime for both registration orders. Pinpoint any disagreement across the lookups.",
+    "files": [
+      "src/GameServer.Core/World/Poe2Areas.cs",
+      "src/GameServer.Gateway/Program.Poe2Checkpoints.cs",
+      "tests/GameServer.Core.Tests/LaterActsPoe2Tests.cs"
+    ],
+    "test": "LaterActsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-97",
+    "title": "Carry the source pose through an explicit telepad route",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Pair populates height and pose on room-tagged stairs. The explicit target branch constructs End separately and supplies the type. Poe2AreasTests.An_open_teleport_leads_to_its_telepad_the_boss_elevator_too checks destination pairing.",
+    "task": "Use the same elevated rotated fixture in a tagged room pair and a route with explicit Target. Trace the source transform through End, Exits and the transition blob.",
+    "verify": "Compare encoded placement fields to the input for each route. Distinguish source orientation from the destination cell and locate the first stage that loses a supplied value, if any.",
+    "files": [
+      "src/GameServer.Core/World/Poe2InAreaExits.cs",
+      "src/GameServer.Core/World/Poe2Areas.cs",
+      "src/GameServer.Core/Protocol/Instance/AreaTransitionObjectPoe2.cs",
+      "tests/GameServer.Core.Tests/Poe2AreasTests.cs"
+    ],
+    "test": "Poe2AreasTests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-98",
+    "title": "Resolve complementary height and pose records for one captured object",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "WithHeights uses TryAdd for a generated line carrying either field, then fills missing values independently. TreeOfSoulsReleasePoe2Tests.A_capture_takes_the_generated_room_lines_heights_by_type_and_cell supplies one height source.",
+    "task": "Give an in-memory captured placement a generated height-only record and a pose-only record at the same key. Exchange their order and repeat with one captured value already present.",
+    "verify": "Report the final height and pose in each permutation, identify any discarded complementary data and confirm supplied capture fields and unrelated types remain unchanged.",
+    "files": [
+      "src/GameServer.Core/World/Poe2Areas.cs",
+      "tests/GameServer.Core.Tests/TreeOfSoulsReleasePoe2Tests.cs"
+    ],
+    "test": "TreeOfSoulsReleasePoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-99",
+    "title": "Validate a town exit’s own entrance number before writing the index",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "EntranceIndex parses the digit run as an int. Exits bounds the connection lookup but derives the town index again from the original way even after room fallback. Poe2AreasTests.A_towns_ways_carry_the_index_the_client_reads covers valid numbers.",
+    "task": "Handle zero, an out-of-range index and a digit run too long for an int. Derive the index from the resolved connection or omit the invalid exit with a note. Keep valid siblings and supported suffixes.",
+    "verify": "The fixture completes without overflow. Every emitted town index is in range and selects the served destination. Bad input cannot change a neighbouring valid exit’s number.",
+    "files": [
+      "src/GameServer.Core/World/Poe2Areas.cs",
+      "src/GameServer.Core/Protocol/Instance/AreaTransitionObjectPoe2.cs",
+      "tests/GameServer.Core.Tests/Poe2AreasTests.cs"
+    ],
+    "test": "Poe2AreasTests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "WORLD-100",
+    "title": "Distinguish a local landing from a separate outbound door on the same tile",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Exits skips objects at the same coordinates and room as an in-area end before resolving their own destination. Poe2AreasTests.A_way_of_any_transition_type_is_served_unless_a_script_opens_it serves a way on an arbitrary transition type.",
+    "task": "Place a telepad way and a different outbound object in one room at one cell. Separate them by one cell as a control and reverse source order. Include a true duplicate local way.",
+    "verify": "Enumerate local targets, external destinations and omitted-object notes for each arrangement. Show which identity check deduplicates a repeated way and whether it suppresses a distinct route.",
+    "files": [
+      "src/GameServer.Core/World/Poe2Areas.cs",
+      "src/GameServer.Core/World/Poe2InAreaExits.cs",
+      "tests/GameServer.Core.Tests/Poe2AreasTests.cs"
+    ],
+    "test": "Poe2AreasTests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
   }
 ]

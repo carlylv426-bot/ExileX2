@@ -260,6 +260,26 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [WORLD-78](https://ehco.github.io/ExileX2/#WORLD-78) | P1 | Regression | Remove a turned tile from a covered cell and use the vacated area | — |
 | [WORLD-79](https://ehco.github.io/ExileX2/#WORLD-79) | P1 | Regression | Normalise tile heights inside an offset graph view | — |
 | [WORLD-80](https://ehco.github.io/ExileX2/#WORLD-80) | P2 | Regression | Respect locked ground vertices when ordinary checks are disabled | — |
+| [WORLD-81](https://ehco.github.io/ExileX2/#WORLD-81) | P1 | Investigation | Compare the last listed checkpoint with the full byte accepted for travel | — |
+| [WORLD-82](https://ehco.github.io/ExileX2/#WORLD-82) | P1 | Investigation | Measure current-checkpoint churn where two approach zones meet | — |
+| [WORLD-83](https://ehco.github.io/ExileX2/#WORLD-83) | P1 | Regression | Refill once when a map boss checkpoint overlaps an ordinary one | — |
+| [WORLD-84](https://ehco.github.io/ExileX2/#WORLD-84) | P1 | Investigation | Trace the revive target after a checkpoint trip with no landing | — |
+| [WORLD-85](https://ehco.github.io/ExileX2/#WORLD-85) | P1 | Regression | Land beside a checkpoint when another standing body occupies the preferred cell | — |
+| [WORLD-86](https://ehco.github.io/ExileX2/#WORLD-86) | P1 | Investigation | Order late lighting callbacks from two visits in the same login | — |
+| [WORLD-87](https://ehco.github.io/ExileX2/#WORLD-87) | P1 | Investigation | Revisit the ship panel’s opening cell after walking away | — |
+| [WORLD-88](https://ehco.github.io/ExileX2/#WORLD-88) | P1 | Investigation | Compare an unlocked waypoint with the gate on the same town pin | — |
+| [WORLD-89](https://ehco.github.io/ExileX2/#WORLD-89) | P1 | Regression | Exclude shared branches and later towns from proof of passing a gate | — |
+| [WORLD-90](https://ehco.github.io/ExileX2/#WORLD-90) | P1 | Regression | Link a newly visible ship ghost to an object that already exists | — |
+| [WORLD-91](https://ehco.github.io/ExileX2/#WORLD-91) | P1 | Investigation | Locate the parked caravan exit when only the side copy was decoded | — |
+| [WORLD-92](https://ehco.github.io/ExileX2/#WORLD-92) | P1 | Investigation | Pause across the scheduled departure of Alva’s lift | — |
+| [WORLD-93](https://ehco.github.io/ExileX2/#WORLD-93) | P1 | Investigation | Restore shared cells when a secret door overlaps an arena field | — |
+| [WORLD-94](https://ehco.github.io/ExileX2/#WORLD-94) | P1 | Investigation | Compare two copies of a secret switch before and after re-entry | — |
+| [WORLD-95](https://ehco.github.io/ExileX2/#WORLD-95) | P1 | Investigation | Open one exit gated by both a quest flag and a local action | — |
+| [WORLD-96](https://ehco.github.io/ExileX2/#WORLD-96) | P1 | Investigation | Reconcile campaign and endgame catalogues that share a travel key | — |
+| [WORLD-97](https://ehco.github.io/ExileX2/#WORLD-97) | P1 | Investigation | Carry the source pose through an explicit telepad route | — |
+| [WORLD-98](https://ehco.github.io/ExileX2/#WORLD-98) | P1 | Investigation | Resolve complementary height and pose records for one captured object | — |
+| [WORLD-99](https://ehco.github.io/ExileX2/#WORLD-99) | P1 | Implementation | Validate a town exit’s own entrance number before writing the index | — |
+| [WORLD-100](https://ehco.github.io/ExileX2/#WORLD-100) | P1 | Investigation | Distinguish a local landing from a separate outbound door on the same tile | — |
 
 ### [Campaign & quests](https://ehco.github.io/ExileX2/#QUEST)
 

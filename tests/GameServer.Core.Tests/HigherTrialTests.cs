@@ -98,6 +98,26 @@ public sealed class HigherTrialTests : SharedState
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_way_from_the_temple_to_the_twins_and_Ashar_outlives_the_area_changes(bool restarted)
+    {
+        var memory = restarted ? null : new Poe2InstanceFlags();
+        Shrine(Second.Hash);
+        _flags = InstanceFlagsPoe2Tests.NextArea(_flags, memory);
+        var twins = Enter(Second);
+        Assert.Null(twins.LeavingTo);
+        for (int i = 0; i < 2; i++) _ = twins.DamageMonsterQuietly(i, 300, 1 + i).ToList();
+        Click(twins, twins.ExitId(0), 3);
+        _flags = InstanceFlagsPoe2Tests.NextArea(_flags, memory);
+        var ashar = Enter(Third);
+        Assert.Null(ashar.LeavingTo);
+        _ = ashar.DamageMonsterQuietly(0, 300, 1).ToList();
+        Click(ashar, ashar.ExitId(0), 2);
+        Assert.Equal(6, ashar.AscendancyPoints);
+    }
+
+    [Theory]
     [InlineData("foreign")]
     [InlineData("duplicate")]
     [InlineData("missing")]

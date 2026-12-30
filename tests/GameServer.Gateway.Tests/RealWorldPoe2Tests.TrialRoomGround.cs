@@ -17,20 +17,13 @@ public sealed partial class RealWorldPoe2Tests
             Poe2ServerObjects.Load(Path.Combine(stage, Poe2QuestObjects.DefaultPath)), trials: true);
         Assert.NotEmpty(types);
         int refused = 0;
-        var without = new List<string>();
         for (uint seed = 1; seed <= 6; seed++)
         {
             var level = bundles.GenerateExpedition(area, seed);
-            ServerLevelsPoe2.AreaData layout;
-            // A level whose guardian's room is not whole: the Gateway serves no trial there (LoadPoe2Layout), whatever is sent.
-            try
+            var layout = ServerLevelsPoe2.From(level) with
             {
-                layout = ServerLevelsPoe2.From(level) with
-                {
-                    Sekhemas = GameServer.Data.Terrain.Generation.Poe2TrialTerrain.BossFloor(level), TrialRooms = Program.TrialRoomPlan(level, 1)
-                };
-            }
-            catch (InvalidDataException e) { without.Add($"{seed} ({e.Message})"); continue; }
+                Sekhemas = GameServer.Data.Terrain.Generation.Poe2TrialTerrain.BossFloor(level), TrialRooms = Program.TrialRoomPlan(level, 1)
+            };
             Assert.Equal(7, layout.TrialRooms.Count);
             var closed = layout.ClosedUnder([.. layout.Hulls.Where(h => types.ContainsKey(h.Type))]);
             var before = closed.Walkable!;
@@ -50,7 +43,7 @@ public sealed partial class RealWorldPoe2Tests
             Assert.True(placed.Walkable!(into.X, into.Y), $"{area} seed {seed}: the guardian's room is entered at {into}");
             Assert.True(placed.Walkable!(prize.X, prize.Y), $"{area} seed {seed}: the reward is taken at {prize}; near it {by}");
         }
-        output.WriteLine($"{area}: {refused} rooms with a place in closed ground before; seeds without a trial: {string.Join(", ", without)}");
+        output.WriteLine($"{area}: {refused} rooms with a place in closed ground before");
         Assert.True(refused > 0);
     }
 }

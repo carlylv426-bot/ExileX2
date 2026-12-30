@@ -37,6 +37,8 @@ sealed class ServerLevelsPoe2
         public byte[]? ShotCells { get; init; }
         public IReadOnlyList<Poe2TrialRoom> TrialRooms { get; init; } = [];
         public Poe2TrialTerrain.BossRoomRoute? Sekhemas { get; init; }
+        /// <summary>What the client is told of a trial floor (Poe2Level.TrialFloor).</summary>
+        public Poe2TrialTerrain.FloorMessage? TrialFloor { get; init; }
         /// <summary>Whether <see cref="ShotCells"/> is closed by the client's rule (Poe2Level.ShotShapes).</summary>
         public bool ShotShapes { get; init; }
         /// <summary>The placed objects that close the ground once they are sent (Poe2Level.Hulls). A capture has none: its walk grid is the
@@ -346,6 +348,7 @@ sealed class ServerLevelsPoe2
         {
             ShotCells = level.Projectile, ShotShapes = level.ShotShapes, Hulls = level.Hulls, Heights = level.Heights, Points = level.Points, QuietRooms = level.QuietRooms, Telepads = level.Telepads, Bosses = level.Bosses, RoomTags = level.RoomTags, RoomDestinations = Destinations(level), QuestTiles = [.. level.QuestTiles.Select(ToArea)],
             TileNpcs = [.. level.TileNpcs.Select(ToArea)], TileChests = [.. level.TileChests.Select(ToArea)], TileSpawners = [.. level.TileSpawners.Select(ToArea)], Teleports = level.Teleports, QuestMarkers = MarkersOf(level), Camps = CampsOf(level),
+            TrialFloor = level.TrialFloor,
         };
 
     /// <summary>The rooms of <paramref name="level"/> whose entrance sets name one area (Poe2Exits.Destination over the

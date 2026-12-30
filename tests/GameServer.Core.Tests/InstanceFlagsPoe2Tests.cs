@@ -26,6 +26,52 @@ public class InstanceFlagsPoe2Tests
         Assert.Equal(["Visited-G1_4"], kept.Enter("tree", "Finn", false, ["Visited-G1_4"], Bound));
     }
 
+    /// <summary>The flags of an instance as the Gateway has them, by a client's table that holds <paramref name="flags"/>.</summary>
+    static IReadOnlySet<string> Table(params string[] flags)
+    {
+        string folder = Path.Combine(Path.GetTempPath(), $"instance-flags-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(Path.Combine(folder, "client-tables"));
+        try
+        {
+            void Write(string name, object value) => File.WriteAllText(Path.Combine(folder, name), System.Text.Json.JsonSerializer.Serialize(value));
+            Write("client-tables.json", new { rows = new { QuestFlags = flags.Length, SessionQuestFlags = flags.Length } });
+            Write("client-tables/QuestFlags.json", flags.Select(f => new { Id = f }));
+            Write("client-tables/SessionQuestFlags.json", flags.Select((_, i) => new { QuestFlag = i }));
+            return Poe2InstanceFlags.Of(Poe2ClientTables.Load(folder));
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+
+    static readonly string[] OfTheTable = ["Sanctum-KillFloorBossCompleted", "Sanctum-KillBossEntered", "Sanctum-KillBossCompleted", "UtlimatumTrialComplete",
+        "UltimatumRewardsClaimable", "Sanctum-KillFloorBossEntered", "Sanctum-TimerArenaCompleted", "UltimatumRewardsTaken", "TreeOfSoulsRedValeFightActive"];
+    static readonly Lazy<IReadOnlySet<string>> TrialTable = new(() => Table(OfTheTable));
+
+    /// <summary>The saved flags as the next area's session gets them: another instance, and after a restart (no <paramref name="memory"/>) a new Gateway's.</summary>
+    internal static string[] NextArea(IEnumerable<string> saved, Poe2InstanceFlags? memory = null) =>
+        [.. (memory ?? new()).Enter(Guid.NewGuid().ToString(), "Una", false, saved, TrialTable.Value).Except(Poe2InstanceFlags.Owner)];
+
+    [Fact]
+    public void The_trials_progress_stays_with_the_character_and_the_rest_of_the_table_does_not()
+    {
+        Assert.Equal(OfTheTable[5..].Order(), TrialTable.Value.Intersect(OfTheTable).Order());
+        Assert.Equal(OfTheTable[..5], NextArea(OfTheTable));
+    }
+
+    [Theory]
+    [InlineData("G2_2SaltGolemBossKilled SanctumDeleteQuestKey", "Sanctum-KillFloorBossCompleted")]
+    [InlineData("G2_2SaltGolemBossKilled SanctumDeleteQuestKey HaveAscendancy", "Sanctum-KillFloorBossCompleted")]
+    [InlineData("UltimatumDeleteQuestKey AscendancyPoints1", "UtlimatumTrialComplete")]
+    // No clear, or nothing due.
+    [InlineData("G2_2SaltGolemBossKilled SanctumIntroNewHaveQuestTexts", null)]
+    [InlineData("SanctumDeleteQuestKey", null)]
+    [InlineData("G2_2SaltGolemBossKilled SanctumDeleteQuestKey AscendancyPoints1", null)]
+    [InlineData("G2_2SaltGolemBossKilled SanctumDeleteQuestKey Sanctum-KillFloorBossCompleted", null)]
+    [InlineData("UltimatumQuestKeyHeld", null)]
+    [InlineData("UltimatumDeleteQuestKey AscendancyPoints2", null)]
+    [InlineData("UltimatumDeleteQuestKey UtlimatumTrialComplete", null)]
+    public void A_clear_the_save_lost_is_back_while_its_points_are_due(string saved, string? back) =>
+        Assert.Equal([.. saved.Split(' '), .. back is null ? Array.Empty<string>() : [back]], NextArea(saved.Split(' ')));
+
     static InstanceSessionPoe2 Session(string area, params string[] flags)
     {
         var s = new InstanceSessionPoe2(new PlayerObjectPoe2(200, 200, 100), walkSpeed: 10, area: Poe2Areas.ById(area), questFlags: flags,

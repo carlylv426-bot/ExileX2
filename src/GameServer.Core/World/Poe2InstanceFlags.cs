@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using GameServer.Core.Protocol.Instance;
 
 namespace GameServer.Core.World;
 
@@ -15,6 +16,7 @@ namespace GameServer.Core.World;
 /// <item><see cref="Owner"/>: on in every area but the town, from its entry on.</item>
 /// </list>
 /// The save may still hold them (a flag is saved when it is set): the entry takes them out, so an old save needs nothing. Thread-safe.
+/// Not taken, though in the client's table: <see cref="TrialProgress"/>.
 /// <c>Game_POE2_INSTANCE_FLAGS=0</c>: all flags stay with the character, as until 29 Dec 2026.
 /// </summary>
 public sealed class Poe2InstanceFlags
@@ -42,7 +44,28 @@ public sealed class Poe2InstanceFlags
     public static readonly IReadOnlyList<string> LostByDeath =
         ["TormentNPCSeen", "DelwynHuntBegins", "HuntedMonsterDefeated", "DelwynHuntedMonsterDefeatedTemp", "TormentNPCChaseSucceeded"];
 
-    static bool Stays(string flag) => flag.StartsWith("PoEM_", StringComparison.Ordinal);
+    /// <summary>What this server's own trials read from the save in another area, another instance or after a restart. The recording's
+    /// instances are all Act 1's, none a trial. The trials' other flags of the table are only read in the instance that set them.</summary>
+    public static readonly IReadOnlySet<string> TrialProgress = new HashSet<string>
+    {
+        FloorCleared,                                                    // the first floor's altar answers, until its points are taken
+        "Sanctum-KillBossEntered", "Sanctum-KillBossCompleted",          // from the temple to the twins, and on to Ashar
+        Poe2ChaosTrial.Cleared, Poe2ChaosRooms.Claimable,                // the Trial of Chaos' points and its chest
+    };
+
+    private const string FloorCleared = "Sanctum-KillFloorBossCompleted";
+
+    static bool Stays(string flag) => flag.StartsWith("PoEM_", StringComparison.Ordinal) || TrialProgress.Contains(flag);
+
+    /// <summary>The clears a save lost while the entry still took <see cref="TrialProgress"/>, as long as their points are due. A trial's clear and the
+    /// "used" flag of its key are saved in one write, and the key's flag was never taken.</summary>
+    static IEnumerable<string> LostClears(IReadOnlySet<string> saved)
+    {
+        if (saved.Contains(Poe2PassiveTree.FirstTrialFlag) && saved.Contains("SanctumDeleteQuestKey") && !saved.Contains("AscendancyPoints1")
+            && !saved.Contains(FloorCleared)) yield return FloorCleared;
+        if (saved.Contains(Poe2ChaosTrial.Consumed) && !saved.Contains("AscendancyPoints2") && !saved.Contains(Poe2ChaosTrial.Cleared))
+            yield return Poe2ChaosTrial.Cleared;
+    }
 
     private static readonly ConditionalWeakTable<Poe2ClientTables, IReadOnlySet<string>> Tables = [];
 
@@ -63,11 +86,12 @@ public sealed class Poe2InstanceFlags
     private readonly Queue<string> _order = [];
     private const int Kept = 512;
 
-    /// <summary>The flags <paramref name="character"/> has on entering the instance: the saved ones without any instance's, and those this one
-    /// kept for her. The first to enter an instance owns it.</summary>
+    /// <summary>The flags <paramref name="character"/> has on entering the instance: the saved ones without any instance's, a trial's clear the save
+    /// lost, and those this one kept for her. The first to enter an instance owns it.</summary>
     public IReadOnlyList<string> Enter(string instance, string character, bool town, IEnumerable<string>? saved, IReadOnlySet<string> bound)
     {
         var flags = (saved ?? []).Where(f => !bound.Contains(f) && !Gone.Contains(f)).ToList();
+        flags.AddRange(LostClears(flags.ToHashSet(StringComparer.Ordinal)).ToList());
         lock (_instances)
         {
             bool owner = !_instances.TryGetValue(instance, out var people);

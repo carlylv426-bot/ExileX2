@@ -1,4 +1,5 @@
 using GameServer.Core.World;
+using Cell = (int X, int Y);
 
 namespace GameServer.Core.Protocol.Instance;
 
@@ -31,6 +32,9 @@ public sealed partial class InstanceSessionPoe2
             ? device.ForFlags(flags).WithState("enabletargetable", 1) : device;
 
     private const int TrialDeviceReach = 10; // The first shrine has no walk cell within the usual NPC reach.
+    // Or where a click's own walk ends: the altar's model closes the ground about it, 11 cells at its nearest side (seen in the client, 1.0.1).
+    private bool AtTrialDevice(Cell at, ServerObjectPoe2 o) => Distance(at, (o.GridX, o.GridY)) <= TrialDeviceReach ||
+        ReachedFrom(at, (o.GridX, o.GridY), o.InteractionSize, InteractionDistanceOf(o));
     private const string FirstAltar = "Metadata/Terrain/Gallows/Leagues/Sanctum/Objects/SanctumAscendancyDeviceFloor1";
     private const string Foyer = "Sanctum_1_Foyer_1";
     private const string Floor = "Sanctum_1";
@@ -132,7 +136,7 @@ public sealed partial class InstanceSessionPoe2
         if (!InWorld || LeavingTo is not null || _playerLife <= 0 || !_passiveRules || !_ascendancyOn ||
             !IsTrialDevice(i) || !_objects[i].Present(_questFlags)) return [];
         var o = _objects[i];
-        if (Distance(Walk.Cell(now), (o.GridX, o.GridY)) > TrialDeviceReach) return [];
+        if (!AtTrialDevice(Walk.Cell(now), o)) return [];
         if (_area?.Id == "G2_13")
         {
             if (EligibleCheckpoint() is { } pending) return ResumeAtTemple(pending);

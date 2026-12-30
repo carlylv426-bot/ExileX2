@@ -8,13 +8,14 @@ namespace GameServer.Core.Protocol.Instance;
 /// B10 (u8, first), WorldMapSeed (u32, after League: 1.0 hands +0x24 and the area seed +0x20 to the generation, 0x142515fdd,
 /// 0x1425071a2, which keeps them at the level's +0x4c8 / +0x4cc), a u16 +0x1e when flag +0x2d bit 3 is set, and two lists at the end (u8 count of
 /// 8-byte items +0x100, vec16&lt;u16&gt; +0x118). The flag bytes (+0x2d..+0x2f) are written as 0, so every flag-gated part
-/// (league stats on +0x2d bit 7, terrain and lists on +0x2e bits 0–3) stays off.
+/// (league stats on +0x2d bit 7, terrain and lists on +0x2e bits 0–2) stays off, but for what is said here: the league's site and
+/// <see cref="Plugin"/>, the bytes of a terrain plugin, which end the message (+0x188, with +0x2e bit 3; 1.0.1 writer 0x142517f20).
 /// MiniQuestState (+0x29) is the MiniQuestStates row of the scene the area is entered in (1.0: 0x142509e37 puts it in the
 /// area's +0x690, which the Act 2 caravan's view reads once, 0x141815240; upstream 0aa6609b1, seen on a live 1.0 client there).
 /// </summary>
 public sealed record AreaInstancePoe2(uint InstanceId, ushort AreaHash, uint Seed, byte Level, string Text = "",
     byte B10 = 0, byte B2a = 3, byte B2c = 0, byte B2b = 2, byte B30 = 0x23, byte MiniQuestState = 0, byte League = AreaInstancePoe2.NoLeague, uint WorldMapSeed = 0,
-    ushort LeagueSiteCulture = 0)
+    ushort LeagueSiteCulture = 0, AreaPluginPoe2? Plugin = null)
 {
     public const ushort Id = 0x1e;
 
@@ -52,17 +53,23 @@ public sealed record AreaInstancePoe2(uint InstanceId, ushort AreaHash, uint See
     public byte[] Encode()
     {
         var w = Head();
-        if (LeagueSiteCulture == 0) return w.ToArray();
+        if (LeagueSiteCulture != 0) Site(w);
+        if (Plugin is not null) w.Blob(Plugin.Extra());
+        return w.ToArray();
+    }
+
+    void Site(LoginWriter w)
+    {
         InstanceProtocol.CompactUInt(w, 2);
         w.U16((ushort)AreaCulture); InstanceProtocol.CompactInt(w, LeagueSiteCulture);
         w.U16((ushort)ConquerorsLeague); InstanceProtocol.CompactInt(w, 1);
         InstanceProtocol.CompactUInt(w, 0);   // the second list, +0x150
-        return w.U8(0).ToArray();             // further lists, +0x170
+        w.U8(0);                              // further lists, +0x170
     }
 
     LoginWriter Head() => new LoginWriter()
         .U16(Id).U8(B10).U32(InstanceId).U16(AreaHash).WStr(Text).U32(Seed)
-        .U8(B2a).U8(B2c).U8(B2b).U8(B30).Bytes([(byte)(LeagueSiteCulture == 0 ? 0 : 0x80), 0, (byte)(Pushes ? 0x80 : 0)]).U8(Level).U8(MiniQuestState).U8(League).U32(WorldMapSeed)
+        .U8(B2a).U8(B2c).U8(B2b).U8(B30).Bytes([(byte)(LeagueSiteCulture == 0 ? 0 : 0x80), (byte)(Plugin is null ? 0 : 8), (byte)(Pushes ? 0x80 : 0)]).U8(Level).U8(MiniQuestState).U8(League).U32(WorldMapSeed)
         .U16(0)  // vec16<u32> +0x70
         .U16(0)  // vec16<u8> +0x88
         .U8(0)   // u8 list +0x58 (PoE1: achievement sets)

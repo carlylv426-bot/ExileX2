@@ -13,15 +13,15 @@ public static partial class Poe2TrialTerrain
 
     // Local sequence, not a client-generated choice tree. Separate templates even for repeated
     // mechanics. Some floor 2 rooms have unsupported outer tile heights in the current generator.
-    private static (string Name, string Kind, int X, int Y)[] Plan(string area) =>
+    private static (string Name, string Kind)[] Plan(string area) =>
     [
-        ("arena_01", "endure", 1, 1),
-        (area == "Sanctum_2" ? "explore_03" : "explore_01", "reach", 4, 1),
-        (area == "Sanctum_2" ? "ritual_02" : "ritual_01", "ritual", 9, 1),
-        (area == "Sanctum_2" ? "lair_02" : "lair_01", "lair", 1, 7),
-        (area == "Sanctum_3" ? "gauntlet_03" : "gauntlet_01", "gauntlet", 5, 7),
-        (area == "Sanctum_2" ? "arena_03" : "arena_02", "endure", 11, 7),
-        (area == "Sanctum_2" ? "ritual_03" : "ritual_02", "ritual", 1, 12)
+        ("arena_01", "endure"),
+        (area == "Sanctum_2" ? "explore_03" : "explore_01", "reach"),
+        (area == "Sanctum_2" ? "ritual_02" : "ritual_01", "ritual"),
+        (area == "Sanctum_2" ? "lair_02" : "lair_01", "lair"),
+        (area == "Sanctum_3" ? "gauntlet_03" : "gauntlet_01", "gauntlet"),
+        (area == "Sanctum_2" ? "arena_03" : "arena_02", "endure"),
+        (area == "Sanctum_2" ? "ritual_03" : "ritual_02", "ritual")
     ];
 
     /// <summary>The ordered pre-boss rooms. Resolve every marker in its own .arm and reachable
@@ -33,11 +33,11 @@ public static partial class Poe2TrialTerrain
             throw new InvalidDataException("Invalid Sekhemas expedition map");
         string prefix = $"Metadata/Terrain/Gallows/Leagues/Sanctum/Level_{level.Area[^1]}/Rooms/";
         var plan = Plan(level.Area);
-        if (level.Rooms.Count != plan.Length + 1 || level.Rooms.Count(r =>
+        if (TrialRooms(level).Count() != plan.Length + 1 || level.Rooms.Count(r =>
             r.Path.Equals(prefix + "Unique/boss_01.arm", StringComparison.OrdinalIgnoreCase)) != 1)
             throw new InvalidDataException("Expected a full Sekhemas expedition");
         var result = new List<ChallengeRoom>();
-        foreach (var (name, kind, _, _) in plan)
+        foreach (var (name, kind) in plan)
         {
             string path = $"{prefix}{name.Split('_')[0]}/{name}.arm";
             if (level.Rooms.Where(r => r.Path.Equals(path, StringComparison.OrdinalIgnoreCase)).ToArray() is not [var room]

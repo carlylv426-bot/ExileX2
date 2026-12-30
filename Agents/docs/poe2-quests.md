@@ -25,7 +25,9 @@ and Act 2 main quests step by step (every QuestStates step, its setter and statu
   table does not have (ExecutionerSeen, ExecutionerFemaleNPCFreed, UnaSummonAllySummoned ...). DefeatedBoss (with the death of a quest's boss) and
   AchievementCheckWaypoints (near a waypoint) go with every change and do not come back. IsMapOwner and IsMapOwnerOrCouchCoopPartner are on in every area
   but the town; for a guest nothing was recorded, ours gives them to the first one in. A death with a reload took the five flags of Delwyn's hunt (once).
-  The save keeps the flags as they are; each entry takes out what is not this instance's.
+  The save keeps the flags as they are; each entry takes out what is not this instance's. Five flags of the table stay with the character, since our
+  own trials read them after an area change (`TrialProgress`, [the local trials](poe2-trials-local.md#save-boundaries)); the recorded instances
+  are all Act 1's, none a trial.
 - **A boss's death opens a waypoint** (`Game_POE2_KILL_WAYPOINTS=0`: no): Lachlann's that of G1_11, the Executioner's that of G1_14, recorded once each.
 - **Not derivable from the client's data:** flags no table row, `.ot` script or NPCTalk row sets. They are set by the
   official server's own quest scripts, which the client does not ship: most "…Seen", "…Nearby", "…Received" and

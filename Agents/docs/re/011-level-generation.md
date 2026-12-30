@@ -247,6 +247,16 @@ hook +0x20 (`0x14244e670`) before the graph's own `subarea=` entries and the lea
 G4_3_1, G4_7, G4_9_, G4_11_1a, G4_11_1b, G4_13, G4_14) adds the world area `G4_ship` there (`0x14228f100`), the ship's
 interior beside the island, with a sub-area's draws. Ported; the client's hashes agree in all nine (G4_2_1 and G4_9_
 needed the `.gft` rule below too). On G4_11_1b seed 1 both stop: no overlap tile at (45, 108).
+**SanctumPlugin** (1.0.1, build 27643583; `SanctumRoom.cs`) runs only in the areas of `SanctumAirlocks`, the foyers `Sanctum_N_Foyer_K`; in
+any other, the floors `Sanctum_N` that name it included, its constructor (`0x14219e9c0`) throws. The server gives it to the foyer in
+S→C `0x1e`: flag byte +0x2e bit 3 says that the message ends with a vec16<u8> (+0x188; writer `0x142517f20`). Inside it the numbers
+are little-endian (`0x1421b7970`): u16 flags, and for bit 5 a u8 count of plugins, each a u16 TerrainPlugins hash (0x20b5), a u16
+length and its bytes; unread bytes throw "Extra data is malformed". SanctumPlugin's bytes: a u8 count, then for each entry the
+`SanctumRooms` rows (u16) of a room and of the one to its right; a row past the table is none. Its hook +0x20 (`0x1422a84b0`) adds the
+floor's own area as a sub-area for each entry, before the graph's; it must not be turned. The subgraph is as large as the two rooms,
+one of them moved along y by the difference of their +0x48, so that their ways meet (`0x1422a8880`). Hook +0x30 (`0x1422a8250`) then
+empties that subgraph's graph and gives it one node for each room.
+
 **UltimatumPlugin** (G3_10; `0x1422e7720` size, `0x1422e6f10` graph) lays the first graph out from the trial rooms the
 instance was given (the row's +8 tag, its length in cells). The Gateway gives none, and then only the end changes: below
 area level 75 it is "end_lowlevel" without "teleport1". With trial rooms the graph is not ported.

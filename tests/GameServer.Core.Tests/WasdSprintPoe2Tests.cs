@@ -101,6 +101,32 @@ public class WasdSprintPoe2Tests : SharedState
         Assert.InRange(session.Walk.Cell(1.9).Y - from.Y, 19, 22);
     }
 
+    // A client that reports its cells in every frame (the walk records): the server takes its place from them, and has to turn it all the same. In the lab
+    // (30 Dec 2026) the run-out went the way she faced before the turn, 42 cells from the client's after a turn straight back.
+    [Theory]
+    [InlineData(90)]
+    [InlineData(180)]
+    public void After_a_turn_in_a_sprint_a_client_that_reports_runs_out_the_new_way(int angle)
+    {
+        var session = Sprint(1.3);
+        var (dx, dy) = angle == 90 ? (0, 180) : (-180, 0);
+        var (x, y) = ((double)session.Walk.Cell(1.3).X, (double)session.Walk.Cell(1.3).Y);
+        for (int i = 0; i <= 150; i++)
+        {
+            double way = Math.Min(angle, i * 1.5) * Math.PI / 180;
+            if (i > 0) (x, y) = (x + 0.555 * Math.Cos(way), y + 0.555 * Math.Sin(way));
+            session.Handle(Move(dx, dy, (int)Math.Round(x), (int)Math.Round(y)), 1.3 + i / 100.0);
+            session.Tick(1.3 + i / 100.0);
+        }
+        var from = session.Walk.Cell(2.8);
+        Assert.InRange(from.X - x, -2, 2);
+        Assert.InRange(from.Y - y, -2, 2);
+        session.Handle(KeyUp, 2.81);
+        Run(session, 2.81, 3.7);
+        (int X, int Y) gone = (session.Walk.Cell(3.7).X - from.X, session.Walk.Cell(3.7).Y - from.Y);
+        Assert.True(angle == 90 ? gone.Y >= 17 && Math.Abs(gone.X) <= 1 : gone.X <= -17 && Math.Abs(gone.Y) <= 1, $"{gone}");
+    }
+
     // As recorded on the official server, 28 and 29 December 2026: from the first new direction on an order in every frame, (550, 0) or (388, -388)
     // with the server's cell, until the sprint's stats go.
     [Theory]

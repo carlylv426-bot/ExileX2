@@ -92,6 +92,9 @@ place of the boss alone. It does not ask whether the server can build it or open
 | `G5_15` | Magnus, Gavel of the Saviour (`TwilightOrderTenderizer`) | 13 | 6877 | 7389 |
 | `G5_16` | Lumerius, the Saviour (`LumeriusBoss`) | 11 | 7335 | 7265 |
 
+The client creates the Great White One undrawn (`GreatWhiteOne.ot`: shared state `visible` 0, `on_or_create_state_visible_0 = DisableRendering`). The server sets
+it to 1 as his fight starts (`InstanceSessionPoe2.UndrawnBosses.cs`); before, he fought unseen. When the official server sets it is not recorded.
+
 The door in `G5_13` opens with `Act5CradleFoundCeremony`. The Heart of the Blight's own cell is not open ground; the cells around it are.
 
 Nobody can walk up to these on entering. The test lists each with its reason and fails if one of them changes:

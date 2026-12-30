@@ -723,7 +723,9 @@ public sealed partial class RealWorldPoe2Tests(ITestOutputHelper output, LocalBu
             Assert.Equal(guides.Count > 0 ? null : 6, opening.QuestStage("TheMiller")?.Order);
             Assert.Equal(guides.Count == 0, opening.QuestFlags.Contains("SamuelDyingWords"));
             // Bytes 6 to 12 are the header: this one goes to the end of the frame that makes the player (OBJECTS_AT_END).
-            var flags = InstanceQuestsPoe2.PlayerQuestFlags(opening.PlayerId, quests.FlagRows(opening.QuestFlags));
+            // The flag that ends the prompt for explosives is told in every area without a detonator, and not kept.
+            var flags = InstanceQuestsPoe2.PlayerQuestFlags(opening.PlayerId, quests.FlagRows([.. opening.QuestFlags, Poe2Expedition.PromptEnded]));
+            Assert.DoesNotContain(Poe2Expedition.PromptEnded, opening.QuestFlags);
             Assert.Contains(initial, m => m.Length == flags.Length && m.AsSpan(0, 6).SequenceEqual(flags.AsSpan(0, 6)) && m.AsSpan(13).SequenceEqual(flags.AsSpan(13)));
             Assert.True(opening.BossPhase(0) >= 0);
             Assert.Contains("Visited-G1_1", opening.QuestFlags);

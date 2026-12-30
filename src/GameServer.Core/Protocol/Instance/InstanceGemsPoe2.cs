@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using GameServer.Core.Protocol.Login;
 using GameServer.Core.World;
 
 namespace GameServer.Core.Protocol.Instance;
@@ -10,6 +11,13 @@ namespace GameServer.Core.Protocol.Instance;
 /// </summary>
 public static class InstanceGemsPoe2
 {
+    /// <summary>S→C 0x31f (wire 0x34d, 0x142504110, 0x14199d8d0): a gem of the player rose a level: SkillGemLevelUp (SoundEffects 97), whatever the byte says, and
+    /// a burst on the body, one of three by the byte (1, 2, else 3). Recorded (29 Dec, 1.0.1) in the answer to each uncut gem used on a socketed gem, its byte not
+    /// kept; that it is the gem's colour (1 to 4 in SkillGems) is inferred.</summary>
+    public const ushort GemLevelUpId = 0x31f;
+
+    public static byte[] GemLevelUp(byte colour) => new LoginWriter().U16(GemLevelUpId).U8(0).U8(colour).ToArray();
+
     public const ushort CutGemId = 0x5f, CutGemIntoSlotId = 0x60, CutSupportGemId = 0x61;
     public const int CutGemIntoSlotLength = 20, CutSupportGemLength = 25;
 

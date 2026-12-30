@@ -1292,7 +1292,7 @@ sections above.
 | `0x206` | `0x1f1` | world | `0x143522838` / `0x141f7cdf0` | `hdr 1 ?1 *1 *c141e33f50` | ChestObjectPoe2.BlockageMessage | sent |
 | `0x207` | `0x1f2` | world | `0x143522cd8` / `0x1421962c0` | `hdr 2 2@20 4@22 1@24 1@24 4@24 (= 25 bytes after the id)` | InstanceNpcsPoe2.TextAudioId | sent |
 | `0x208` | `0x1f3` | world | `0x143522798` / `0x1421964f0` | `hdr c141f5bad0 2 1@38` |  |  |
-| `0x209` | `0x1f4` | main | `0x143521d48` / `0x14216f120` | `1 4 2@18 2@1e (= 9 bytes after the id)` |  |  |
+| `0x209` | `0x1f4` | main | `0x143521d48` / `0x14216f120` | `1 4 2@18 2@1e (= 9 bytes after the id)` | InstanceProtocolPoe2.SoundEffect: the scripts' SendSoundEffect, u8, u32 object (0: the player's ears), u16 row of SoundEffects, u16. Sent for Identify Items (772, 773) and for a charm that goes off (963 to 974, `Game_POE2_CHARM_SOUND`) | sent |
 | `0x20a` | `0x1f5` | main | `0x143521a48` / `0x14216f420` | `1 1 2 ?4@24 ?4@1c ??@20 ?2@1c ?2@20 ?4@22 ?4@28` |  |  |
 | `0x20b` | `0x1f6` | main | `0x143521178` / `0x14216f6e0` | `1 12 (= 13 bytes after the id)` |  |  |
 | `0x20c` | `0x1f7` | main | `0x1434fb900` / `0x141f54a50` | `1 4 2@18 (= 7 bytes after the id)` |  |  |
@@ -1460,7 +1460,7 @@ sections above.
 | `0x347` | `0x319` | world | `0x143522958` / `0x141f79d50` | `hdr 4 2@20 1@24 (= 18 bytes after the id)` |  |  |
 | `0x349` | `0x31b` | world | `0x1434e85b8` / `0x141dd89b0` | `hdr 1 (= 12 bytes after the id)` |  |  |
 | `0x34b` | `0x31d` | main | `0x1435214c8` / `0x142178350` | `1 cu32 ?c140874090 ?c140874090 ??` |  |  |
-| `0x34d` | `0x31f` | main | `0x14339fd58` / `0x1415ecb60` | `1 1 (= 2 bytes after the id)` |  |  |
+| `0x34d` | `0x31f` | main | `0x14339fd58` / `0x1415ecb60` | `1 1 (= 2 bytes after the id)` | InstanceGemsPoe2.GemLevelUp: a gem rose a level (0x14199d8d0): the sound SkillGemLevelUp and a burst, by the second byte 1, 2 or else 3 (inferred: the gem's colour). `Game_POE2_GEM_LEVEL_SOUND` | sent |
 | `0x34e` | `0x320` | main | `0x1435213c8` / `0x142179500` | `1 cu32 ?c141e35e90 *4@20 *2@18 *4@18 *4@18 *1@18 c141028f10 c140152c00 c14182fb70 c140152c00 c141046060 c140152c00 c141028ef0 c14010c060 c142c26cc0` |  |  |
 | `0x34f` | `0x321` | main | `0x1434fc2a8` / `0x141f4b910` | `1 wstr 1` |  |  |
 | `0x352` | `0x324` | world | `0x143522c18` / `0x141f79f90` | `hdr 1 *1 *1 *wstr` | InstanceSkillsPoe2.WeaponRecordsId | sent |

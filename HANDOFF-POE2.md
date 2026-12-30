@@ -56,6 +56,7 @@ Environment variables of the Gateway. The defaults are the merged code's.
 | `Game_POE2_COLD_BEFORE_FIRE` | on | `0` tells a cold hit as fire and a fire hit as cold, as before (`0x1cd`: flags, main and further types) | - |
 | `Game_POE2_CRITICALS_TOLD` | on | `0`: no critical hit is told (`0x1cd` flag `0x20`), so the client neither shows nor plays one | - |
 | `Game_POE2_COOLDOWN_BAR` | on | `0` leaves the cooldown out of the skill records (no sweep on the bar) | 83 |
+| `Game_POE2_GEM_LEVEL_SOUND` | on | `0`: raising a socketed gem with an uncut gem is neither heard nor seen (`0x31f`; the message is recorded, its byte, the burst's colour, is inferred) | - |
 | `Game_POE2_GEM_SKILL_IDS` | on | `0` numbers the gems' skills `0x112 + slot` as before, not `0x85000000 \| slot << 16` as the client composes them (the gem panel shows no stats then; `Agents/docs/poe2-gem-mechanics.md`) | 46 |
 | `Game_POE2_HELD_QUEUE` | on | `0` answers a held continuation as a new use, as before | 84 |
 | `Game_POE2_ACTION_NO_SLOT` | on | `0` ends every action started (`0x1c8`) with a 0 again, which the client reads as the first slot of the skill bar when it looks up the player's options for that skill. On, the last byte is 0xff, no slot, as in every recorded one ([messages](Agents/docs/poe2-client-messages.md)) | - |
@@ -125,6 +126,7 @@ Environment variables of the Gateway. The defaults are the merged code's.
 | `Game_POE2_PLAYER_AILMENTS` | off | `1` splits monster hits on the player by type and applies chill, freeze, shock, ignite, poison and bleed | 92 |
 | `Game_POE2_MTX_DRAW` | off | `1` draws worn cosmetics (skins, effects, attachments, pets, stats); set it for the Gateway and Auth | 94 |
 | `Game_POE2_CHARMS` | on | `0` keeps charms from triggering (kill charges for charms come either way) | 95 |
+| `Game_POE2_CHARM_SOUND` | on | `0`: a charm that goes off is not heard (`0x1f4`, SoundEffects 963 to 974; the message is recorded, the row is the client's by name) | - |
 | `Game_POE2_FLASK_BUFF` | off | `1` sends the `flask_effect_life` / `flask_effect_mana` buff on a flask use also with `Game_POE2_FLASK_RATES=0` | 95 |
 | `Game_POE2_TOWN_REFILL` | off | `1` keeps life, mana, energy shield and the flasks full in a town every tick (the behaviour before the healing well); off, the well does it (ClientStrings 7528, 888, 889) | healing well |
 | `Game_POE2_CONTAGION_DEBUFF` | off | `1` sends Contagion's debuff (`0x1eb` row 499) with the 8 implementation values its client object reads; off, no buff whose implementation reads that list is sent (the empty list crashed the client) | Contagion crash, Buff list lengths on 1.0 |

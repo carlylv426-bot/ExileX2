@@ -131,6 +131,8 @@ public sealed partial class InstanceSessionPoe2
     {
         // The action's clone whose arrow comes down here (a rain's), as the client numbers them.
         public byte ArrowClone { get; init; } = InstanceSkillsPoe2.FirstDetachedClone;
+        // Where a rain's arrow was shot from.
+        public (int X, int Y)? ShotFrom { get; init; }
         // The area is all within the radius of this line, not of the centre.
         public ((int X, int Y) From, (int X, int Y) To)? Line { get; init; }
 
@@ -931,7 +933,7 @@ public sealed partial class InstanceSessionPoe2
                             _skillHits.Add(new(release + RainLands(shot, seconds), RainCell(shot, centre, arrow), null,
                                 HitRadius(hit.Radius),
                                 false, min, max, hit.Stun, null, 0, release, shot, shot.SetOfHit(k), Rain: true)
-                                { ArrowClone = (byte)Math.Min(byte.MaxValue, InstanceSkillsPoe2.FirstDetachedClone + n * arrows + arrow) });
+                                { ArrowClone = (byte)Math.Min(byte.MaxValue, InstanceSkillsPoe2.FirstDetachedClone + n * arrows + arrow), ShotFrom = from });
                     }
                 }
                 break;
@@ -1185,7 +1187,7 @@ public sealed partial class InstanceSessionPoe2
             }
             if (hit.Use is { } strikes)
                 foreach (var msg in ChargeBlades(strikes, hit.Set, hit.Centre, hit.Radius, SwingCharges ? cell => Swings(hit.Swing, player, cell, BladeSize) : null, now)) yield return msg;
-            if (hit is { Rain: true, Use: { } rain }) RainLanded(rain, hit.Centre, now, hit.ArrowClone);
+            if (hit is { Rain: true, Use: { } rain }) RainLanded(rain, hit.Centre, now, hit.ArrowClone, hit.ShotFrom);
             if (_volcanoes.Count > 0 && hit.Use is { } erupts && SetsOffAsSlam(erupts)) SlamVolcanoes(hit.Centre, hit.Radius, now);
             if (_moltenFissures.Count > 0 && hit.Use is { } slams && SetsOffAsSlam(slams)) SlamFissures(slams, hit.Centre, hit.Radius, now);
             if (hit is { Main: true, Use: { ChillsSeconds: > 0 } chills })

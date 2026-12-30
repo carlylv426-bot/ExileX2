@@ -646,6 +646,11 @@ ground) the whole model's. The angle is random. The team is the monsters': 0 on 
 official server, where the player's things (345 lightning rods) have 1; ours numbers the two the other way round, everywhere. No growing ground (flag 0x10) was recorded: ours
 sends the factor of its first radius. `Game_POE2_GROUND_SIZE=0`: no factors, angle 0.
 
+**How objects are turned** (1.0.1, build 27643583; recorded on the official server on 29 Dec 2026). Positioned's angle of a lightning rod is
+the facing from where its arrow was shot to where it stands (345 rods, none 0; in each of the five volleys of three the lines meet in one point
+to 0.01 cells). A rod's burst (1,460) and a thunder bolt of the Herald (1,010) are turned at random, the Herald's sounds are not (0). A player's
+portal in the field has 7/4 pi in every area (15 of 15); the one back in town has its place's own. `Game_POE2_OBJECT_TURNS=0`: 0 for all.
+
 **The globes** (1.0.1, build 27643583; recorded on the official server on 28 and 29 Dec 2026). The client draws the player's pool with
 its part of a point (the float at `+0x30`) at every world beat and does not ease. It fills by itself: the life pool's frame
 (`0x1421f85a0`) and the mana pool's (`0x1421fc6f0`) add rate x time / 60 of the stats it was told:

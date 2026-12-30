@@ -50,7 +50,7 @@ public sealed partial class InstanceSessionPoe2
 
     // An effect object at a place that plays its model's clip once; it goes after a second (ours: the clips' lengths are not read).
     private IEnumerable<byte[]> ShowEffect(string model, (int X, int Y) cell, double now) => !SkillObjectPoe2.Enabled ? []
-        : [SpawnObject(ReleasedEffectType, new ServerObjectPoe2(ReleasedEffectType, cell.X, cell.Y, ["Positioned", "BaseEvents", "Animated"], Model: model).Blob(), now, 1).Create];
+        : [SpawnObject(ReleasedEffectType, new ServerObjectPoe2(ReleasedEffectType, cell.X, cell.Y, ["Positioned", "BaseEvents", "Animated"], TurnOf(model), model).Blob(), now, 1).Create];
 
     // The damage past its life of the last hit that killed a monster (DamageMonster).
     private int _overkill;

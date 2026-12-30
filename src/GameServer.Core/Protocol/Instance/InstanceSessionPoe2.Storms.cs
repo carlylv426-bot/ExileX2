@@ -29,6 +29,17 @@ public sealed partial class InstanceSessionPoe2
     private const string ExtraBeamTargets = "lightning_arrow_maximum_number_of_extra_targets", RodChains = "lightning_rod_number_of_chains_allowed",
         RodLimit = "number_of_lightning_rods_allowed", RodBurstDelay = "skill_lightning_rod_burst_delay_ms_override_on_damaging_lightning_rod";
 
+    /// <summary>Whether objects are turned as recorded (env <c>Game_POE2_OBJECT_TURNS</c>, on unless "0": all of them up the grid). Official server, 29 Dec,
+    /// 1.0.1: each of 345 lightning rods faces away from where its arrow was shot (the lines of all five volleys of three meet in one point), each of
+    /// 1,460 rod bursts and 1,010 thunder bolts is turned at random, and a player's portal in the field always by 7/4 pi (15 of 15).</summary>
+    public static bool ObjectTurnsTold { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_OBJECT_TURNS") != "0";
+
+    // Its own numbers: a look's turn changes no roll of the combat.
+    private readonly Random _lookTurns = new(2);
+
+    // The turn of an effect's object: of the two recorded with one at random, else none (the sounds of the herald have 0).
+    private float TurnOf(string model) => ObjectTurnsTold && model is (RodBurstModel or ThunderBoltModel) ? (float)(_lookTurns.NextDouble() * Math.Tau) : 0;
+
     // An arrow of Lightning Rod in the ground.
     internal sealed class GroundRod(AttackUse use, (int X, int Y) cell, double since, double until, int chains)
     {
@@ -63,7 +74,7 @@ public sealed partial class InstanceSessionPoe2
     }
 
     // What an arrow from the sky leaves where it lands.
-    private void RainLanded(AttackUse use, (int X, int Y) cell, double now, byte clone)
+    private void RainLanded(AttackUse use, (int X, int Y) cell, double now, byte clone, (int X, int Y)? from)
     {
         if (HitDebuffs && use.Gem.Effect.Id == ToxicGrowth) { GrowPustule(use, cell, now); return; }
         if (HitDebuffs && use.Gem.Effect.Id == VineArrow) { GrowVines(use, cell, now); return; }
@@ -75,7 +86,8 @@ public sealed partial class InstanceSessionPoe2
         // The gem's quality: a chance to burst once more where it lands.
         if (use.Own(0, "lightning_rod_%_chance_for_additional_burst_on_landing") is int again && StormRandom.Next(100) < again)
             Schedule(now, t => [.. ShowRodBurst(use, cell, t), .. AttackArea(use, 0, cell, SetRadius(use, 0), t)]);
-        _rods.Add(new(use, cell, now, now + seconds, Uses(use, chains)) { Clone = clone, Id = PlaceSkillObject(SkillObjectPoe2.LightningRod, cell, now, arrow: QuiverArrowRow()) });
+        _rods.Add(new(use, cell, now, now + seconds, Uses(use, chains)) { Clone = clone, Id = PlaceSkillObject(SkillObjectPoe2.LightningRod, cell, now, arrow: QuiverArrowRow(),
+            rotation: ObjectTurnsTold && from is { } shot ? Poe2Projectiles.Facing(shot, cell) ?? 0 : 0) });
     }
 
     // The arrow a rod is drawn as (its ProjectileOverrides row): the one of the look that the quiver shows, a unique's or a skin's own, else the

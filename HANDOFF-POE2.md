@@ -97,6 +97,7 @@ Environment variables of the Gateway. The defaults are the merged code's.
 | `Game_POE2_CLIFF_ANTS` | on | `0`: no Boulder Ant comes out of the cliffs of the Halani Gates | G2_3; needs a restart |
 | `Game_POE2_SINKING_BODIES` | on | `0`: the bodies of Rathbreaker's hyenas do not sink past 29; he has four in all, and a call takes the oldest away at once | G2_1; needs a restart |
 | `Game_POE2_GROUND_SIZE` | on | `0`: a ground effect is drawn at its art's own size, always the same way round, and not as wide as it is | needs data/poe2/ground-effects.json of format 2; needs a restart |
+| `Game_POE2_OBJECT_TURNS` | on | `0`: lightning rods, their bursts, thunder bolts and a player's portal in the field are never turned | needs a restart |
 | `Game_POE2_PROXIMAL_TANGIBILITY` | on | `0`: the modifier Proximal Tangibility ("Ethereal": nothing touches its bearer until she is within 39 cells) rolls on no monster | areas from level 16; needs a restart |
 | `Game_POE2_SHOTS_BY_ORDER` | on | `0`: a shooter or caster walks into its range by direction moves and is told its shot there, instead of being ordered to it from afar | a chase by orders of shooters and casters |
 | `Game_POE2_STANDS_ITS_GROUND` | on | `0`: a shooter or caster steps back from a player nearer than 35 % of its range | shooters and casters, at any distance |

@@ -448,6 +448,8 @@ public sealed class DirectionWalk
             // (Who looks ahead asks for a later time than has come: that alone is no silence.)
             if (Math.Min(now, Clock?.Invoke() ?? now) - Math.Max(_recordSeen, _pausedUntil) <= RecordsSilentAfter)
             {
+                // Its place comes from the reports, the way it faces does not: a sprint turns to its direction as without them, and its run-out goes that way.
+                if (_turnRate is not null && (_headX, _headY) != (_dx, _dy)) TurnHead(elapsed);
                 if (!StandsByRecords && _past is null && Clock?.Invoke() is double clock && now > clock) AdvanceDistance(Going * (now - Math.Max(from, clock)));
                 return;
             }

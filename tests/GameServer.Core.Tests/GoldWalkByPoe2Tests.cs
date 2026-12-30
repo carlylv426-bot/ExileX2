@@ -27,10 +27,10 @@ public class GoldWalkByPoe2Tests
     // One step to the east: she walks in the next tick.
     static void Walks(InstanceSessionPoe2 s, double now) => s.Handle(Convert.FromHexString("00630080B400000000"), now);
 
-    static List<byte[]> GoldMessages(IEnumerable<byte[]> sent) => [.. sent.Where(m => m[0] == 0x02 && m[1] is 0xfa or 0xdb)];
+    static List<byte[]> GoldMessages(IEnumerable<byte[]> sent) => [.. sent.Where(m => m[0] == 0x02 && m[1] is 0xfa or 0xdb or 0xdc or 0xad)];
 
     [Fact]
-    public void Several_heaps_in_reach_make_one_total_and_one_save_and_leave_the_other_items()
+    public void Several_heaps_in_reach_each_ring_and_make_one_save_and_leave_the_other_items()
     {
         var s = Session();
         uint a = s.LayDown(Poe2Items.Create(Coin, 7), 200, 200), b = s.LayDown(Poe2Items.Create(Coin, 11), 215, 200);
@@ -39,7 +39,10 @@ public class GoldWalkByPoe2Tests
         Walks(s, 0.19);
         var sent = GoldMessages(s.Tick(0.2));
 
-        Assert.Equal([InstanceProtocolPoe2.RemoveObject(a), InstanceProtocolPoe2.RemoveObject(b), InstancePassivesPoe2.Gold(23)], sent);
+        Assert.Equal([InstancePassivesPoe2.Gold(12), InstancePassivesPoe2.GoldSound(7), InstancePassivesPoe2.GoldShown(200, 200, 7),
+            InstancePassivesPoe2.Gold(23), InstancePassivesPoe2.GoldSound(11), InstancePassivesPoe2.GoldShown(215, 200, 11),
+            InstanceProtocolPoe2.RemoveObject(a), InstanceProtocolPoe2.RemoveObject(b)], sent);
+        Assert.Equal([8, 20], new[] { sent[1].Length, sent[2].Length });      // as recorded
         Assert.Equal([(s.Experience, 23u)], _saved);
         Assert.Equal([far, scroll], s.GroundItems.Keys.Order());
         Assert.Empty(s.MainInventory);

@@ -208,9 +208,8 @@ public sealed partial class InstanceSessionPoe2
         var type = _itemTypesByHash.GetValueOrDefault(ground.Item.TypeHash);
         if (type?.Id == Poe2Items.GoldCoin)
         {
-            AddGold(ground);
+            foreach (var m in GoldTaken(ground)) yield return m;
             foreach (var gone in GroundItemGone(p.Item)) yield return gone;
-            yield return GoldMessage();
             ProgressChanged();
             yield break;
         }

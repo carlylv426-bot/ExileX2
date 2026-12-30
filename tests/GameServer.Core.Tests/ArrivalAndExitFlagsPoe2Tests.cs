@@ -102,5 +102,10 @@ public class ArrivalAndExitFlagsPoe2Tests : SharedState
         Assert.DoesNotContain(InstanceSessionPoe2.ExitsOff, s.QuestFlags);
         Click(5);
         Assert.Equal((ushort)0x3f70, s.LeavingTo);
+        // Beaten a second time, in a new instance.
+        var again = Session("G1_12", ["CanopyQuestBossDefeated"]);
+        _ = again.SetQuestFlags([InstanceSessionPoe2.ExitsOff]).ToList();
+        _ = again.SetQuestFlags(["CanopyQuestBossDefeated"]).ToList();
+        Assert.DoesNotContain(InstanceSessionPoe2.ExitsOff, again.QuestFlags);
     }
 }

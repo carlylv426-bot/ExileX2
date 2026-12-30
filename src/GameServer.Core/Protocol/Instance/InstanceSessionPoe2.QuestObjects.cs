@@ -373,6 +373,7 @@ public sealed partial class InstanceSessionPoe2
             if (t.Drop is { } drop) foreach (var m in DropQuestItemAt(t.X, t.Y, drop, falls: !t.Lies)) yield return m;
             foreach (var m in SetQuestFlags(t.Sets)) yield return m;
             if (t.Later is { } later) DelayFlags([later], now);
+            if (t.Count is { } words) foreach (var m in CountSpeaks(words)) yield return m;
             foreach (string flag in t.Sets)
                 if (Poe2ClientFunctions.WithFlag.TryGetValue(flag, out var call) && Poe2ClientFunctions.Of(call.Owner, call.Name) is { } function
                     && Array.FindIndex(_objects, o => string.Equals(o.TypePath, call.Owner, StringComparison.OrdinalIgnoreCase)) is >= 0 and var owner)

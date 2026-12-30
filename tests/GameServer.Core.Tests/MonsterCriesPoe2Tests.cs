@@ -17,7 +17,7 @@ public sealed class MonsterCriesPoe2Tests : SharedState
     {
         var kind = new Poe2Monsters.Variety(Kind, 1736, [.. MonsterObjectPoe2.BaseComponents], AttackSpeed: 1000, MaximumAttackDistance: 7, MovementSpeed: 20,
             MaxAgroRange: 200, MinAgroRange: notices, ObjectSize: 3);
-        var monsters = Enumerable.Range(0, count).Select(k => new Poe2Monster(Kind, 1736, 2, new MonsterObjectPoe2(200 + far, 200 + 8 * (k - count / 2), 100_000, MonsterObjectPoe2.BaseComponents),
+        var monsters = Enumerable.Range(0, count).Select(k => new Poe2Monster(Kind, 1736, 2, new MonsterObjectPoe2(200 + far + 5 * (k / 12), 200 + 5 * (k % 12 - Math.Min(count, 12) / 2), 100_000, MonsterObjectPoe2.BaseComponents),
             kind, null, new Poe2Monsters.Attack(1, 1, 1000, 7, 21391, 26777))).ToList();
         var s = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 1_000_000_000, Skills: Poe2StartingSkills.For(Poe2Classes.Of(CharacterClass.Warrior))),
             walkable: (_, _) => true, monsters: monsters, random: new Random(1)) { BossTable = Poe2Bosses.Empty, AnimationClips = Poe2AnimationClips.Empty, ChaseByOrder = true, MonsterCries = cries };

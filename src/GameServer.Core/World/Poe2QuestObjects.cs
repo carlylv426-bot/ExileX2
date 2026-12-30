@@ -1126,7 +1126,7 @@ public static class Poe2QuestObjects
     /// (an item type, unless the character has had it). <paramref name="Later"/>: a flag it sets that many seconds after.
     /// <paramref name="Lies"/>: the item lies there already and does not fall.</summary>
     public sealed record Trigger(int X, int Y, int Radius, string[] Requires, string[] Excludes, string[] Sets, string? Drop = null,
-        (string Flag, double Seconds)? Later = null, bool Lies = false);
+        (string Flag, double Seconds)? Later = null, bool Lies = false, string? Count = null);
 
     /// <summary>The memorial gate's trigger at each of its blockers.</summary>
     public static IEnumerable<Trigger> GateTriggers(IReadOnlyList<Poe2Areas.PlacedObject> objects) =>

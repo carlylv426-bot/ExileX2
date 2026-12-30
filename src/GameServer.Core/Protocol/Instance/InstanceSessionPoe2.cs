@@ -1492,6 +1492,7 @@ public sealed partial class InstanceSessionPoe2
         sent.AddRange(CheckpointTick(now));
         sent.AddRange(ReachedRefillTick(now));
         sent.AddRange(ChestTick(now));
+        sent.AddRange(VarekTick(now));
         sent.AddRange(StrongboxTick(now));
         sent.AddRange(ObeliskFightTick(now));
         sent.AddRange(BloodBasinTick(now));

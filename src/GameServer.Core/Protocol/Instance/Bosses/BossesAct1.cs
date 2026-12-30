@@ -1534,11 +1534,13 @@ public static partial class Act1BossScripts
     /// <para>From the client: the clip's recite_poem (3.35 s) and fade_begin (4.6 s), the state faded, the poem's lines at 3, 7, 11, 15, 19 and 23 s and its end at
     /// 27 s (BaronCorruptWolfForm.ot, fog_poem_1), the cooldown of 80 s, the shape and damage of GABaronBossFogDash. From footage: nothing hurts him, 28 to 40 s
     /// long, first 16 to 26 s after his bar appears, 82 to 86 s from start to start. OURS: 20 s for the first, that a dash comes 3 s after its line begins and from
-    /// where he faded (the client's charges run across the circle), which wolf comes when. Not made: the poem's voice (the server starts it in a way not known),
-    /// the ring of cold fog and its damage.</para>
+    /// where he faded (the client's charges run across the circle), which wolf comes when. The poem's voice is the call fog_poem_N at recite_poem, right before the
+    /// state poem_selector turns to N; the poems go round, 1 to 4, from one drawn (official server, 29 Dec, 1.0.1: 1 → 2 → 3, and 4 → 1 in the next fight). Not made: the ring of cold fog and its damage.</para>
     /// </summary>
     const double PoemAt = 3.35, FadesAt = 4.6, PoemSeconds = 27, FirstLine = 3, LineSeconds = 4, DashAfterLine = 3;
-    const int PoemLines = 6;
+    const int PoemLines = 6, Poems = 4;
+    /// <summary>Env <c>Game_POE2_FOG_POEM</c>, on unless "0": the Putrid Wolf says his poem.</summary>
+    public static bool FogPoems { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_FOG_POEM") != "0";
     public const string FogFade = "EASBaronBossHowlFogFade", FogLeap = "EASBaronBossHowlJumpIn", FogDash = "GABaronBossFogDash";
 
     static BossMovePoe2 FogCircle => BossMovePoe2.Custom(FogFade, (b, cast) =>
@@ -1553,6 +1555,13 @@ public static partial class Act1BossScripts
             b.Untargetable(ends - t, t);
             return b.SetState("faded", 1).ToList();
         });
+        if (FogPoems)
+            b.Schedule(poem, t =>
+            {
+                if (cast.CutAt <= t || !b.MonsterAlive(b.Index)) return [];
+                int before = b.Session.BossStateValue(b.Index, "poem_selector") is int said and > 0 ? said : b.Random.Next(1, Poems + 1), next = before % Poems + 1;
+                return [InstanceGealPoe2.CallFunction(b.Session.MonsterId(b.Index), $"fog_poem_{next}"), .. b.SetState("poem_selector", next)];
+            });
         for (int n = 0; n < PoemLines; n++)
         {
             int line = n;

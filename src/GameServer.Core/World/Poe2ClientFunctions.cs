@@ -11,7 +11,7 @@ namespace GameServer.Core.World;
 /// <c>boss_entry.arm</c> (47, 145)), whose zone radius a server script sets (GEAL <c>SetControlZoneRadius</c>); his
 /// <c>listen_to_countess</c> "is called by the final miner that dies" (his .ot), the boss room's
 /// <c>BaronMinerPleb_</c> / <c>BaronMinerPlebThrower1/2</c>, which are not served; nothing places the Countess; Delwyn's
-/// lines belong to his hunt (InstanceSessionPoe2.TormentedSpirits.cs), which does not call them yet. So nothing calls them on its own yet but the
+/// lines belong to his hunt (InstanceSessionPoe2.TormentedSpirits.cs), which does not call them yet. What the official server was recorded to call is called on its own (InstanceSessionPoe2.SpokenCalls.cs), and the
 /// NPCs' interaction starts (<see cref="InteractionStart"/>, called when their dialogue opens): the <c>/geal</c> chat
 /// command calls one on the nearest object that has it (InstanceSessionPoe2.Geal.cs).</para>
 /// </summary>
@@ -71,8 +71,18 @@ public static class Poe2ClientFunctions
     /// the "talking" state its own ControlZone's <c>on_exit</c> ends.</summary>
     public const string InteractionStartSuffix = "_interaction_start";
 
+    /// <summary>Varek at Clearfell's bridge and in the Grelwood (InstanceSessionPoe2.SpokenCalls.cs), and the flag his words there set.</summary>
+    public const string VarekTutorial = "Metadata/NPC/League/Conquerors/VarekTutorial", VarekGrelwood = "Metadata/NPC/League/Conquerors/VarekGrelwood",
+        VarekGrelwoodHeard = "ConquerorsGrelwoodVarekHeard";
+
     public static readonly IReadOnlyList<Function> All =
     [
+        new(VarekTutorial, "say_fight_callout", Argument.None, []),
+        new(VarekTutorial, "say_kill_enemy", Argument.None, []),
+        new(VarekTutorial, "say_intro_a1", Argument.None, []),
+        new(VarekTutorial, "say_intro_a2", Argument.None, []),
+        new(VarekGrelwood, "GrelwoodCallout", Argument.Player, []),
+        new(VarekGrelwood, "GrelwoodGetMoving", Argument.Player, []),
         new(LachlannGate, "bitterguy_interaction_start", Argument.None, []),
         new(Shambrin, "shambrin_interaction_start", Argument.None, []),
         // The server sends what these do itself (InstanceSessionPoe2.WoundedMan.cs); here for /geal.

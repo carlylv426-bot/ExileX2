@@ -618,3 +618,35 @@ and what the server places. "Served" needs the regenerated `server-objects.json`
 - **FlameWraithGlyph and VampireGlyphAct1** can be clicked only in `unlocked` 1, a checkpoint state with no quest-flag rule.
   What sets it on the real server is not in the `.ot` files and this server never does, so they cannot be read.
 - The IdentifyAll sound.
+
+## Clearfell's bridge prisoners (Conquerors tutorial; LEAGUE-04)
+
+Verified on Steam build 27643583 (`G1_2` variant 57 topologies `Metadata/Terrain/Gallows/Act1/1_2/Graphs/league_felling_*.tgr`, listed in `Metadata/Terrain/Gallows/Act1/1_2/room_nodes.rs`):
+
+- **Rooms.** Three Conquerors-variant bridge rooms replace the standard bridge in Clearfell:
+  - `Metadata/Terrain/Gallows/Act1/1_2/Rooms/Unique/bridge_wide_conquerors.arm` (placed by `league_felling_S_N_W.tgr` on seeds 1 and 2)
+  - `Metadata/Terrain/Gallows/Act1/1_2/Rooms/Unique/bridge_mid_conquerors.arm`
+  - `Metadata/Terrain/Gallows/Act1/1_2/Rooms/Unique/bridge_slash_conquerors.arm`
+- **Object types placed by the room lines (all 3 bridge rooms carry the same set):**
+  - `Metadata/Monsters/Conquerors/Encounters/CourtGuardsClearfell` (×6 named points; NPCs row 1158 "Count Guard"): the guards holding the bridge.
+  - `Metadata/Terrain/Leagues/Conquerors/Encounters/PrisonerCart` (×2: `PrisonerCart_01.ao` and `PrisonerCartDecorative.ao`; `server_only`, `static = true`, `Animated`).
+  - `Metadata/Terrain/Leagues/Conquerors/Encounters/PrisonerCartDoor` (×1, `PrisonerCart_door.ao`; `server_only`, `InteractionAction`, `MinimapIcon` `QuestObject`, `StateMachine` shared state `encounter_complete`).
+  - `Metadata/NPC/League/Conquerors/VarekTutorial` (×1, `Varek.ao`; NPCs row 1113 "Varric", extends `VarekBase` with `league_category = "Conquerors"`): `StateMachine` shared states `encounter_complete`, `hide` (`per_player_quest_flag_state_hide_1 = "ConquerorsVarekRescued"`).
+  - `Metadata/Terrain/Leagues/Conquerors/Encounters/ClearfellEncounterController` (×1; `server_only`, `StateMachine` shared timer `varekcallout`, client `Functions` `varek_guard_talk`, `guard_aggro`, `Varek_Tutorial_Music`).
+  - `Metadata/MiscellaneousObjects/Conquerors/G1_2EncounterMinimapIcon` (×1; `server_only`, `StateMachine` `complete`, `MinimapIcon` `ConquerorsEncounter`).
+  - `Metadata/Terrain/Gallows/Act1/1_2/Objects/ConquerorsBlocker` (×2, `force_wall.ao`; `server_only`, `TriggerableBlockage` `start_blocked = true`, `Transitionable`, `StateMachine` `blocking`, `disable` with `per_player_quest_flag_state_disable_1 = "ConquerorsVarekRescued"`).
+  - `Metadata/Terrain/Gallows/Act1/1_2/Objects/ConquerorZombieCorpse` (×5–6; `server_only`, `static = true`).
+  - `Metadata/Terrain/Leagues/Conquerors/Encounters/Prisoner` (`Prisoner01.ao`, `server_only`, `blocking = false`, `Animated`): companion prisoner `.ot` (not placed as a static room line; spawned/managed by the server encounter script).
+- **What frees the prisoners & NPC conditions:**
+  - Initially `PrisonerCartDoor` and `VarekTutorial` start at `encounter_complete = 0` (door untargetable / icon hidden; Varric untargetable inside cart playing `idle_in_cart_01`).
+  - Defeating the 6 `CourtGuardsClearfell` moves `PrisonerCartDoor` to `encounter_complete = 1` (enables targetable, shows quest icon & indicator, unless `ConquerorsVarekRescued` is already set).
+  - Interacting with `PrisonerCartDoor` moves the door to `encounter_complete = 2` (disables targetable / hides icon) and `VarekTutorial` through `encounter_complete = 1` (`exit_cart_01` → `town_idle_01`) to `encounter_complete = 2` (enables targetable and minimap icon while `hide == 0`).
+  - **NPCTalk rows for `VarekTutorial` (NPCs 1113):**
+    - Row 2376 (`Introduction`, excludes `ConquerorsVarekRescued`, sets `ConquerorsVarekRescued`): script calls `FinishNPCChat()`, `AddConquerorsTroops(Ezomyte/LivingMercenary, 7)`, `ClearQuestFlag(ConquerorsGrelwoodRevealSeen)`, sets `ConquerorsBlocker` state `blocking = 1` (drops the bridge force wall), and after `0.1s` opens `WaypointScreen` and forces interaction with `VarekTutorial`.
+    - Row 2377 (`Introduction P2`, requires `ConquerorsVarekRescued`, excludes `ConquerorsG1Mission1RevealedP2`, sets `ConquerorsG1Mission1RevealedP2`): closes open screen and plays `Varek_IntroP2_B1_Wild`.
+    - Row 2378 (`Introduction`, requires `ConquerorsG1Mission1RevealedP2`): follow-up gossip.
+- **What is left when it is over:** Once `ConquerorsVarekRescued` is set, on subsequent visits `PrisonerCartDoor` runs `PlayAnimation('exit_cart_01'); GoToAnimationEnd()` and stays untargetable with no icon, `VarekTutorial` gets `hide = 1` (`DisableRendering`, untargetable, no icon), and both `ConquerorsBlocker` force walls get `disable = 1` (`Delete()`), leaving the empty open cart on the bridge.
+- **Open steps to serve:**
+  1. Select topology variant `57` (`league_felling_*.tgr`) when Conquerors is enabled for `G1_2`.
+  2. Admit `VarekTutorial` and the bridge encounter types past the `league_category = "Conquerors"` filter.
+  3. Wire the server-side encounter state machine (6 `CourtGuardsClearfell` kills → `PrisonerCartDoor` `encounter_complete = 1` → click → `2` + `VarekTutorial` `1 → 2` → NPCTalk 2376 lowering `ConquerorsBlocker` and updating the walk grid).

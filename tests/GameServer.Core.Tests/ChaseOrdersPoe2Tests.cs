@@ -305,6 +305,27 @@ public sealed class ChaseOrdersPoe2Tests : SharedState
         Assert.Equal(life ?? 100_000, s.MonsterLife(0));        // no life comes back
     }
 
+    /// <summary>Recorded: it does not go home. Of 21 whose first walk began over 45 cells from their first place none led within 24 cells of that.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Then_it_wanders_where_it_stands(bool there)
+    {
+        InstanceSessionPoe2.WandersWhereItStands = there;
+        try
+        {
+            var (_, told) = RunsFromIt(seconds: 60);
+            int stop = told.FindIndex(t => t.Stops && t.Apart > 63);
+            var stood = told[stop].Cell;
+            Assert.True(stood.X > 330, $"{stood}");
+            var walks = told.Skip(stop + 1).Where(t => t.Stops).ToList();
+            Assert.True(walks.Count >= 3, $"{walks.Count}");
+            if (there) Assert.All(walks, w => Assert.InRange(InstanceSessionPoe2.Distance(w.Cell, stood), 0, 18));
+            else Assert.All(walks, w => Assert.InRange(InstanceSessionPoe2.Distance(w.Cell, (300, 300)), 0, 18));
+        }
+        finally { InstanceSessionPoe2.WandersWhereItStands = true; }
+    }
+
     /// <summary>The switch off: it follows her without end.</summary>
     [Fact]
     public void Without_the_rule_it_follows_her_to_where_she_stands()

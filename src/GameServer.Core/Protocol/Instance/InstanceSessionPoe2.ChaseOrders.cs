@@ -293,7 +293,7 @@ public sealed partial class InstanceSessionPoe2
     {
         if (s.Grudge is not null && s.GrudgeAt == now && OutOfRange(i, s, d, now)) s.AlarmUntil = now + AlarmSeconds;      // (MonsterTarget has just taken the wound's time)
         if (now < s.FreeAt || !OutOfRange(i, s, d, now)) return false;
-        (s.Aggro, s.Target, s.Grudge) = (false, null, null);
+        (s.Aggro, s.Target, s.Grudge, s.LetHerGo) = (false, null, null, true);
         return true;
     }
 }

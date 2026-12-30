@@ -8377,7 +8377,7 @@ flags `0x80`, her id, the monster's cell, her cell, the attack's skill id, the n
   lets go at the same distance**: the 10 orders to such ones are at most 2.4 beyond, and they gave up 2.9 to 36 s after the last wound. The earlier "10 s after it last lost life" was a
   measuring error: her place was taken from an object number that other areas use again. One hit from outside its range is ordered at her until 0.1 to 1.2 s after the wound (1 s here).
   No message ends the chase: the orders cease, the last one goes on (median 26 cells, 155 at most), until it wanders, falls asleep out of her sight or notices her again. It does not go
-  home, and its life does not come back (15 of 15, for the 1 to 33 s seen). It holds in both forms of the chase here. By direction moves the decisions are 0.25 s apart and the last leg
+  home: 61 first walks after it led a median of 18 cells from where it stood (here the disc of 16 cells of every other walk, about that place; `Game_POE2_WANDER_WHERE_IT_STANDS`). Its life does not come back (15 of 15, for the 1 to 33 s seen). It holds in both forms of the chase here. By direction moves the decisions are 0.25 s apart and the last leg
   is walked to its cell and stopped there, as the client would walk on without end (ours). `Game_POE2_GIVE_UP`, `Game_POE2_HURT_GIVES_UP`.
 
 **What the client does with it** (exe 27643583, read). An order out of range waits in the Actor's movement slot (`+0x258`) while MoveTo walks to the target's

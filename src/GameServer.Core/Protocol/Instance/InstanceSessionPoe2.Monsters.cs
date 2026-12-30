@@ -94,6 +94,9 @@ public sealed partial class InstanceSessionPoe2
         public (int X, int Y)? OrderCell;
         public double AlarmUntil = double.NegativeInfinity;     // hit from beyond its range, it comes until then (GivesUp)
         public double OrderAt = double.NegativeInfinity, LedUntil = double.NegativeInfinity, StandsSince = double.NaN;
+        // It has let her go and not wandered since; the place it wanders about, when that is not its first (InstanceSessionPoe2.Wander.cs).
+        public bool LetHerGo;
+        public (int X, int Y)? WandersAbout;
         public uint? OrderFoe;
         public MonsterMove? OrderMove;      // the kit's move it is ordered to; null: its plain swing
         public long OrderRound;

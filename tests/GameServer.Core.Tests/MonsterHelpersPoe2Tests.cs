@@ -12,9 +12,9 @@ namespace GameServer.Core.Tests;
 [Collection(SharedState.Name)]
 public sealed class MonsterHelpersPoe2Tests : IDisposable
 {
-    readonly bool _extras = MonsterObjectPoe2.AllowNoDataExtras, _on = Poe2ModHelper.Enabled, _all = Poe2ModHelper.All;
+    readonly bool _extras = MonsterObjectPoe2.AllowNoDataExtras, _on = Poe2ModHelper.Enabled, _all = Poe2ModHelper.All, _push = Poe2SwingPush.Enabled;
     public MonsterHelpersPoe2Tests() => (MonsterObjectPoe2.AllowNoDataExtras, Poe2ModHelper.Enabled, Poe2ModHelper.All) = (true, true, true);
-    public void Dispose() => (MonsterObjectPoe2.AllowNoDataExtras, Poe2ModHelper.Enabled, Poe2ModHelper.All) = (_extras, _on, _all);
+    public void Dispose() => (MonsterObjectPoe2.AllowNoDataExtras, Poe2ModHelper.Enabled, Poe2ModHelper.All, Poe2SwingPush.Enabled) = (_extras, _on, _all, _push);
 
     const string Body = "Metadata/Monsters/Werewolves/WerewolfProwler1";
     const string Flame = "MonsterFlameBeacons1", Frost = "MonsterFrostBeacons1", Lightning = "MonsterLightningBeacons1";
@@ -364,6 +364,7 @@ public sealed class MonsterHelpersPoe2Tests : IDisposable
     public void A_healing_nova_heals_the_allies_and_slows_the_players_recovery(bool on)
     {
         if (!Ready) return;
+        Poe2SwingPush.Enabled = false;      // (its blows would take her aside, SwingPushPoe2Tests, and it would step after her)
         Poe2ModHelper.Enabled = on;
         Poe2Monster Still(int y, MonsterRarity rarity = MonsterRarity.Normal)
         {
@@ -389,9 +390,7 @@ public sealed class MonsterHelpersPoe2Tests : IDisposable
         }
         int[] gained = [.. Enumerable.Range(0, 5).Select(k => s.MonsterLife(k) - low[k])];
         if (!on) { Assert.Equal((-1.0, -1.0, 0), (near, slowed, gained.Sum())); return; }
-        // It stood, so the ways below hold: at most a cell nearer to her (its swings are timed by their pattern since 30 Dec 2026, no longer by the clip's event).
-        Assert.Equal(200, s.MonsterCell(0, near).Y);
-        Assert.InRange(s.MonsterCell(0, near).X, 219, 220);
+        Assert.Equal((219, 200), s.MonsterCell(0, near));       // it stood, so the ways below hold
         Assert.InRange(near, 8, 9.5);
         Assert.InRange(far - near, 0.3, 0.45);                  // 35 cells at 91 a second
         Assert.InRange(slowed - near, 0, 0.1);                 // 3 cells further than the near ally

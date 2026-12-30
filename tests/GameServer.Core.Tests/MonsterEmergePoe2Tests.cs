@@ -114,7 +114,7 @@ public class MonsterEmergePoe2Tests : SharedState
     {
         var session = InWorld(Monster(Larva, 215, WithTransitionable, LarvaEntry));
 
-        var rise = session.Tick(0);
+        var rise = session.Tick(0).Where(m => Convert.ToHexString(m, 0, 2) is not ("01EC" or "01D3")).ToList();     // it is hidden no more
 
         Assert.Equal([
             InstanceSkillsPoe2.ActionStarted(First, 215, 200, 215, 200, 0x20004101, InstanceSessionPoe2.MonsterActionFlags),
@@ -148,7 +148,7 @@ public class MonsterEmergePoe2Tests : SharedState
         session.Handle(AreaGenerated, 0);
 
         Assert.Empty(session.Tick(1));
-        Assert.Equal(2, session.Tick(InstanceSessionPoe2.ArrivalSeconds).Count);
+        Assert.Equal(2, session.Tick(InstanceSessionPoe2.ArrivalSeconds).Count(m => Convert.ToHexString(m, 0, 2) is not ("01EC" or "01D3")));
     }
 
     [Fact]

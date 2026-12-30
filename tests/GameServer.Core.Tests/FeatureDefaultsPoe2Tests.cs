@@ -2,7 +2,8 @@ using GameServer.Core.Protocol;
 
 namespace GameServer.Core.Tests;
 
-public class FeatureDefaultsPoe2Tests
+[Collection(SharedState.Name)]
+public class FeatureDefaultsPoe2Tests : SharedState
 {
     [Fact]
     public void What_the_environment_does_not_name_is_on_and_a_0_stays()

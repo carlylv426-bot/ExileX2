@@ -69,7 +69,9 @@ public class LootPoe2Tests : RulesBeforeTheRecording
 
         var taken = session!.Tick(2);
 
-        Assert.Equal([InstanceProtocolPoe2.RemoveObject(id), InstancePassivesPoe2.Gold(5u + pile!.Item.StackSize)], taken);
+        uint amount = (uint)pile!.Item.StackSize;
+        Assert.Equal([InstancePassivesPoe2.Gold(5u + amount), InstancePassivesPoe2.GoldSound(amount), InstancePassivesPoe2.GoldShown(pile.GridX, pile.GridY, amount),
+            InstanceProtocolPoe2.RemoveObject(id)], taken);
         Assert.Equal(5u + pile.Item.StackSize, session.Gold);
         Assert.DoesNotContain(id, session.GroundItems.Keys);
         Assert.Empty(session.MainInventory);

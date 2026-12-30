@@ -10507,5 +10507,389 @@
     "needs": [],
     "done": false,
     "proof": ""
+  },
+  {
+    "id": "ITEM-44",
+    "title": "Distribute a three-to-one debit across uneven occupied slots",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "ReforgeThree takes units in passes over occupied cells. With crafting data loaded, ReforgingPoe2Tests.Three_of_a_recipe_become_its_output_and_a_stack_counts_by_its_size uses five units in a single slot.",
+    "task": "Place different stack sizes of one synthetic recipe by hand in nonadjacent input cells. Confirm twice with a reload in between, leaving the first output in place.",
+    "verify": "Reconstruct the units taken per cell in coordinate order for both crafts. Each removes exactly three, the compatible output increments by one and confirmation with too few units changes nothing.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Reforging.cs",
+      "src/GameServer.Core/World/Poe2Crafting.Benches.cs",
+      "tests/GameServer.Core.Tests/ReforgingPoe2Tests.cs"
+    ],
+    "test": "ReforgingPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-45",
+    "title": "Determine whether a blocked output advances a random recipe",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "ReforgeThree calculates the result before checking the existing output. With crafting data loaded, ReforgingPoe2Tests.A_recipe_without_an_output_gives_one_of_its_kind varies seeds with an empty output slot.",
+    "task": "Give a synthetic recipe two eligible outcomes and a counting generator. Compare a direct craft with repeated confirmations behind an incompatible output followed by clearing it.",
+    "verify": "Record draws, output identity and input snapshots on both paths. Determine whether failed attempts shift the eventual result. No blocked attempt may consume inputs or replace the waiting item.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Reforging.cs",
+      "src/GameServer.Core/World/Poe2Crafting.Benches.cs",
+      "tests/GameServer.Core.Tests/ReforgingPoe2Tests.cs"
+    ],
+    "test": "ReforgingPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-46",
+    "title": "Resolve a waystone recipe with mixed rarities independently of slot order",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "ThreeToOne exempts maps from matching rarity and takes the minimum level and rarity separately. With crafting data loaded, ReforgingPoe2Tests.Three_normal_waystones_give_the_next_tier uses normal stones.",
+    "task": "Give a synthetic tier recipe three stones of one base. Put the lowest item level and lowest rarity on different stones. Run the input permutations and inspect the saved result.",
+    "verify": "All permutations produce the same next-tier base with the two independent minima and the output base's requirement. Input stones disappear exactly once. A corrupted member blocks the whole operation.",
+    "files": [
+      "src/GameServer.Core/World/Poe2Crafting.Benches.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Reforging.cs",
+      "tests/GameServer.Core.Tests/ReforgingPoe2Tests.cs"
+    ],
+    "test": "ReforgingPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-47",
+    "title": "Protect nested items against destructive bench recipes",
+    "priority": "P0",
+    "kind": "Regression",
+    "evidence": "Reshaped checks socket Gem references. ThreeToOne checks input flags and rarity. The currency route explicitly checks HasUnresolvedSocket. With gem prices loaded, ReforgingPoe2Tests.Gem_reshaping_refuses_and_keeps_everything rejects a gem with a known support.",
+    "task": "In a disposable save, include a support whose definition is unavailable during reshaping and a host with an unresolved insert in an otherwise valid three-to-one set. Check both a new deposit and a restored bench.",
+    "verify": "Neither replacement can destroy the nested record. Refusal preserves gold and ingredients. After restoring definitions, the same socket indices contain the original items and an empty-socket control still crafts.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Reforging.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Currency.cs",
+      "src/GameServer.Core/World/Poe2Crafting.Benches.cs",
+      "tests/GameServer.Core.Tests/ReforgingPoe2Tests.cs"
+    ],
+    "test": "ReforgingPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-48",
+    "title": "Reject negative gold costs in the gem reshaping table",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "Load reads signed uncutGold entries. ReshapeGem compares cost to gold then subtracts a uint cast. With gem prices loaded, ReforgingPoe2Tests.Gem_reshaping_refuses_and_keeps_everything covers insufficient gold for a positive cost.",
+    "task": "Validate the cost before offering a conversion and at confirmation. Use a synthetic price table with a negative row beside a valid conversion and include a gem already on the bench.",
+    "verify": "The bad row cannot convert or alter gold, even after reload. A valid row charges the listed amount exactly once and saves the new gem with the balance.",
+    "files": [
+      "src/GameServer.Core/World/Poe2CraftingData.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Reforging.cs",
+      "tests/GameServer.Core.Tests/ReforgingPoe2Tests.cs"
+    ],
+    "test": "ReforgingPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-49",
+    "title": "Consume instilling ingredients by cell after a manual replacement",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "LayEmotion moves a single unit to a free cell. Manual placement goes through Place with a stack. InstilItem sorts by X and takes one per entry. With the instilling table loaded, ReforgingPoe2Tests.Three_emotions_in_their_order_give_an_amulet_a_passive_skill fills the slots in recipe order.",
+    "task": "Use a synthetic table where the order matters. Manually stack emotions in the outer cells, remove and refill the middle cell last and reload before confirming.",
+    "verify": "The enchant follows grid order. Exactly one unit leaves each cell and spare quantities remain at the same coordinates. A retry with the middle cell empty adds no enchant.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Reforging.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Items.cs",
+      "src/GameServer.Core/World/Poe2Crafting.Benches.cs",
+      "tests/GameServer.Core.Tests/ReforgingPoe2Tests.cs"
+    ],
+    "test": "ReforgingPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-50",
+    "title": "Refuse instilling recipes with no writable enchantment slot",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "Instil calculates places from the number of mod hashes and falls back to table.Mods[places - 1]. With the instilling table loaded, CraftingEffectsPoe2Tests.An_amulet_with_room_for_more_keeps_every_instilled_skill supplies space for several skills.",
+    "task": "Construct valid emotions and a matching recipe with an empty enchantment list. Guard the no-slot case and run the session against the invalid table and a repaired one.",
+    "verify": "The empty table yields no exception, item edit or ingredient debit. With a valid slot the same combination succeeds and replaces only its own enchantment on the next use.",
+    "files": [
+      "src/GameServer.Core/World/Poe2Crafting.Benches.cs",
+      "src/GameServer.Core/World/Poe2CraftingData.cs",
+      "tests/GameServer.Core.Tests/CraftingEffectsPoe2Tests.cs"
+    ],
+    "test": "CraftingEffectsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-51",
+    "title": "Recalculate a granted notable across weapon-specific passive sets",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "InstilledPassives checks _passiveSets against the active weapon set before skipping an already allocated node. With the instilling table loaded, ReforgingPoe2Tests.A_worn_amulet_allocates_its_passive_skill covers repeated grants and a general tree allocation.",
+    "task": "Have a synthetic amulet grant a known stat through instilling and allocate the same notable to only one weapon set. Switch twice, remove the amulet on the other set and reload.",
+    "verify": "The stat applies once in either set with the amulet worn. After removal it follows only the paid allocation. Switching cannot change passive point totals or persist a free allocation.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Reforging.cs",
+      "tests/GameServer.Core.Tests/ReforgingPoe2Tests.cs"
+    ],
+    "test": "ReforgingPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-52",
+    "title": "Trace the Sinister socket granted through Zarokh's Gift",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "The crafting guide leaves the granted socket open. TreeSocketTakes checks _passives directly. With the jewel layout loaded, TreeJewelsPoe2Tests.A_socket_takes_only_what_the_clients_check_lets_in tests node 11184 as a tree allocation.",
+    "task": "Model the same Sinister slot in a miniature passive tree with an instilled source alone and with a direct allocation. Attempt a plain and a unique jewel, then remove the granting item and reload.",
+    "verify": "Report eligibility, active stats and item location at each stage. Distinguish a visible granted node from a usable socket. Demonstrate that losing the source cannot lose a deposited jewel.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TreeJewels.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Reforging.cs",
+      "Agents/docs/poe2-crafting-systems.md",
+      "tests/GameServer.Core.Tests/TreeJewelsPoe2Tests.cs"
+    ],
+    "test": "TreeJewelsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-53",
+    "title": "Keep the reveal omen and seed when the Well has no legal options",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "RevealItem stages the revealed flag and reroll budget before asking for options. With crafting data loaded, ReforgingPoe2Tests.Abyssal_echoes_gives_one_reroll_and_is_used_up_once starts with a nonempty pool.",
+    "task": "Build a synthetic Well recipe in which every candidate family is blocked. Activate Abyssal Echoes and try to reveal. Restore an eligible family and request options again.",
+    "verify": "Failure leaves the seed, flags, rerolls, active omen and saved state untouched. A successful reveal consumes one omen, enables one reroll and offers only valid modifiers.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Reforging.cs",
+      "src/GameServer.Core/World/Poe2Crafting.Rules.cs",
+      "tests/GameServer.Core.Tests/ReforgingPoe2Tests.cs"
+    ],
+    "test": "ReforgingPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-54",
+    "title": "Resume a granted Well reroll without spending another omen",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "RevealItem updates VeiledRevealedStat and VeiledRerollsStat on the placeholder. With crafting data loaded, ReforgingPoe2Tests.Abyssal_echoes_gives_one_reroll_and_is_used_up_once uses the reroll without leaving. The_well_shows_three_options_and_the_chosen_one_takes_the_place reloads without the omen.",
+    "task": "Save immediately after the first reveal with Echoes, re-enter with another omen active, reroll once and reconnect again before choosing. Use a seeded synthetic pool.",
+    "verify": "Original choices survive the first reload. The next accepted roll changes the seed and spends only the saved allowance. The second visit cannot reroll again and choosing an option preserves the unused omen.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Reforging.cs",
+      "src/GameServer.Core/World/Poe2Crafting.Rules.cs",
+      "tests/GameServer.Core.Tests/ReforgingPoe2Tests.cs"
+    ],
+    "test": "ReforgingPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-55",
+    "title": "Apply the listed-item guard to Forgemarks",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "The ordinary currency path rejects a priced merchant source or target, covered by CraftingPoe2Tests.A_listed_item_cannot_supply_or_receive_quality_currency. ApplyForgemark resolves both inventories separately and checks equipment and the Well.",
+    "task": "Protect both ends of the mark action with the same listing check. Use a valid synthetic mark and modifier with the source listed, then with the target listed. Disable the automatic buyer.",
+    "verify": "Either listed endpoint blocks changes to quantities, notes, modifier and stash save. Removing the listing and using the refreshed ID allows one mark on the chosen modifier.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Reforging.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Currency.cs",
+      "tests/GameServer.Core.Tests/CraftingPoe2TestsQuality.cs"
+    ],
+    "test": "CraftingPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-56",
+    "title": "Refuse an upgrading mark that lost its original modifier index",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "MarkOf can recognize the currency from the first value. Reforge then reads ReforgedFromStat for an upgrade. With crafting data loaded, ReforgingPoe2Tests.An_upgrading_forgemark_gives_the_next_tier_whatever_the_item_level creates the complete placeholder through a mark action.",
+    "task": "In a disposable save, build a truncated placeholder with the mark hash but no original affix. Guard the lookup in Reforge and exercise a complete and a retired original affix as controls.",
+    "verify": "Short and unresolvable inputs return no item without throwing or spending a bench input. The complete placeholder upgrades the original tier and records the fracture.",
+    "files": [
+      "src/GameServer.Core/World/Poe2Crafting.Benches.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Reforging.cs",
+      "tests/GameServer.Core.Tests/ReforgingPoe2Tests.cs"
+    ],
+    "test": "ReforgingPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-57",
+    "title": "Abort a multi-mark reforge when the last family is blocked",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Reforge accumulates earlier rolls in the exclusion list for later marks and returns null if a roll fails. With the instilling table loaded, CraftingEffectsPoe2Tests.Of_several_forgemarks_the_upgrading_one_is_made_first checks upgrade ordering.",
+    "task": "Use a synthetic upgrade that leaves the next mark with no legal family. Attempt the full bench confirmation, then make a second family available and retry with the same saved input.",
+    "verify": "Failure leaves all original placeholders, unmarked affixes and fracture count intact. Success replaces every placeholder in one save, with each new modifier in the fractured prefix of the list.",
+    "files": [
+      "src/GameServer.Core/World/Poe2Crafting.Benches.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Reforging.cs",
+      "tests/GameServer.Core.Tests/CraftingEffectsPoe2Tests.cs"
+    ],
+    "test": "CraftingEffectsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-58",
+    "title": "Aggregate repeated anvil ingredients before consuming metal",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "ForgeItem checks each material row against the original inventory and spends the rows later. With the anvil recipes loaded, VerisiumAnvilPoe2Tests.Forging_changes_the_base_and_keeps_the_rest uses a single material requirement split across stacks.",
+    "task": "Using synthetic recipe rows, group material costs by resolved type before testing affordability. Supply two entries for the same metal and enough for either entry alone. Retry with exactly their sum split over several stacks.",
+    "verify": "The short inventory leaves the item, metal, flag and save untouched. Exact funding consumes the combined cost once and grants the new base with its quest change.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Reforging.cs",
+      "src/GameServer.Core/World/Poe2CraftingData.cs",
+      "tests/GameServer.Core.Tests/VerisiumAnvilPoe2Tests.cs"
+    ],
+    "test": "VerisiumAnvilPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-59",
+    "title": "Reconcile an anvil result with a changed equipment footprint",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Runeforge changes the type and components. Replace retains the entry dimensions. With the anvil recipes loaded, VerisiumAnvilPoe2Tests.Forging_changes_the_base_and_keeps_the_rest checks the resulting base, mods and sockets.",
+    "task": "Model a synthetic recipe with different input and output sizes. Compare collection before and after restoring the same anvil result into a bag with space for the smaller shape alone.",
+    "verify": "Report stored, live and restored dimensions and whether the conversion is offered. The larger result must never overlap a neighbour or disappear when collection fails. Include an equal-size control.",
+    "files": [
+      "src/GameServer.Core/World/Poe2Crafting.Benches.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Reforging.cs",
+      "src/GameServer.Core/Protocol/Instance/Poe2Inventory.cs",
+      "tests/GameServer.Core.Tests/VerisiumAnvilPoe2Tests.cs"
+    ],
+    "test": "VerisiumAnvilPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-60",
+    "title": "Count existing stack room and the vacated cell in salvage planning",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "SalvageItem builds whole-stack rectangles for CanHold, which accounts for the removed item but ignores partial stacks. BenchesPoe2Tests.A_payout_without_room_leaves_the_gear_and_a_new_try_rolls_again forces a single-unit stack limit.",
+    "task": "Plan a deterministic two-currency reward with a stack that absorbs one component and the salvaged item's cell fitting the other. Repeat with that stack already full.",
+    "verify": "The first salvage credits both components once and persists the planned cells. The second is refused without a partial reward, removed gear or changed snapshot.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Benches.cs",
+      "src/GameServer.Core/Protocol/Instance/Poe2Inventory.cs",
+      "tests/GameServer.Core.Tests/BenchesPoe2Tests.cs"
+    ],
+    "test": "BenchesPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-61",
+    "title": "Advance two worn siphoners on the same qualifying kill",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "SiphonsOnKill loops over equipment but emits one kill update after the loop. With the siphoner table loaded, CurrencySiphonerPoe2Tests.A_worn_siphoner_counts_the_kills_and_completes_with_the_last equips a single ring.",
+    "task": "Give a ring and an amulet different completion counts using a synthetic table. Let one finish while the other advances, reload and complete the second.",
+    "verify": "Each qualifying death reports one kill. Only the completed item is replaced and its sheet contribution refreshes. Both counters or completed states appear together in the item save.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Siphoner.cs",
+      "src/GameServer.Core/World/Poe2Crafting.Siphoner.cs",
+      "tests/GameServer.Core.Tests/CurrencySiphonerPoe2Tests.cs"
+    ],
+    "test": "CurrencySiphonerPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-62",
+    "title": "Restart an in-progress siphon on a replacement application",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "ApplySiphoner initializes a fresh counter at the item level. With the siphoner table loaded, CurrencySiphonerPoe2Tests.Other_kills_do_not_count starts with progress and checks ineligible kills without applying a second siphoner.",
+    "task": "For a synthetic siphoner, reapply the currency one qualifying kill before completion, reload the item and make that kill. Compare against the same progress without reapplication.",
+    "verify": "The replacement costs one unit and restarts at zero. The next kill advances from zero without rolling modifiers. Only the control finishes at that kill.",
+    "files": [
+      "src/GameServer.Core/World/Poe2Crafting.Siphoner.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Currency.cs",
+      "tests/GameServer.Core.Tests/CurrencySiphonerPoe2Tests.cs"
+    ],
+    "test": "CurrencySiphonerPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-63",
+    "title": "Upgrade only eligible skills on a mixed Perfect Flux target",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "RaiseGranted filters each nested skill by current and maximum level. With the item data loaded, ModSkillsPoe2Tests.A_perfect_flux_raises_every_skill_of_the_item_to_twenty raises two skills from level 15 and adds a support afterwards.",
+    "task": "Supply nested skills with one eligible, one already capped and one capped below twenty. Attach distinguishable supports before the craft and round-trip the result through a synthetic gem table.",
+    "verify": "Only the eligible skill gains levels and its extra sockets. Support indices, other skill experience and socket contents remain stable. The first use costs one flux and the second is refused.",
+    "files": [
+      "src/GameServer.Core/World/Poe2Crafting.Siphoner.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Currency.cs",
+      "src/GameServer.Core/World/Poe2ModSkills.cs",
+      "tests/GameServer.Core.Tests/ModSkillsPoe2Tests.cs"
+    ],
+    "test": "ModSkillsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
   }
 ]

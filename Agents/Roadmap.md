@@ -135,6 +135,26 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [ITEM-41](https://ehco.github.io/ExileX2/#ITEM-41) | P1 | Investigation | Refresh equipped bonuses when an item is identified in place | — |
 | [ITEM-42](https://ehco.github.io/ExileX2/#ITEM-42) | P1 | Regression | Advance gamepad currency selection after the first stack empties | — |
 | [ITEM-43](https://ehco.github.io/ExileX2/#ITEM-43) | P1 | Investigation | Choose chest kinds by area | — |
+| [ITEM-44](https://ehco.github.io/ExileX2/#ITEM-44) | P1 | Regression | Distribute a three-to-one debit across uneven occupied slots | — |
+| [ITEM-45](https://ehco.github.io/ExileX2/#ITEM-45) | P1 | Investigation | Determine whether a blocked output advances a random recipe | — |
+| [ITEM-46](https://ehco.github.io/ExileX2/#ITEM-46) | P1 | Regression | Resolve a waystone recipe with mixed rarities independently of slot order | — |
+| [ITEM-47](https://ehco.github.io/ExileX2/#ITEM-47) | P0 | Regression | Protect nested items against destructive bench recipes | — |
+| [ITEM-48](https://ehco.github.io/ExileX2/#ITEM-48) | P1 | Implementation | Reject negative gold costs in the gem reshaping table | — |
+| [ITEM-49](https://ehco.github.io/ExileX2/#ITEM-49) | P1 | Regression | Consume instilling ingredients by cell after a manual replacement | — |
+| [ITEM-50](https://ehco.github.io/ExileX2/#ITEM-50) | P1 | Implementation | Refuse instilling recipes with no writable enchantment slot | — |
+| [ITEM-51](https://ehco.github.io/ExileX2/#ITEM-51) | P1 | Regression | Recalculate a granted notable across weapon-specific passive sets | — |
+| [ITEM-52](https://ehco.github.io/ExileX2/#ITEM-52) | P1 | Investigation | Trace the Sinister socket granted through Zarokh's Gift | — |
+| [ITEM-53](https://ehco.github.io/ExileX2/#ITEM-53) | P1 | Regression | Keep the reveal omen and seed when the Well has no legal options | — |
+| [ITEM-54](https://ehco.github.io/ExileX2/#ITEM-54) | P1 | Regression | Resume a granted Well reroll without spending another omen | — |
+| [ITEM-55](https://ehco.github.io/ExileX2/#ITEM-55) | P1 | Implementation | Apply the listed-item guard to Forgemarks | — |
+| [ITEM-56](https://ehco.github.io/ExileX2/#ITEM-56) | P1 | Implementation | Refuse an upgrading mark that lost its original modifier index | — |
+| [ITEM-57](https://ehco.github.io/ExileX2/#ITEM-57) | P1 | Regression | Abort a multi-mark reforge when the last family is blocked | — |
+| [ITEM-58](https://ehco.github.io/ExileX2/#ITEM-58) | P1 | Implementation | Aggregate repeated anvil ingredients before consuming metal | — |
+| [ITEM-59](https://ehco.github.io/ExileX2/#ITEM-59) | P1 | Investigation | Reconcile an anvil result with a changed equipment footprint | — |
+| [ITEM-60](https://ehco.github.io/ExileX2/#ITEM-60) | P1 | Implementation | Count existing stack room and the vacated cell in salvage planning | — |
+| [ITEM-61](https://ehco.github.io/ExileX2/#ITEM-61) | P1 | Regression | Advance two worn siphoners on the same qualifying kill | — |
+| [ITEM-62](https://ehco.github.io/ExileX2/#ITEM-62) | P1 | Regression | Restart an in-progress siphon on a replacement application | — |
+| [ITEM-63](https://ehco.github.io/ExileX2/#ITEM-63) | P1 | Regression | Upgrade only eligible skills on a mixed Perfect Flux target | — |
 
 ### [World & travel](https://ehco.github.io/ExileX2/#WORLD)
 

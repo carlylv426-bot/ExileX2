@@ -793,7 +793,7 @@ public class CosmeticLooksPoe2Tests : SharedState
         uint portalId = session.TownPortal!.Value.Id;
         ushort camp = Poe2Areas.ById("G1_town")!.Hash;
         var expectedCreateA = InstanceProtocolPoe2.CreateObject(portalId, InstanceEntities.ObjectTypeHash(PortalObjectPoe2.MetadataPath),
-            new PortalObjectPoe2(203, 200, PortalObjectPoe2.PlayerPortal, Look: PortalObjectPoe2.Opening, Model: AoA).Blob());
+            new PortalObjectPoe2(203, 200, PortalObjectPoe2.PlayerPortal, (float)(7 * Math.PI / 4), Look: PortalObjectPoe2.Opening, Model: AoA).Blob());
         Assert.Contains(sent, m => m.SequenceEqual(expectedCreateA));
         Assert.Contains(sent, m => m.SequenceEqual(TownPortalPoe2.List([new(portalId, camp, who, Variation: 261, Style: 0)])));
         Assert.Equal((ushort)261, Poe2TownPortals.Of(who)!.Variation);
@@ -821,7 +821,7 @@ public class CosmeticLooksPoe2Tests : SharedState
         uint nextPortalId = session.TownPortal!.Value.Id;
         Assert.NotEqual(portalId, nextPortalId);
         var expectedCreateB = InstanceProtocolPoe2.CreateObject(nextPortalId, InstanceEntities.ObjectTypeHash(PortalObjectPoe2.MetadataPath),
-            new PortalObjectPoe2(203, 200, PortalObjectPoe2.PlayerPortal, Look: PortalObjectPoe2.Opening, Model: AoB).Blob());
+            new PortalObjectPoe2(203, 200, PortalObjectPoe2.PlayerPortal, (float)(7 * Math.PI / 4), Look: PortalObjectPoe2.Opening, Model: AoB).Blob());
         Assert.Contains(afterSwap, m => m.SequenceEqual(expectedCreateB));
         Assert.Contains(afterSwap, m => m.SequenceEqual(TownPortalPoe2.List([new(nextPortalId, camp, who, Variation: 203, Style: 0)])));
 
@@ -837,7 +837,7 @@ public class CosmeticLooksPoe2Tests : SharedState
         for (double t = 0; t <= 0.2; t += 0.033) townEntered.AddRange(townSession.Tick(t));
         uint backId = townSession.TownPortal!.Value.Id;
         var expectedBack = InstanceProtocolPoe2.CreateObject(backId, InstanceEntities.ObjectTypeHash(PortalObjectPoe2.MetadataPath),
-            new PortalObjectPoe2(280, 250, PortalObjectPoe2.PlayerPortal, 0.5f, Look: PortalObjectPoe2.Standing, Model: AoB).Blob());
+            new PortalObjectPoe2(280, 250, PortalObjectPoe2.TownPortal, 0.5f, Look: PortalObjectPoe2.Standing, Model: AoB).Blob());
         Assert.Contains(townEntered, m => m.SequenceEqual(expectedBack));
 
         // Random Portal mode 1 picks only from supported owned portals (261 or 203, never unported 54) and stays sticky.

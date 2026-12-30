@@ -4729,6 +4729,8 @@ message. Sprinting is a state the server gives:
   and the player walks, the sprint starts: S→C `0x1d3` with the player's whole stat list plus `is_sprinting` 1,
   `base_move_speed_+%_from_sprint` 50 and `0xec` raised by 5000 (+50 %), and the walk estimate goes 1.5 times as
   fast (the player's own movement increase adds: +10 % gives +60 %, 1.6 times the base; worn armour multiplies the sum);
+- a use that only repeats the held key starts no roll (0 of 100 on the official server, 28 and 29 Dec, 1.0.1): each roll
+  needs its own press (`Game_POE2_HELD_KEY_ROLLS=1`: as before);
 - the sprint ends on `0x1ad` with the dodge roll's id, on `0x1ac` while sprinting, on a stop (`0x63` with 0, 0), on any
   other skill use and at death: `0x1d3` with the stats back (`0x5746` and `0xae` at 0), the walk at its own speed. A
   `0x1ac` before the sprint starts does not take back the hold (it also follows plain clicks);

@@ -148,7 +148,7 @@ public class WasdSprintPoe2Tests
         sent.Where(m => Is(m.Message, 0x1d3) && Has(m.Message, stat, value)).Select(m => (double?)m.At).FirstOrDefault();
 
     // A roll tapped, and the key pressed again and held while it still plays: the second press starts no roll, so there is nothing yet
-    // that the client could turn into a sprint. The roll its repeated use starts after the first one has it.
+    // that the client could turn into a sprint. The key held on starts none either (recorded, 29 Dec: 0 of 100); the next press does.
     [Theory]
     [InlineData(0.55)]
     [InlineData(0.8)]
@@ -164,7 +164,10 @@ public class WasdSprintPoe2Tests
         Assert.DoesNotContain(session.Handle(Roll, pressed), m => Is(m, 0x1c8));
         var sent = Run(session, pressed, 1);
         Assert.False(session.Sprinting);
-        Assert.Contains(session.Handle(RollRepeated, 1), m => Is(m, 0x1c8));
+        Assert.DoesNotContain(session.Handle(RollRepeated, 1), m => Is(m, 0x1c8));
+        session.Handle(KeyUp, 1);
+        session.Handle(KeyDown, 1);
+        Assert.Contains(session.Handle(Roll, 1), m => Is(m, 0x1c8));
         sent.AddRange(Run(session, 1, 2.3));
         Assert.InRange(FirstWith(sent, InstanceSessionPoe2.IsSprintingStat, 1)!.Value, 1.42, 1.44);
         Assert.InRange(FirstWith(sent, InstanceSessionPoe2.MoveSpeedFromSprintStat, 50)!.Value, 2.0, 2.02);

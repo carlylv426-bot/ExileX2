@@ -38,6 +38,8 @@ public static class RustKingEffectsPoe2
         const string move = "RustKingClawCascadeEAA";
         double speed = b.Session.MonsterActionSpeed(b.Index, cast.Start) * b.Session.MonsterAttackSpeed(b.Index, effect: move), rate = speed > 0 ? speed : 1;
         var goesOn = b.Session.StillActs(b.Index, cast.Start);
+        // The claws' cells have draws of their own: what is only drawn does not change what he does next.
+        var cells = new Random(unchecked((int)Math.Round(cast.Start * 1000) * 397) ^ b.Index);
         foreach (var (row, name, told) in Rows)
         {
             if (b.SkillData(row)?.Trigger is not { HasPart: true } scaled || b.SkillData(scaled.Effect) is not { } claw || b.SkillEventSeconds(move, name) is not [var at, ..]) continue;
@@ -48,7 +50,7 @@ public static class RustKingEffectsPoe2
                 if (!goesOn(t)) return [];
                 var from = b.Cell(t);
                 var to = cast.FacesNow ?? cast.At;
-                var run = new GeometryTriggerRun(trigger, from, to, (to.X - from.X, to.Y - from.Y), b.Random);
+                var run = new GeometryTriggerRun(trigger, from, to, (to.X - from.X, to.Y - from.Y), cells);
                 var sent = new List<byte[]> { b.PartAtEvent(row, told, from) };
                 for (int w = 0; w < trigger.Waves; w++)
                 {

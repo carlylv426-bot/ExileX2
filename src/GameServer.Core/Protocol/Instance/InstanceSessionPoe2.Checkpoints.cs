@@ -39,13 +39,18 @@ namespace GameServer.Core.Protocol.Instance;
 /// </summary>
 public sealed partial class InstanceSessionPoe2
 {
-    /// <summary>How near (in cells, each axis) the walk estimate must come to a checkpoint to activate it by walking up to
-    /// it: the waypoint's range. The interaction distance alone (12) was too short live (2026-12-25). Ours: nothing found
-    /// in the client gives the real server's range.</summary>
-    public const int CheckpointApproachRange = WaypointActivationReach;
+    /// <summary>How near (in cells, as the crow flies) the walk estimate must come to a checkpoint to light it by walking up to it. The official
+    /// server, 28 and 29 December 2026: 36.8 to 40.1 cells at 41 of them, that is 40 less the way of one beat.</summary>
+    public const int CheckpointApproachRange = 40;
 
-    /// <summary>How near (in cells, each axis) the player must come to a checkpoint for it to refill him: the .ot's
-    /// interaction_distance_override 10 plus its object_size 2. A travel asks for the interaction's range instead (<see cref="StandsAt"/>).</summary>
+    /// <summary>The same for the type CheckpointRadius60 (four cases, 57.0 to 58.7 cells).</summary>
+    public const int WideCheckpointRange = 60;
+
+    private static int ApproachRange(ServerObjectPoe2 checkpoint) =>
+        checkpoint.TypePath.EndsWith("CheckpointRadius60", StringComparison.OrdinalIgnoreCase) ? WideCheckpointRange : CheckpointApproachRange;
+
+    /// <summary>How near (in cells, each axis) a travel puts the player to a checkpoint at most: the .ot's interaction_distance_override 10
+    /// plus its object_size 2.</summary>
     public const int CheckpointActivationReach = 12;
 
     /// <summary>How far from a checkpoint's centre (in cells) Resurrect at Checkpoint and a travel place the player: past
@@ -183,47 +188,44 @@ public sealed partial class InstanceSessionPoe2
     {
         if (_checkpoints.Length == 0 && _waypointObject < 0) yield break;
         var (x, y) = Walk.Cell(now);
-        bool atCheckpoint = false;
-        for (int k = 0; k < _checkpoints.Length; k++)
-        {
-            var c = _objects[_checkpoints[k]];
-            // The approach range lights it (live), as for the refill.
-            if (Math.Abs(c.GridX - x) > CheckpointApproachRange || Math.Abs(c.GridY - y) > CheckpointApproachRange) continue;
-            atCheckpoint = true;
+        double From(int k) => Math.Sqrt(Math.Pow(_objects[_checkpoints[k]].GridX - x, 2) + Math.Pow(_objects[_checkpoints[k]].GridY - y, 2));
+        var near = Enumerable.Range(0, _checkpoints.Length).Where(k => From(k) <= ApproachRange(_objects[_checkpoints[k]])).OrderBy(From).ToList();
+        foreach (int k in near.Where(k => !_activatedCheckpoints.Contains(k)).ToList())
             foreach (var m in ActivateCheckpoint(k)) yield return m;
-        }
-        if (!atCheckpoint && _waypointObject >= 0 && Math.Abs(_objects[_waypointObject].GridX - x) <= WaypointActivationReach
+        if (near.Count > 0) foreach (var m in MakeCurrent(near[0])) yield return m;
+        if (near.Count == 0 && _waypointObject >= 0 && Math.Abs(_objects[_waypointObject].GridX - x) <= WaypointActivationReach
             && Math.Abs(_objects[_waypointObject].GridY - y) <= WaypointActivationReach) ReachedWaypoint();
         // The area's waypoint activated since (it is destination 0).
         foreach (var m in DestinationsIfChanged()) yield return m;
     }
 
-    // The checkpoints and the waypoint (-1) the player is at.
-    private readonly HashSet<int> _refillsAt = [];
+    // Whether the waypoint has refilled the player on this visit.
+    private bool _waypointRefilled;
 
-    // Coming up to a checkpoint or the area's waypoint refills life, mana, flasks and charms (KeywordPopups rows 259
-    // Checkpoint and 261 Waypoint: "Reaching a … will refill your Life, Mana, Flasks and Charms"), once until the player
-    // has been away from it; a waypoint or a boss checkpoint the energy shield too (Tips row 1: "Boss Checkpoints and
-    // Waypoints will refill your flasks as well as replenishing your life, energy shield, and mana."). That the tip means the
-    // types with set_boss_checkpoint and not the campaign's CheckpointBoss is inferred.
-    private IEnumerable<byte[]> ReachedRefillTick(double now)
+    // A checkpoint refills life, mana, flasks and charms (KeywordPopups rows 259 Checkpoint and 261 Waypoint: "Reaching a … will refill
+    // your Life, Mana, Flasks and Charms") when it is lit for the first time, not when the player comes by again: the official server, 28 and
+    // 29 December 2026, 14 of 14 first approaches with something missing against 0 of 15 later ones, down to 6 cells. The waypoint
+    // outside a town once a visit (one case with life missing; whether a later visit refills again is not known). A town's waypoint never
+    // (0 of 10 passes at 22 to 25 cells with flasks not full): there the well does. A waypoint or a boss checkpoint fills the energy shield too
+    // (Tips row 1: "Boss Checkpoints and Waypoints will refill your flasks as well as replenishing your life, energy shield, and mana.").
+    // That the tip means the types with set_boss_checkpoint and not the campaign's CheckpointBoss is inferred.
+    private IEnumerable<byte[]> Refill(bool shield)
     {
         if (_playerLife <= 0) yield break;
-        var (x, y) = Walk.Cell(now);
-        bool Reached(int key, ServerObjectPoe2 at, int reach)
-        {
-            if (Math.Abs(at.GridX - x) <= reach && Math.Abs(at.GridY - y) <= reach) return _refillsAt.Add(key);
-            _refillsAt.Remove(key);
-            return false;
-        }
-        bool refill = false, shield = false;
-        for (int k = 0; k < _checkpoints.Length; k++)
-            if (Reached(k, _objects[_checkpoints[k]], CheckpointActivationReach)) (refill, shield) = (true, shield || _objects[_checkpoints[k]].IsBossCheckpoint);
-        if (_waypointObject >= 0 && Reached(-1, _objects[_waypointObject], WaypointActivationReach)) (refill, shield) = (true, true);
-        if (refill) foreach (var m in UseHealingWell()) yield return m;   // InstanceSessionPoe2.Wells.cs
+        foreach (var m in RefillPlayer()) yield return m;   // InstanceSessionPoe2.Wells.cs
         if (!shield || _playerEnergyShield >= _maximumEnergyShield) yield break;
         _playerEnergyShield = _maximumEnergyShield;
         yield return InstanceCombatPoe2.LifeUpdate(PlayerId, _playerEnergyShield, InstanceCombatPoe2.EnergyShieldPool);
+    }
+
+    private IEnumerable<byte[]> WaypointRefillTick(double now)
+    {
+        if (_waypointRefilled || _waypointObject < 0 || _area is { Town: true } || _playerLife <= 0) yield break;
+        var (x, y) = Walk.Cell(now);
+        var w = _objects[_waypointObject];
+        if (Math.Abs(w.GridX - x) > WaypointActivationReach || Math.Abs(w.GridY - y) > WaypointActivationReach) yield break;
+        _waypointRefilled = true;
+        foreach (var m in Refill(shield: true)) yield return m;
     }
 
     // Activates the k-th checkpoint: its states lit, the client told (a StateMachine update or the object again), the
@@ -242,6 +244,7 @@ public sealed partial class InstanceSessionPoe2
             else if (_objects[i].ComponentIndex("StateMachine") is int component and >= 0)
                 yield return InstanceProgressionPoe2.ComponentUpdate(ServerObjectId(i), (byte)component, _objects[i].StateMachineData());
             foreach (var m in DestinationsIfChanged()) yield return m;
+            foreach (var m in Refill(_objects[i].IsBossCheckpoint)) yield return m;
         }
         foreach (var m in MakeCurrent(k)) yield return m;
     }

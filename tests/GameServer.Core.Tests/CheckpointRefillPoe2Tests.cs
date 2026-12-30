@@ -47,10 +47,10 @@ public class CheckpointRefillPoe2Tests
     }
 
     [Theory]
-    [InlineData(ServerObjectPoe2.CheckpointPath, 240, false)]
+    [InlineData(ServerObjectPoe2.CheckpointPath, 260, false)]
     [InlineData(WaypointPath, 260, true)]
-    [InlineData(MapBossPath, 240, true)]
-    [InlineData(CampaignBossPath, 240, false)]
+    [InlineData(MapBossPath, 260, true)]
+    [InlineData(CampaignBossPath, 260, false)]
     public void Reaching_a_checkpoint_or_a_waypoint_refills_life_mana_and_flasks(string path, int x, bool energyShield)
     {
         var session = InWorld([Zombie(205, 40)], path is MapBossPath or CampaignBossPath ? BossCheckpoint(path, x) : Object(path, x));
@@ -72,6 +72,40 @@ public class CheckpointRefillPoe2Tests
         Assert.Contains(InstanceCombatPoe2.LifeUpdate(Player, 48, InstanceCombatPoe2.ManaPool), sent);
         // The energy shield by the waypoint and the map boss's checkpoint only (Tips row 1).
         Assert.Equal(energyShield, sent.Any(m => m.AsSpan().SequenceEqual(InstanceCombatPoe2.LifeUpdate(Player, 5, InstanceCombatPoe2.EnergyShieldPool))));
+    }
+
+    // The official server refilled at none of 15 later approaches, and at none of 10 passes by the town's waypoint.
+    [Theory]
+    [InlineData(ServerObjectPoe2.CheckpointPath, "G1_2", true, true)]    // lit on an earlier visit
+    [InlineData(ServerObjectPoe2.CheckpointPath, "G1_2", false, false)]
+    [InlineData(WaypointPath, "G1_2", false, false)]
+    [InlineData(WaypointPath, "G1_town", false, true)]
+    public void A_lit_checkpoint_and_the_towns_waypoint_leave_the_flasks_as_they_are(string path, string area, bool lit, bool stays)
+    {
+        var session = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 58, Mana: 48), walkSpeed: 10, random: new Random(1),
+            startingFlasks: true, serverObjects: [Object(path, 270)], itemTypes: new Dictionary<string, Poe2Items.ItemType> { [LifeFlask.Id] = LifeFlask },
+            checkpoints: lit ? [0] : [], area: new Poe2Areas.Area(area, 1, 1, [], Town: area == "G1_town"));
+        session.Handle(AreaGenerated, -InstanceSessionPoe2.ArrivalSeconds);
+        session.Handle(DrinkLife, 0);
+        session.Handle(WalkEast, 0);
+        for (int i = 1; i <= 70; i++) session.Tick(i * 0.1);
+        Assert.Equal(stays ? 50 : 60, Assert.Single(session.Flasks).Item.Charges);
+
+        session.Handle(DrinkLife, 7);                               // still there: not a second time
+        for (int i = 71; i <= 90; i++) session.Tick(i * 0.1);
+        Assert.Equal(stays ? 40 : 50, Assert.Single(session.Flasks).Item.Charges);
+    }
+
+    [Theory]
+    [InlineData(ServerObjectPoe2.CheckpointPath, 39, true)]
+    [InlineData(ServerObjectPoe2.CheckpointPath, 42, false)]
+    [InlineData(ServerObjectPoe2.CheckpointPath + "Radius60", 59, true)]
+    [InlineData(ServerObjectPoe2.CheckpointPath + "Radius60", 62, false)]
+    public void A_checkpoint_is_lit_from_the_official_distance(string path, int cells, bool lights)
+    {
+        var session = InWorld([], BossCheckpoint(path, 200 + cells));
+        session.Tick(0.1);
+        Assert.Equal(lights ? 1 : 0, session.ActivatedCheckpoints.Count);
     }
 
     [Fact]

@@ -71,6 +71,7 @@ public class HealingWellPoe2Tests
         Assert.Contains(InstanceCombatPoe2.LifeUpdate(Player, 58), used);
         Assert.Equal(58, session.PlayerLife);
         Assert.Equal(2, used.Count(m => m[0] == 0x00 && m[1] == 0xde));   // one per flask refilled
+        AssertShown(used, well);
         Assert.Equal([60, 60], session.Flasks.OrderBy(f => f.X).Select(f => f.Item.Charges));
         Assert.Equal(48, session.PlayerMana);
         // Saved with the inventory: the flask bar's items carry their charges.
@@ -93,7 +94,7 @@ public class HealingWellPoe2Tests
     }
 
     [Fact]
-    public void A_full_character_s_use_sends_nothing()
+    public void A_full_character_s_use_is_seen_and_heard_and_fills_nothing()
     {
         var session = InWorld(town: true);
         uint well = session.ServerObjectId(0);
@@ -103,6 +104,31 @@ public class HealingWellPoe2Tests
         var used = session.Tick(0.1);
         Assert.DoesNotContain(used, m => m[0] == 0x00 && m[1] == 0xde);
         Assert.DoesNotContain(used, m => m.Length > 1 && m[0] == 0x01 && m[1] == 0xcf);
+        Assert.Equal((58, 48), (session.PlayerLife, session.PlayerMana));
+        AssertShown(used, well);
+        // And again at the next click.
+        session.Handle(InstanceCombatPoe2Tests.Release, 1.9);
+        session.Handle(Click(well, 203, 200), 2);
+        AssertShown(session.Tick(2.1), well);
+    }
+
+    // The effect from the well to the player and the sound, in the official server's order: the effect, what it filled, its source, the sound.
+    static void AssertShown(IReadOnlyList<byte[]> used, uint well)
+    {
+        var sent = used.ToList();
+        int At(byte[] message) => sent.FindIndex(m => m.AsSpan().SequenceEqual(message));
+        int effect = At(InstanceSessionPoe2.HealEffect(Player)), source = At(InstanceSessionPoe2.HealSource(Player, well));
+        string path = Convert.ToHexString(System.Text.Encoding.Unicode.GetBytes(InstanceSessionPoe2.WellUseAudio));
+        int sound = sent.FindIndex(m => m[0] == 0x02 && m[1] == 0xf7 && Convert.ToHexString(m).Contains(path));
+        Assert.True(effect >= 0 && source > effect && sound > source);
+    }
+
+    // The two messages' own bytes as recorded from the official server (4739774100, 29 December 2026): there her well was object 35.
+    [Fact]
+    public void The_effect_and_its_source_carry_the_official_bytes()
+    {
+        Assert.EndsWith("2D87" + "000D" + "073E030000" + "0000803F" + "00000000", Convert.ToHexString(InstanceSessionPoe2.HealEffect(Player)));
+        Assert.EndsWith("0C" + "01D4801A6400010123000000", Convert.ToHexString(InstanceSessionPoe2.HealSource(Player, 35)));
     }
 
     [Fact]

@@ -54,6 +54,20 @@ public class MonsterCriticalsPoe2Tests
     public void A_hit_is_critical_at_the_attackers_or_the_spells_chance(string? effect, double roll, int damage) =>
         Assert.Equal(damage, FirstHit(Session(roll, effect)));
 
+    // A monster's critical hit is told to the client with the flag 0x20 (22 of 420 recorded hits on her).
+    [Theory]
+    [InlineData(0.049, true)]
+    [InlineData(0.051, false)]
+    public void A_critical_hit_on_the_player_is_told(double roll, bool critical)
+    {
+        var session = Session(roll);
+        byte[]? hit = null;
+        for (double t = 0; t < 6 && hit is null; t += 0.05)
+            hit = session.Tick(t).FirstOrDefault(m => m.Length > HitBuildupPoe2.KindAt && (m[0] << 8 | m[1]) == InstanceSkillsPoe2.ActionHitId);
+        Assert.NotNull(hit);
+        Assert.Equal(critical, (hit[StunPoe2.ActionHitFlagsAt + 1] & HitPicturePoe2.CriticalFlag) != 0);
+    }
+
     // These rolls in turn, and the last one on.
     sealed class InTurn(params double[] rolls) : Random(0)
     {

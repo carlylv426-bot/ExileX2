@@ -468,6 +468,7 @@ public sealed partial class InstanceSessionPoe2
             {
                 // No stop: the walk under way goes on to its end (a direction move's leg to its cell, where Walk.Tick stops it).
                 foreach (var m in ComesUp(i, now)) yield return m;
+                foreach (var m in ModHelpersGo(i)) yield return m;
                 continue;
             }
             if (!s.Aggro) foreach (var m in AlertMinions(i, now)) yield return m;

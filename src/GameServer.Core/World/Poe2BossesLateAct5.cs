@@ -43,10 +43,34 @@ public static partial class Poe2BossesLate
         // leads there, and only those clips end the glow the client gives him with the warcry.
         "GAGemlingBossEmpoweringWarcry", "MDGemlingBossWhirlingBladeEmpowered", "GemlingBossGemBlastComboEmpowered",
         "GPGemlingBossPorcupineNovaEmpowered",
-        // Magnus: no Cleave in his .act; the cyclone's twin without its cooldown; the performance, which has none either and most
-        // likely begins the time he is immortal (his .ot's state and his bells'): the bells are not served, so nothing would end it.
-        "TwilightOrderTenderizerCleave", "GATwilightOrderTenderizerCycloneNOCD", "GATwilightOrderTenderizerBeginPerformance",
+        // Magnus: no Cleave in his .act; the cyclone's twin without its cooldown.
+        "TwilightOrderTenderizerCleave", "GATwilightOrderTenderizerCycloneNOCD",
     };
+
+    /// <summary>Magnus's performance and the five arena bells (G5_15 exit_01.arm / exit_02.arm around ArenaMiddle (287, 218),
+    /// TenderizerBell.ot, BossBell01.ao, TwilightOrderTenderizer.ot, BuffDefinitions[3406] twilight_order_cannot_die "Holy Cacophony":
+    /// "For each Bell ringing the Boss gains Damage Reduction", stat base_damage_taken_+%).
+    /// TenderizerBell.ot extends InanimateObject then Monster, giving 16 total components (13 serialized read components below plus
+    /// 3 client-only: Render, Targetable, BuffOrbs), and defines activate (1 = antic_beat_01, 2 = idle_ringing + SetStateTo(immortal, 1))
+    /// and immortal, with collision_hull_type = "projectile", non_blocking_but_hittable = true and targetable = false.
+    /// Neither the client files nor a live recording specify what silences a bell, the per-bell damage reduction percentage, or the
+    /// cooldown between performances: silencing a bell when struck by a player hit, 16% damage reduction per ringing bell (80% at 5),
+    /// and the 30 s cooldown are server-side estimates.</summary>
+    public const string MagnusPerformanceMove = "GATwilightOrderTenderizerBeginPerformance";
+    public const string MagnusBellType = "Metadata/Monsters/TwilightOrder/TwilightOrderTenderizer/Objects/TenderizerBell";
+    public const string MagnusBellModel = "Metadata/Terrain/Oriath/Domes/Feature/Arena/BossBell01.ao";
+    public static readonly string[] MagnusBellComponents =
+    [
+        "Positioned", "Animated", "Pathfinding", "Stats", "Buffs", "Life", "ObjectMagicProperties",
+        "BaseEvents", "Inventories", "Actor", "Monster", "Functions", "StateMachine",
+    ];
+    public static readonly string[] MagnusBellStates = ["activate", "immortal"];
+    public static readonly (int Dx, int Dy)[] MagnusBellOffsets = [(41, -54), (65, 21), (-8, 68), (-66, 15), (-36, -57)];
+    public const double MagnusPerformanceDurationSeconds = 10.0;
+    public const double MagnusPerformanceCooldownSeconds = 30.0;   // guess: GATwilightOrderTenderizerBeginPerformance has cooldownMs = 0 in client data
+    public const double MagnusBellTriggerSeconds = 1.695;
+    public const int MagnusBellHitRadius = 10;                     // MonsterVarieties[3151] BellDaemon ObjectSize = 10
+    public const double MagnusBellDamageReductionPerBell = 0.16;   // guess: 16% DR per ringing bell (80% with all 5 ringing; BuffDefinitions[3406] gives no value)
 
     /// <summary>The hit an action fires, by the action's id; "" for none.</summary>
     public static readonly IReadOnlyDictionary<string, string> Triggers = new Dictionary<string, string>(StringComparer.Ordinal)

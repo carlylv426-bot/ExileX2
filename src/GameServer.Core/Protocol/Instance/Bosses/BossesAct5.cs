@@ -16,6 +16,7 @@ public sealed partial class InstanceSessionPoe2
         "HarbourGuardBoss" => Odyg(b, script),
         "MidwifeBoss" => Ursea(b, InStance3(b, script)),
         "RatKing" => VerminLord(b, script),
+        "TwilightOrderTenderizer" => Magnus(b, WithBlows(b, script)),
         _ => WithBlows(b, InStance3(b, script)),
     };
 
@@ -321,5 +322,180 @@ public sealed partial class InstanceSessionPoe2
                 },
             };
         }
+    }
+
+    // ---- Magnus, Gavel of the Saviour (G5_15) ---------------------------------------------------------------------------
+
+    sealed class MagnusPerformance
+    {
+        public uint[]? BellIds;
+        public (int X, int Y)[]? BellCells;
+        public bool[] BellImmortal = new bool[Poe2BossesLate.MagnusBellOffsets.Length];
+        public bool Active;
+    }
+
+    /// <summary>The prop ids of Magnus's five arena bells for the current attempt, or empty if not placed yet.</summary>
+    public IReadOnlyList<uint> MagnusBellIds(int bossIndex) =>
+        _bosses.ContainsKey(bossIndex) && BossKeeps<MagnusPerformance>(bossIndex).BellIds is { } ids ? ids : [];
+
+    /// <summary>The arena cells of Magnus's five bells for the current attempt, or empty if not placed yet.</summary>
+    public IReadOnlyList<(int X, int Y)> MagnusBellCells(int bossIndex) =>
+        _bosses.ContainsKey(bossIndex) && BossKeeps<MagnusPerformance>(bossIndex).BellCells is { } cells ? cells : [];
+
+    /// <summary>Updates one of Magnus's arena bells' <c>immortal</c> state (0 = silenced, 1 = ringing) and updates Magnus's
+    /// <c>immortal</c> shared state and per-bell damage reduction accordingly. When all five bells reach 0, the performance ends.</summary>
+    public IEnumerable<byte[]> SetMagnusBellState(int bossIndex, int bellIndex, int immortalValue, double now)
+    {
+        if (!_bosses.ContainsKey(bossIndex)) yield break;
+        var perf = BossKeeps<MagnusPerformance>(bossIndex);
+        if (perf.BellIds is not { } ids || bellIndex < 0 || bellIndex >= ids.Length) yield break;
+        bool ringing = immortalValue != 0;
+        var ctx = Context(bossIndex);
+        foreach (var m in ctx.PropStates(ids[bellIndex], ("activate", ringing ? 2 : 0), ("immortal", ringing ? 1 : 0)))
+            yield return m;
+        perf.BellImmortal[bellIndex] = ringing;
+        if (!perf.Active) yield break;
+        int remaining = perf.BellImmortal.Count(b => b);
+        foreach (var m in ctx.SetState("immortal", remaining)) yield return m;
+        if (remaining == 0) perf.Active = false;
+    }
+
+    // Holy Cacophony (BuffDefinitions[3406], twilight_order_cannot_die): "For each Bell ringing the Boss gains Damage Reduction".
+    // Each silenced bell lowers his damage reduction so he takes more damage, rather than full immunity.
+    private int? MagnusTakes(int i, int damage)
+    {
+        if (damage <= 0 || !_bosses.TryGetValue(i, out var b) || b.Kept.Attempt != b.Attempt || b.Kept.Value is not MagnusPerformance { Active: true } perf) return null;
+        int ringing = perf.BellImmortal.Count(r => r);
+        if (ringing <= 0) return null;
+        double keep = Math.Clamp(1.0 - ringing * Poe2BossesLate.MagnusBellDamageReductionPerBell, 0.05, 1.0);
+        return Math.Max(1, (int)Math.Round(damage * keep, MidpointRounding.AwayFromZero));
+    }
+
+    // Best-guess trigger (no live recording of this fight): a player's attack, spell area, or projectile reaching a ringing
+    // TenderizerBell (non_blocking_but_hittable = true, collision_hull_type = "projectile") silences that bell.
+    internal IEnumerable<byte[]> HitMagnusBells(Func<(int X, int Y), double, bool> covers, double now)
+    {
+        if (_bosses.Count == 0) yield break;
+        foreach (var (bossIndex, b) in _bosses)
+        {
+            if (b.Dead || b.Kept.Attempt != b.Attempt || b.Kept.Value is not MagnusPerformance { Active: true, BellCells: { } cells } perf) continue;
+            for (int n = 0; n < cells.Length; n++)
+            {
+                if (!perf.BellImmortal[n] || !covers(cells[n], Poe2BossesLate.MagnusBellHitRadius)) continue;
+                foreach (var m in SetMagnusBellState(bossIndex, n, 0, now)) yield return m;
+            }
+        }
+    }
+
+    // Five arena bells (BellDaemon / TenderizerBell.ot, 16 components: 13 serialized + 3 client-only) placed around his spawn on
+    // aggro; GATwilightOrderTenderizerBeginPerformance activates all five (activate = 1 for antic_beat_01, then activate = 2 &
+    // immortal = 1 at contact) and grants Magnus per-bell damage reduction (immortal = 5, base_skill_effect_duration = 10 s).
+    // Silencing all five bells (via player hits or SetMagnusBellState) in any order, duration expiry, player death, boss reset,
+    // or boss death all end the performance.
+    static BossScriptPoe2 Magnus(Poe2BossesLate.Boss b, BossScriptPoe2 script)
+    {
+        static List<byte[]> EnsureBells(BossContextPoe2 ctx, MagnusPerformance perf, double now)
+        {
+            if (perf.BellIds is not null) return [];
+            var ids = new uint[Poe2BossesLate.MagnusBellOffsets.Length];
+            var cells = new (int X, int Y)[ids.Length];
+            var sent = new List<byte[]>(ids.Length);
+            for (int n = 0; n < Poe2BossesLate.MagnusBellOffsets.Length; n++)
+            {
+                var (dx, dy) = Poe2BossesLate.MagnusBellOffsets[n];
+                var cell = (ctx.Spawn.X + dx, ctx.Spawn.Y + dy);
+                cells[n] = cell;
+                var prop = new ServerObjectPoe2(Poe2BossesLate.MagnusBellType, cell.Item1, cell.Item2,
+                    Poe2BossesLate.MagnusBellComponents, Model: Poe2BossesLate.MagnusBellModel,
+                    SharedStates: new int[Poe2BossesLate.MagnusBellStates.Length])
+                {
+                    MaximumLife = 1,
+                    StateDefaults = [.. Poe2BossesLate.MagnusBellStates.Select(n => (n, 0))],
+                };
+                var (id, create) = ctx.StandProp(prop, now);
+                ids[n] = id;
+                sent.Add(create);
+            }
+            perf.BellIds = ids;
+            perf.BellCells = cells;
+            return sent;
+        }
+
+        static List<byte[]> EndPerformance(BossContextPoe2 ctx, MagnusPerformance perf)
+        {
+            var sent = new List<byte[]>();
+            if (perf.BellIds is { } ids)
+                for (int n = 0; n < ids.Length; n++)
+                {
+                    perf.BellImmortal[n] = false;
+                    sent.AddRange(ctx.PropStates(ids[n], ("activate", 0), ("immortal", 0)));
+                }
+            perf.Active = false;
+            sent.AddRange(ctx.SetState("immortal", 0));
+            return sent;
+        }
+
+        var prevAggro = script.OnAggro;
+        var prevDeath = script.OnDeath;
+        return EachMove(script, m => m.Effect == Poe2BossesLate.MagnusPerformanceMove
+            ? m with
+            {
+                // Guess: GATwilightOrderTenderizerBeginPerformance has cooldownMs = 0 in the client files; 30 s prevents back-to-back loops.
+                CooldownSeconds = Math.Max(m.CooldownSeconds, Poe2BossesLate.MagnusPerformanceCooldownSeconds),
+                When = (ctx, _) => !ctx.Keeps<MagnusPerformance>().Active,
+                Use = (ctx, cast) =>
+                {
+                    var perf = ctx.Keeps<MagnusPerformance>();
+                    var sent = EnsureBells(ctx, perf, cast.Start);
+                    double rate = ctx.Session.MonsterActionSpeed(ctx.Index, cast.Start) * ctx.Session.MonsterAttackSpeed(ctx.Index, effect: cast.Move.Effect);
+                    double scale = rate > 0 ? rate : 1;
+                    double contact = (b.Skills?.FirstOrDefault(s => s.Effect == Poe2BossesLate.MagnusPerformanceMove)
+                        ?.ClipIn(null)?.Events?.GetValueOrDefault("contact") is [var ms, ..] ? ms / 1000.0 : 2.722) / scale;
+                    double duration = (ctx.SkillData(Poe2BossesLate.MagnusPerformanceMove)?.Stat("base_skill_effect_duration", 10000) ?? 10000) / 1000.0;
+                    double anticAt = Math.Max(cast.Start, cast.Start + contact - Poe2BossesLate.MagnusBellTriggerSeconds / scale);
+                    var goesOn = ctx.Session.StillActs(ctx.Index, cast.Start);
+
+                    ctx.Schedule(anticAt, t =>
+                    {
+                        if (!goesOn(t) || !ctx.MonsterAlive(ctx.Index) || perf.BellIds is not { } ids) return [];
+                        var outMsgs = new List<byte[]>();
+                        for (int n = 0; n < ids.Length; n++)
+                            outMsgs.AddRange(ctx.PropStates(ids[n], ("activate", 1), ("immortal", 0)));
+                        return outMsgs;
+                    });
+
+                    ctx.Schedule(cast.Start + contact, t =>
+                    {
+                        if (!goesOn(t) || !ctx.MonsterAlive(ctx.Index) || perf.BellIds is not { } ids) return [];
+                        perf.Active = true;
+                        var outMsgs = new List<byte[]>();
+                        for (int n = 0; n < ids.Length; n++)
+                        {
+                            perf.BellImmortal[n] = true;
+                            outMsgs.AddRange(ctx.PropStates(ids[n], ("activate", 2), ("immortal", 1)));
+                        }
+                        outMsgs.AddRange(ctx.SetState("immortal", ids.Length));
+                        ctx.Schedule(t + duration, endAt => perf.Active ? EndPerformance(ctx, perf) : []);
+                        return outMsgs;
+                    });
+
+                    return sent;
+                },
+            }
+            : m) with
+        {
+            OnAggro = (ctx, now) =>
+            {
+                var sent = prevAggro is not null ? prevAggro(ctx, now).ToList() : new List<byte[]>();
+                sent.AddRange(EnsureBells(ctx, ctx.Keeps<MagnusPerformance>(), now));
+                return sent;
+            },
+            OnDeath = (ctx, now) =>
+            {
+                var sent = prevDeath is not null ? prevDeath(ctx, now).ToList() : new List<byte[]>();
+                sent.AddRange(EndPerformance(ctx, ctx.Keeps<MagnusPerformance>()));
+                return sent;
+            },
+        };
     }
 }

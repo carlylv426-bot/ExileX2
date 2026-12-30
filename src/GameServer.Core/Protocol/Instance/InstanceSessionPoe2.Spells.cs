@@ -1353,6 +1353,7 @@ public sealed partial class InstanceSessionPoe2
             if (MonsterAlive(i) && InArea(i, centre, radius, now)) sent.AddRange(SpellHit(c, part, i, (centre.X, centre.Y), now, projectile, burst: true));
         if (_traps.Count > 0) sent.AddRange(DetonatePlannedTraps(GemOf(c.Cast.SkillId)?.Gem, (cell, size) => Distance(cell, centre) <= radius + size, now));
         if (_standing.Count > 0) sent.AddRange(SpellHitsBells(centre, radius, now));
+        if (part.Hit.Count > 0) sent.AddRange(HitMagnusBells((cell, size) => Distance(cell, centre) <= radius + size, now));
         if (part.Hit.Count > 0) PoisonObjectsBySpell(c, part, PoisonablesFor(c.Def.EffectId, cell => Distance(cell, centre) <= radius), now);
         if (part.Hit.Count > 0) sent.AddRange(HitIceWall((cell, size) => Distance(cell, centre) <= radius + size, () => SpellDamageToIce(c, part, now), now,
             shatters: ConsumesFreeze(c.SkillId),

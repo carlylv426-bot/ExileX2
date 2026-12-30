@@ -292,6 +292,7 @@ public sealed partial class InstanceSessionPoe2
         foreach (var m in DetonatePlannedTraps(use?.Gem, covers, now)) yield return m;
         if (use?.Gem.Is("Slam") == true) foreach (var m in ShatterWall(covers, now, "slam", use.Sequence)) yield return m;
         if (maximum <= 0) yield break;
+        foreach (var m in HitMagnusBells(covers, now)) yield return m;
         if (!projectile) foreach (var m in HitThrown(use, covers, now)) yield return m;
         foreach (var m in HitIceWall(covers, () => Roll((minimum, Math.Max(minimum, maximum))), now, ShattersIce(use),
             cell => AttackPushesIce(use, 0, cell, Walk.Cell(now)))) yield return m;

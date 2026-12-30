@@ -8497,8 +8497,8 @@
     "test": "BossesAct5FightsPoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Removed GATwilightOrderTenderizerBeginPerformance from Poe2BossesLate.LeftOut, added Magnus's five arena bell offsets and TenderizerBell.ot's full 13 serialized components (16 total with Render/Targetable/BuffOrbs) in Poe2BossesLateAct5.cs + ServerObjectPoe2.cs, wired Magnus in BossesAct5.cs + InstanceSessionPoe2.Bosses.cs (placing five TenderizerBell props on aggro, activating them at contact for base_skill_effect_duration=10s, scaling Magnus's damage reduction per ringing bell rather than full immunity, letting player hits silence bells in-game via HitStanding/SpellHitArea/projectiles, marking the 30s cooldown and per-bell DR/hit-to-silence trigger as estimates). Verified with BossesAct5FightsPoe2Tests and BossesAct5Poe2Tests."
   },
   {
     "id": "BOSS-58",

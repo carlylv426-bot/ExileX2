@@ -1329,6 +1329,7 @@ public sealed partial class InstanceSessionPoe2
         if (now < b.UntargetableUntil) return 0;   // first: a form that gave way stays out of the fight after its end too
         if (b.Dead) return damage;
         if (CrowbellTakes(i, damage, now) is int taken) return taken;
+        if (MagnusTakes(i, damage) is int magnusTaken) damage = magnusTaken;
         for (int next = b.PendingPhase ?? b.Phase + 1; next < b.Script.Phases.Count; next++)
         {
             var phase = b.Script.Phases[next];

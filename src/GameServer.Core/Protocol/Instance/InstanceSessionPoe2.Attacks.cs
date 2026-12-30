@@ -1768,6 +1768,11 @@ public sealed partial class InstanceSessionPoe2
                     (done, burst) = (true, true);
                     break;
                 }
+                if (size is int bellClose)
+                {
+                    var bellPoint = ((int)Math.Round(bx), (int)Math.Round(by));
+                    foreach (var msg in HitMagnusBells((cell, r) => Distance(cell, bellPoint) <= r + bellClose, now)) yield return msg;
+                }
                 if (size is int close && CrystalStruckBy(p, close, bx, by) is { } crystal)
                 {
                     p.Hits.Objects.Add(crystal);

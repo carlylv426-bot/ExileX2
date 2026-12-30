@@ -45,8 +45,9 @@ public sealed record ServerObjectPoe2(string TypePath, int GridX, int GridY, IRe
          "Transitionable", "StateMachine", "Functions", "HideoutDoodad", "Preload", "ControlZone", "LimitedLifespan", "Brackets",
          "Buffs", "TriggerableBlockage", "Monolith", "Shrine"];
 
-    /// <summary>The components of an NPC with a life that is no monster, written only with a <see cref="MaximumLife"/>.</summary>
-    static readonly HashSet<string> Living = ["Life", "Actor", "ObjectMagicProperties"];
+    /// <summary>The components of an object with a life (an NPC with a life, or a monster-backed inanimate prop such as
+    /// Magnus's <c>TenderizerBell.ot</c>), written only with a <see cref="MaximumLife"/>.</summary>
+    static readonly HashSet<string> Living = ["Life", "Actor", "ObjectMagicProperties", "Inventories", "Monster"];
 
     /// <summary>
     /// The components a monster-shaped NPC adds to <see cref="Supported"/>: the monster's (written as

@@ -36,7 +36,7 @@ public class BossesAct5FightsPoe2Tests
         var record = new Poe2BossesLate.Boss(id, 1, id, [new("G5_1", "Act 5", 60, "act5")], AttackDistance: [0, reach],
             Skills: [.. skills.Select(s => new Poe2BossesLate.Skill(s.Id, 1, s.Active, s.Key, s.Clip?.Clip, s.Clip?.Ms, null, s.Cooldown, s.Cooldown > 0 ? 1 : 0,
                 [new(s.Id, 1, 0, s.Active == "geometry_spell" ? new() { ["physical"] = [0.8, 1.2] } : null)], s.Clip is { } c ? [c] : null))]);
-        string[] states = ["boss_life_bar", "first_aggro", "dead", "belly_epk", "gave_birth"];
+        string[] states = ["boss_life_bar", "first_aggro", "dead", "belly_epk", "gave_birth", "immortal"];
         Poe2Monster Made(string who, int x, uint life, bool dormant)
         {
             var variety = new Poe2Monsters.Variety(who, 2744, [.. MonsterObjectPoe2.BaseComponents, "StateMachine"], SharedStates: states, Name: "Boss", AttackSpeed: 1500,
@@ -448,5 +448,150 @@ public class BossesAct5FightsPoe2Tests
         Watch(s, start + 0.05, start + 4, t => most = Math.Max(most, s.GroundEffectsNow.Count));
         Assert.True(most >= 2, $"{most} grounds from {from} to {s.MonsterCell(0, start + 4)}");
         Assert.All(s.GroundEffectsNow, g => Assert.Equal("IgnitedGround", g.Type));
+    }
+
+    // ---- Magnus, Gavel of the Saviour -----------------------------------------------------------------------------------
+
+    const string Magnus = "Metadata/Monsters/TwilightOrder/TwilightOrderTenderizer/TwilightOrderTenderizer";
+
+    static InstanceSessionPoe2 MagnusFight(int seed = 1) => Fight(Magnus, 18, 25,
+        [
+            new(Poe2BossesLate.MagnusPerformanceMove, "geometry_attack", "SpellAoeEpic", 0,
+                new("begin_performance_01", 3366, null, new() { ["contact"] = [2722] }),
+                Shape(1, 4, 13, 13, 0, 40, 0),
+                Stats: """{"base_skill_effect_duration":10000}"""),
+        ],
+        new() { ["begin_performance_01"] = new(3366, new() { ["contact"] = [2722] }) },
+        new() { ["SpellAoeEpic"] = "begin_performance_01" }, seed: seed);
+
+    static double StartMagnusPerformance(InstanceSessionPoe2 s)
+    {
+        for (double t = 0; t <= 12; t += 0.05)
+        {
+            s.Tick(t);
+            if (s.BossStateValue(0, "immortal") == Poe2BossesLate.MagnusBellOffsets.Length) return t;
+        }
+        return double.NaN;
+    }
+
+    [Fact]
+    public void Magnus_bell_serialises_all_thirteen_ot_components_in_order()
+    {
+        Assert.Equal(
+            ["Positioned", "Animated", "Pathfinding", "Stats", "Buffs", "Life", "ObjectMagicProperties",
+             "BaseEvents", "Inventories", "Actor", "Monster", "Functions", "StateMachine"],
+            Poe2BossesLate.MagnusBellComponents);
+        Assert.True(ServerObjectPoe2.CanSerialize(Poe2BossesLate.MagnusBellComponents, maximumLife: 1));
+        var prop = new ServerObjectPoe2(Poe2BossesLate.MagnusBellType, 200, 200, Poe2BossesLate.MagnusBellComponents,
+            Model: Poe2BossesLate.MagnusBellModel, SharedStates: [0, 0])
+        {
+            MaximumLife = 1,
+            StateDefaults = [("activate", 0), ("immortal", 0)],
+        };
+        Assert.Equal(12, prop.ComponentIndex("StateMachine"));
+        Assert.NotEmpty(prop.Blob());
+    }
+
+    [Theory]
+    [InlineData(new[] { 0, 1, 2, 3, 4 })]
+    [InlineData(new[] { 4, 3, 2, 1, 0 })]
+    [InlineData(new[] { 2, 0, 4, 1, 3 })]
+    public void Magnus_performance_places_bells_scales_damage_reduction_and_ends_in_any_bell_order(int[] order)
+    {
+        var s = MagnusFight();
+        double started = StartMagnusPerformance(s);
+        Assert.False(double.IsNaN(started));
+        Assert.Equal(5, s.MagnusBellIds(0).Count);
+        Assert.Equal(5, s.MagnusBellCells(0).Count);
+        Assert.Equal(5, s.BossStateValue(0, "immortal"));
+
+        // Takes reduced damage (not full immunity) with all five bells ringing, and each silenced bell makes him easier to hurt.
+        int HitFor(int raw, double at)
+        {
+            int before = s.MonsterLife(0);
+            _ = s.DamageMonsterQuietly(0, raw, at).ToList();
+            return before - s.MonsterLife(0);
+        }
+
+        int taken5 = HitFor(100, started + 0.1);
+        Assert.InRange(taken5, 1, 99);
+
+        int prevTaken = taken5;
+        for (int n = 0; n < 4; n++)
+        {
+            _ = s.SetMagnusBellState(0, order[n], 0, started + 0.2 + n * 0.1).ToList();
+            Assert.Equal(4 - n, s.BossStateValue(0, "immortal"));
+            int taken = HitFor(100, started + 0.25 + n * 0.1);
+            Assert.True(taken > prevTaken && taken < 100, $"expected {prevTaken} < {taken} < 100 with {4 - n} bells ringing");
+            prevTaken = taken;
+        }
+        // Duplicate silence on an already-silenced bell is a no-op.
+        _ = s.SetMagnusBellState(0, order[0], 0, started + 0.7).ToList();
+        Assert.Equal(1, s.BossStateValue(0, "immortal"));
+
+        // Silencing the fifth bell ends the performance immediately and he takes full damage again.
+        _ = s.SetMagnusBellState(0, order[4], 0, started + 0.8).ToList();
+        Assert.Equal(0, s.BossStateValue(0, "immortal"));
+        Assert.Equal(100, HitFor(100, started + 0.85));
+    }
+
+    [Fact]
+    public void Player_hit_at_a_ringing_Magnus_bell_silences_it_and_lowers_his_damage_reduction()
+    {
+        var s = MagnusFight();
+        double started = StartMagnusPerformance(s);
+        Assert.False(double.IsNaN(started));
+        var cells = s.MagnusBellCells(0);
+        Assert.Equal(5, cells.Count);
+
+        int before5 = s.MonsterLife(0);
+        _ = s.DamageMonsterQuietly(0, 100, started + 0.05).ToList();
+        int taken5 = before5 - s.MonsterLife(0);
+
+        // A player hit covering each bell's cell silences it one by one.
+        for (int n = 0; n < cells.Count; n++)
+        {
+            var bellCell = cells[n];
+            var msgs = s.HitMagnusBells((c, r) => double.Hypot(c.X - bellCell.X, c.Y - bellCell.Y) <= r, started + 0.1 + n * 0.1).ToList();
+            Assert.NotEmpty(msgs);
+            Assert.Equal(4 - n, s.BossStateValue(0, "immortal"));
+        }
+
+        int before0 = s.MonsterLife(0);
+        _ = s.DamageMonsterQuietly(0, 100, started + 0.8).ToList();
+        int taken0 = before0 - s.MonsterLife(0);
+        Assert.True(taken0 > taken5);
+        Assert.Equal(100, taken0);
+    }
+
+    [Fact]
+    public void Magnus_performance_ends_after_duration_and_player_death_or_reset_never_leaves_him_reduced()
+    {
+        // Duration expiry fallback.
+        var s1 = MagnusFight();
+        double started1 = StartMagnusPerformance(s1);
+        Assert.False(double.IsNaN(started1));
+        int life1 = s1.MonsterLife(0);
+        _ = s1.DamageMonsterQuietly(0, 100, started1 + 1.0).ToList();
+        Assert.True(life1 - s1.MonsterLife(0) < 100);
+
+        Watch(s1, started1 + 0.05, started1 + 10.2);
+        Assert.Equal(0, s1.BossStateValue(0, "immortal"));
+        int afterExpiry = s1.MonsterLife(0);
+        _ = s1.DamageMonsterQuietly(0, 100, started1 + 10.25).ToList();
+        Assert.Equal(afterExpiry - 100, s1.MonsterLife(0));
+
+        // Player death + Resurrect at Checkpoint resets the boss fight and clears his performance.
+        var s2 = MagnusFight();
+        double started2 = StartMagnusPerformance(s2);
+        Assert.False(double.IsNaN(started2));
+        Assert.Equal(5, s2.BossStateValue(0, "immortal"));
+
+        typeof(InstanceSessionPoe2).GetField("_playerLife", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.SetValue(s2, 0);
+        _ = s2.Handle(Convert.FromHexString("006C0000"), started2 + 0.5).ToList();
+        Assert.Equal(0, s2.BossStateValue(0, "immortal") ?? 0);
+        int life2 = s2.MonsterLife(0);
+        _ = s2.DamageMonsterQuietly(0, 100, started2 + 0.6).ToList();
+        Assert.Equal(life2 - 100, s2.MonsterLife(0));
     }
 }

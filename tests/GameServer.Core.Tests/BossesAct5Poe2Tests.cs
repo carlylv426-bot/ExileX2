@@ -352,11 +352,11 @@ public class BossesAct5Poe2Tests
     [Theory]
     [InlineData("act5")]
     [InlineData("map")]
-    public void Magnus_swings_and_does_not_spin_or_perform_without_end(string kind)
+    public void Magnus_swings_and_includes_performance_without_unending_spin(string kind)
     {
         const string k = "TwilightOrderTenderizer";
         Assert.Equal(["MeleeAtAnimationSpeedBoss > own", $"GA{k}GroundSlam > own", $"GA{k}Cyclone > own", $"GS{k}BellHeadbutt > own",
-            $"MPS{k}Projectile > own", $"GS{k}BellToll > own"],
+            $"MPS{k}Projectile > own", $"GA{k}BeginPerformance > own", $"GS{k}BellToll > own"],
             Fires(Boss($"Metadata/Monsters/TwilightOrder/{k}/{k}", ("MeleeAtAnimationSpeedBoss", "melee", null, 0), ($"{k}Cleave", "melee", "Cleave", 0),
                 ($"GA{k}GroundSlam", "geometry_attack", "GroundSlam", 12000), ($"GS{k}BellCascade", "geometry_spell", null, 0),
                 ($"GA{k}Cyclone", "melee", "Cyclone", 12000), ($"GS{k}BellHeadbutt", "geometry_spell", "OffMelee", 10000),

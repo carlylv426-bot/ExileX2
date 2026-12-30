@@ -405,7 +405,7 @@ public sealed partial class InstanceSessionPoe2
 
     // Frozen: the attack in progress is lost, the player stands, skill uses are dropped (PlayerStunBlocks) until it thaws.
     // A held skill's hold stays and goes on after the thaw, as after a heavy stun (InstanceSessionPoe2.Stun.cs).
-    private IEnumerable<byte[]> FreezePlayer(double now)
+    internal IEnumerable<byte[]> FreezePlayer(double now)
     {
         double seconds = OnSelf("freeze", Poe2AilmentConstants.FreezeSecondsPlayer, now);
         _playerFrozenUntil = now + seconds;

@@ -1876,6 +1876,10 @@ public sealed partial class InstanceSessionPoe2
         InstanceSkillsPoe2.TriggeredAction(MonsterId(i), BossSkillId(i, effect), NextActionSequence(MonsterId(i)), at.X, at.Y,
             TriggeredPartFlags, start: start);
 
+    // The same as the official server tells a boss's part: 0x281, with a start 0x2000 and with a target object 0x20 besides (recorded, 28 Dec, 1.0.1).
+    internal byte[] BossRecordedPart(int i, string effect, (int X, int Y) at, uint? target = null, (int X, int Y)? start = null) =>
+        InstanceSkillsPoe2.TriggeredAction(MonsterId(i), BossSkillId(i, effect), NextActionSequence(MonsterId(i)), at.X, at.Y, 0x81, target, start: start, block: true);
+
     internal byte[] BossPartAtEvent(int i, string effect, ClipEventPoe2 on, (int X, int Y) at) =>
         InstanceSkillsPoe2.TriggeredAtEvent(MonsterId(i), BossSkillId(i, effect), NextActionSequence(MonsterId(i)), on, at.X, at.Y);
 
@@ -2388,6 +2392,9 @@ public sealed class BossContextPoe2
     /// <summary>The boss runs one of its skills (GrantedEffects Id: a GeometryTrigger's part) as a triggered action at
     /// <paramref name="at"/> (S→C 0x1f9); the message to send now.</summary>
     public byte[] TriggeredPart(string effect, (int X, int Y) at, (int X, int Y)? start = null) => _session.BossTriggeredPart(Index, effect, at, start);
+
+    /// <summary>The same with the flags the official server gives it, to an object and from a cell when it has them.</summary>
+    internal byte[] RecordedPart(string effect, (int X, int Y) at, uint? target = null, (int X, int Y)? start = null) => _session.BossRecordedPart(Index, effect, at, target, start);
 
     /// <summary>The same with the clip's event that set it off (S→C 0x1fa).</summary>
     public byte[] PartAtEvent(string effect, ClipEventPoe2 on, (int X, int Y) at) => _session.BossPartAtEvent(Index, effect, on, at);

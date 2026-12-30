@@ -455,11 +455,12 @@ Transitionable to 2 (S→C 0x2f9) for the fight of the nearest boss and back to 
 | Skill | Data | Delivery | Server | Status |
 |---|---|---|---|---|
 | RustKingMeleeClawSwipe / WeaponSlash | `melee` | action | melee | built |
-| RustKingMeleeCombo | `melee`, Flurry; RustKingComboGT* rows (lines, stat-scaled) | action + triggered parts | a 22-cell line, three hits | action only for the parts: the stat scaling (+0x60 / +0xa4) is not decoded |
-| RustKingClawCascadeEAA | `empty_action_attack`; RustKingClawCascadeGTMedium / Far (stat-scaled lines) | action + triggered parts | a 40-cell line | action only for the parts (same) |
+| RustKingMeleeCombo | `melee`, Flurry; RustKingComboGT* rows (lines, stat-scaled) | action + triggered parts | a 22-cell line, three hits | his clip and its hits. The rows are not sent: their first event is 2.65 s into the clip, and in the three recorded combos he was in his next action by then |
+| RustKingClawCascadeEAA | `empty_action_attack`; RustKingClawCascadeGTMedium / Far (rows 359 and 360) | action + 0x1fa of each row, seven 0x1f9 of its claws (RustKingClawCascadeEDSMedium / Far), 0x1fa of the blow (RustKingClawCascadeGA) | a 40-cell line | the parts as recorded (28 Dec, two cascades; `Game_POE2_RUST_KING_EFFECTS=0`: the clip alone): the rows at 0.353 and 0.449 s, a claw each 71 ms, the blow at 1.605 s. The claws' 28 recorded cells are the rows' own without the stat scale they ask for (+0x60 / +0xa4, not decoded). The hit is still the line (ours); recorded it is the blow's, a circle |
 | RustKingSwordRainEAA | `empty_action_attack`, Snipe | action + nine 0x1fa of RustKingSwordRainTriggerGS (row 991, a circle of 10 cells) | nine circles in a row before him, one at each of the clip's geotrigger1 to 9 (1.34 to 1.61 s; `Game_POE2_RUST_KING_SWORDS=0`: one circle at her) | built, as recorded (28 Dec, two rains: 16 to 23 cells from him; a hit up to 10.8 cells from her). The clip's face event turns him to her from 0.314 to 0.978 s at 100 degrees a second, then he holds: 277 and 261 degrees recorded, 279 and 264 by that rule |
 | RustKingHurricaneProjectile | `geometry_projectiles_attack`, Stomp | projectile | a 60-cell cone | built, ours (shape) |
-| RustKingBossSummonSkeletonsGT | `geometry_trigger` 357 → RustKingBossSummonSkeleton (alternate_minion 1011), sword_summon_01's 18 contacts | summon at trigger points | one soldier per contact for 17 waves, evenly round him 60 → 55 cells out (no reachability test: a point in a wall moves to the nearest walkable cell) | built (17 adds) |
+| RustKingBossSummonSkeletonsGT | `geometry_trigger` 357 → RustKingBossSummonSkeleton (alternate_minion 1011), sword_summon_01's 18 contacts | summon at trigger points | one soldier per contact for 17 waves, evenly round him 60 → 55 cells out (no reachability test: a point in a wall moves to the nearest walkable cell); with each the part (0x1f9) at its point and, a tick after the soldier, his beam to it (0x1f9 of TBRustKingBeam, target the soldier, start 7.3 cells off his own cell) | built (17 adds; the parts and beams as recorded, 28 Dec, two armies: `Game_POE2_RUST_KING_EFFECTS`). Where the beam begins on him is measured from two whole cells |
+| `audio_param` | his music's phase | state | 1 when he stands, 2 with his death | built, as recorded |
 | `pre_emerge_hidden` | `.ot` state | state | set at creation, cleared when he has come out of his heap | built |
 
 WorldAreas names him three times for the Red Vale. Its three `encounter_*` rooms each have an obelisk (`QuestChestBase`), a
@@ -956,8 +957,8 @@ reads. The event names are matched by their hash (FNV-1, folded `(h >> 16 ^ h) |
   `Game_POE2_GEOMETRY_HITS`, PORTING-POE2.md, "GeometryAttack and GeometrySpell: the record and the shape"; the "ours
   (shape)" circles, cones and lines in the tables above are then replaced by the row's shape.)
 - A trigger's origin 3 (the contact point of the boss's clip: taken as its cell), and a geometry move's when the script gives
-  its time (only a move timed by its clip, as the Devourer's tail's, is placed at the clip's `contactAt`), origin 6, the stat-scaled rows (the Rust King's
-  cascades and combos), the rows that follow the caster's speed (the Putrid Wolf's icicles).
+  its time (only a move timed by its clip, as the Devourer's tail's, is placed at the clip's `contactAt`), origin 6, the stat scale of rows that ask for one (the Rust King's
+  cascades are placed without it, as recorded; his combos are not), the rows that follow the caster's speed (the Putrid Wolf's icicles).
 - Where the AI sends a teleport (the `0x1c8`'s target cell: the King's is ours), and the server-side moves of empty
   actions (the Putrid Wolf's blood teleport slam).
 - Which empty action triggers which GeometryTrigger or SpawnObject skill when the data does not link them (the

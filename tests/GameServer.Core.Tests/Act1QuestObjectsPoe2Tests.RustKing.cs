@@ -139,6 +139,8 @@ public partial class Act1QuestObjectsPoe2Tests
         for (int n = 0; n < 200 && e.Session.MonsterLife(2) > 0; n++) { e.Hurt(5000); e.Run(0.1); }
         Assert.Equal(2, e.Session.ServerObjects[2].TransitionState);
         Assert.Contains(Poe2QuestObjects.RustKingSlain, e.Session.QuestFlags);
+        // (Recorded: his music's last phase with his death. Game_POE2_RUST_KING_EFFECTS.)
+        Assert.Equal(RustKingEffectsPoe2.Enabled ? 2 : 1, e.KingState("audio_param"));
     }
 
     // After a lost fight he stands there: the heap is gone, so nothing would show him before she is near again.

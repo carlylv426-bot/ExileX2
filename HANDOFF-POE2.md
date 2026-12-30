@@ -34,7 +34,7 @@ Environment variables of the Gateway. The defaults are the merged code's.
 | `Game_POE2_MONSTER_CRIES` | on | `0`: monsters do not cry out when they go for the player (`0x35e`; needs `data/poe2/monster-cries.json`, `scripts/re/poe2/monster_cries.py`) | – |
 | `Game_POE2_SUPPLIES_SOUND` | on | `0`: the Conquerors' supplies chest opens without its sound (`0x2ba` `GetSuppliesAudio`) | – |
 | `Game_POE2_STRONGBOX_VOICE` | on | `0`: the character says nothing as a strongbox starts and gives its items (`OpenUniqueStrongbox`, `FinishUniqueStrongbox`) | – |
-| `Game_POE2_VAREK_CALLS` | on | `0`: Varek is silent at Clearfell's bridge fight and does not call in the Grelwood; after the fight he stays in his cart and cannot be spoken to | – |
+| `Game_POE2_VAREK_CALLS` | on | `0`: Varek is silent at Clearfell's bridge fight and does not call in the Grelwood. At the bridge nothing is heard either way until its encounter is served | – |
 | `Game_POE2_COUNT_SPEAKS` | on | `0`: Count Geonor does not speak as she reaches Ogham Manor's three markers | – |
 | `Game_POE2_FOG_POEM` | on | `0`: Geonor, the Putrid Wolf, does not say the poem of his fog | – |
 | `Game_POE2_COUNT_MUSIC` | on | `0`: Count Geonor's music does not follow his fight (state `audio_param`) | – |

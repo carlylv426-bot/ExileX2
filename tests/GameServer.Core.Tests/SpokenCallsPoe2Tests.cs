@@ -57,8 +57,7 @@ public sealed class SpokenCallsPoe2Tests : SharedState
     {
         var kind = new Poe2Monsters.Variety(Guard, 1736, [.. MonsterObjectPoe2.BaseComponents], AttackSpeed: 1000, MaximumAttackDistance: 7, MovementSpeed: 20, MaxAgroRange: 200, MinAgroRange: 100, ObjectSize: 3);
         return World([.. Enumerable.Range(0, 3).Select(k => new Poe2Monster(Guard, 1736, 2, new MonsterObjectPoe2(230, 190 + 10 * k, 100, MonsterObjectPoe2.BaseComponents), kind, null,
-            new Poe2Monsters.Attack(1, 1, 1000, 7, 21391, 26777)))], [new ServerObjectPoe2(Poe2ClientFunctions.VarekTutorial, 240, 200, Parts, SharedStates: [0, 0, 0])
-            { StateDefaults = [("targetable", 0), ("encounter_complete", 0), ("hide", 0)] }], flags);
+            new Poe2Monsters.Attack(1, 1, 1000, 7, 21391, 26777)))], [new ServerObjectPoe2(Poe2ClientFunctions.VarekTutorial, 240, 200, Parts)], flags);
     }
 
     static byte[] Varek(InstanceSessionPoe2 s, string name) => InstanceGealPoe2.CallFunction(s.ServerObjectId(0), name);
@@ -78,25 +77,6 @@ public sealed class SpokenCallsPoe2Tests : SharedState
         Assert.Empty(Calls(last, Varek(s, "say_fight_callout")));
         Assert.InRange(Assert.Single(Calls(last, Varek(s, "say_intro_a1"))), 3.98, 4.08);
         Assert.InRange(Assert.Single(Calls(last, Varek(s, "say_intro_a2"))), 8.42, 8.52);
-    }
-
-    // The recorded frames, 3.53 and 7.09 s after the last death: his clips, then the state that lets the client target him (the byte
-    // after each state is ours, 2; recorded 0).
-    [Fact]
-    public void Varek_can_be_spoken_to_after_the_fight()
-    {
-        var s = Bridge();
-        Run(s, 0, 2);
-        uint id = s.ServerObjectId(0);
-        byte machine = (byte)Array.IndexOf(Parts, "StateMachine");
-        byte[] State(byte complete) => InstanceProgressionPoe2.ComponentUpdate(id, machine, [3, 0, 0, 2, complete, 2, 0, 2]);
-        Assert.Empty(Calls(Run(s, 2, 2.1), State(2)));
-        for (int i = 0; i < 3; i++) s.DamageMonster(i, 1000, 2.1).ToList();
-        var last = Run(s, 2.1, 12);
-        Assert.InRange(Assert.Single(Calls(last, State(1))), 5.6, 5.7);
-        Assert.InRange(Assert.Single(Calls(last, State(2))), 9.16, 9.26);
-        Assert.Equal([ChestObjectPoe2.PlayClip(id, 3), ChestObjectPoe2.PlayClip(id, 4, queued: true), ChestObjectPoe2.PlayClip(id, 4)],
-            last.Select(x => x.M).Where(m => m is [0x01, 0xd2, ..] && m[5] == (byte)id));
     }
 
     [Fact]

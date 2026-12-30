@@ -14,9 +14,9 @@ namespace GameServer.Core.Protocol.Instance;
 /// <item>Varek at Clearfell's bridge: <c>say_fight_callout</c> once the last of his guards has turned on her (0.03 s after it, seen once),
 /// <c>say_kill_enemy</c> as one of them dies, once for each that still lives (5, 4, 3, 2, 1 and none), <c>say_intro_a1</c> 1 s and
 /// <c>say_intro_a2</c> 5.44 s after the last. Not sent: what the encounter's controller plays (<c>varek_guard_talk</c>, <c>guard_aggro</c>,
-/// the music), an object the server does not have. He climbs out of the cart 3.53 s after the last death (clip 3, then 4, his state
-/// encounter_complete 1) and can be spoken to from 7.09 s on (clip 4, state 2: his script's EnableTargetable), each seen once. OURS: at once
-/// where the guards are dead already.</item>
+/// the music), an object the server does not have. NOT HEARD YET: the server leaves the bridge's encounter out, Varek with it (poe2-npcs.md,
+/// "Clearfell's bridge prisoners"). Recorded for whoever builds it: he climbs out as she opens the cart's door (clip 3, then 4, his state
+/// encounter_complete 1) and can be spoken to 3.56 s after that (clip 4, state 2).</item>
 /// <item>Varek in the Grelwood: <c>GrelwoodCallout</c> as she comes within <see cref="VarekHears"/> cells (38.1), <c>GrelwoodGetMoving</c> as
 /// she leaves them (38.8) with his words heard; each seen once. OURS: once a visit.</item>
 /// </list>
@@ -32,9 +32,7 @@ public sealed partial class InstanceSessionPoe2
     /// <summary>Env <c>Game_POE2_VAREK_CALLS</c>, on unless "0".</summary>
     public static bool VarekCalls { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_VAREK_CALLS") != "0";
 
-    public const double VarekHears = 38, VarekThanksAfter = 1, VarekExplainsAfter = 5.44, VarekRisesAfter = 3.53, VarekFreeAfter = 7.09;
-
-    private const int VarekLeavesCart = 3, VarekStands = 4;   // his rig's clips, by place
+    public const double VarekHears = 38, VarekThanksAfter = 1, VarekExplainsAfter = 5.44;
 
     private byte[]? SuppliesTaken(int chest) => SuppliesSound && _chests[chest].TypePath == Poe2SupplyCamps.ChestType
         ? InstanceGealPoe2.CallFunction(ChestId(chest), "GetSuppliesAudio") : null;
@@ -56,18 +54,10 @@ public sealed partial class InstanceSessionPoe2
 
     private List<int>? _varekGuards;
     private readonly HashSet<int> _varekGuardsDead = [];
-    private bool _varekCalledOut, _varekGreeted, _varekSentOff, _varekDone;
+    private bool _varekCalledOut, _varekGreeted, _varekSentOff;
 
     private byte[]? VarekSays(string owner, string name) => ObjectOf(owner) is >= 0 and var varek && _objects[varek].Present(_questFlags)
         && Poe2ClientFunctions.Of(owner, name) is { } function ? CallClientFunction(ServerObjectId(varek), function).Single() : null;
-
-    private const string VarekComplete = "encounter_complete";
-
-    private List<byte[]> VarekFree()
-    {
-        int varek = ObjectOf(Poe2ClientFunctions.VarekTutorial);
-        return !_objects[varek].Present(_questFlags) ? [] : [ChestObjectPoe2.PlayClip(ServerObjectId(varek), VarekStands), .. SetObjectState(varek, VarekComplete, 2)];
-    }
 
     private IEnumerable<byte[]> VarekTick(double now)
     {
@@ -93,13 +83,7 @@ public sealed partial class InstanceSessionPoe2
             _varekGuards = [.. Enumerable.Range(0, _monsters.Count).Where(OfBridge)];
             _varekGuardsDead.UnionWith(_varekGuards.Where(MonsterDead));   // an earlier visit's
         }
-        if (_varekGuardsDead.Count == _varekGuards.Count)
-        {
-            if (_varekDone) yield break;
-            _varekDone = true;
-            foreach (var m in VarekFree()) yield return m;
-            yield break;
-        }
+        if (_varekGuardsDead.Count == _varekGuards.Count) yield break;
         if (!_varekCalledOut && _varekGuards.All(i => MonsterDead(i) || _monsterStates[i].Aggro && !StillWaits(i)))
         {
             _varekCalledOut = true;
@@ -112,11 +96,6 @@ public sealed partial class InstanceSessionPoe2
                 if (VarekSays(Poe2ClientFunctions.VarekTutorial, "say_kill_enemy") is { } glad) yield return glad;
         }
         if (_varekGuardsDead.Count < _varekGuards.Count) yield break;
-        _varekDone = true;
-        uint id = ServerObjectId(ObjectOf(Poe2ClientFunctions.VarekTutorial));
-        Schedule(now + VarekRisesAfter, _ => !_objects[ObjectOf(Poe2ClientFunctions.VarekTutorial)].Present(_questFlags) ? [] : [ChestObjectPoe2.PlayClip(id, VarekLeavesCart), ChestObjectPoe2.PlayClip(id, VarekStands, queued: true),
-            .. SetObjectState(ObjectOf(Poe2ClientFunctions.VarekTutorial), VarekComplete, 1)]);
-        Schedule(now + VarekFreeAfter, _ => VarekFree());
         foreach (var (after, name) in new[] { (VarekThanksAfter, "say_intro_a1"), (VarekExplainsAfter, "say_intro_a2") })
             Schedule(now + after, _ => VarekSays(Poe2ClientFunctions.VarekTutorial, name) is { } says ? [says] : []);
     }

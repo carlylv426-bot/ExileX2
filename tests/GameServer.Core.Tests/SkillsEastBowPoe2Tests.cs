@@ -86,7 +86,9 @@ public class SkillsEastBowPoe2Tests
         uint struck = ids.First(id => !double.IsNaN(Of(id, false)));
         double off = Of(struck, false), on = Of(struck, true);
         Assert.InRange(on - off, 0.126, 0.139);
-        Assert.Contains(sent, m => m.At == off && m.Message.SequenceEqual(StunPoe2.ActorAnimation(struck, 0.1f, 10)));
+        // Behind the hit that struck it, at the hit's place (recorded: 1,679 animations of the struck, all there).
+        var blow = sent.Last(m => m.At == off && InstanceSkillsPoe2.TargetOf(m.Message) == struck).Message;
+        Assert.Contains(sent, m => m.At == off && m.Message.SequenceEqual(HitBytes.Behind(blow, StunPoe2.ActorAnimation(struck, 0.1f, 10))));
         byte[] model = System.Text.Encoding.Unicode.GetBytes(InstanceSessionPoe2.RodBurstModel);
         Assert.Contains(sent, m => m.At == on && m.Message.AsSpan().IndexOf(model) >= 0);
         // Charging, it is struck by nothing: one strike, one burst.

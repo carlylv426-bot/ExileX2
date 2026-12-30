@@ -9,8 +9,8 @@ namespace GameServer.Core.Tests;
 [Collection(SharedState.Name)]
 public sealed class HitPlacesPoe2Tests : IDisposable
 {
-    readonly bool _on = HitPlacesPoe2.Enabled, _bySide = InstanceSessionPoe2.DeathsBySide;
-    public void Dispose() => (HitPlacesPoe2.Enabled, InstanceSessionPoe2.DeathsBySide) = (_on, _bySide);
+    readonly bool _on = HitPlacesPoe2.Enabled, _all = HitPlacesPoe2.AllHits, _bySide = InstanceSessionPoe2.DeathsBySide;
+    public void Dispose() => (HitPlacesPoe2.Enabled, HitPlacesPoe2.AllHits, InstanceSessionPoe2.DeathsBySide) = (_on, _all, _bySide);
 
     static uint Place(byte[] m) => BinaryPrimitives.ReadUInt32BigEndian(m.AsSpan(6));
     static ushort Step(byte[] m) => BinaryPrimitives.ReadUInt16BigEndian(m.AsSpan(11));
@@ -42,6 +42,69 @@ public sealed class HitPlacesPoe2Tests : IDisposable
         Assert.Same(plain, HitPlacesPoe2.WithTheirHits(plain));
         HitPlacesPoe2.Enabled = false;
         Assert.Equal(0u, Place(HitPlacesPoe2.Placed(InstanceSkillsPoe2.ProjectileHit(1, 77, 0x20, 7), 9, 1, 2)));
+    }
+
+    // Recorded on the official server, 28 and 29 Dec, 1.0.1: 0x90 waits at the attacker's 7 (a player's 5), step 2; a clone's at its 9, step 3; one of no action at the
+    // target's 7, step 7; what they bring 4 steps on, behind one that waited 5; the objects of a frame in rising order; each hit of an action with its skill.
+    [Fact]
+    public void Every_hit_has_its_place_and_its_skill_and_the_objects_of_a_frame_rise()
+    {
+        (HitPlacesPoe2.Enabled, HitPlacesPoe2.AllHits) = (true, true);
+        const uint player = 91;
+        var skills = new HitPlacesPoe2.ActionSkills();
+        IReadOnlyList<byte[]> Sent(params byte[][] batch) => HitPlacesPoe2.WithTheirHits(HitPlacesPoe2.PlaceAll(batch, player, skills), player);
+        static (uint, int, int) At(byte[] m) => (Place(m), m[10], Step(m));
+
+        Sent(InstanceSkillsPoe2.ActionStarted(50, 1, 1, 2, 2, 0x40000007, 0x80, player, 33000), InstanceSkillsPoe2.ActionStarted(player, 1, 1, 2, 2, 0x40000101, 0, null, 33001));
+        byte[] swing = InstanceSkillsPoe2.ActionHit(50, player, 0x4201, 7, 33000, applyNow: false), life = InstanceCombatPoe2.LifeUpdate(player, 40),
+            hers = InstanceSkillsPoe2.ActionHit(player, 40, 0x4201, 7, 33001, applyNow: false), its = InstanceCombatPoe2.LifeUpdate(40, 9),
+            bare = InstanceSkillsPoe2.ActionHit(player, 60, 0x4090, 7, null), alone = InstanceCombatPoe2.LifeUpdate(61, 3),
+            clone = InstanceSkillsPoe2.ActionHit(player, 45, 0x4088, 7, 33001, 9), burnt = InstanceCombatPoe2.LifeUpdate(45, 8);
+        var sent = Sent(hers, its, bare, clone, burnt, swing, life, alone);
+        Assert.Equal([(0u, 0, 0), (50u, 7, 2), (50u, 7, 7), (60u, 7, 7), (player, 5, 2), (player, 5, 7), (player, 9, 3), (player, 9, 7)], sent.Select(At));
+        static uint Skill(byte[] hit) => BinaryPrimitives.ReadUInt32BigEndian(hit.AsSpan(18 + ((hit[15] & 0x20) != 0 ? 1 : 0)));
+        Assert.Equal((0x90, 0x40000007u, 0x90, 0x40000101u), (sent[1][15], Skill(sent[1]), sent[4][15], Skill(sent[4])));
+        Assert.Equal((0x01, 0xb1, 0x40000101u), (sent[3][15], sent[6][15], Skill(sent[6])));
+
+        // A triggered action (0x1f9) tells its skill as well.
+        Sent(InstanceSkillsPoe2.TriggeredAction(50, 0x40000009, 33002, 1, 1));
+        byte[] shard = Sent(InstanceSkillsPoe2.ActionHit(50, player, 0x4088, 7, 33002, 2))[0];
+        Assert.Equal((0xb1, 0x40000009u), (shard[15], Skill(shard)));
+
+        // Two attackers on one target: its life goes down in the order it was hit, whatever the numbers.
+        var both = Sent(InstanceSkillsPoe2.ActionHit(80, player, 0x4201, 7, 1, applyNow: false), InstanceCombatPoe2.LifeUpdate(player, 30),
+            InstanceSkillsPoe2.ActionHit(50, player, 0x4201, 7, 2, applyNow: false), InstanceCombatPoe2.LifeUpdate(player, 20));
+        Assert.Equal([80u, 80, 50, 50], both.Select(Place));
+
+        HitPlacesPoe2.AllHits = false;
+        byte[][] plain = [swing, life];
+        Assert.Same(plain, Sent(plain));
+    }
+
+    // An object made in the frame of a hit: what is about it must not come before its creation, whatever the hits' objects are.
+    [Fact]
+    public void What_is_about_an_object_made_behind_a_hit_stays_behind_its_creation()
+    {
+        (HitPlacesPoe2.Enabled, HitPlacesPoe2.AllHits) = (true, true);
+        var skills = new HitPlacesPoe2.ActionSkills();
+        byte[] create = [0x02, 0xf7, 0, 0, 0, 120, 0xff, 0xff, 0xff, 0xff, 0, 0, 0, 1, 2, 3, 4], its = InstanceCombatPoe2.StatsUpdate(120, [(1u, 1)]),
+            starts = InstanceSkillsPoe2.ActionStarted(120, 1, 1, 2, 2, 0x40000007, 0, null, 33000);
+        var sent = HitPlacesPoe2.WithTheirHits(HitPlacesPoe2.PlaceAll([InstanceSkillsPoe2.ActionHit(80, 60, 0x4201, 7, 1), InstanceCombatPoe2.LifeUpdate(60, 9), create, its,
+            InstanceSkillsPoe2.ActionHit(50, 61, 0x4201, 7, 2), InstanceCombatPoe2.LifeUpdate(61, 9), starts], 91, skills), 91);
+        Assert.Equal([50u, 50, 80, 80, uint.MaxValue, 0, 0], sent.Select(Place));
+        Assert.Equal((create, its, starts), (sent[4], sent[5], sent[6]));
+    }
+
+    // Actions that begin in the frame of a hit come before the hits, in their own order; a hit of such an action needs it.
+    [Fact]
+    public void An_action_begun_between_two_hits_comes_before_both_and_the_rest_behind()
+    {
+        (HitPlacesPoe2.Enabled, HitPlacesPoe2.AllHits) = (true, true);
+        byte[] one = InstanceSkillsPoe2.TriggeredAction(50, 0x40000009, 33002, 1, 1), two = InstanceSkillsPoe2.TriggeredAction(50, 0x40000009, 33003, 1, 1), icon = InstanceTasksPoe2.AddRequirementIcon(60);
+        var sent = HitPlacesPoe2.WithTheirHits(HitPlacesPoe2.PlaceAll([InstanceSkillsPoe2.ActionHit(80, 60, 0x4201, 7, 1), one, icon,
+            InstanceSkillsPoe2.ActionHit(50, 61, 0x4088, 7, 33002, 2), two], 91, new()), 91);
+        Assert.Equal([0u, 0, 50, 80, 0], sent.Select(Place));
+        Assert.Equal((one, two, icon), (sent[0], sent[1], sent[4]));
     }
 
     // The client counts a step at each of its sync points and plays what waits for that step at once, also inside a hit that has not written its angle yet.

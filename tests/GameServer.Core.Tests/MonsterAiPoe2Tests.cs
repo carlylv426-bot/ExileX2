@@ -35,8 +35,7 @@ public class MonsterAiPoe2Tests
 
         var hit = session.Tick(1);
 
-        Assert.Equal([ZombieHit, InstanceCombatPoe2.LifeUpdate(InstanceSessionPoe2.DefaultPlayerId, 0, InstanceCombatPoe2.EnergyShieldPool),
-            InstanceCombatPoe2.LifeUpdate(InstanceSessionPoe2.DefaultPlayerId, 54)], hit);
+        Assert.Equal([ZombieHit, LifeAfter(0, InstanceCombatPoe2.EnergyShieldPool), LifeAfter(54)], hit);
         Assert.Equal((0, 54), (session.PlayerEnergyShield, session.PlayerLife));
     }
 
@@ -53,12 +52,18 @@ public class MonsterAiPoe2Tests
         return sent[0];
     }
 
-    // The zombie's melee hit on the player at (205, 200): its action hit, applied at once (no sequence).
-    static readonly byte[] ZombieHit = InstanceSkillsPoe2.ActionHit(Zombie, InstanceSessionPoe2.DefaultPlayerId,
-        InstanceSkillsPoe2.MeleeHitFlags, InstanceSkillsPoe2.HitAngle(-5, 0),
-        // With the animation clock the melee hit carries its swing's action sequence (kind 0x11, PoE1's 0x1af kind 3): the
-        // zombie's first action.
-        sequence: Poe2AnimationClips.Enabled ? InstanceSessionPoe2.ActionSequence(1) : null);
+    // The zombie's melee hit on the player at (205, 200): its action hit, applied at once. With the animation clock it carries its swing's sequence, the zombie's
+    // first action, and that action's skill (kind 0x91), and is played with the zombie's action; without, it is one of no action, played with the player. (Places
+    // and skill as recorded on the official server, 28 and 29 Dec, 1.0.1: HitPlacesPoe2.AllHits.)
+    static readonly byte[] ZombieHit = Poe2AnimationClips.Enabled
+        ? HitBytes.At(HitPicturePoe2.WithSkill(InstanceSkillsPoe2.ActionHit(Zombie, InstanceSessionPoe2.DefaultPlayerId, InstanceSkillsPoe2.MeleeHitFlags,
+            InstanceSkillsPoe2.HitAngle(-5, 0), sequence: InstanceSessionPoe2.ActionSequence(1)), ActorSkillsPoe2.FirstSkillId), Zombie, 7, 2)
+        : HitBytes.At(InstanceSkillsPoe2.ActionHit(Zombie, InstanceSessionPoe2.DefaultPlayerId, InstanceSkillsPoe2.MeleeHitFlags,
+            InstanceSkillsPoe2.HitAngle(-5, 0), sequence: null), InstanceSessionPoe2.DefaultPlayerId, 5, 7);
+
+    // The player's life as the zombie's hit leaves it.
+    static byte[] LifeAfter(int life, byte pool = InstanceCombatPoe2.LifePool) =>
+        HitBytes.Behind(ZombieHit, InstanceCombatPoe2.LifeUpdate(InstanceSessionPoe2.DefaultPlayerId, life, pool));
 
     [Fact]
     public void A_melee_hit_on_the_player_sends_its_action_hit_before_the_damage()
@@ -67,7 +72,7 @@ public class MonsterAiPoe2Tests
         session.Tick(0);
 
         // The action hit plays the hit's sound and flinch on the player (live 2026-11-30: without it, none).
-        Assert.Equal([ZombieHit, InstanceCombatPoe2.LifeUpdate(InstanceSessionPoe2.DefaultPlayerId, 48)], session.Tick(1));
+        Assert.Equal([ZombieHit, LifeAfter(48)], session.Tick(1));
     }
 
     [Fact]
@@ -123,7 +128,7 @@ public class MonsterAiPoe2Tests
 
         Assert.Equal(Swing(205), SwingAtPlayer(session.Tick(0)));
         Assert.Empty(session.Tick(0.9));
-        Assert.Equal([ZombieHit, InstanceCombatPoe2.LifeUpdate(InstanceSessionPoe2.DefaultPlayerId, 48)], session.Tick(1));
+        Assert.Equal([ZombieHit, LifeAfter(48)], session.Tick(1));
         Assert.Equal(48, session.PlayerLife);
         Assert.Empty(session.Tick(1.9));   // the swing lasts 2 s
         Assert.Equal(Swing(205, 2), SwingAtPlayer(session.Tick(2)));
@@ -138,7 +143,7 @@ public class MonsterAiPoe2Tests
         var killed = session.Tick(1);
         var walk = session.Handle(Convert.FromHexString("0063000000000000"), 1.5);
 
-        Assert.Equal([ZombieHit, InstanceCombatPoe2.LifeUpdate(InstanceSessionPoe2.DefaultPlayerId, 0), InstanceCombatPoe2.DeathScreen()], killed);
+        Assert.Equal([ZombieHit, LifeAfter(0), InstanceCombatPoe2.DeathScreen()], killed);
         Assert.Equal("006D0000", Convert.ToHexString(killed[2]));
         Assert.Equal(0, session.PlayerLife);
         Assert.Empty(walk);

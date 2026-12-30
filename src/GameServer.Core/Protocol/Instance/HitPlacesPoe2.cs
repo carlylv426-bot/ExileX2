@@ -16,8 +16,8 @@ public static class HitPlacesPoe2
 
     private const int ObjectAt = 2, UpdatingAt = 6, ComponentAt = 10, StepAt = 11, HeaderLength = 13;
 
-    // The steps most often recorded there for the hit and for what follows it.
-    private const ushort HitStep = 3, AfterStep = 7;
+    // The step most often recorded there for the hit.
+    private const ushort HitStep = 3;
 
     // A monster's life at 0 behind its hit: a step the client's count does not reach, so that the hit is played whole first. The count goes up at each
     // sync point of the client's code (1.0.1: 0x14252dd70), which plays at once what waits for that step, and a hit passes several before it writes its
@@ -49,38 +49,149 @@ public static class HitPlacesPoe2
         return InstanceSessionPoe2.InFrame(hit, ProjectileId(sequence, caster, clone.Value, clone.Value - (uint)InstanceSkillsPoe2.FirstDetachedClone), 0, HitStep);
     }
 
-    private static bool HasHeader(byte[] m) => m.Length >= HeaderLength && (m[0] << 8 | m[1]) is InstanceSkillsPoe2.ActionHitId or InstanceSkillsPoe2.ActionStartedId
-        or InstanceCombatPoe2.LifeUpdateId or InstanceCombatPoe2.StatsUpdateId or InstanceBuffsPoe2.AddBuffId or InstanceBuffsPoe2.RemoveBuffId or StunPoe2.ActorAnimationId;
+    /// <summary>Whether every hit has its place in the frame and names its skill, not a projectile's alone (env <c>Game_POE2_ALL_HITS_PLACED</c>, on unless
+    /// "0"). Recorded on the official server, 28 and 29 Dec, 1.0.1, about 18,000 hits: none without a place, none without a skill but those of no action.
+    /// <list type="bullet">
+    /// <item>A hit that waits for its action's contact (kind 0x90): the attacker, component 5 of a player and 7 of all others, mostly step 2.</item>
+    /// <item>One of a detached clone (kinds 0xb0 and 0xb1) whose projectile is not named: the attacker, component 9, mostly step 3.</item>
+    /// <item>One of no action (kind 0x01): the target, component 7, mostly step 7.</item>
+    /// <item>What a hit brings its target (life, stats, buffs, its next action) has the hit's place, 4 steps on, behind one that waited 5.</item>
+    /// <item>The places of a frame go up by the objects' numbers, each object once, and nothing without a place stands behind them (15,865 frames of two and more, two exceptions).</item>
+    /// </list></summary>
+    public static bool AllHits { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_ALL_HITS_PLACED") != "0";
+
+    private const byte PlayerActionPhase = 5, ActionPhase = 7, DetachedPhase = 9;
+
+    /// <summary>The skill of each action begun lately, as the client was told (0x1c8, a triggered one's 0x1f9): what a hit of that action names (recorded: 404 of
+    /// 405 hits of triggered actions).</summary>
+    internal sealed class ActionSkills
+    {
+        private readonly Dictionary<(uint Actor, ushort Sequence), uint> _skills = [];
+        private readonly Queue<(uint, ushort)> _order = new();
+
+        public void Note(byte[] started)
+        {
+            // A triggered action has its skill and its number behind the header, the others at the end.
+            int skill = (started[0] << 8 | started[1]) == InstanceSkillsPoe2.TriggeredActionId ? HeaderLength : started.Length - 7;
+            var key = (U32(started, ObjectAt), (ushort)(started[skill + 4] << 8 | started[skill + 5]));
+            if (key.Item2 == 0xffff) return;
+            if (!_skills.ContainsKey(key)) _order.Enqueue(key);
+            _skills[key] = U32(started, skill);
+            while (_order.Count > 512) _skills.Remove(_order.Dequeue());
+        }
+
+        public uint Of(uint actor, ushort sequence) => _skills.GetValueOrDefault((actor, sequence));
+    }
+
+    /// <summary>The batch with a place and a skill for each hit that has none.</summary>
+    internal static IReadOnlyList<byte[]> PlaceAll(IReadOnlyList<byte[]> batch, uint player, ActionSkills skills)
+    {
+        if (!Enabled || !AllHits) return batch;
+        List<byte[]>? changed = null;
+        for (int n = 0; n < batch.Count; n++)
+        {
+            var m = batch[n];
+            if (m.Length < HeaderLength) continue;
+            int id = m[0] << 8 | m[1];
+            if (id is InstanceSkillsPoe2.ActionStartedId or InstanceSkillsPoe2.TriggeredActionId) { skills.Note(m); continue; }
+            if (id != InstanceSkillsPoe2.ActionHitId || m.Length <= HitBuildupPoe2.KindAt + 1) continue;
+            byte kind = m[HitBuildupPoe2.KindAt];
+            uint attacker = U32(m, ObjectAt);
+            var told = m;
+            if ((kind & 0x90) == 0x10 && skills.Of(attacker, (ushort)(m[HitBuildupPoe2.KindAt + 1] << 8 | m[HitBuildupPoe2.KindAt + 2])) is > 0 and var skill)
+                told = HitPicturePoe2.WithSkill(told, skill);
+            if (U32(m, UpdatingAt) == 0)
+            {
+                var (at, phase, step) = (kind & 0x20) != 0 ? (attacker, DetachedPhase, HitStep)
+                    : (kind & 0x10) != 0 ? (attacker, attacker == player ? PlayerActionPhase : ActionPhase, (ushort)2)
+                    : InstanceSkillsPoe2.TargetOf(m) is { } target && target != 0 ? (target, target == player ? PlayerActionPhase : ActionPhase, (ushort)7) : (0u, (byte)0, (ushort)0);
+                if (at != 0) told = InstanceSessionPoe2.InFrame(told, at, phase, step);
+            }
+            if (!ReferenceEquals(told, m)) (changed ??= [.. batch])[n] = told;
+        }
+        return changed ?? batch;
+    }
+
+    private static bool HasHeader(byte[] m) => m.Length >= HeaderLength && ((m[0] << 8 | m[1]) is InstanceSkillsPoe2.ActionHitId or InstanceSkillsPoe2.ActionStartedId
+        or InstanceCombatPoe2.LifeUpdateId or InstanceCombatPoe2.StatsUpdateId or InstanceBuffsPoe2.AddBuffId or InstanceBuffsPoe2.RemoveBuffId or StunPoe2.ActorAnimationId
+        || AllHits && (m[0] << 8 | m[1]) is InstanceSkillsPoe2.TriggeredActionId or InstanceSkillsPoe2.DetachedActionId or InstanceSkillsPoe2.ActionBeginsId);
 
     private static uint U32(byte[] m, int at) => System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(m.AsSpan(at));
 
     /// <summary>Whether a message has its place in the frame.</summary>
     internal static bool IsPlaced(byte[] m) => HasHeader(m) && U32(m, UpdatingAt) != 0;
 
+    // The same of any message about an object, whatever it says (a leap's 0x1da and 0x1ec); one at the frame's end waits for no object.
+    private static bool WaitsForAnObject(byte[] m) => IsPlaced(m) || m.Length >= HeaderLength && InstanceSessionPoe2.NamesItsObject((ushort)(m[0] << 8 | m[1]))
+        && U32(m, UpdatingAt) is not (0 or uint.MaxValue);
+
     /// <summary>What a placed hit brings its target goes with it, and what concerns others comes first: behind a placed message the client would play it
     /// only after its objects. Between the messages of one object nothing changes places.</summary>
     internal static IReadOnlyList<byte[]> WithTheirHits(IReadOnlyList<byte[]> batch, uint player = 0)
     {
         if (!Enabled || !batch.Any(IsPlaced)) return batch;
-        var places = new Dictionary<uint, uint>();       // target → the projectile whose hit it took last
-        List<byte[]> first = [], placed = [];
+        var places = new Dictionary<uint, byte[]>();       // target → the placed hit it took last
+        List<byte[]> first = [], placed = [], last = [];
+        // An object made behind a placed hit is made at the frame's end (InstanceSessionPoe2.BehindTheirCreation), and all about it stays behind its creation.
+        var made = new HashSet<uint>();
+        // One made before them: whom the batch creates → the place of the last placed message about it. What follows without a place stays behind that one.
+        var created = new Dictionary<uint, byte[]?>();
+        byte[] With(byte[] message, byte[] hit) => InstanceSessionPoe2.InFrame(message, U32(hit, UpdatingAt), hit[ComponentAt],
+            InstanceSessionPoe2.DeathsBySide && InstanceCombatPoe2.IsDeath(message, out uint dead) && dead != player ? DeathStep
+                : (ushort)Math.Min(ushort.MaxValue, (hit[StepAt] << 8 | hit[StepAt + 1]) + ((hit[HitBuildupPoe2.KindAt] & 1) != 0 ? 4 : 5)));
         foreach (var message in batch)
         {
+            if (message.Length >= HeaderLength && InstanceSessionPoe2.NamesItsObject((ushort)(message[0] << 8 | message[1])))
+            {
+                uint about = U32(message, ObjectAt);
+                if (placed.Count > 0 && (message[0] << 8 | message[1]) == InstanceProtocolPoe2.CreateObjectId) made.Add(about);
+                else if ((message[0] << 8 | message[1]) == InstanceProtocolPoe2.CreateObjectId) created[about] = null;
+                if (made.Contains(about))
+                {
+                    last.Add(message);
+                    if (InstanceSkillsPoe2.TargetOf(message) is { } struck) made.Add(struck);     // what its hit brings, behind the hit
+                    continue;
+                }
+            }
             if (!HasHeader(message)) { (placed.Count == 0 ? first : placed).Add(message); continue; }
             uint updating = U32(message, UpdatingAt);
-            if (InstanceSkillsPoe2.PlayedNowOn(message) is { } target)
+            if ((message[0] << 8 | message[1]) == InstanceSkillsPoe2.ActionHitId && (AllHits ? InstanceSkillsPoe2.TargetOf(message) : InstanceSkillsPoe2.PlayedNowOn(message)) is { } target)
             {
-                if (updating != 0) places[target] = updating;
+                if (updating != 0) places[target] = message;
                 // A hit of another kind on the same target stays behind the one before it.
-                else if (places.TryGetValue(target, out uint with)) { placed.Add(InstanceSessionPoe2.InFrame(message, with, 0, AfterStep)); continue; }
+                else if (places.TryGetValue(target, out var with)) { placed.Add(With(message, with)); continue; }
                 (updating != 0 ? placed : first).Add(message);
             }
-            else if (updating != 0) placed.Add(message);
-            else if (places.TryGetValue(U32(message, ObjectAt), out uint by))
-                placed.Add(InstanceSessionPoe2.InFrame(message, by, 0,
-                    InstanceSessionPoe2.DeathsBySide && InstanceCombatPoe2.IsDeath(message, out uint dead) && dead != player ? DeathStep : AfterStep));
+            else if (updating != 0)
+            {
+                placed.Add(message);
+                if (created.ContainsKey(U32(message, ObjectAt))) created[U32(message, ObjectAt)] = message;
+            }
+            else if (places.TryGetValue(U32(message, ObjectAt), out var by)) placed.Add(With(message, by));
+            else if (created.GetValueOrDefault(U32(message, ObjectAt)) is { } own)
+                placed.Add(InstanceSessionPoe2.InFrame(message, U32(own, UpdatingAt), own[ComponentAt], (ushort)(own[StepAt] << 8 | own[StepAt + 1])));
             else first.Add(message);
         }
-        return [.. first, .. placed];
+        // The others that have no place (experience, icons) keep their order and hold up no hit: behind the placed ones.
+        return AllHits ? [.. first, .. ByObject([.. placed.Where(WaitsForAnObject)]), .. placed.Where(m => !WaitsForAnObject(m)), .. last] : [.. first, .. placed, .. last];
+    }
+
+    // The placed messages by the number of the object they wait for, as the client goes through its objects; those of one object as they were. Two objects
+    // whose hits meet on one target stay as they were made: their lives count down in that order.
+    private static IEnumerable<byte[]> ByObject(List<byte[]> placed)
+    {
+        var groups = new List<(uint Object, List<byte[]> Messages)>();
+        var last = new Dictionary<uint, uint>();       // who was told something → the object it waited for
+        foreach (var message in placed)
+        {
+            uint at = U32(message, UpdatingAt);
+            uint about = InstanceSkillsPoe2.TargetOf(message) ?? U32(message, ObjectAt);
+            if (last.TryGetValue(about, out uint before) && before > at) return placed;
+            last[about] = at;
+            var group = groups.Find(g => g.Object == at).Messages;
+            if (group is null) groups.Add((at, group = []));
+            group.Add(message);
+        }
+        return groups.OrderBy(g => g.Object).SelectMany(g => g.Messages);
     }
 }

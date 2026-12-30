@@ -781,19 +781,26 @@ right before its creation, and the trace has `lab-untold <object id> <variety>@<
 object in whose update the client plays the message, here the number of the projectile it made itself, component 0, step 3. That number is a hash (Murmur rounds, `HitPlacesPoe2.ProjectileId`)
 of the action's sequence, the caster, the action's clone, the projectile's clone and how many the action made before: 1,611 of 1,690 recorded hits. What the hit brings its target (`0x1cf`,
 `0x1d3`, `0x1eb`, `0x1ec`, `0x1c8`, `0x1f9`) has the same object at a later step, and in a kill the hit comes before the life of 0 (1,581 of 1,581). Behind a message with a place none without one
-follows. `Game_POE2_HIT_PLACES` (on); without it, and for a hit without a projectile, all is played at the frame's start, and a killing `0x1cd` then goes behind the `0x1cf` that sets the life
+follows. `Game_POE2_HIT_PLACES` (on); without it all is played at the frame's start, and a killing `0x1cd` then goes behind the `0x1cf` that sets the life
 to 0, else its angle comes too late for the fall (PORTING-POE2.md, "By the side of the blow"). Why (read, 1.0.1): each sync point of the client's code (`0x14252dd70`) counts the
 step up and plays at once what waits for it (`0x14252dcf0`), and a hit (`0x14222a1d0`) passes several before it writes its angle (`0x14222aebb`). A monster's death behind a placed hit therefore
 has step `0xffff` (played when the projectile's component ends, in the same frame). Seen in the client on 29 Dec with step 7: 1 of 48 bodies fell by the side, 16 of 16 with the death sent first;
 step `0xffff` is not seen there yet. The life still falls some 10 cells before the drawn arrow is there (official 3), with `Game_POE2_RELEASE_FRAMES` on or off: open.
+
+**Every other hit has a place, too, and names its skill** (about 18,000 hits, official server, 28 and 29 Dec, 1.0.1; none without a place). One that waits for its action's contact (kind
+`0x90`) names the attacker, component 5 of a player and 7 of monsters and minions, mostly step 2. One of a detached clone (`0xb0`, `0xb1`) without a projectile of the client names the
+attacker, component 9, mostly step 3. One of no action (`0x01`) names the target, component 7, mostly step 7. What a hit brings its target has the same object and component, 4 steps
+on, behind a hit that waited 5. The objects named in a frame go up by their numbers, each once, as the client goes through them (15,863 of 15,865 frames with two and more). The
+skill (kind `0x80`) is there with every hit of an action, a monster's and a minion's own skill id as in its `0x1c8`, a triggered action's as in its `0x1f9` (404 of 405). A kill goes the same way: the hit, then the life of 0 at its place. `HitPlacesPoe2.PlaceAll` does this as a batch leaves
+(`Game_POE2_ALL_HITS_PLACED`, on). The steps differ with what the hit does on its way (3 to 25); only the commonest is written. Not seen in the client yet.
 
 **What a hit looks and sounds like, on `0x1cd`** (75 recorded hits of one damage type, levels 1 to 15, official server, 28 and 29 Dec, 1.0.1; reader `0x141c4b0f0`): the u16 behind the target
 is the hit's picture. Bits 0-2 are its main type (0 physical, 1 fire, 2 cold, 3 lightning, 4 chaos), bits 3-5 its strength, bits 6-8 the strength of its physical part, bits 9-13 the further
 types whose own strength is at least 1. A strength is floor(14 × the part / a measure), at most 7: the measure is the ailment threshold of the monster's level for the main type (144 at level 15)
 and the most life for the physical part; the recorded hits fit but for one or two at the edge of a step. The flags' bits 0-4 name the types that did damage. The client takes from it the
 effect with its sound (`0x1419c9b20`), and the flinch's weight, max(0.35, strength / 7 × 10), at most 1. `HitPicturePoe2` writes it when the damage is known; `Game_POE2_HIT_PICTURE=0` leaves type
-and strength at 0, as before. The kind's bit `0x80` names the skill, for the player's own hits. On film (29 Dec, single arrows at 20 to 50 cells) the flash came 1 to 2 pictures after the arrow
-in both games, but the official one was three times as large and stayed twice as long, with other picture settings. Open: the skill of monsters' and minions' hits, the skill part, a film with it.
+and strength at 0, as before. The kind's bit `0x80` names the skill. On film (29 Dec, single arrows at 20 to 50 cells) the flash came 1 to 2 pictures after the arrow
+in both games, but the official one was three times as large and stayed twice as long, with other picture settings. Open: the skill part (kind `0x40`), a film with it.
 
 **Block, on `0x1cd`**: flag `0x40`; the type bits name only what did damage, none when nothing passes, and the stun bytes come in full.
 

@@ -264,7 +264,7 @@ public class MonsterEmergePoe2Tests : SharedState
         Assert.Equal(killed, session.PlayerLife == 58);
         if (!killed) return;
         Assert.Equal(1, deaths);
-        Assert.DoesNotContain(after, m => m.SequenceEqual(InstanceCombatPoe2.LifeUpdate(First, 0)) || m[0] == 0x02 && m[1] == 0xf9);
+        Assert.DoesNotContain(after, m => InstanceCombatPoe2.IsDeath(m, out uint dead) && dead == First || m[0] == 0x02 && m[1] == 0xf9);
         Assert.Empty(session.DamageMonsterQuietly(0, 100000, 9));
     }
 }

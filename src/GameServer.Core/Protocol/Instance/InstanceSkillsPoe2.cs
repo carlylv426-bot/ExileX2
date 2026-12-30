@@ -228,7 +228,13 @@ public static class InstanceSkillsPoe2
     /// <summary>The object an action hit strikes when it arrives; null for any other message and for a hit that waits for its swing's contact.</summary>
     internal static uint? PlayedNowOn(byte[] message)
     {
-        if (message.Length <= HitBuildupPoe2.KindAt + 1 || (message[0] << 8 | message[1]) != ActionHitId || (message[HitBuildupPoe2.KindAt] & 1) == 0) return null;
+        return TargetOf(message) is { } target && (message[HitBuildupPoe2.KindAt] & 1) != 0 ? target : null;
+    }
+
+    /// <summary>The object an action hit strikes; null for any other message.</summary>
+    internal static uint? TargetOf(byte[] message)
+    {
+        if (message.Length <= HitBuildupPoe2.KindAt + 1 || (message[0] << 8 | message[1]) != ActionHitId) return null;
         int at = TargetAt(message), length = CompactLength(message[at]);
         uint value = length switch { 1 => message[at], 2 => message[at] & 0x3fu, 3 => message[at] & 0x1fu, 4 => message[at] & 0x0fu, _ => 0 };
         for (int i = 1; i < length; i++) value = value << 8 | message[at + i];

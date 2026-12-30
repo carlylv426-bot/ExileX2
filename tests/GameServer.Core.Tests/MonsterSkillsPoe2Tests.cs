@@ -540,13 +540,14 @@ public partial class MonsterSkillsPoe2Tests
     // The action sequence a 0x1c8 carries (its last three bytes: u16 sequence, u8 0).
     static ushort SequenceOf(byte[] action) => (ushort)(action[^3] << 8 | action[^2]);
 
-    // Whether m is the 0x1cd from `attacker` on the player whose header, flags, kind, sequence and detach index are the
-    // given ones (the angle and the build-up bytes after them differ per hit).
-    static bool IsProjectileHit(byte[] m, uint attacker, ushort? sequence, byte index)
+    // Whether m is the 0x1cd from `attacker` on the player whose header, flags, kind, sequence, detach index and skill are the
+    // given ones, played where the client moves its projectile, or with the player when it is of no action (HitPlacesPoe2) (the angle and the build-up bytes after them differ per hit).
+    static bool IsProjectileHit(byte[] m, uint attacker, ushort? sequence, byte index, uint skill = 0)
     {
         var probe = InstanceSkillsPoe2.ActionHit(attacker, InstanceSessionPoe2.DefaultPlayerId, InstanceSessionPoe2.MonsterShotHitFlags, 0,
             sequence, index);
-        if (sequence is { } named) probe = HitPlacesPoe2.Placed(probe, named, attacker, index);     // played with its projectile
+        probe = sequence is { } named ? HitPlacesPoe2.Placed(HitPicturePoe2.WithSkill(probe, skill), named, attacker, index)
+            : HitBytes.At(probe, InstanceSessionPoe2.DefaultPlayerId, 5, 7);
         int head = probe.Length - 7;    // up to the target (compact), before u16 0, the angle and the four build-up bytes
         return m.Length == probe.Length && m.AsSpan(0, head).SequenceEqual(probe.AsSpan(0, head));
     }
@@ -570,9 +571,9 @@ public partial class MonsterSkillsPoe2Tests
         var cast = sent.First(s => IsAction(s.Message, First, 0x103));
         ushort sequence = SequenceOf(cast.Message);
         Assert.NotEqual(InstanceSessionPoe2.NoActionSequence, sequence);
-        // The landing's 0x1cd: kind 0x31, the mortar's own sequence, the first detached clone (index 2), which owns the
+        // The landing's 0x1cd: kind 0xb1, the mortar's own sequence, its skill, the first detached clone (index 2), which owns the
         // client's shell.
-        Assert.Contains(sent, s => s.At > cast.At && IsProjectileHit(s.Message, First, sequence, InstanceSkillsPoe2.FirstDetachedClone));
+        Assert.Contains(sent, s => s.At > cast.At && IsProjectileHit(s.Message, First, sequence, InstanceSkillsPoe2.FirstDetachedClone, 0x103));
         Assert.DoesNotContain(sent, s => IsProjectileHit(s.Message, First, null, 0));
     }
 
@@ -600,7 +601,7 @@ public partial class MonsterSkillsPoe2Tests
         var hits = sent.Where(s => s.Message.Length > 2 && s.Message[0] == 0x01 && s.Message[1] == 0xcd).ToList();
         Assert.NotEmpty(hits);
         Assert.All(hits, h => Assert.Contains(throws, t => t.At < h.At
-            && IsProjectileHit(h.Message, First, SequenceOf(t.Message), InstanceSkillsPoe2.FirstDetachedClone)));
+            && IsProjectileHit(h.Message, First, SequenceOf(t.Message), InstanceSkillsPoe2.FirstDetachedClone, 0x102)));
     }
 
     static double Distance((int X, int Y) a, (int X, int Y) b) => Math.Sqrt(Math.Pow(a.X - b.X, 2) + Math.Pow(a.Y - b.Y, 2));
@@ -639,7 +640,7 @@ public partial class MonsterSkillsPoe2Tests
         var hits = sent.Where(s => s.Message.Length > 2 && s.Message[0] == 0x01 && s.Message[1] == 0xcd).ToList();
         Assert.NotEmpty(hits);
         Assert.All(hits, h => Assert.Contains(spikes, t => IsTriggered(t.Message, 0x103, out ushort sequence) && t.At <= h.At
-            && IsProjectileHit(h.Message, First, sequence, InstanceSkillsPoe2.FirstDetachedClone)));
+            && IsProjectileHit(h.Message, First, sequence, InstanceSkillsPoe2.FirstDetachedClone, 0x103)));
     }
 
     // Without a height the client starts a triggered projectile 138 units up; the clip's contact is 30 units up.

@@ -76,10 +76,11 @@ public class ExperiencePoe2Tests
         var kill = session.Tick(1);
 
         // Level 2 Warrior: 16 + 12 × 2 + 2 × 15 strength life, 30 + 4 × 2 + 2 × 7 intelligence mana.
-        Assert.Equal([InstanceProgressionPoe2.PlayerExperience(Player, 37),
-            .. InstanceCombatPoe2.PlayerStatsUpdate(Player, [.. Poe2CharacterStats.For(Poe2Classes.Of(CharacterClass.Warrior), 2).Stats, .. QuiverPoe2Tests.EmptyHands]),
-            InstanceCombatPoe2.LifeUpdate(Player, 70), InstanceCombatPoe2.LifeUpdate(Player, 52, InstanceCombatPoe2.ManaPool)],
-            kill.TakeLast(9).Take(6));
+        // What has no place in the client's frame goes before the killing hit, the experience behind it as recorded (HitPlacesPoe2).
+        byte[][] raised = [.. InstanceCombatPoe2.PlayerStatsUpdate(Player, [.. Poe2CharacterStats.For(Poe2Classes.Of(CharacterClass.Warrior), 2).Stats, .. QuiverPoe2Tests.EmptyHands]),
+            InstanceCombatPoe2.LifeUpdate(Player, 70), InstanceCombatPoe2.LifeUpdate(Player, 52, InstanceCombatPoe2.ManaPool)];
+        Assert.Equal(raised, kill.Take(raised.Length));
+        Assert.Equal(InstanceProgressionPoe2.PlayerExperience(Player, 37), kill[^4]);
         Assert.Equal("003A", Convert.ToHexString(kill[^3], 0, 2));   // the passive tree with the new level (wave 28)
         // The attacks' records again, with the new level's accuracy, and their entries of the skill bar.
         Assert.Equal(["02F9", "0066"], kill.TakeLast(2).Select(m => Convert.ToHexString(m, 0, 2)));
@@ -147,7 +148,7 @@ public class ExperiencePoe2Tests
         if (inOneTick) sent.AddRange(s.Tick(2));
         else for (double t = 0.02; t < 2; t += 0.02) sent.AddRange(s.Tick(t));
         Assert.Equal(0, s.MonsterLife(0));
-        Assert.Single(sent, m => m.SequenceEqual(InstanceCombatPoe2.LifeUpdate(s.MonsterId(0), 0)));
+        Assert.Single(sent, m => InstanceCombatPoe2.IsDeath(m, out uint dead) && dead == s.MonsterId(0));
         Assert.Equal(25u, s.Experience);
         Assert.Single(progress);
         s.Tick(5);

@@ -55,9 +55,9 @@ public class InstanceCombatPoe2Tests
         var hit = session.Tick(0.40);
 
         Assert.Empty(early);
-        // The action hit (0x1cd: the punch's effects on the zombie, east of the player), then its life.
-        Assert.Equal([InstanceSkillsPoe2.ActionHit(0x1000, 0x1001, InstanceSkillsPoe2.MeleeHitFlags, 64, 0x8001),
-            InstanceCombatPoe2.LifeUpdate(0x1001, 20 - damage), InstanceTasksPoe2.AddRequirementIcon(0x1001)], hit.Select(PlainHit));    // its first loss of life: the fight's task, once
+        // The action hit (0x1cd: the punch's effects on the zombie, east of the player), then its life, both with the player's action (HitPlacesPoe2.AllHits).
+        Assert.Equal([HitBytes.At(InstanceSkillsPoe2.ActionHit(0x1000, 0x1001, InstanceSkillsPoe2.MeleeHitFlags, 64, 0x8001), 0x1000, 5, 2),
+            HitBytes.At(InstanceCombatPoe2.LifeUpdate(0x1001, 20 - damage), 0x1000, 5, 6), InstanceTasksPoe2.AddRequirementIcon(0x1001)], hit.Select(PlainHit));    // its first loss of life: the fight's task, once
         Assert.Equal(20 - damage, session.MonsterLife(0));
         Assert.Equal((203, 200), session.Walk.Cell(0.40));
         Assert.Empty(session.Tick(1));
@@ -76,10 +76,12 @@ public class InstanceCombatPoe2Tests
         var echo = session.Handle(PunchZombie, 2);
         session.Handle(Release, 2);   // the client lets go at once
 
-        // The blow behind the death: the client lets the body fall by the blow's side only when its life is at 0 already.
-        Assert.Equal([InstanceCombatPoe2.StatsUpdate(0x1001, [(InstanceCombatPoe2.HideMiniLifeBar, 1)]), InstanceCombatPoe2.LifeUpdate(0x1001, 0),
-            InstanceSkillsPoe2.ActionHit(0x1000, 0x1001, InstanceSkillsPoe2.MeleeHitFlags, 64, 0x8001), InstanceTasksPoe2.AddRequirementIcon(0x1001)], kill.Select(PlainHit));
-        Assert.Equal("01D3" + "00001001" + "00000000" + "00" + "0000" + "00" + "01" + "A675" + "01", Convert.ToHexString(kill[0]));
+        // The blow first and the life at 0 behind it at the same place, as recorded on the official server (28 and 29 Dec, 1.0.1), at the step that lets the
+        // blow be played whole (HitPlacesPoe2.DeathStep): so the body falls by the blow's side.
+        Assert.Equal([HitBytes.At(InstanceSkillsPoe2.ActionHit(0x1000, 0x1001, InstanceSkillsPoe2.MeleeHitFlags, 64, 0x8001), 0x1000, 5, 2),
+            HitBytes.At(InstanceCombatPoe2.StatsUpdate(0x1001, [(InstanceCombatPoe2.HideMiniLifeBar, 1)]), 0x1000, 5, 6),
+            HitBytes.At(InstanceCombatPoe2.LifeUpdate(0x1001, 0), 0x1000, 5, 0xffff), InstanceTasksPoe2.AddRequirementIcon(0x1001)], kill.Select(PlainHit));
+        Assert.Equal("01D3" + "00001001" + "00001000" + "05" + "0006" + "00" + "01" + "A675" + "01", Convert.ToHexString(kill[1]));
         Assert.Equal(InstanceSkillsPoe2.ActionStartedId, (ushort)(echo.Single()[0] << 8 | echo.Single()[1]));
         Assert.Empty(session.Tick(5));
     }

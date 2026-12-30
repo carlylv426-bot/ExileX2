@@ -568,8 +568,14 @@ public class SpellsPoe2Tests
         }
     }
 
-    public class Chains
+    // As the server strikes: the hits of one frame go out by the numbers of the objects they wait for, not in the chain's order (HitPlacesPoe2.AllHits).
+    [Collection(SharedState.Name)]
+    public sealed class Chains : IDisposable
     {
+        readonly bool _placed = HitPlacesPoe2.AllHits;
+        public Chains() => HitPlacesPoe2.AllHits = false;
+        public void Dispose() => HitPlacesPoe2.AllHits = _placed;
+
         // Arc: 1-13 lightning, 5 chains.
         static readonly Poe2Gems.Gem Arc = SpellGem("ArcPlayer", ["Spell", "Projectile", "Chains", "Lightning"], 1100,
             [new("ArcPlayer", ["base_is_projectile"], S(("shock_effect_+%", 50)),

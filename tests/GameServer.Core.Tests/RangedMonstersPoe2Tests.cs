@@ -284,10 +284,10 @@ public class RangedMonstersPoe2Tests : SharedState
         var hit = session.Tick(1.0);
 
         byte angle = InstanceSkillsPoe2.HitAngle(-20, 0);
-        // The stone's hit names the throw's first detached clone (kind 0x31, the throw's sequence, index 2), the action that
+        // The stone's hit names the throw's first detached clone (kind 0xb1, the throw's sequence, index 2) and its skill, the action that
         // owns the client's own stone (InstanceSessionPoe2.MonsterProjectileHit).
-        Assert.Equal(HitPlacesPoe2.WithTheirHits([HitPlacesPoe2.Placed(InstanceSkillsPoe2.ActionHit(Imp, InstanceSessionPoe2.DefaultPlayerId, InstanceSessionPoe2.MonsterShotHitFlags, angle,
-                InstanceSessionPoe2.ActionSequence(1), InstanceSkillsPoe2.FirstDetachedClone), InstanceSessionPoe2.ActionSequence(1), Imp, 2),
+        Assert.Equal(HitPlacesPoe2.WithTheirHits([HitPlacesPoe2.Placed(HitPicturePoe2.WithSkill(InstanceSkillsPoe2.ActionHit(Imp, InstanceSessionPoe2.DefaultPlayerId, InstanceSessionPoe2.MonsterShotHitFlags, angle,
+                InstanceSessionPoe2.ActionSequence(1), InstanceSkillsPoe2.FirstDetachedClone), ActorSkillsPoe2.FirstSkillId + 1), InstanceSessionPoe2.ActionSequence(1), Imp, 2),
             InstanceCombatPoe2.LifeUpdate(InstanceSessionPoe2.DefaultPlayerId, session.PlayerLife), InstanceTasksPoe2.AddRequirementIcon(Imp)]), hit);   // its first hit on her: InstanceSessionPoe2.FightTask
         Assert.True(session.PlayerLife < 58);
         Assert.Empty(session.Tick(1.31));                                 // the throw lasts 1.32 s
@@ -314,7 +314,7 @@ public class RangedMonstersPoe2Tests : SharedState
         byte angle = InstanceSkillsPoe2.HitAngle(-20, 0);
         var plain = InstanceSkillsPoe2.ActionHit(Imp, InstanceSessionPoe2.DefaultPlayerId, InstanceSessionPoe2.MonsterShotHitFlags, angle,
             InstanceSessionPoe2.ActionSequence(1), InstanceSkillsPoe2.FirstDetachedClone);
-        Assert.Equal(HitPlacesPoe2.WithTheirHits([HitPlacesPoe2.Placed(StunPoe2.WithLightStun(plain, 500), InstanceSessionPoe2.ActionSequence(1), Imp, 2),
+        Assert.Equal(HitPlacesPoe2.WithTheirHits([HitPlacesPoe2.Placed(HitPicturePoe2.WithSkill(StunPoe2.WithLightStun(plain, 500), ActorSkillsPoe2.FirstSkillId + 1), InstanceSessionPoe2.ActionSequence(1), Imp, 2),
             InstanceCombatPoe2.LifeUpdate(InstanceSessionPoe2.DefaultPlayerId, 15), InstanceTasksPoe2.AddRequirementIcon(Imp)]), hit);   // its first hit on her: InstanceSessionPoe2.FightTask
     }
 

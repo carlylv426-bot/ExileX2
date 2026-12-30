@@ -221,9 +221,8 @@ public class SkillsEastObjectsPoe2Tests
         var sent = s.Handle(named ? PresetWorldPoe2.UseOn(skill, id, cell.X, cell.Y) : PresetWorldPoe2.UseAt(skill, cell.X - 200, cell.Y - 200), at).ToList();
         sent.AddRange(s.Handle(Release, at + 0.01));       // one swing: the plain attack goes on while its button is held
         for (double t = at + 0.02; t < at + 1.5; t += 0.01) sent.AddRange(s.Tick(t));
-        // The hit names the bell (its target is 18 bytes in): the client draws the shockwave from it.
-        var target = InstanceSkillsPoe2.ActionHit(0, id, 0, 0, 0)[18..^7];
-        Assert.Contains(sent, m => m.Length > 18 && m[0] == 1 && m[1] == 0xcd && m.AsSpan(18).StartsWith(target));
+        // The hit names the bell: the client draws the shockwave from it.
+        Assert.Contains(sent, m => InstanceSkillsPoe2.TargetOf(m) == id);
         Assert.Equal(9, s.StandingObjects[0].Left);
         Assert.True(s.MonsterLife(1) < before);
     }

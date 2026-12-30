@@ -107,8 +107,10 @@ public class CurrencyOmensPoe2Tests
         }
         Assert.Equal(1, Left(s));
         Assert.Equal((Of(s, "_maximumMana"), 40), (s.PlayerMana, Of(s, "_playerEnergyShield")));
+        // Behind the hit that took her to low life, at its place.
+        var hit = sent.Last(m => InstanceSkillsPoe2.TargetOf(m) == InstanceSessionPoe2.DefaultPlayerId);
         foreach (var change in new[] { InstanceCombatPoe2.LifeUpdate(InstanceSessionPoe2.DefaultPlayerId, s.PlayerMana, InstanceCombatPoe2.ManaPool), InstanceCombatPoe2.LifeUpdate(InstanceSessionPoe2.DefaultPlayerId, 40, InstanceCombatPoe2.EnergyShieldPool) })
-            Assert.Contains(Convert.ToHexString(change), sent.Select(Convert.ToHexString));
+            Assert.Contains(Convert.ToHexString(HitBytes.Behind(hit, change)), sent.Select(Convert.ToHexString));
         Assert.Equal(1, saves[^1].Single(i => i.TypeHash == Resurgence.Hash).Stack);
 
         s = Fight(12, Refreshment, active: true, saves: saves, more: new SavedItem(FlaskBar, 0, 0, LifeFlask.Hash, 1));

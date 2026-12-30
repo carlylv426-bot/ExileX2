@@ -424,14 +424,22 @@ public sealed class AccountService(IAccountStore store, TimeProvider? clock = nu
     }
 
     /// <summary>Sets the shop points and owned microtransactions of a PoE2 character's account, found by the character's
-    /// name (wave 56). The points are the account's, as the shop's are, not the character's.</summary>
-    public Result<Account> SetShop(string characterName, uint points, IReadOnlyList<uint> microtransactions)
+    /// name (wave 56). With <paramref name="mysteryBoxes"/> set, also updates the account's unopened mystery boxes in
+    /// the same write so a box purchase or opening persists atomically. The points are the account's, as the shop's
+    /// are, not the character's.</summary>
+    public Result<Account> SetShop(string characterName, uint points, IReadOnlyList<uint> microtransactions,
+        IReadOnlyList<uint>? mysteryBoxes = null)
     {
         lock (_gate)
         {
             var c = store.FindCharacter(characterName);
             if (c is null || store.GetAccount(c.AccountId) is not { } account) return Result<Account>.Fail(AuthError.NotFound);
-            var u = account with { Poe2ShopPoints = points, Poe2Microtransactions = [.. microtransactions.Distinct().Order()] };
+            var u = account with
+            {
+                Poe2ShopPoints = points,
+                Poe2Microtransactions = [.. microtransactions.Distinct().Order()],
+                Poe2MysteryBoxes = mysteryBoxes is null ? account.Poe2MysteryBoxes : [.. mysteryBoxes],
+            };
             store.UpdateAccount(u);
             return Result<Account>.Success(u);
         }

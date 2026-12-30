@@ -31,7 +31,7 @@ public class MysteryBoxesPoe2Tests
     sealed class Saves
     {
         public readonly List<(uint Points, IReadOnlyList<uint> Owned)> Shop = [];
-        public readonly List<IReadOnlyList<uint>> Boxes = [];
+        public readonly List<(uint Points, IReadOnlyList<uint> Owned, IReadOnlyList<uint> Boxes)> Boxes = [];
     }
 
     static InstanceSessionPoe2 InWorld(uint points, Saves? saves = null, IEnumerable<uint>? owned = null, IEnumerable<uint>? unopened = null,
@@ -42,7 +42,7 @@ public class MysteryBoxesPoe2Tests
             SendOwnedLists = sendLists, MysteryBoxRandom = new Random(seed),
         };
         session.SetUpShop(points, owned, Mtx, saves is null ? null : (p, o) => saves.Shop.Add((p, o)));
-        session.SetUpMysteryBoxes(unopened, Boxes, saves is null ? null : b => saves.Boxes.Add(b));
+        session.SetUpMysteryBoxes(unopened, Boxes, saves is null ? null : (p, o, b) => saves.Boxes.Add((p, o, b)));
         session.Handle(AreaGenerated, 0);
         return session;
     }
@@ -116,8 +116,11 @@ public class MysteryBoxesPoe2Tests
         Assert.Equal(70u, session.ShopPoints);
         Assert.Equal([Allflame.Hash], session.UnopenedMysteryBoxes);
         Assert.Empty(session.OwnedMicrotransactions);
-        Assert.Equal(70u, Assert.Single(saves.Shop).Points);
-        Assert.Equal([Allflame.Hash], Assert.Single(saves.Boxes));
+        Assert.Empty(saves.Shop);
+        var saved = Assert.Single(saves.Boxes);
+        Assert.Equal(70u, saved.Points);
+        Assert.Empty(saved.Owned);
+        Assert.Equal([Allflame.Hash], saved.Boxes);
     }
 
     [Fact]
@@ -172,8 +175,11 @@ public class MysteryBoxesPoe2Tests
         Assert.Equal(InstanceMysteryBoxesPoe2.RecordRemoved(first + 1), answers[3]);
         Assert.Equal([prize], session.OwnedMicrotransactions);
         Assert.Equal([Allflame.Hash], session.UnopenedMysteryBoxes);
-        Assert.Equal([prize], Assert.Single(saves.Shop).Owned);
-        Assert.Equal([Allflame.Hash], Assert.Single(saves.Boxes));
+        Assert.Empty(saves.Shop);
+        var saved = Assert.Single(saves.Boxes);
+        Assert.Equal(0u, saved.Points);
+        Assert.Equal([prize], saved.Owned);
+        Assert.Equal([Allflame.Hash], saved.Boxes);
     }
 
     [Fact]
@@ -331,9 +337,9 @@ public class MysteryBoxesPoe2Tests
         Assert.Equal(InstanceMysteryBoxesPoe2.RecordRemoved(ids[2]), session.Handle(Open(ids[2]), 2)[^1]);
         Assert.Equal(4, session.UnopenedMysteryBoxes.Count);
         Assert.Empty(session.Handle(Open(ids[2]), 3));                  // it is gone
-        Assert.Equal(4, saves.Boxes[^1].Count);
+        Assert.Equal(4, saves.Boxes[^1].Boxes.Count);
 
-        var next = InWorld(50, saves, owned: session.OwnedMicrotransactions, unopened: saves.Boxes[^1], sendLists: true);
+        var next = InWorld(50, saves, owned: session.OwnedMicrotransactions, unopened: saves.Boxes[^1].Boxes, sendLists: true);
         for (uint n = 0; n < 4; n++)
         {
             uint id = InstanceMysteryBoxesPoe2.FirstBoxRecordId + n;    // four records, numbered anew
@@ -392,5 +398,160 @@ public class MysteryBoxesPoe2Tests
         Assert.Empty(none.UnopenedMysteryBoxes);                        // the table has no such box: a saved one is not listed
         Assert.Equal(InstanceShopPoe2.DoesNotExist, ResultOf(Assert.Single(none.Handle(Purchase(Allflame.Id, 50), 2))));
         Assert.Equal((777u, 70u), (Assert.Single(none.OwnedMicrotransactions), none.ShopPoints));
+    }
+
+    sealed class RefusingAccountStore(IAccountStore inner) : IAccountStore
+    {
+        public bool RefuseAccountUpdates { get; set; }
+        public Account? FindAccount(string name) => inner.FindAccount(name);
+        public Account? GetAccount(Guid id) => inner.GetAccount(id);
+        public void AddAccount(Account account) => inner.AddAccount(account);
+        public void UpdateAccount(Account account)
+        {
+            if (RefuseAccountUpdates) throw new IOException("storage refused");
+            inner.UpdateAccount(account);
+        }
+        public IReadOnlyList<Character> CharactersOf(Guid accountId) => inner.CharactersOf(accountId);
+        public Character? FindCharacter(string name) => inner.FindCharacter(name);
+        public Character? GetCharacter(Guid id) => inner.GetCharacter(id);
+        public void AddCharacter(Character character) => inner.AddCharacter(character);
+        public void UpdateCharacter(Character character) => inner.UpdateCharacter(character);
+        public void DeleteCharacter(Guid id) => inner.DeleteCharacter(id);
+        public void UpdateCharacterAndAccount(Character character, Account account) => inner.UpdateCharacterAndAccount(character, account);
+        public void RenameCharacter(Character renamed, string oldName) => inner.RenameCharacter(renamed, oldName);
+    }
+
+    [Theory]
+    [InlineData("refused")]
+    [InlineData("lost reply")]
+    public async Task A_box_purchase_and_opening_commit_atomically_across_storage_refusal_and_lost_acknowledgement(string mode)
+    {
+        string folder = Path.Combine(Path.GetTempPath(), $"mbox-atomic-{Guid.NewGuid():N}");
+        using var loginListener = new TcpListener(IPAddress.Loopback, 0);
+        loginListener.Start();
+        using var loginClient = new TcpClient();
+        await loginClient.ConnectAsync((IPEndPoint)loginListener.LocalEndpoint);
+        using var loginPeer = await loginListener.AcceptTcpClientAsync();
+        using var controlListener = new TcpListener(IPAddress.Loopback, 0);
+        controlListener.Start();
+        int controlPort = ((IPEndPoint)controlListener.LocalEndpoint).Port;
+        var db = new SaveDatabase(Path.Combine(folder, "saves.db"));
+        try
+        {
+            var store = new RefusingAccountStore(new SqliteAccountStore(db));
+            var accounts = new AccountService(store);
+            var account = accounts.Register("AtomicBoxAccount", "pw1234").Value!;
+            accounts.CreateCharacter(account.Id, "AtomicBoxProbe", CharacterClass.Witch);
+            Assert.True(accounts.SetShop("AtomicBoxProbe", 120, [], []).Ok);
+            var directory = new InstanceDirectory(new InstanceRegistry(), accounts);
+            _ = directory.ServeControlAsync(controlListener);
+            InstanceDirectory.LoginLink? link = null;
+            var login = new LoginServerSession(accounts) { Assign = s => directory.AssignStart(s, link!) };
+            link = new InstanceDirectory.LoginLink(loginPeer.GetStream(), login.Keyring.Ciphers(1), login, "test");
+            login.Handle(new AccountLogin(2, account.Name, new byte[32], AccountService.ClientPasswordDigest("pw1234"),
+                new byte[32], false, false, 0x40, 0));
+            uint ticket = Assert.IsType<InstanceInfoPoe2>(Assert.Single(login.Handle(new PlayPoe2(0, [new(0, 0)])))).U32_38;
+
+            async Task<ControlResponse> Resolve()
+            {
+                var r = await InstanceControl.CallAsync(new ControlRequest { Op = "resolve", Ticket = ticket }, controlPort);
+                Assert.True(r.Ok, r.Error);
+                return r;
+            }
+
+            async Task<(ControlRequest Sent, ControlResponse Reply)> RunTransition(ControlResponse loaded, Action<InstanceSessionPoe2> act)
+            {
+                var sent = new List<ControlRequest>();
+                var session = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 58), walkSpeed: 10)
+                {
+                    MysteryBoxRandom = new Random(1),
+                };
+                session.SetUpShop(loaded.ShopPoints, loaded.Microtransactions, Mtx, (points, owned) =>
+                    sent.Add(new ControlRequest
+                    {
+                        Op = "set_shop", Ticket = ticket, Session = loaded.Session, Order = (ulong)sent.Count + 1,
+                        ShopPoints = points, Microtransactions = [.. owned],
+                    }));
+                session.SetUpMysteryBoxes(loaded.MysteryBoxes, Boxes, (points, owned, boxes) =>
+                    sent.Add(new ControlRequest
+                    {
+                        Op = "set_shop", Ticket = ticket, Session = loaded.Session, Order = (ulong)sent.Count + 1,
+                        ShopPoints = points, Microtransactions = [.. owned], MysteryBoxes = [.. boxes],
+                    }));
+                session.Handle(AreaGenerated, 0);
+                act(session);
+
+                var request = Assert.Single(sent);
+                Assert.Equal("set_shop", request.Op);
+                Assert.NotNull(request.MysteryBoxes);
+
+                store.RefuseAccountUpdates = mode == "refused";
+                var actual = await InstanceControl.CallAsync(request, controlPort);
+                store.RefuseAccountUpdates = false;
+                var observed = mode == "lost reply"
+                    ? new ControlResponse { Ok = false, Error = "lost reply" }
+                    : actual;
+                return (request, observed);
+            }
+
+            // 1. Box purchase transition: either old record remains (refused) or full debit + grant persist together (lost reply).
+            var beforeBuy = await Resolve();
+            Assert.Equal((120u, 0, 0), (beforeBuy.ShopPoints, (beforeBuy.Microtransactions ?? []).Count, (beforeBuy.MysteryBoxes ?? []).Count));
+
+            var (buyReq, buyReply) = await RunTransition(beforeBuy, s => s.Handle(Purchase(Allflame.Id, 50), 1));
+            Assert.False(buyReply.Ok);
+            Assert.Equal(70u, buyReq.ShopPoints);
+            Assert.Equal([Allflame.Hash], buyReq.MysteryBoxes);
+
+            var afterBuy = await Resolve();
+            if (mode == "refused")
+            {
+                Assert.Equal(120u, afterBuy.ShopPoints);
+                Assert.Empty(afterBuy.Microtransactions ?? []);
+                Assert.Empty(afterBuy.MysteryBoxes ?? []);
+                // Commit the purchase normally so we can exercise the opening transition next.
+                var commit = await InstanceControl.CallAsync(buyReq with { Session = afterBuy.Session, Order = 1 }, controlPort);
+                Assert.True(commit.Ok, commit.Error);
+                afterBuy = await Resolve();
+            }
+            else
+            {
+                Assert.Equal(70u, afterBuy.ShopPoints);
+                Assert.Empty(afterBuy.Microtransactions ?? []);
+                Assert.Equal([Allflame.Hash], afterBuy.MysteryBoxes);
+                // Replaying or retrying from the superseded session after a lost reply cannot debit a second time.
+                var replay = await InstanceControl.CallAsync(buyReq with { ShopPoints = 20, Order = 2 }, controlPort);
+                Assert.False(replay.Ok);
+                var still = await Resolve();
+                Assert.Equal(70u, still.ShopPoints);
+                Assert.Equal([Allflame.Hash], still.MysteryBoxes);
+                afterBuy = still;
+            }
+
+            // 2. Box opening transition: cannot leave a claimed prize alongside its unopened box.
+            var (openReq, openReply) = await RunTransition(afterBuy, s => s.Handle(Open(InstanceMysteryBoxesPoe2.FirstBoxRecordId), 1));
+            Assert.False(openReply.Ok);
+            uint prize = Assert.Single(openReq.Microtransactions!);
+            Assert.Empty(openReq.MysteryBoxes!);
+
+            var afterOpen = await Resolve();
+            Assert.Equal(70u, afterOpen.ShopPoints);
+            if (mode == "refused")
+            {
+                Assert.Empty(afterOpen.Microtransactions ?? []);
+                Assert.Equal([Allflame.Hash], afterOpen.MysteryBoxes);
+            }
+            else
+            {
+                Assert.Equal([prize], afterOpen.Microtransactions);
+                Assert.Empty(afterOpen.MysteryBoxes ?? []);
+            }
+        }
+        finally
+        {
+            controlListener.Stop();
+            db.Dispose();
+            Directory.Delete(folder, recursive: true);
+        }
     }
 }

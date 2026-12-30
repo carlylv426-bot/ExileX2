@@ -230,6 +230,7 @@ sealed class InstanceDirectory(InstanceRegistry registry, AccountService? accoun
     {
         yield return req.Op;
         if (req.Op is "set_shop" or "set_character_slots" || req.Op == "set_stash_tabs" && req.StashTabPoints is not null) yield return "shop points";
+        if (req.Op == "set_shop" && req.MysteryBoxes is not null) yield return "set_mystery_boxes";
         if (req.Op is not ("set_items" or "set_trial")) yield break;
         if (req.Op == "set_trial" && req.Items is not null) yield return "set_items";
         if (req.Progress is not null) yield return "set_progress";
@@ -434,13 +435,16 @@ sealed class InstanceDirectory(InstanceRegistry registry, AccountService? accoun
             case "set_shop":
             {
                 if (accounts is null) return new ControlResponse { Ok = false, Error = "no account store" };
-                var r = accounts.SetShop(info.Character, req.ShopPoints, req.Microtransactions ?? []);
+                var r = accounts.SetShop(info.Character, req.ShopPoints, req.Microtransactions ?? [], req.MysteryBoxes);
                 if (!r.Ok) return new ControlResponse { Ok = false, Error = r.Error.ToString() };
-                Console.WriteLine($"[auth] {info.Character}: shop points {r.Value!.Poe2ShopPoints}, {(r.Value.Poe2Microtransactions ?? []).Count} microtransactions");
+                Console.WriteLine(req.MysteryBoxes is null
+                    ? $"[auth] {info.Character}: shop points {r.Value!.Poe2ShopPoints}, {(r.Value.Poe2Microtransactions ?? []).Count} microtransactions"
+                    : $"[auth] {info.Character}: shop points {r.Value!.Poe2ShopPoints}, {(r.Value.Poe2Microtransactions ?? []).Count} microtransactions, {(r.Value.Poe2MysteryBoxes ?? []).Count} unopened mystery boxes");
                 return new ControlResponse
                 {
                     Ok = true, Character = info.Character, ShopPoints = r.Value.Poe2ShopPoints,
                     Microtransactions = [.. r.Value.Poe2Microtransactions ?? []],
+                    MysteryBoxes = req.MysteryBoxes is null ? null : [.. r.Value.Poe2MysteryBoxes ?? []],
                 };
             }
             case "set_character_slots":

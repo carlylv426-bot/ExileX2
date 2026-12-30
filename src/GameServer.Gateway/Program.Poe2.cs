@@ -657,10 +657,10 @@ partial class Program
                 session.ShopLog = line => Console.WriteLine($"[gateway] {remote} shop: {line}");
                 // Bundles grant their parts (data/poe2/mtx-bundles.json, from the client's cached catalogue by mtx.py).
                 session.SetUpShopBundles(Poe2BundleTable.Value);
-                // Mystery boxes (wave 58): the unopened ones saved by Auth, the prizes from data/poe2/mystery-boxes.json
-                // (scripts/re/poe2/mystery_boxes.py).
+                // Mystery boxes (wave 58): the unopened ones saved by Auth with the shop points and owned microtransactions
+                // in one write, the prizes from data/poe2/mystery-boxes.json (scripts/re/poe2/mystery_boxes.py).
                 session.SetUpMysteryBoxes(ticket.MysteryBoxes, Poe2MysteryBoxTable.Value,
-                    boxes => SavePoe2MysteryBoxes(remote, inventorySaves, boxes));
+                    (points, owned, boxes) => SavePoe2Shop(remote, inventorySaves, points, owned, boxes));
                 SetUpPoe2ShopServices(session, remote, inventorySaves, ticket);
                 // Guilds (wave 60), off unless Game_POE2_GUILDS=1: the account's one guild and its guild stash, saved by
                 // Auth ("set_guild"; the guild stash with the inventory in "set_items").
@@ -1173,24 +1173,22 @@ partial class Program
     static readonly Lazy<Poe2ShopBundles> Poe2BundleTable = new(() => Poe2ShopBundles.Load());
     static readonly Lazy<Poe2MysteryBoxes> Poe2MysteryBoxTable = new(() => Poe2MysteryBoxes.Load());
 
-    // The account's unopened mystery boxes go to Auth ("set_mystery_boxes") after each purchase or opening (wave 58).
-    static void SavePoe2MysteryBoxes(string remote, Poe2InventorySaves saves, IReadOnlyList<uint> boxes)
-    {
-        saves.Report(new ControlRequest { Op = "set_mystery_boxes", MysteryBoxes = [.. boxes] }, saved =>
-        {
-            Console.WriteLine(saved.Ok ? $"[gateway] {remote} {boxes.Count} unopened mystery boxes saved"
-                : $"[gateway] {remote} mystery boxes not saved: {saved.Error ?? "no answer"}");
-        });
-    }
-
     // The account's shop points and owned microtransactions go to Auth ("set_shop") after each purchase or /points
-    // (wave 56).
-    static void SavePoe2Shop(string remote, Poe2InventorySaves saves, uint points, IReadOnlyList<uint> owned)
+    // (wave 56). Mystery box purchases and openings include the unopened boxes in the same write (wave 58).
+    static void SavePoe2Shop(string remote, Poe2InventorySaves saves, uint points, IReadOnlyList<uint> owned,
+        IReadOnlyList<uint>? boxes = null)
     {
-        saves.Report(new ControlRequest { Op = "set_shop", ShopPoints = points, Microtransactions = [.. owned] }, saved =>
+        saves.Report(new ControlRequest
         {
-            Console.WriteLine(saved.Ok ? $"[gateway] {remote} shop points {points} and {owned.Count} microtransactions saved"
-                : $"[gateway] {remote} shop points {points} not saved: {saved.Error ?? "no answer"}");
+            Op = "set_shop", ShopPoints = points, Microtransactions = [.. owned],
+            MysteryBoxes = boxes is null ? null : [.. boxes],
+        }, saved =>
+        {
+            string summary = boxes is null
+                ? $"shop points {points} and {owned.Count} microtransactions"
+                : $"shop points {points}, {owned.Count} microtransactions and {boxes.Count} unopened mystery boxes";
+            Console.WriteLine(saved.Ok ? $"[gateway] {remote} {summary} saved"
+                : $"[gateway] {remote} {summary} not saved: {saved.Error ?? "no answer"}");
         });
     }
 

@@ -10147,8 +10147,8 @@
     "test": "MysteryBoxesPoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "PoE2 1.0.1 · MysteryBoxesPoe2Tests.A_box_purchase_and_opening_commit_atomically_across_storage_refusal_and_lost_acknowledgement (refused and lost reply for both purchase and opening) passed in the offline Core suite: box purchases and openings now emit one combined set_shop update carrying ShopPoints, Microtransactions and MysteryBoxes, committed in one AccountService.SetShop account write."
   },
   {
     "id": "TRADE-59",

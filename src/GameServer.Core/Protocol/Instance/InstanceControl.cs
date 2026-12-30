@@ -71,7 +71,8 @@ public static class InstanceControl
 /// endgame Atlas (a waystone spent on a map) and with Merchant its account's Earnings and Sales History (a Merchant's tab's
 /// item sold, the currency taken out);
 /// "set_stash_settings" (Ticket, StashSettings) → its account's stash tab order, affinities and public flags;
-/// "set_shop" (Ticket, ShopPoints, Microtransactions) → its account's shop points and owned microtransactions (wave 56);
+/// "set_shop" (Ticket, ShopPoints, Microtransactions, optional MysteryBoxes) → its account's shop points, owned microtransactions
+/// and (when MysteryBoxes is set) unopened mystery boxes in one write (waves 56, 58);
 /// "set_cosmetics" (Ticket, Cosmetics) → its whole list of worn cosmetics (wave 56);
 /// "set_last_area" (Ticket, Area, Seed) → the area the character is in and its seed, where its next login goes;
 /// "set_hardcore_death" (Ticket) → it died in its Hardcore league and goes on in the parent league, for good;
@@ -138,7 +139,7 @@ public sealed record ControlRequest
     public List<uint>? Microtransactions { get; init; }
     /// <summary>"set_cosmetics": the character's whole list of worn cosmetics (wave 56).</summary>
     public List<SavedCosmeticPoe2>? Cosmetics { get; init; }
-    /// <summary>"set_mystery_boxes": the account's whole list of unopened mystery boxes (a MtxTypes HASH32 per box; wave 58).</summary>
+    /// <summary>"set_mystery_boxes" or "set_shop" (null: unchanged): the account's whole list of unopened mystery boxes (a MtxTypes HASH32 per box; wave 58).</summary>
     public List<uint>? MysteryBoxes { get; init; }
     /// <summary>"set_character_slots": the account's bought character slots, all of them (with <see cref="ShopPoints"/>).</summary>
     public int CharacterSlots { get; init; }

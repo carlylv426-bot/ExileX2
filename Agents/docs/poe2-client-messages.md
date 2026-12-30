@@ -689,7 +689,8 @@ start a count, 28 Dec), so a server that starts elsewhere deals damage where the
 `can_evade_spells`, which Character.ot gives every player; no area flag is asked. An evaded projectile is not told: it flies on without a `0x1cd` (28 Dec: 10 of
 43 attack projectiles and a skeleton's cold bolt went through her, none of 181 such hits names a miss; `Game_POE2_EVADED_UNTOLD`). Whether an evaded area is told is open. A minion's
 evasion is counted the same way, from its own object id. The client makes no roll of its own for block and critical hits: it takes both from the `0x1cd` (it only works out
-their chances, `0x1426508c7` and `0x142758170`), and a blocked blow pushes as any other. The trainer's `deathless on` lets every blow land here, of
+their chances, `0x1426508c7` and `0x142758170`), and a blocked blow pushes as any other. A hit she blocks is told with flag `0x40` and, when nothing passes, without a type (`0x4240` a blow, `0x40c0` a spell;
+54 recorded, 29 Dec, 1.0.1; `Game_POE2_BLOCKS_TOLD`). The trainer's `deathless on` lets every blow land here, of
 which the client knows nothing: such a blow deals its damage, but its swing takes her along only when the client's count lets it land
 (`Game_POE2_SURE_HITS_PUSH_AS_CLIENT`; three sweeps in our own game, 29 Dec, had put her up to 9 cells off). The player's attacks on monsters still start at random here.
 

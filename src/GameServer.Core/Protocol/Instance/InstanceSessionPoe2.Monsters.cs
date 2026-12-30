@@ -980,22 +980,22 @@ public sealed partial class InstanceSessionPoe2
     /// it off). Without it only the life update (0x1cf) told the client.</summary>
     public static bool MonsterHitEvent { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_MONSTER_HIT_EVENT") != "0";
 
-    // The action hit before the damage, when the hit landed (not evaded or blocked: DamagePlayer then sends nothing).
+    // The action hit before the damage, when the hit landed or was blocked (evaded: DamagePlayer then sends nothing).
     // Queued (MonsterHitSync), the client holds it for the swing's own contact frame, and the damage's messages wait for
     // the server's strike (`strikeAt`, DeferredDamage).
     internal IEnumerable<byte[]> MeleeHitOnPlayer(int i, (int X, int Y) from, (int X, int Y) player, IEnumerable<byte[]> damage,
         bool queued = false, double? strikeAt = null)
     {
         var sent = DamageCarryingStun(damage);
-        if (MonsterHitEvent && (sent.Count > 0 || _playerHitStun != StunPoe2.Outcome.None))   // a blocked hit deals nothing but its stun
+        if (MonsterHitEvent && (sent.Count > 0 || _playerHitStun != StunPoe2.Outcome.None || BlocksTold && _playerBlock.Blocked))   // a blocked hit deals nothing but its stun
         {
             // The hit carries the stun the damage put on the player (InstanceSessionPoe2.Stun.cs) and the swing's own
             // action sequence (real monster sequences, Game_POE2_ACTION_SEQUENCES).
             var sequence = MeleeHitSequence(i);
             bool held = queued && sequence is not null;
-            var hit = CarryPlayerStun(InstanceSkillsPoe2.ActionHit(MonsterId(i), PlayerId, InstanceSkillsPoe2.MeleeHitFlags,
+            var hit = CarryPlayerStun(ToldAsBlocked(InstanceSkillsPoe2.ActionHit(MonsterId(i), PlayerId, InstanceSkillsPoe2.MeleeHitFlags,
                 InstanceSkillsPoe2.HitAngle(player.X - from.X, player.Y - from.Y), sequence: sequence,
-                applyNow: !held)).ToList();
+                applyNow: !held))).ToList();
             if (held && DeferredDamage && strikeAt is double strike)
             {
                 var later = sent;
@@ -1373,6 +1373,7 @@ public sealed partial class InstanceSessionPoe2
         // KeywordPopups row 72: "You will still take any Stun from the Blocked hit": the one it had put on the player
         // unblocked.
         int stopped = LastDefence == DefenceOutcome.Blocked ? PlayerHitTaken(monster, attack, rolled, now) : 0;
+        _playerBlock = (LastDefence == DefenceOutcome.Blocked, blockedTaken > 0);
         if (LastDefence == DefenceOutcome.Blocked) foreach (var m in Blocked(monster, stopped, now)) yield return m;
         if (active) foreach (var m in AfterActiveBlock(now)) yield return m;
         _lastHitBy = monster;

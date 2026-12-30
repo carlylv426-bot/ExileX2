@@ -136,6 +136,30 @@ public class BlockingNodesPoe2Tests : SpiritKitPoe2
         Assert.Equal([false], Blinded(3, false));
     }
 
+    // Official server, 29 Dec 2026, 1.0.1: 0x4240 for a blocked blow, 0x40c0 for a spell, though no life goes.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_hit_she_blocks_is_told_as_blocked(bool on)
+    {
+        if (!Ready) return;
+        InstanceSessionPoe2.BlocksTold = on;
+        try
+        {
+            var s = Raised(RaisesShield, [], Still(206, Many));
+            IEnumerable<byte[]> Damage() => (IEnumerable<byte[]>)typeof(InstanceSessionPoe2).GetMethod("DamagePlayer", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+                .Invoke(s, [new Poe2Monsters.Attack(5, 5, 2000, 7, 21391, 26777), 2.5, 0, true, null])!;
+            static int Flags(byte[] m) => m[StunPoe2.ActionHitFlagsAt] << 8 | m[StunPoe2.ActionHitFlagsAt + 1];
+            var blow = s.MeleeHitOnPlayer(0, (206, 200), (200, 200), Damage()).Where(m => m is [0x01, 0xcd, ..]).Select(Flags).ToList();
+            Assert.Equal(InstanceSessionPoe2.DefenceOutcome.Blocked, s.LastDefence);
+            Assert.Equal(on ? [0x4240] : [], blow);
+            var spell = InstanceSkillsPoe2.ActionHit(s.MonsterId(0), s.PlayerId, InstanceSkillsPoe2.SpellChaosHitFlags, 0, sequence: null);
+            var told = (IEnumerable<byte[]>)WornStats.Call(s, "HitOnPlayer", spell, Damage())!;
+            Assert.Equal(on ? 0x40c0 : 0x4090, Flags(Assert.Single(told, m => m is [0x01, 0xcd, ..])));
+        }
+        finally { InstanceSessionPoe2.BlocksTold = true; }
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(-80)]

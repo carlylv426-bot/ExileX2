@@ -15,6 +15,22 @@ public sealed partial class InstanceSessionPoe2
 
     private const byte BlockedHitFlag = 0x40, HitTypeFlags = 0x1f;
 
+    /// <summary>Env <c>Game_POE2_BLOCKS_TOLD</c>, on unless "0": a hit she blocks is told with <see cref="BlockedHitFlag"/>, and without a type of damage when
+    /// nothing passes, also when it does nothing to her; the client plays the block and its sound by it. Recorded on the official server, 29 Dec, 1.0.1: 54 blocked
+    /// hits, 0x4240 for blows, 0x40c0 for spells, all but five without a life update.</summary>
+    public static bool BlocksTold { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_BLOCKS_TOLD") != "0";
+
+    // Whether she blocked the hit whose damage was dealt last, and whether anything of it passed.
+    private (bool Blocked, bool Passes) _playerBlock;
+
+    private byte[] ToldAsBlocked(byte[] hit)
+    {
+        if (!BlocksTold || !_playerBlock.Blocked) return hit;
+        hit[StunPoe2.ActionHitFlagsAt + 1] |= BlockedHitFlag;
+        if (!_playerBlock.Passes) hit[StunPoe2.ActionHitFlagsAt + 1] &= unchecked((byte)~HitTypeFlags);
+        return hit;
+    }
+
     /// <summary>The i-th monster's chance to block a hit, in percent.</summary>
     public int MonsterBlockChance(int i) => !MonstersBlock ? 0
         : Math.Clamp(OwnBlockStat(i, "monster_base_block_%"), 0,

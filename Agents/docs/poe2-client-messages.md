@@ -645,7 +645,7 @@ its part of a point (the float at `+0x30`) at every world beat and does not ease
 | --- | --- | --- |
 | 1402, 1403 | `life_` / `mana_recovery_per_minute` | regeneration |
 | 12274, 26343 | `total_life_recovery_per_minute_from_flasks`, `virtual_mana_recovery_per_minute_from_flasks` | a flask (reason 10) |
-| 13689 | `mana_spent_per_minute` | a use's cost, until its release |
+| 13689 | `mana_spent_per_minute` | a use's cost, until its release; its buff `skill_cost_over_time` (row 1809) carries the number of the action's `0x1c8` as the source's skill and the time to the contact, 1,808 of 1,808 (29 Dec 2026) |
 
 So the official server sends no `0x1cf` for regeneration, for a use's cost or for what a flask gives over time. A life flask's start is
 the buff `flask_effect_life` with the rate in its value and one `0x1d3`: 3666 `using_flask` (how many run), 7135, 10109 `using_life_flask`,

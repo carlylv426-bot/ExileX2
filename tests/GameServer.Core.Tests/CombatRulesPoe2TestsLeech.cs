@@ -171,7 +171,7 @@ public class CombatRulesPoe2TestsLeech
         {
             var sent = session.Tick(now + later);
             Assert.Equal((0, (0d, 0d)), (session.PlayerLife, session.LeechLeft));
-            Assert.DoesNotContain(sent, m => m.SequenceEqual(InstanceCombatPoe2.LifeUpdate(session.PlayerId, 1)));
+            Assert.DoesNotContain(sent, m => InstanceCombatPoe2.ReadLifeUpdate(m) is { Pool: InstanceCombatPoe2.LifePool } life && life.ObjectId == session.PlayerId);
         }
     }
 

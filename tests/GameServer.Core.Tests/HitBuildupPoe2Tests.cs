@@ -256,7 +256,7 @@ public class HitBuildupPoe2Tests
         var hit = Assert.Single(sent, m => Is(m, InstanceSkillsPoe2.ActionHitId));
         Assert.True(HitBuildupPoe2.Decode(HitBuildupPoe2.Of(hit)[HitBuildupPoe2.Electrocute]) >= 1.9);    // 30 of 13 at least: the byte's largest
         Assert.True(s.MonsterElectrocuted(0, 0.6));
-        Assert.Contains(InstanceCombatPoe2.StatsUpdate(s.MonsterId(0), [(InstanceSessionPoe2.IsElectrocutedKey, 1)]), sent);
+        Assert.Contains(HitBytes.Behind(hit, InstanceCombatPoe2.StatsUpdate(s.MonsterId(0), [(InstanceSessionPoe2.IsElectrocutedKey, 1)])), sent);
         var after = new List<byte[]>();
         for (double t = 5.0; t <= 6.0; t += 0.1) after.AddRange(s.Tick(t));
         Assert.Contains(InstanceCombatPoe2.StatsUpdate(s.MonsterId(0), [(InstanceSessionPoe2.IsElectrocutedKey, 0)]), after);

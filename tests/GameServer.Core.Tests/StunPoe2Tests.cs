@@ -435,7 +435,7 @@ public class StunPoe2Tests
         // The player's base_heavy_stun_duration_ms (Character.ot 3000) goes first: the client reads it when the hit lands.
         var duration = InstanceCombatPoe2.StatsUpdate(Player, [(StunPoe2.BaseHeavyStunDurationKey, 3000)]);
         Assert.True(hit.FindIndex(m => m.AsSpan().SequenceEqual(duration)) < hit.IndexOf(action));
-        Assert.Contains(InstanceCombatPoe2.StatsUpdate(Player, [(StunPoe2.IsHeavyStunnedKey, 1)]), hit);
+        Assert.Contains(HitBytes.Behind(action, InstanceCombatPoe2.StatsUpdate(Player, [(StunPoe2.IsHeavyStunnedKey, 1)])), hit);
         Assert.DoesNotContain(hit, m => m[0] == 0x01 && m[1] == 0xfc);
         Assert.True(session.PlayerHeavyStunned(3.9));
         Assert.Empty(session.Handle(UseSkill, 1.5));

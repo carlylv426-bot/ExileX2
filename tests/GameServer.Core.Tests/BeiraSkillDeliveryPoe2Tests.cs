@@ -164,8 +164,9 @@ public class BeiraSkillDeliveryPoe2Tests
         var hit = sent.First(x => Is(x.M, InstanceSkillsPoe2.ActionHitId) && ObjectOf(x.M) == BossId && x.T > action.T);
         // charged_cleave_01's first contact (1210 ms) releases the volley.
         Assert.Equal(1.21, Math.Round(hit.T - action.T, 2), 1);
-        // Kind 0x31: applied now, with the action's sequence and the first detached clone (index 2).
-        Assert.Equal(0x31, hit.M[15]);
+        // Kind 0xb1: applied now, with the action's sequence, the first detached clone (index 2) and the skill (0x80, recorded with every hit of an action).
+        Assert.Equal(0xb1, hit.M[15]);
+        Assert.Equal(shards, BinaryPrimitives.ReadUInt32BigEndian(hit.M.AsSpan(19)));
         Assert.Equal(SequenceOf(action.M), BinaryPrimitives.ReadUInt16BigEndian(hit.M.AsSpan(16)));
         Assert.Equal(InstanceSkillsPoe2.FirstDetachedClone, hit.M[18]);
     }

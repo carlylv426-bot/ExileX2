@@ -66,6 +66,11 @@ public sealed class HitPlacesPoe2Tests : IDisposable
         Assert.Equal((0x90, 0x40000007u, 0x90, 0x40000101u), (sent[1][15], Skill(sent[1]), sent[4][15], Skill(sent[4])));
         Assert.Equal((0x01, 0xb1, 0x40000101u), (sent[3][15], sent[6][15], Skill(sent[6])));
 
+        // A triggered action (0x1f9) tells its skill as well.
+        Sent(InstanceSkillsPoe2.TriggeredAction(50, 0x40000009, 33002, 1, 1));
+        byte[] shard = Sent(InstanceSkillsPoe2.ActionHit(50, player, 0x4088, 7, 33002, 2))[0];
+        Assert.Equal((0xb1, 0x40000009u), (shard[15], Skill(shard)));
+
         // Two attackers on one target: its life goes down in the order it was hit, whatever the numbers.
         var both = Sent(InstanceSkillsPoe2.ActionHit(80, player, 0x4201, 7, 1, applyNow: false), InstanceCombatPoe2.LifeUpdate(player, 30),
             InstanceSkillsPoe2.ActionHit(50, player, 0x4201, 7, 2, applyNow: false), InstanceCombatPoe2.LifeUpdate(player, 20));

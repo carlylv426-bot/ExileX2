@@ -62,7 +62,8 @@ public static class HitPlacesPoe2
 
     private const byte PlayerActionPhase = 5, ActionPhase = 7, DetachedPhase = 9;
 
-    /// <summary>The skill of each action begun lately, as the client was told (0x1c8): what a hit of that action names.</summary>
+    /// <summary>The skill of each action begun lately, as the client was told (0x1c8, a triggered one's 0x1f9): what a hit of that action names (recorded: 404 of
+    /// 405 hits of triggered actions).</summary>
     internal sealed class ActionSkills
     {
         private readonly Dictionary<(uint Actor, ushort Sequence), uint> _skills = [];
@@ -70,10 +71,12 @@ public static class HitPlacesPoe2
 
         public void Note(byte[] started)
         {
-            var key = (U32(started, ObjectAt), (ushort)(started[^3] << 8 | started[^2]));
+            // A triggered action has its skill and its number behind the header, the others at the end.
+            int skill = (started[0] << 8 | started[1]) == InstanceSkillsPoe2.TriggeredActionId ? HeaderLength : started.Length - 7;
+            var key = (U32(started, ObjectAt), (ushort)(started[skill + 4] << 8 | started[skill + 5]));
             if (key.Item2 == 0xffff) return;
             if (!_skills.ContainsKey(key)) _order.Enqueue(key);
-            _skills[key] = U32(started, started.Length - 7);
+            _skills[key] = U32(started, skill);
             while (_order.Count > 512) _skills.Remove(_order.Dequeue());
         }
 
@@ -90,7 +93,7 @@ public static class HitPlacesPoe2
             var m = batch[n];
             if (m.Length < HeaderLength) continue;
             int id = m[0] << 8 | m[1];
-            if (id == InstanceSkillsPoe2.ActionStartedId) { skills.Note(m); continue; }
+            if (id is InstanceSkillsPoe2.ActionStartedId or InstanceSkillsPoe2.TriggeredActionId) { skills.Note(m); continue; }
             if (id != InstanceSkillsPoe2.ActionHitId || m.Length <= HitBuildupPoe2.KindAt + 1) continue;
             byte kind = m[HitBuildupPoe2.KindAt];
             uint attacker = U32(m, ObjectAt);

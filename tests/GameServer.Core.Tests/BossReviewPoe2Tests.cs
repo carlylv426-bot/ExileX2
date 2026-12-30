@@ -146,7 +146,7 @@ public sealed class BossReviewPoe2Tests : SharedState
         var thrown = sent.Where(x => Is(x.M, InstanceSkillsPoe2.TriggeredActionId)).Select(x => BinaryPrimitives.ReadUInt16BigEndian(x.M.AsSpan(17))).ToList();
         Assert.Equal(5, thrown.Count);
         Assert.Equal(thrown, flown);
-        var hits = sent.Where(x => Is(x.M, InstanceSkillsPoe2.ActionHitId) && x.M[15] == 0x31).ToList();
+        var hits = sent.Where(x => Is(x.M, InstanceSkillsPoe2.ActionHitId) && x.M[15] == 0xb1).ToList();
         Assert.NotEmpty(hits);
         Assert.All(hits, x => Assert.Contains(BinaryPrimitives.ReadUInt16BigEndian(x.M.AsSpan(16)), thrown));
         Assert.All(hits, x => Assert.Equal(InstanceSkillsPoe2.FirstDetachedClone, x.M[18]));

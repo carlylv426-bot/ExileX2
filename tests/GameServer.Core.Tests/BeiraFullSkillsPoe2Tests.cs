@@ -174,13 +174,14 @@ public class BeiraFullSkillsPoe2Tests : SharedState
         }
         Assert.Equal(5, spears.Select(x => TriggeredSequence(x.M)).Distinct().Count());
 
-        // Each spear's hit names its own action's first detached clone (kind 0x31, its sequence, index 2).
+        // Each spear's hit names its own action's first detached clone (kind 0xb1, its sequence, index 2) and its skill.
         var hits = sent.Where(x => Is(x.M, InstanceSkillsPoe2.ActionHitId) && ObjectOf(x.M) == BossId && x.T < start + 3.333).ToList();
         Assert.Equal(5, hits.Count);
         foreach (var (t, m) in hits)
         {
-            Assert.Equal(0x31, m[15]);
-            Assert.Contains(spears, s => TriggeredSequence(s.M) == BinaryPrimitives.ReadUInt16BigEndian(m.AsSpan(16)) && s.T <= t);
+            Assert.Equal(0xb1, m[15]);
+            Assert.Contains(spears, s => TriggeredSequence(s.M) == BinaryPrimitives.ReadUInt16BigEndian(m.AsSpan(16)) && s.T <= t
+                && s.M.AsSpan(13, 4).SequenceEqual(m.AsSpan(19, 4)));
             Assert.Equal(InstanceSkillsPoe2.FirstDetachedClone, m[18]);
         }
     }

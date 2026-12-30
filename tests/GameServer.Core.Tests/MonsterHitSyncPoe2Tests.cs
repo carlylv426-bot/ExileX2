@@ -109,11 +109,12 @@ public class MonsterHitSyncPoe2Tests : SharedState
         Assert.Empty(session.Tick(contact - lead - 0.001));
         var sent = session.Tick(contact - lead);
 
-        // The action hit names the swing's own sequence with bit 0 clear (kind 0x10): the client holds it for its contact.
+        // The action hit names the swing's own sequence with bit 0 clear, and its skill (kind 0x90): the client holds it for its contact. It is played with
+        // the attacker's action (component 7, step 2): the commonest melee hit of a monster on the official server, 28 and 29 Dec, 1.0.1.
         var hit = sent.Single(IsHit);
-        Assert.Equal(InstanceSkillsPoe2.ActionHit(Prowler, InstanceSessionPoe2.DefaultPlayerId, InstanceSkillsPoe2.MeleeHitFlags,
-            InstanceSkillsPoe2.HitAngle(-4, 0), InstanceSessionPoe2.ActionSequence(1), applyNow: false), hit);
-        Assert.Equal(0x10, hit[15]);
+        Assert.Equal(HitBytes.At(HitPicturePoe2.WithSkill(InstanceSkillsPoe2.ActionHit(Prowler, InstanceSessionPoe2.DefaultPlayerId, InstanceSkillsPoe2.MeleeHitFlags,
+            InstanceSkillsPoe2.HitAngle(-4, 0), InstanceSessionPoe2.ActionSequence(1), applyNow: false), ActorSkillsPoe2.FirstSkillId), Prowler, 7, 2), hit);
+        Assert.Equal(0x90, hit[15]);
         // The damage is decided with the hit, but its life update waits for the strike (DeferredDamage): the 0x1cd
         // carries no amount and the client sets the pool when it reads the 0x1cf.
         Assert.Equal(48, session.PlayerLife);
@@ -207,7 +208,7 @@ public class MonsterHitSyncPoe2Tests : SharedState
         // Queued with the swing's sequence: the client plays it when its own sweep takes the player (0x141a16550 →
         // 0x14197d6b0), however late it started the swing.
         var hit = sent.Single(IsHit);
-        Assert.Equal(0x10, hit[15]);
+        Assert.Equal(0x90, hit[15]);      // with its skill (0x80)
         Assert.Equal(InstanceSessionPoe2.ActionSequence(1), (ushort)(hit[16] << 8 | hit[17]));
         if (!InstanceSessionPoe2.DeferredDamage) return;
         double damageAt = strike - InstanceSessionPoe2.DeferredDamageLeadSeconds;

@@ -107,7 +107,7 @@ public class PuppetsAndSpikesPoe2Tests
         uint skeleton = before.Except(Minions(s).Cast<object>().Select(Id)).Single();
         var shown = Assert.Single(sent, Is(InstanceSkillsPoe2.DetachedActionId));
         Assert.Equal(InstanceSkillsPoe2.OfferingData(skeleton, Id(spike)), shown[^9..]);
-        Assert.DoesNotContain(sent, m => m.AsSpan().SequenceEqual(InstanceCombatPoe2.LifeUpdate(skeleton, 0)));
+        Assert.DoesNotContain(sent, m => InstanceCombatPoe2.IsDeath(m, out uint dead) && dead == skeleton);
         Assert.Empty((IList)SkillsEastWorldPoe2.Field(s, "_minionCorpses")!);
 
         if (killed) sent = ((IEnumerable<byte[]>)SkillsEastWorldPoe2.Call(s, "HurtMinion", spike, 1_000_000, 3.0)!).ToList();

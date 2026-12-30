@@ -98,6 +98,18 @@ public sealed class HitPicturePoe2Tests : IDisposable
 /// <summary>For the tests that look at a hit's other fields.</summary>
 static class HitBytes
 {
+    /// <summary>The message with its place in the client's frame: the object, its component and the step.</summary>
+    public static byte[] At(byte[] message, uint updating, byte component, ushort step) => InstanceSessionPoe2.InFrame(message, updating, component, step);
+
+    /// <summary>What a hit brings its target: the hit's object and component, 4 steps on, behind one that waits for its contact 5 (official server, 28 and
+    /// 29 Dec, 1.0.1).</summary>
+    public static byte[] Behind(byte[] hit, byte[] message)
+    {
+        uint place = System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(hit.AsSpan(6));
+        Assert.NotEqual(0u, place);
+        return At(message, place, hit[10], (ushort)((hit[11] << 8 | hit[12]) + ((hit[HitBuildupPoe2.KindAt] & 1) != 0 ? 4 : 5)));
+    }
+
     /// <summary>The hit without its skill and its picture, with the types a plain swing or spell of the server names.</summary>
     public static byte[] Plain(byte[] hit, ushort? flags = null)
     {

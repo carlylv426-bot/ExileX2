@@ -8407,9 +8407,26 @@ Ours, not recorded: one that finds no way through walls for 0.5 s is led round t
 
 A kit measures a monster in order mode by whole cells too, as the range test does; else a move that starts at the ring where its bodies touch never came.
 
-**Open.** (1) In packs ours are blocked more often: 8.6 to 11 orders a second and monster against 5 to 7 (`MonsterBodiesPoe2Tests`, the pack of thirty, is red for that).
-(2) With the recorded cell a monster one and a half times as fast as a player who runs straight away never comes into range, here and in the tests' client alike; the recording has 1.6 s of
-such a chase, so whether the official ones do is not known. (3) After a blow has begun 66 % of 891 official monsters stand on their cell's middle, as ours do; the rest is not explained.
+**How many orders in a pack** (2026-12-29). *Recorded* in three official sessions (28 and 29 Dec 2026, 1.0.1): a blocked monster keeps its cell and is told in every frame, at any distance from
+her (most at 10 to 60 cells, some at over 100), for as long as it has no way: up to 207 times in a row. Nothing slows that down. So the number of orders depends on whether she walks (told
+cell moved 20 cells a second or more) or stands (under 3). Orders a second and monster over gaps up to 1 s, in brackets the share repeated on the cell in the next frame; "together" are
+those ordered in the same second within 40 cells; ours is the pack of thirty of `MonsterBodiesPoe2Tests` (standing, 9 to 15: the packs of twelve and twenty):
+
+| together | official, she walks | ours | official, she stands | ours |
+| --- | --- | --- | --- | --- |
+| 9 to 15 | 7.3 (29 %) | 5.3 (0 %) | 21.5 (91 %) | 16.9 and 14.7 (83 and 74 %) |
+| 16 or more | 10.3 (41 %) | 7.2 (14 %) | 27.4 (97 %) | 23.8 (91 %) |
+
+Ours are not blocked more often than the official ones. The 5 to 7 that stood here before came from 28 Dec alone, whose packs were small: 7 monsters and 2 s with more than 15 together. The kinds,
+their sizes and the ground differ between the recordings and the test. The measure is weak: it hangs on how many are blocked, and 16 or more together are 52 monsters and 82 s, only 10 s of it
+walking. Another count (per second in which a monster got any order) gives 13.0 walking and 13.5 standing in 20261229-181535, but 3.9 and 4.1 in a fourth session, 20261229-201458. Certain is only
+that 7 is no official maximum and that a blocked monster is told in nearly every frame.
+One that is not blocked keeps to the low rate: orders between which its cell changed came 4.8 times a second with up to 3 together, 5.1 up to 8, 5.6 up to 15 and 6.8 with 16 or more (all four
+sessions; the last 188 orders in 28 s). Ours: 6.5. `A_pack_of_thirty_gets_no_more_orders_than_recorded` holds the pack to 10.3 walking, 27.4 standing and 6.8 unblocked (expectation changed: it
+was 7 for all). Told again every 4 frames instead of 6, ours would break only the last of the three.
+
+**Open.** (1) With the recorded cell a monster one and a half times as fast as a player who runs straight away never comes into range, here and in the tests' client alike; the recording has 1.6 s of
+such a chase, so whether the official ones do is not known. (2) After a blow has begun 66 % of 891 official monsters stand on their cell's middle, as ours do; the rest is not explained.
 
 **Beside the recording.** 112 approaches of 28 Dec played through the server (each alone, without the others round it, its stance chosen by its recorded
 speed): one never strikes; the blow begins 1 frame early in the middle, within 3 frames for 55, and 10 % each are over 13 early or 17 late; 836 of 1142

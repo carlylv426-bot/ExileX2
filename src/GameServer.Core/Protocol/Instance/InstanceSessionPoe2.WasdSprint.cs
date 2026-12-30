@@ -36,13 +36,14 @@ public sealed partial class InstanceSessionPoe2
     public const int WasdSprintTurnRateSent = 2 * SprintTurnRate;
 
     /// <summary>
-    /// The sprint's orders as the official server sends them (env <c>Game_POE2_SPRINT_ORDERS</c>; off unless "1": not seen in the game yet).
+    /// The sprint's orders as the official server sends them (env <c>Game_POE2_SPRINT_ORDERS</c>, on unless "0").
     /// From the first new direction in a sprint on, she gets an order (0x64) in every frame until the sprint's stats go: the held direction at
     /// a length of <see cref="SprintOrderLength"/> instead of the client's 180, and the server's cell. A sprint straight on gets none. Recorded
     /// on 28 and 29 December 2026, 1.0.1: 4,374 orders, one in each of 4,304 frames without a gap; the cells turn 150 degrees a second. With it
-    /// the client is sent that rate and not twice it: that the missing orders were the reason for the half is a guess.
+    /// the client is sent that rate and not twice it. In the lab (30 Dec 2026, 72 sprints each) the client then turned at 150.6 degrees a second,
+    /// and in 19 of 20 of the pictures its cell and the server's were at most 41 cells apart in a turn (65 without) and 47 going straight back (75).
     /// </summary>
-    public bool SprintOrders { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_SPRINT_ORDERS") == "1";
+    public bool SprintOrders { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_SPRINT_ORDERS") != "0";
 
     /// <summary>The length of a sprint's order: (550, 0), (388, -388).</summary>
     public const double SprintOrderLength = 550;

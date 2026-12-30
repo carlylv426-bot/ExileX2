@@ -4806,8 +4806,9 @@ Not done: the buff itself (S→C `0x1eb` with row 2737; the format is not decode
   the sprint's stats go: the held direction at a length of 550 instead of 180, e.g. (388, -388), and her cell, which turns 150 degrees a second. A
   sprint straight on has none.
 
-Built: `Game_POE2_SPRINT_ORDERS=1`, off until seen in the game: these orders, and 150 as the rate the client is sent. Without them our client turned at
-half the rate it was sent, so it is sent 300; that the missing orders are the reason is a guess.
+Built: `Game_POE2_SPRINT_ORDERS`, on: these orders, and 150 as the rate the client is sent. With them the client turned at 150.6 degrees a second in the lab (30 Dec, 72
+sprints with and 72 without); without them it turned at half the rate it was sent, so it was sent 300. The client's cell and the server's, 95 of 100 pictures:
+a turn 41 cells apart (65 without), straight back 47 (75); the largest 53 (90). What is left is the side it goes round and the run-out's way, both above.
 Built: `Game_POE2_SPRINT_TOLD_WHOLE`, on, acts at once. Off, the flag comes late, stays 0.2 s after every sprint, and `must_sprint` is not sent.
 Not built: the bump. What makes a touch a bump is not known (the clip is not named in the client's code, so it is chosen by data); this
 server lets her glide along the wall, which left the two 18.7 cells apart once in the lab.

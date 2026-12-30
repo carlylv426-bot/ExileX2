@@ -81,13 +81,15 @@ public class WasdSprintPoe2Tests
         Assert.InRange(speed!.Value, 1.0, 1.02);
     }
 
-    // On recordings the client turned a WASD sprint at half the rate it was sent; the real game's turns at 150 degrees a second.
+    // The real game's turns at 150 degrees a second. Without an order in every frame the client turned a WASD sprint at half the rate it was sent.
     [Theory]
-    [InlineData(true, 300)]
-    [InlineData(false, 150)]
-    public void The_client_is_sent_twice_the_turn_rate_with_wasd_and_the_server_turns_by_the_games(bool wasd, int sent)
+    [InlineData(true, true, 150)]
+    [InlineData(true, false, 300)]
+    [InlineData(false, true, 150)]
+    public void The_client_is_sent_the_games_turn_rate_and_twice_it_with_wasd_without_the_orders(bool wasd, bool orders, int sent)
     {
         var session = InWorld(wasd);
+        session.SprintOrders = orders;
         session.Handle(Move(180, 0), 0);
         session.Handle(KeyDown, 0);
         session.Handle(Roll, 0);
@@ -185,7 +187,7 @@ public class WasdSprintPoe2Tests
         var stats = Run(session, 0, 1.3).Where(m => Is(m.Message, 0x1d3)).ToList();
         Assert.InRange(stats.First(m => Has(m.Message, InstanceSessionPoe2.IsSprintingStat, 1)).At, 0.42, 0.44);
         Assert.InRange(stats.First(m => Has(m.Message, InstanceSessionPoe2.MoveSpeedFromSprintStat, 50)).At, 1.0, 1.02);
-        Assert.Contains(stats, m => Has(m.Message, InstanceSessionPoe2.SprintTurnRateStat, 300));
+        Assert.Contains(stats, m => Has(m.Message, InstanceSessionPoe2.SprintTurnRateStat, 150));
 
         var from = session.Walk.Cell(1.3);
         var ended = session.Handle(keyTold ? KeyUp : RollReleased, 1.3);

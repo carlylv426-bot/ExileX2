@@ -155,6 +155,26 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [ITEM-61](https://ehco.github.io/ExileX2/#ITEM-61) | P1 | Regression | Advance two worn siphoners on the same qualifying kill | — |
 | [ITEM-62](https://ehco.github.io/ExileX2/#ITEM-62) | P1 | Regression | Restart an in-progress siphon on a replacement application | — |
 | [ITEM-63](https://ehco.github.io/ExileX2/#ITEM-63) | P1 | Regression | Upgrade only eligible skills on a mixed Perfect Flux target | — |
+| [ITEM-64](https://ehco.github.io/ExileX2/#ITEM-64) | P1 | Regression | Resume a partially defeated pack without respawning individual guards | — |
+| [ITEM-65](https://ehco.github.io/ExileX2/#ITEM-65) | P1 | Regression | Keep two active strongbox encounters independent | — |
+| [ITEM-66](https://ehco.github.io/ExileX2/#ITEM-66) | P1 | Regression | Preserve an active Secret Compartments omen when using a key | — |
+| [ITEM-67](https://ehco.github.io/ExileX2/#ITEM-67) | P1 | Investigation | Trace an interrupted save between a strongbox payment and its state | — |
+| [ITEM-68](https://ehco.github.io/ExileX2/#ITEM-68) | P1 | Regression | Pause a timed strongbox while the player is beyond its reach | — |
+| [ITEM-69](https://ehco.github.io/ExileX2/#ITEM-69) | P1 | Regression | Filter incomplete guard packs without losing valid additional groups | — |
+| [ITEM-70](https://ehco.github.io/ExileX2/#ITEM-70) | P1 | Investigation | Check guard placement when the preferred strongbox ring is occluded | — |
+| [ITEM-71](https://ehco.github.io/ExileX2/#ITEM-71) | P1 | Regression | Remove a strongbox pack modifier before the first wave | — |
+| [ITEM-72](https://ehco.github.io/ExileX2/#ITEM-72) | P1 | Regression | Combine a restricted strongbox drop with its extra runes | — |
+| [ITEM-73](https://ehco.github.io/ExileX2/#ITEM-73) | P0 | Implementation | Retain uncredited gold when a pickup reaches the wallet ceiling | — |
+| [ITEM-74](https://ehco.github.io/ExileX2/#ITEM-74) | P1 | Investigation | Check pickup eligibility before a staggered drop is announced | — |
+| [ITEM-75](https://ehco.github.io/ExileX2/#ITEM-75) | P1 | Regression | Restart item visibility dwell time after a brief approach | — |
+| [ITEM-76](https://ehco.github.io/ExileX2/#ITEM-76) | P1 | Regression | Release a distant item's visibility pin when the walk is cancelled | — |
+| [ITEM-77](https://ehco.github.io/ExileX2/#ITEM-77) | P1 | Regression | Use the kill-time loot modifiers for a delayed boss payout | — |
+| [ITEM-78](https://ehco.github.io/ExileX2/#ITEM-78) | P1 | Regression | Carry reward ownership through a full-bag redrop and return | — |
+| [ITEM-79](https://ehco.github.io/ExileX2/#ITEM-79) | P1 | Investigation | Reconcile a stored one-time reward with a flag earned elsewhere | — |
+| [ITEM-80](https://ehco.github.io/ExileX2/#ITEM-80) | P1 | Regression | Keep the secondary offering drop independent of primary pickup credit | — |
+| [ITEM-81](https://ehco.github.io/ExileX2/#ITEM-81) | P1 | Investigation | Compare direct re-entry with pruning at the ground-item lifetime | — |
+| [ITEM-82](https://ehco.github.io/ExileX2/#ITEM-82) | P0 | Investigation | Resolve a third area entry during a pending ground-item handoff | — |
+| [ITEM-83](https://ehco.github.io/ExileX2/#ITEM-83) | P0 | Implementation | Keep acknowledged ground items when another visit's save task faults | — |
 
 ### [World & travel](https://ehco.github.io/ExileX2/#WORLD)
 

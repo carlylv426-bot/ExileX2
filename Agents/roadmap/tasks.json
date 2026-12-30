@@ -10891,5 +10891,388 @@
     "needs": [],
     "done": false,
     "proof": ""
+  },
+  {
+    "id": "ITEM-64",
+    "title": "Resume a partially defeated pack without respawning individual guards",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "StrongboxRuns restores individual kill numbers. StrongboxTick skips a pack only if all its numbers were saved. With the strongbox tables loaded, StrongboxPoe2Tests.Leaving_and_dying_neither_refill_the_box_nor_lose_its_items leaves after clearing a whole pack.",
+    "task": "Use a small synthetic two-pack box. Kill one member of a mixed pack, persist the state and rebuild the session with dormant guards. Repeat with the timer enabled and disabled.",
+    "verify": "Only surviving members wake. A later pack still arrives. Saved kill numbers remain distinct, and exactly one reward sequence follows the final death.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Strongboxes.cs",
+      "src/GameServer.Core/World/Poe2Strongboxes.cs",
+      "tests/GameServer.Core.Tests/StrongboxPoe2Tests.cs"
+    ],
+    "test": "StrongboxPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-65",
+    "title": "Keep two active strongbox encounters independent",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "StrongboxRuns keys active runs by chest position. SaveStrongbox and StrongboxGuard use the box number. With the strongbox tables loaded, StrongboxPoe2Tests.Its_guards_come_pack_by_pack_away_from_the_player_and_its_items_after_the_last follows one box.",
+    "task": "Place two synthetic boxes in reversed numeric order with overlapping guard numbers local to each. Open both, finish only one and rebuild the chest array in another order.",
+    "verify": "The completed box stays open. The correct surviving guards resume at the second box. No reward, kill or opening is assigned to the other state.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Strongboxes.cs",
+      "src/GameServer.Core/World/Poe2Strongboxes.cs",
+      "tests/GameServer.Core.Tests/StrongboxPoe2Tests.cs"
+    ],
+    "test": "StrongboxPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-66",
+    "title": "Preserve an active Secret Compartments omen when using a key",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "UseItemOnObject marks a keyed chest before StartStrongbox considers the active omen. With the strongbox tables loaded, StrongboxPoe2Tests.A_key_or_the_omen_gives_one_more_opening supplies just one of the two resources.",
+    "task": "In a synthetic two-box encounter, apply a key with an active omen, complete both openings and then click an unrelated unkeyed box. Check the saved Keyed and Again bits and both stacks.",
+    "verify": "The key buys only one extra opening and leaves the omen active throughout that box. The next eligible box consumes the omen once. Neither box can acquire a third opening.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Strongboxes.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Omens.cs",
+      "tests/GameServer.Core.Tests/StrongboxPoe2Tests.cs"
+    ],
+    "test": "StrongboxPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-67",
+    "title": "Trace an interrupted save between a strongbox payment and its state",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "An orb publishes a closed box state before ItemsChanged. A key calls ItemsChanged before starting the box. Gateway stores OnStrongbox results by instance. With the strongbox tables loaded, StrongboxPoe2Tests.An_orb_on_a_box_is_spent_shown_and_kept_and_the_guards_follow restores a successful modification.",
+    "task": "Simulate a refused inventory write after each ordering, unload the session and return to the same instance using the last acknowledged items.",
+    "verify": "Report the charged quantity, displayed modifiers, extra opening and saved flags. Establish whether the instance can retain a change with its payment restored or charge without retaining the benefit.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Strongboxes.cs",
+      "src/GameServer.Gateway/Program.Poe2.cs",
+      "src/GameServer.Gateway/Poe2InventorySaves.cs",
+      "tests/GameServer.Core.Tests/StrongboxPoe2Tests.cs"
+    ],
+    "test": "StrongboxPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-68",
+    "title": "Pause a timed strongbox while the player is beyond its reach",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "StrongboxTick checks distance after updating kills and before either waking guards or finishing. With the strongbox tables loaded, StrongboxPoe2Tests.The_packs_come_by_the_clock_and_the_items_one_by_one_after_the_last_guard remains near the timed encounter.",
+    "task": "Use a simulated guard wave. Cross the reach boundary before a wave is due, advance beyond several intervals and return. Kill the final guard from outside the boundary and come back again.",
+    "verify": "No pack or reward starts while out of range. Returning releases one due pack and schedules the next gap from that tick. The final kill is retained and only one completion occurs.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Strongboxes.cs",
+      "tests/GameServer.Core.Tests/StrongboxPoe2Tests.cs"
+    ],
+    "test": "StrongboxPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-69",
+    "title": "Filter incomplete guard packs without losing valid additional groups",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "WithWorking filters entries, leaders and additional members separately and chooses a survival test by pack.Max. With the strongbox tables loaded, StrongboxPoe2Tests.Every_area_level_has_nine_kinds_and_all_groups_guard_them checks groups from the working table.",
+    "task": "Supply a synthetic regular pack with a missing leader, a zero-maximum pack with one working additional member and a group with no spawnable members. Repeat an unavailable variety across roles.",
+    "verify": "The first two packs retain just the supported members. The empty group is omitted and reported. The missing variety is listed once and the source table is unchanged.",
+    "files": [
+      "src/GameServer.Core/World/Poe2Strongboxes.cs",
+      "tests/GameServer.Core.Tests/StrongboxPoe2Tests.cs"
+    ],
+    "test": "StrongboxPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-70",
+    "title": "Check guard placement when the preferred strongbox ring is occluded",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "WakeGuards rejects blocked lines to its random centres, then tries a shorter walkable ring. With the strongbox tables loaded, StrongboxPoe2Tests.Its_guards_come_pack_by_pack_away_from_the_player_and_its_items_after_the_last measures guard separation on open terrain.",
+    "task": "Build a narrow synthetic dead end with a wall separating all preferred centres from the player. Force fallback and compute reachability from each final standing cell.",
+    "verify": "Report candidate rejection, actual distances, path connectivity and whether the encounter can finish. An inaccessible live guard that holds the box shut must be reproducible by seed and layout.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Strongboxes.cs",
+      "tests/GameServer.Core.Tests/StrongboxPoe2Tests.cs"
+    ],
+    "test": "StrongboxPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-71",
+    "title": "Remove a strongbox pack modifier before the first wave",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "Placed.Calls selects from already drawn guard packs using current stats. With the strongbox tables loaded, StrongboxPoe2Tests.An_orb_on_a_box_is_spent_shown_and_kept_and_the_guards_follow upgrades a box and opens it after re-entry.",
+    "task": "Seed a synthetic box with one explicit modifier enabling a spare pack. Annul that modifier, reload the closed state and run both the edited box and an untouched control.",
+    "verify": "The spare group stays dormant only on the edited run. Required kills, displayed modifiers and completion agree with the post-annulment state. The control still activates the extra pack.",
+    "files": [
+      "src/GameServer.Core/World/Poe2Strongboxes.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Strongboxes.cs",
+      "tests/GameServer.Core.Tests/StrongboxPoe2Tests.cs"
+    ],
+    "test": "StrongboxPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-72",
+    "title": "Combine a restricted strongbox drop with its extra runes",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "StrongboxDrops makes a separate normal-rarity rune roll and then applies DropsIdentified to the combined list. With the strongbox tables loaded, StrongboxPoe2Tests.Each_kind_gives_what_it_is_named_for calls RollOnly for the base kind.",
+    "task": "Create a synthetic gear-only box with an identification modifier and extra runes. Compare with the same seeded box lacking only the bonus and a catalogue with no eligible rune.",
+    "verify": "Base gear still satisfies its restriction. The bonus adds exactly the requested eligible runes and no substitute gear. Check identification on the resulting saved items and the announced drop count.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Strongboxes.cs",
+      "src/GameServer.Core/World/Poe2Strongboxes.cs",
+      "src/GameServer.Core/World/Poe2Drops.cs",
+      "tests/GameServer.Core.Tests/StrongboxPoe2Tests.cs"
+    ],
+    "test": "StrongboxPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-73",
+    "title": "Retain uncredited gold when a pickup reaches the wallet ceiling",
+    "priority": "P0",
+    "kind": "Implementation",
+    "evidence": "AddGold saturates at uint.MaxValue. GoldTick and PickupTick remove the heap after calling it. GoldWalkByPoe2Tests.Several_heaps_in_reach_make_one_total_and_one_save_and_leave_the_other_items collects multiple heaps with room to spare.",
+    "task": "Give automatic and clicked pickup a shared rule that never removes more currency than can be credited. Reach the limit with several heaps, spend gold and collect what remained.",
+    "verify": "After every pickup, saved gold plus unclaimed coins equals the initial total less spending. A full wallet leaves collectible gold in place. Making room later allows exactly the outstanding amount.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Gold.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Loot.cs",
+      "tests/GameServer.Core.Tests/GoldWalkByPoe2Tests.cs"
+    ],
+    "test": "GoldWalkByPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-74",
+    "title": "Check pickup eligibility before a staggered drop is announced",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "FallInTurn queues later object creation. GoldTick skips queued IDs while the click dispatcher tests ground dictionary membership. DropFlightPoe2Tests.What_a_monster_drops_falls_and_lies_there_at_the_next_entry follows drops into the next entry.",
+    "task": "In a synthetic staggered drop, direct an early pickup at a later item and compare with a waiting gold pile. Step through each scheduled create and repeat after the object is visible.",
+    "verify": "Trace first availability to the session and to the client, creation and removal messages and inventory credit. Resolve whether a pickup can precede the first announcement. No drop may be credited twice.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.DropCells.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Loot.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Gold.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.cs",
+      "tests/GameServer.Core.Tests/DropFlightPoe2Tests.cs"
+    ],
+    "test": "DropFlightPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-75",
+    "title": "Restart item visibility dwell time after a brief approach",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "ItemSightTick stores the time first near an unseen item and resets it outside ItemSightCells. ItemSightPoe2Tests.One_left_behind_goes_beyond_the_farther_edge_and_comes_again waits through a sustained return.",
+    "task": "Enter the near radius for less than the dwell period, retreat only into the band between the two radii and immediately approach again. Use a controlled clock.",
+    "verify": "Neither short visit is enough to publish the item. One full continuous dwell creates it once in the lying state. Further motion inside the outer edge causes no remove and recreate.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.ItemSight.cs",
+      "tests/GameServer.Core.Tests/ItemSightPoe2Tests.cs"
+    ],
+    "test": "ItemSightPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-76",
+    "title": "Release a distant item's visibility pin when the walk is cancelled",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "BeginPickup makes the distant object known and ItemSightTick exempts the active target from removal. ItemSightPoe2Tests.One_picked_from_afar_is_made_known_first_and_stays_known_on_the_way follows the walk to pickup.",
+    "task": "Cancel the action while still beyond the far visibility edge by selecting another ground object. Finish the second pickup and walk back toward the first.",
+    "verify": "The first object's temporary visibility ends once, the second stays visible while targeted and only the second is collected. The first returns as a lying item at the original location.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.ItemSight.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Loot.cs",
+      "tests/GameServer.Core.Tests/ItemSightPoe2Tests.cs"
+    ],
+    "test": "ItemSightPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-77",
+    "title": "Use the kill-time loot modifiers for a delayed boss payout",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "DropLoot stores a context before scheduling DropLootNow. ItemFindPoe2Tests.A_kill_takes_the_players_rarity_as_it_is_then reads LastDrop after a kill. The later roll can also be flushed on departure.",
+    "task": "Force a nonzero delay and a temporary item-find bonus that expires after the kill. Compare seeded payout on the due tick with taking ground items before the delay expires, using a no-bonus control.",
+    "verify": "Both bonus runs use the same quantity and rarity inputs and yield matching item payloads with fixed draws. The control distinguishes the bonus. Flushing and then ticking cannot emit the same payout twice.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Loot.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.GroundMemory.cs",
+      "tests/GameServer.Core.Tests/ItemFindPoe2Tests.cs"
+    ],
+    "test": "ItemFindPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-78",
+    "title": "Carry reward ownership through a full-bag redrop and return",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "FallsAgain moves tracking to a new object ID and TakeGroundItems transfers the flag through Once. GemRewardsPoe2Tests.A_bosss_gem_left_on_the_ground_keeps_its_flag leaves the gem on the ground without first failing pickup.",
+    "task": "With both switches enabled, click a one-time reward twice in a full bag. Carry it to the next visit, clear room and collect the replacement. Replay each retired ID.",
+    "verify": "Exactly one ground record carries the flag into the next visit. Failed attempts set no credit. The final pickup saves one gem and one flag, suppressing another award from that source.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.DropCells.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.GroundMemory.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.GemRewards.cs",
+      "tests/GameServer.Core.Tests/GemRewardsPoe2Tests.cs"
+    ],
+    "test": "GemRewardsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-79",
+    "title": "Reconcile a stored one-time reward with a flag earned elsewhere",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "LayGroundItems always inserts the stored item but registers its Once flag only when still missing. GemRewardsPoe2Tests.A_bosss_gem_left_on_the_ground_keeps_its_flag restores into a character without the flag.",
+    "task": "Leave a reward untouched in one live instance and collect the same reward in another. Return to the first with the now-current flags. Include an ordinary drop with the same type hash.",
+    "verify": "Count available and credited copies, report the treatment of the older flagged record and separate it from the ordinary drop. Establish whether the one-time rule holds across both instances.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.GroundMemory.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.GemRewards.cs",
+      "tests/GameServer.Core.Tests/GemRewardsPoe2Tests.cs"
+    ],
+    "test": "GemRewardsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-80",
+    "title": "Keep the secondary offering drop independent of primary pickup credit",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "GemRewards assigns the pickup flag to the main item and null to the With item. ClickRewardsPoe2Tests.One_urn_gives_its_ring_and_rune_and_closes_the_others checks the pair on the ground and locks the other urns.",
+    "task": "Take only the accompanying rune, transfer the remaining ground items across a visit and then take the ring. Repeat in reverse order.",
+    "verify": "Only the ring sets the ring pickup flag, regardless of order. The unclaimed item survives the handoff, the other urns stay closed and neither item appears twice.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.GemRewards.cs",
+      "src/GameServer.Core/World/Poe2GemRewards.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.GroundMemory.cs",
+      "tests/GameServer.Core.Tests/ClickRewardsPoe2Tests.cs"
+    ],
+    "test": "ClickRewardsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-81",
+    "title": "Compare direct re-entry with pruning at the ground-item lifetime",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Enter excludes its own key from Prune. Count prunes all expired empty entries. GroundItemsPoe2Tests.Another_instance_has_none_and_they_go_with_their_own reads Count after advancing the clock and before returning.",
+    "task": "Repeat the same fake-clock expiry with and without a diagnostic count read before direct entry under the same key. Check how the Gateway associates a still-valid instance with that key.",
+    "verify": "Document the returned items, key lifetime and effect of the observation. Determine whether the same key can be reissued at that point. An unrelated active instance keeps its items.",
+    "files": [
+      "src/GameServer.Core/World/Poe2InstanceItems.cs",
+      "src/GameServer.Gateway/Program.Poe2Progression.cs",
+      "src/GameServer.Gateway/Program.Poe2.cs",
+      "tests/GameServer.Core.Tests/GroundItemsPoe2Tests.cs"
+    ],
+    "test": "GroundItemsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-82",
+    "title": "Resolve a third area entry during a pending ground-item handoff",
+    "priority": "P0",
+    "kind": "Investigation",
+    "evidence": "Enter drains earlier sessions and registers its own visit before awaiting their saves. GroundItemsPoe2Tests.A_quick_login_again_takes_the_items_only_once_their_session_has_saved waits for the second entry before leaving.",
+    "task": "Hold the first save open, start a second entry and supersede it with a third before releasing the save. Include departure of the middle visit before its result is laid down.",
+    "verify": "Name the visit or retained entry that owns each item at every await. Demonstrate one reachable copy after a successful save and none after a refused source save, or report the exact loss window.",
+    "files": [
+      "src/GameServer.Core/World/Poe2InstanceItems.cs",
+      "src/GameServer.Gateway/Program.Poe2Progression.cs",
+      "src/GameServer.Gateway/Program.Poe2.cs",
+      "tests/GameServer.Core.Tests/GroundItemsPoe2Tests.cs"
+    ],
+    "test": "GroundItemsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "ITEM-83",
+    "title": "Keep acknowledged ground items when another visit's save task faults",
+    "priority": "P0",
+    "kind": "Implementation",
+    "evidence": "Enter clears Left and awaits earlier save delegates while constructing its result. GroundItemsPoe2Tests.A_visit_whose_inventory_was_not_saved_leaves_nothing_and_ends leaves a visit with keep disabled. A faulted task does not return a Boolean refusal.",
+    "task": "Enter two visits on one key. Leave the first with a confirmed drop while the second holds its own drop. Start another entry and fault or cancel the second visit's save task. Preserve already acknowledged items and remove abandoned visit bookkeeping on the failure path.",
+    "verify": "A later valid entry can collect the acknowledged items once. Nothing from the failed save appears. After the successful visit drains and leaves, the instance count returns to zero.",
+    "files": [
+      "src/GameServer.Core/World/Poe2InstanceItems.cs",
+      "tests/GameServer.Core.Tests/GroundItemsPoe2Tests.cs"
+    ],
+    "test": "GroundItemsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
   }
 ]

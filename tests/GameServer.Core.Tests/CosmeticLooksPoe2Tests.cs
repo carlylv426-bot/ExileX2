@@ -939,4 +939,59 @@ public class CosmeticLooksPoe2Tests : SharedState
         Assert.DoesNotContain(NonPoe2Armor, saved);
         Assert.DoesNotContain(HideoutProp, saved);
     }
+
+    [Theory]
+    [InlineData("[DNT] Some Skin")]
+    [InlineData("[DNT-UNUSED] Some Wings")]
+    [InlineData("[DNT]Some Portal")]
+    [InlineData("OLD VERSION - DO NOT USE")]
+    [InlineData("[DO NOT USE] Some Wall")]
+    public void A_placeholder_cosmetic_is_not_sold_given_or_listed(string name)
+    {
+        const uint Marked = 0x70505050, Real = 0x70606060;
+        var looks = new Poe2CosmeticLooks([BodySkin], [new(Marked, 0x0500, 0, [6], [], Slots: [9]), new(Real, 0x0501, 0, [6], [], Slots: [9])]);
+        var shop = new Poe2Microtransactions([new("Marked", 10, Marked, name), new("Real", 11, Real, "Real Body Armour")]);
+        Assert.Null(shop.Find("Marked"));
+        Assert.Null(shop.Find("GuildMarked"));
+        Assert.Null(shop.ByHash(Marked));
+
+        // The account owns it from before: it is not listed, and stays in the save.
+        UnlockAll(shop, looks, [Marked], out var saved, out var reply);
+        Assert.Equal([Marked, Real], saved.Order());
+        var list = Assert.Single(reply, m => Id(m) == InstanceShopPoe2.OwnedId);
+        Assert.Equal(InstanceShopPoe2.Owned([Poe2Microtransactions.Record(shop.ByHash(Real)!)], InstanceMicrotransactions.Records), list);
+    }
+
+    [Fact]
+    public void Unlock_all_mtx_gives_no_placeholder_of_the_game_data()
+    {
+        string names = PresetWorldPoe2.Table("mtx.json"), looks = PresetWorldPoe2.Table("mtx-looks.json");
+        if (!File.Exists(names) || !File.Exists(looks)) return;
+        using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(names));
+        var rows = doc.RootElement.EnumerateArray().ToDictionary(e => e.GetProperty("hash").GetUInt32(), e => e.GetProperty("name").GetString() ?? "");
+        var shop = Poe2Microtransactions.Load(names);
+        UnlockAll(shop, Poe2CosmeticLooks.Load(looks), [], out var saved, out _);
+
+        Assert.True(saved.Count > 1000, $"only {saved.Count} given");
+        static bool Marked(string name) => name.Contains("DNT") || name.Contains("DO NOT USE", StringComparison.OrdinalIgnoreCase) || name.Contains("UNUSED");
+        Assert.DoesNotContain(saved.Select(h => rows[h]), Marked);
+        Assert.DoesNotContain(shop.All.Select(m => m.Name), Marked);
+        string boxes = PresetWorldPoe2.Table("mystery-boxes.json");
+        if (!File.Exists(boxes)) return;
+        using var boxed = System.Text.Json.JsonDocument.Parse(File.ReadAllText(boxes));
+        Assert.DoesNotContain(boxed.RootElement.EnumerateArray().SelectMany(b => b.GetProperty("prizes").EnumerateArray())
+            .Select(p => rows.GetValueOrDefault(p.GetProperty("hash").GetUInt32(), "")), Marked);
+    }
+
+    static void UnlockAll(Poe2Microtransactions shop, Poe2CosmeticLooks looks, uint[] owned, out IReadOnlyList<uint> saved, out IReadOnlyList<byte[]> reply)
+    {
+        IReadOnlyList<uint> last = [];
+        var session = new InstanceSessionPoe2(new PlayerObjectPoe2(200, 200, 100));
+        session.SetUpShop(500, owned, shop, (_, all) => last = all);
+        session.CosmeticSlotRules = looks;
+        session.CosmeticLooks = looks;
+        session.Handle(AreaGenerated, 0);
+        reply = session.Handle(new LoginWriter().U16(InstanceShopPoe2.ChatId).U8(0).WStr("/mtx all").U8(0).ToArray(), 1);
+        saved = last;
+    }
 }

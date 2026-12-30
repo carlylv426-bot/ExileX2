@@ -35,6 +35,7 @@ if BUNDLES:
     os.environ["POE2_BUNDLES"] = BUNDLES
 sys.argv = sys.argv[:1] + ([BUNDLES] if BUNDLES else [])
 import dat  # noqa: E402
+from mtx import is_dev_placeholder  # noqa: E402
 import ot_components  # noqa: E402
 import monster_varieties  # noqa: E402  (fetch and load of .ot chains from the Steam bundles)
 
@@ -60,12 +61,6 @@ PORTRAIT_SPRITE_PREFIX = "Art/2DArt/UIImages/Common/PortraitVariations/"
 OLD_FXGRAPH_RE = re.compile(r"(?:FlipbookOld|RotateUVOld|FadeByTimeOld)\.fxgraph", re.I)
 ASSET_REF_RE = re.compile(r'((?:Metadata|Art)/[^"\'\s\r\n]+\.(?:ao|smd|sm|mat|dds|epk|pet|trl|fxgraph))', re.I)
 TEXT_ASSET_EXTS = (".ao", ".sm", ".mat", ".epk", ".pet", ".trl")
-
-
-def is_dev_placeholder(name):
-    """True for unreleased / internal developer entries ([DNT], DO NOT USE)."""
-    up = (name or "").upper()
-    return "[DNT]" in up or "DO NOT USE" in up
 
 
 def _dds_missing(paths):
@@ -434,7 +429,7 @@ def main():
         looks[h]["unsupported"] = True
 
     # Exact allowed MicrotransactionSlot Ids from MtxTypeGameSpecific._6 (handles frames, portraits, portals, pets, cursors, etc.),
-    # and mark any internal developer placeholder ([DNT] / DO NOT USE) unsupported across all slots.
+    # and mark any internal developer placeholder ([DNT], [DNT-UNUSED], DO NOT USE) unsupported across all slots.
     dnt_unsupported = 0
     for h, look in looks.items():
         allowed = specific_by_hash[h].get("_6") or []

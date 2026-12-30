@@ -11,19 +11,26 @@ namespace GameServer.Core.World;
 /// </summary>
 public sealed class Poe2Microtransactions
 {
-    public sealed record Mtx(string Id, int Row, uint Hash, string Name);
+    public sealed record Mtx(string Id, int Row, uint Hash, string Name)
+    {
+        /// <summary>A name that marks the developers' own entry: "[DNT]", "[DNT-UNUSED]" and any other "[DNT", or "DO NOT USE".</summary>
+        public bool Placeholder => Name.Contains("[DNT", StringComparison.OrdinalIgnoreCase) || Name.Contains("DO NOT USE", StringComparison.OrdinalIgnoreCase);
+    }
 
     public const string DefaultPath = "data/poe2/mtx.json";
 
     readonly IReadOnlyDictionary<string, Mtx> _byId;
     readonly IReadOnlyDictionary<uint, Mtx> _byHash;
 
+    /// <summary>The table without its placeholders (<see cref="Mtx.Placeholder"/>): what it does not hold is not sold, given or listed,
+    /// also not to an account that owns it from before.</summary>
     public Poe2Microtransactions(IEnumerable<Mtx> rows)
     {
         var byId = new Dictionary<string, Mtx>(StringComparer.Ordinal);
         var byHash = new Dictionary<uint, Mtx>();
         foreach (var m in rows)
         {
+            if (m.Placeholder) continue;
             if (m.Id.Length > 0) byId.TryAdd(m.Id, m);
             byHash.TryAdd(m.Hash, m);
         }

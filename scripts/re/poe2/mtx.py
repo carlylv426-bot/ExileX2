@@ -10,6 +10,7 @@ The shop's catalogue itself comes from the web (the client's EShopResource, cach
 has the catalogue's itemHash as its HASH32), so the server finds what a purchase grants from the game data alone.
 Only rows with an MtxTypeGameSpecific row are written: the client's cosmetics panels resolve an owned record's hash
 there, and a hash that is missing leaves a null its row build faults on (PoE1, Agents/docs/protocol/23).
+Rows whose name marks them as the developers' own (is_dev_placeholder) are not written: nothing may give or list them.
 
 Each entry: {"id": shop id, "row": MtxTypes row, "hash": HASH32, "name": Name}.
 
@@ -31,6 +32,12 @@ import dat
 OUT = os.path.join(dat.REPO, "data", "poe2", "mtx.json")
 BUNDLES_OUT = os.path.join(dat.REPO, "data", "poe2", "mtx-bundles.json")
 SHOP_DATA = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Path of Exile 2", "ShopData")
+
+
+def is_dev_placeholder(name):
+    """True for the developers' own entries: "[DNT]", "[DNT-UNUSED]" and any other "[DNT" name, and "DO NOT USE"."""
+    up = (name or "").upper()
+    return "[DNT" in up or "DO NOT USE" in up
 
 
 def write(path, rows):
@@ -77,7 +84,7 @@ def main():
     rows, seen_hashes, seen_ids = [], set(), set()
     for r in dat.table("MtxTypes"):
         h = r["HASH32"]
-        if h not in specific or h in seen_hashes:
+        if h not in specific or h in seen_hashes or is_dev_placeholder(r.get("Name")):
             continue
         shop_id = r.get("_18") or ""
         if shop_id and shop_id in seen_ids:

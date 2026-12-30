@@ -22,6 +22,7 @@ import os
 import sys
 
 import dat
+from mtx import is_dev_placeholder
 
 OUT = os.path.join(dat.REPO, "data", "poe2", "mystery-boxes.json")
 SHOP_DATA = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Path of Exile 2", "ShopData")
@@ -58,7 +59,7 @@ def main():
     specific = {r["HASH32"] for r in dat.table("MtxTypeGameSpecific")}
     by_shop_id = {}
     for r in mtx:   # the first row with an MtxTypeGameSpecific row, as mtx.py keeps (the record id is its row + 1)
-        if r.get("_18") and r["HASH32"] in specific:
+        if r.get("_18") and r["HASH32"] in specific and not is_dev_placeholder(r.get("Name")):
             by_shop_id.setdefault(r["_18"], r)
     rows, seen = [], set()
     for b in dat.table("MysteryBoxes"):
@@ -67,7 +68,7 @@ def main():
             continue
         m = mtx[row]
         # Tencent's copies share shop ids with the global boxes (MysteryBoxes row 95): only the global row is ours.
-        if "Tencent" in m["Id"] or m["HASH32"] not in specific:
+        if "Tencent" in m["Id"] or m["HASH32"] not in specific or is_dev_placeholder(m.get("Name")):
             continue
         item = shop[box_id]
         prizes = []

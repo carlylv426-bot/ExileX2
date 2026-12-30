@@ -545,11 +545,14 @@ for Move so its wire id 0x20002909 fits the existing 24-bit skill field.
 ## Cosmetics: `/mtx all`
 
 The chat command `/mtx all` gives the account every cosmetic of the game data that `mtx-looks.json` does not mark `unsupported`,
-also those that the shop does not sell. It leaves out hideout decorations and names with "[DNT]" or "DO NOT USE". It runs only when a player
-types it. It costs no points.
+also those that the shop does not sell. It leaves out hideout decorations and names with "[DNT" (as "[DNT]" and "[DNT-UNUSED]") or "DO NOT USE",
+which the shop does not sell or list either. It runs only when a player types it. It costs no points.
 
 Known gaps: it cannot be taken back (`/shopback` returns bought items only), and it is for the whole account: the owned list is saved with
 the account, so all its characters have them, after a new start too. The shop then answers "Already owned" for each of them.
+Seen in the window: about 80 of the given cosmetics have only the client's own placeholder picture (a red "MTX"), and Aura Effect 1 to 4 have
+nothing to draw. Portraits stand on no tab of the window, and it passes over the Merchant Page Tab, so these cannot be put on. The Skills tab
+lists only skills with a socketed gem, and an effect picked there is not worn yet ([CLIENT-77](https://ehco.github.io/ExileX2/#CLIENT-77)).
 
 `mtx.json` and `mtx-looks.json` have a new format for it (2). Auth and Gateway do not start with older ones: whoever runs a server stops both and does
 [step 1](#step-1-after-every-update-make-the-game-data-again-required) once after the update. Characters, accounts and bought cosmetics stay.

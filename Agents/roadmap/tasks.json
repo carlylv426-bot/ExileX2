@@ -13562,6 +13562,25 @@
     "proof": ""
   },
   {
+    "id": "CLIENT-77",
+    "title": "Wear a skill effect picked in the cosmetics window",
+    "priority": "P2",
+    "kind": "Implementation",
+    "evidence": "The Skills tab makes a group for each skill whose gem lies in Inventories row 62 (SkillSlots1; client 1.0.1 0x140818250 and 0x140849370). A pick sends C->S 0x22d (wire 0x248: u8 route, u32, u32), a skill key and the id of the owned record; taking it off sends the skill key with record 0 (0x14104e2f0, 0x14104e6b0, 0x140bd0230). No handler takes it, and InstanceShopPoe2.Worn always sends its list of skill slots empty, so a picked skill effect is not worn. /mtx all gives about 800 of these cosmetics (slot 55).",
+    "task": "With a socketed gem that an owned effect fits, pick the effect and take it off again: the capture gives the order of the two numbers and the form of the skill key. Then handle 0x22d, fill the skill slots of the S->C 0x226 (u32 key and a target, read by 0x1426a2030), and keep the choice in the save beside the worn slots.",
+    "verify": "The tile reads In Use and the skill is drawn with the effect, also after a change of area and a new login. Taking it off brings the plain skill back. An effect that is not owned, not supported or of another skill is refused, and the worn slots of the body stay as they are.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceShopPoe2.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Microtransactions.cs",
+      "tests/GameServer.Core.Tests/MtxShopPoe2Tests.cs"
+    ],
+    "test": "MtxShopPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
     "id": "BOSS-62",
     "title": "Choose a healing target by missing life share across unequal allies",
     "priority": "P1",

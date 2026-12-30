@@ -916,6 +916,7 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [CLIENT-74](https://ehco.github.io/ExileX2/#CLIENT-74) | P2 | Regression | Locate graph snapshots in a filtered draw stream after alignment | — |
 | [CLIENT-75](https://ehco.github.io/ExileX2/#CLIENT-75) | P1 | Implementation | Qualify a draw match when the trace dropped records | — |
 | [CLIENT-76](https://ehco.github.io/ExileX2/#CLIENT-76) | P1 | Implementation | Match repeated doodads by orientation before counting angle differences | — |
+| [CLIENT-77](https://ehco.github.io/ExileX2/#CLIENT-77) | P2 | Implementation | Wear a skill effect picked in the cosmetics window | — |
 
 ### [Parties & shared areas](https://ehco.github.io/ExileX2/#PARTY)
 

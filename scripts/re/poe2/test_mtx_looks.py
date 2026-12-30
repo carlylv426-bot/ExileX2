@@ -65,7 +65,11 @@ class UnconvertedTests(unittest.TestCase):
 
     def test_dev_placeholder_names_are_detected(self):
         self.assertTrue(mtx_looks.is_dev_placeholder("[DNT] Minotaur Character Skin"))
+        self.assertTrue(mtx_looks.is_dev_placeholder("[DNT-UNUSED] Some Wings"))
+        self.assertTrue(mtx_looks.is_dev_placeholder("[DNT]Some Portal"))
         self.assertTrue(mtx_looks.is_dev_placeholder("OLD VERSION - DO NOT USE"))
+        self.assertTrue(mtx_looks.is_dev_placeholder("[DO NOT USE] Some Wall"))
+        self.assertFalse(mtx_looks.is_dev_placeholder(None))
         self.assertFalse(mtx_looks.is_dev_placeholder("Arbiter of Ash Portal Effect"))
         self.assertIn(29, mtx_looks.ARMOR_GROUPS)
 

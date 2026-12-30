@@ -1,5 +1,7 @@
 # ExileX2 contributor instructions
 
+**Asked to set this repository up, or is nothing built yet? Follow [Agents/Setup.md](Agents/Setup.md) first**, starting with `python -B scripts/dev/setup.py`.
+
 Work from the repository root on the PoE2 1.0.1 server. The client is frozen at [Steam build 27643583](Agents/ClientBuild.md): build, test and report against that build only, until a maintainer announces a move there. Read [current status](Agents/Status.md), the [roadmap](Agents/Roadmap.md), [test instructions](Agents/GettingStarted.md) and [technical notes](Agents/docs/README.md).
 
 ## Pick one task

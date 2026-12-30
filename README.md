@@ -2,7 +2,7 @@
 
 A local C# server for **Path of Exile 2**, built with .NET 10. Everybody works on client **1.0.1, Steam build 27643583**, until the maintainers announce a move ([exact build](Agents/ClientBuild.md)). Start in Clearfell Encampment for testing, or opt into the Riverbank introduction and the Bloated Miller fight. The campaign and endgame are still in development.
 
-[Latest source release](https://github.com/TheEvilLarry/ExileX2/releases/latest) · [Feature tracker](https://ehco.github.io/ExileX2/) · [Build guide](Agents/GettingStarted.md) · [PoE2 data setup](Agents/docs/poe2-1.0.md#generate-a-private-trial-dataset)
+[Latest source release](https://github.com/TheEvilLarry/ExileX2/releases/latest) · [Feature tracker](https://github.com/TheEvilLarry/ExileX2/tree/tracker) · [Build guide](Agents/GettingStarted.md) · [PoE2 data setup](Agents/docs/poe2-1.0.md#generate-a-private-trial-dataset)
 
 ## What you can test
 
@@ -14,6 +14,14 @@ A local C# server for **Path of Exile 2**, built with .NET 10. Everybody works o
 | Endgame | Check a map’s objectives before spending a waystone and re-enter through a portal. | [Hub access](Agents/docs/poe2-endgame-unlock.md) · [Waystone recovery](Agents/docs/poe2-1.0.md#waystone-recovery) |
 
 The [v1.0.6 release notes](Agents/releases/v1.0.6.md) cover gamepad bindings, stair travel, weapon quality and save fixes. Endgame is opt-in. A complete campaign playthrough and a live waystone run still need verification.
+
+## New here?
+
+Tell your AI agent this, and it does the rest ([the guide it follows](Agents/Setup.md)):
+
+```text
+Clone https://github.com/TheEvilLarry/ExileX2, read Agents/Setup.md in it and set everything up. Ask me before you install a program.
+```
 
 ## Build and test
 
@@ -29,6 +37,8 @@ dotnet test GameServer.slnx -c Release --no-build
 ### Updating
 
 **Step 1 after every update: make the game data again. Required.** Auth and Gateway do not start with data older than they are, and name what is old. Stop both servers and run this from the repository root, in PowerShell ([more about it](Agents/docs/poe2-1.0.md#step-1-after-every-update-make-the-game-data-again-required)):
+
+**The short way:** `python -B scripts/dev/setup.py data` does all of it and keeps your characters. By hand it is:
 
 ```powershell
 dotnet build scripts/re/poe2/steamdump/SteamDump.csproj -c Release
@@ -49,11 +59,11 @@ Put a mod in `mods/<Name>/<Name>.dll` under the Gateway's working folder. It loa
 
 ## Pick up a task
 
-1. Open the [tracker](https://ehco.github.io/ExileX2/) and choose an available task. Each entry includes evidence, source files and acceptance checks.
-2. Use **Claim on GitHub**, submit the issue and refresh to check for overlapping work. Put the task ID in your pull request title.
+1. Open the [tracker](https://github.com/TheEvilLarry/ExileX2/tree/tracker) and choose an available task. Each entry includes evidence, source files and acceptance checks.
+2. Take it with the command shown at the task, or open an issue titled `[PoE2 claim] SKILL-01` with its ID. Put the task ID in your pull request title.
 3. Include a reproducible check with the change. The tracker reads completion evidence from `main`.
 
-For an AI assistant, use **Copy AI prompt** on a single task or **Work with AI** for the [queue guide](Agents/roadmap/START.md). With Python and the GitHub CLI signed in, preview the next assignment without posting anything.
+For an AI assistant, use the prompt in the [queue guide](Agents/roadmap/START.md). With Python and the GitHub CLI signed in, preview the next assignment without posting anything.
 
 ```powershell
 python -B scripts/dev/poe2_work.py next

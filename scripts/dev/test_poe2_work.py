@@ -90,7 +90,7 @@ class Poe2WorkTests(unittest.TestCase):
         self.assertEqual(data["id"], "SKILL-02")
         self.assertEqual(data["task"], self.rows[5])
         self.assertEqual(data["main"], SHA)
-        self.assertEqual(data["url"], "https://ehco.github.io/ExileX2/#SKILL-02")
+        self.assertEqual(data["url"], "https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-02")
         self.assertEqual(data["test_command"],
                          "dotnet test tests/GameServer.Core.Tests --filter FullyQualifiedName~ExampleTests")
 

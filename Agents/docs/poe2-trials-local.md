@@ -111,4 +111,4 @@ lie on closed ground: the Gateway moves it to the nearest cell reached from the
 room's entry. A floor that still cannot be played ends at its first room, and the
 Gateway's log says `trial: <floor> REFUSED` with the room and the cell. The altar's
 model leaves no open ground within 11 cells of it, so its use is taken from where a
-click's own walk ends. What nobody has seen in the client yet is [QUEST-36](https://ehco.github.io/ExileX2/#QUEST-36).
+click's own walk ends. What nobody has seen in the client yet is [QUEST-36](https://github.com/TheEvilLarry/ExileX2/blob/tracker/QUEST.md#quest-36).

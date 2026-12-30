@@ -1,10 +1,10 @@
 # Work on the PoE2 roadmap with an AI
 
-[Tracker](https://ehco.github.io/ExileX2/) · [Milestones](../Roadmap.md) · [Setup](../GettingStarted.md) · [Task data](tasks.json)
+[Tracker](https://github.com/TheEvilLarry/ExileX2/tree/tracker) · [Milestones](../Roadmap.md) · [Setup](../GettingStarted.md) · [Task data](tasks.json)
 
 ## Copy this prompt for the queue
 
-This prompt allows a coding agent to create public claims and PRs under your signed-in GitHub account. For a read-only preview, ask for `next` alone. To work on a single task, use the task’s **Copy AI prompt** button.
+This prompt allows a coding agent to create public claims and PRs under your signed-in GitHub account. For a read-only preview, ask for `next` alone. To work on a single task, name its ID, for example `--id SKILL-01`.
 
 ```text
 Work through the ExileX2 PoE2 roadmap at https://github.com/TheEvilLarry/ExileX2/blob/main/Agents/roadmap/START.md. Read the latest main and AGENTS.md first. Use my signed-in GitHub account to claim one available task at a time, update only my own claim issues, and open focused, tested pull requests against TheEvilLarry/ExileX2 main. Check for conflicts before editing. Follow the handoff and verification rules in the guide before taking another task. Skip live client work. Never merge, push to main or publish private data. Stop on conflicting claims, incomplete checks, unresolved blockers or an empty queue. Report IDs, evidence and links.
@@ -51,4 +51,4 @@ A manual claim uses the exact title `[PoE2 claim] SKILL-01`. Submit the prefille
 
 The shared state is [tasks.json](tasks.json) on main plus GitHub open issue and PR titles. To add work, append a stable area ID, supply the evidence and acceptance fields, use a real source path and test class, update the [roadmap index](../Roadmap.md) and run the CLI tests. Keep prerequisites acyclic. If a completed feature regresses, add a focused follow-up or explicitly reopen it with the reason in the PR.
 
-The [standalone tracker](tracker/index.html) reads main at startup and refreshes every three minutes while visible. A GitHub rate limit or unavailable API disables claims and displays unconfirmed status. Use **Refresh** to retry. For a UI release, publish that same HTML as `index.html`, the current `tasks.json` as a read-only fallback and `.nojekyll` at the root of `gh-pages`. Ordinary task and proof changes on main appear without a Pages redeploy.
+The [tracker](https://github.com/TheEvilLarry/ExileX2/tree/tracker) is a branch of Markdown pages, so everybody who may read the repository can read it and nobody else. The [workflow](../../.github/workflows/tracker.yml) writes it anew with [poe2_tracker.py](../../scripts/dev/poe2_tracker.py) when `tasks.json` changes on main and when an issue or pull request is opened, renamed or closed. Do not edit that branch. To see the pages before a merge, run `python -B scripts/dev/poe2_tracker.py artifacts/tracker --offline`.

@@ -160,7 +160,7 @@ stat checks. These checks do not measure rendered effects or final tick rounding
 
 ## Reproduce the offline tests
 
-Use the [offline checks](../GettingStarted.md#offline-checks) from a clean checkout. The contributor queue and proof for individual checks are in the [feature tracker](https://ehco.github.io/ExileX2/).
+Use the [offline checks](../GettingStarted.md#offline-checks) from a clean checkout. The contributor queue and proof for individual checks are in the [feature tracker](https://github.com/TheEvilLarry/ExileX2/tree/tracker).
 
 The [build compatibility matrix](poe2-compatibility.md) lists dated results and untested cases for each Steam build.
 The [v1.0.6 test report](../releases/v1.0.6.md#verification) separates offline tests,
@@ -257,6 +257,8 @@ simulated sessions. Live portal travel still needs verification.
 A new version of the server can need more from the game's files than the last one wrote. With old data you see bugs that are not
 there, so Auth and Gateway do not start with it. Stop both servers and run this from the repository root, in PowerShell. It is
 the same for a fresh clone:
+
+**The short way:** `python -B scripts/dev/setup.py data` does all of it and keeps your characters. By hand it is:
 
 ```powershell
 dotnet build scripts/re/poe2/steamdump/SteamDump.csproj -c Release
@@ -552,7 +554,7 @@ Known gaps: it cannot be taken back (`/shopback` returns bought items only), and
 the account, so all its characters have them, after a new start too. The shop then answers "Already owned" for each of them.
 Seen in the window: about 80 of the given cosmetics have only the client's own placeholder picture (a red "MTX"), and Aura Effect 1 to 4 have
 nothing to draw. Portraits stand on no tab of the window, and it passes over the Merchant Page Tab, so these cannot be put on. The Skills tab
-lists only skills with a socketed gem, and an effect picked there is not worn yet ([CLIENT-77](https://ehco.github.io/ExileX2/#CLIENT-77)).
+lists only skills with a socketed gem, and an effect picked there is not worn yet ([CLIENT-77](https://github.com/TheEvilLarry/ExileX2/blob/tracker/CLIENT.md#client-77)).
 
 `mtx.json` and `mtx-looks.json` have a new format for it (2). Auth and Gateway do not start with older ones: whoever runs a server stops both and does
 [step 1](#step-1-after-every-update-make-the-game-data-again-required) once after the update. Characters, accounts and bought cosmetics stay.
@@ -951,7 +953,7 @@ into them and gold by a click. It had the same results, and also crossed both ex
 
 **Contagion crash on `d48fa20f`.** On that revision the generated buff table lacked the 1.0 list lengths.
 The client closed within four seconds on both attempts when the server sent debuff row 497 with an empty list.
-With the measured lengths from [CLIENT-02](https://ehco.github.io/ExileX2/#CLIENT-02), the server withheld
+With the measured lengths from [CLIENT-02](https://github.com/TheEvilLarry/ExileX2/blob/tracker/CLIENT.md#client-02), the server withheld
 the incomplete message. The same cast killed its targets and the client kept running. The first record used Chaos Bolt.
 Regenerate the buff table when upgrading to v1.0.5.
 

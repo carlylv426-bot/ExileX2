@@ -1,6 +1,6 @@
 # PoE2 1.0.1 status
 
-[Build compatibility](docs/poe2-compatibility.md) · [v1.0.6 test report](releases/v1.0.6.md#verification) · [Roadmap](Roadmap.md) · [Shared task status](https://ehco.github.io/ExileX2/) · [Reproduce the checks](GettingStarted.md)
+[Build compatibility](docs/poe2-compatibility.md) · [v1.0.6 test report](releases/v1.0.6.md#verification) · [Roadmap](Roadmap.md) · [Shared task status](https://github.com/TheEvilLarry/ExileX2/tree/tracker) · [Reproduce the checks](GettingStarted.md)
 
 Everybody works on [client 1.0.1, Steam build 27643583](ClientBuild.md), the default profile, with a [dataset made from it](docs/poe2-1.0.md#generate-a-private-trial-dataset). The 1.0.1 offline tests cover gamepad controls, inventory layout and attack timing. Rows that name build 27491293 are observations on 1.0.
 

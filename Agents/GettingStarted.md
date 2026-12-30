@@ -1,8 +1,12 @@
 # Build and verify ExileX2
 
+Setting up a fresh clone? [Setup.md](Setup.md) does it step by step, with one script.
+
 ## After every update
 
 **Step 1 after every update: make the game data again. Required.** It is also the first step of a fresh clone. Auth and Gateway do not start with data older than they are, or without the files their features need. Stop both servers and run this from the repository root, in PowerShell:
+
+**The short way:** `python -B scripts/dev/setup.py data` does all of it and keeps your characters. By hand it is:
 
 ```powershell
 dotnet build scripts/re/poe2/steamdump/SteamDump.csproj -c Release
@@ -55,6 +59,8 @@ python -B -m unittest discover -s scripts/re/poe2 -p "test_*.py"
 python -B -m unittest discover -s scripts/walkmaps -p "test_*.py"
 python -B -m unittest discover -s scripts/re/levelgen -p "test_*.py"
 python -B scripts/dev/test_poe2_work.py
+python -B scripts/dev/test_poe2_tracker.py
+python -B scripts/dev/test_setup.py
 python -B scripts/dev/test_slow_tests.py
 ```
 
@@ -68,7 +74,7 @@ python -B scripts/dev/test_slow_tests.py
 | `src/GameServer.Data` | PoE2 Steam bundle access, terrain and area generation |
 | `src/GameServer.Storage` | SQLite saves shared by the two processes |
 | `scripts/re/poe2` and `scripts/re/levelgen` | Private data generation and map checks |
-| `Agents/roadmap` | Shared task data, contributor guide and interactive tracker |
+| `Agents/roadmap` | Shared task data and contributor guide; the [tracker](https://github.com/TheEvilLarry/ExileX2/tree/tracker) is written from it |
 
 The default server profile is PoE2 1.0.1, for the [frozen client build](ClientBuild.md). Leave `Game_CLIENT` unset or use `poe2`. Keep `Game_BIND` on loopback because local sessions use a shared development identity. The test suites and data generator do not require launching the game. Active data, private settings and outgoing builds belong outside Git.
 

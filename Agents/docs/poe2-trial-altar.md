@@ -42,4 +42,4 @@ Cases with `staged: True` use the generated tree, passive nodes and refund price
 
 ## Live check note
 
-The Gateway's `Game_POE2_TRIAL_NATIVE_SELECTOR=1` opt-in (with `Game_POE2_OPEN_SCREENS=1` on the [local trial routes](poe2-trials-local.md)) now sends `OpenUi(0x08, 1, 0)` (Maraketh theme). Keep it opt-in until the full in-client playthrough ([QUEST-36](https://ehco.github.io/ExileX2/#QUEST-36)) verifies the altar visuals, selection, reward claim, and re-entry live.
+The Gateway's `Game_POE2_TRIAL_NATIVE_SELECTOR=1` opt-in (with `Game_POE2_OPEN_SCREENS=1` on the [local trial routes](poe2-trials-local.md)) now sends `OpenUi(0x08, 1, 0)` (Maraketh theme). Keep it opt-in until the full in-client playthrough ([QUEST-36](https://github.com/TheEvilLarry/ExileX2/blob/tracker/QUEST.md#quest-36)) verifies the altar visuals, selection, reward claim, and re-entry live.

@@ -271,4 +271,22 @@ public class BossesLateScriptsPoe2Tests
         Assert.Equal(3, hurt.Count);
         Assert.All(actions.Zip(hurt), p => Assert.InRange(p.Second - p.First, 0.45, 0.6));
     }
+
+    [Fact]
+    public void Tavakai_second_arena_totem_catalogue_lists_all_nine_totems_on_two_seeds()
+    {
+        Assert.Equal(9, Poe2BossesLate.TavakaiTotems.Count);
+        Assert.Equal(Enumerable.Range(0, 9), Poe2BossesLate.TavakaiTotems.Select(t => t.Index));
+        Assert.Single(Poe2BossesLate.TavakaiTotems, t => t.Type == Poe2BossesLate.TavakaiTukohamaTotem);
+        Assert.Equal(8, Poe2BossesLate.TavakaiTotems.Count(t => t.Type == Poe2BossesLate.TavakaiGodTotem));
+        Assert.All(Poe2BossesLate.TavakaiTotems, t =>
+        {
+            Assert.True(t.Seed1Cell.X > 0 && t.Seed1Cell.Y > 0);
+            Assert.True(t.Seed2Cell.X > 0 && t.Seed2Cell.Y > 0);
+            Assert.NotEqual(t.Seed1Cell, t.Seed2Cell);
+        });
+        // Four totems have client-confirmed god/skill mappings (0 Tukohama, 1 Arohongui, 3 Kitava, 6 Tawhoa); 2,4,5,7,8 are marked unknown (null).
+        Assert.Equal([0, 1, 3, 6], Poe2BossesLate.TavakaiTotems.Where(t => t.Skill is not null).Select(t => t.Index));
+        Assert.Equal([2, 4, 5, 7, 8], Poe2BossesLate.TavakaiTotems.Where(t => t.Skill is null).Select(t => t.Index));
+    }
 }

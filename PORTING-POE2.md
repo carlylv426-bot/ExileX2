@@ -4602,6 +4602,24 @@ machines the server lacks, kept as phase notes); the partner fights (Sigbert / G
 death empowers the other); and the areas themselves (none served yet; bosses whose types carry NPC or
 InteractionAction wait for wave 75's creatable list).
 
+**Tavakai's second arena totems (BOSS-54, build 27643583, `G4_11_2`):**
+The boss rooms (`4_11_2/Rooms/Unique/boss_01.arm`, `boss_01_flip.arm`, `boss_02.arm`, `boss_02_flip.arm`) place 9 totems around the second arena: 1 `Metadata/Monsters/KaruiChieftain/objects/KaruiCaptainBossTukohamaTotem` (`Positioned`, `BaseEvents` `server_only`, `Animated`, no `StateMachine`) and 8 `Metadata/Monsters/KaruiChieftain/objects/KaruiCaptainBossGodTotem` (`god_totem_index=1..8`; `StateMachine` shared states `skill_visuals_active` 0/1/2 and `current_phase` 2=ancestral glow, 3=corrupted glow, 4=fade back to ancestral; preloads `KaruiCaptainBossGodSpaceTaniwha`, `KaruiCaptainBossGodVolcano`, `KaruiCaptainBossGodPlantGround`, `KaruiCaptainBossGodStarFall`, `ocean_drawup.ao`, `storm_warning_aoe.ao`).
+
+| Index | Type | Model | G4_11_2 seed 1 (`boss_01_flip` o4) | G4_11_2 seed 2 (`boss_01` o0) | God / Skill (`KaruiCaptainBoss_2` / `_3`) |
+|---|---|---|---|---|---|
+| 0 | `KaruiCaptainBossTukohamaTotem` | `ArenaTotem_01.ao` | (2276, 3540) | (2967, 3540) | Tukohama — `EASKaruiCaptainBoss2TukohamaStab` |
+| 1 | `KaruiCaptainBossGodTotem` | `ArenaTotem_02.ao` | (2325, 3403) | (3016, 3403) | Arohongui (`totem_nightdegen_01.epk`) — `GSKaruiCaptainBoss2ArohonguiMoonBlast` |
+| 2 | `KaruiCaptainBossGodTotem` | `ArenaTotem_03.ao` | (2356, 3446) | (3047, 3446) | unknown (`add_totem_epk_2` empty) |
+| 3 | `KaruiCaptainBossGodTotem` | `ArenaTotem_04.ao` | (2354, 3497) | (3045, 3497) | Kitava (`totem_bloodsteal_skin_01.epk`) — `ABTTKaruiCaptainBoss2KitavaBloodSiphon` |
+| 4 | `KaruiCaptainBossGodTotem` | `ArenaTotem_05.ao` | (2325, 3539) | (3016, 3539) | unknown (`add_totem_epk_4` empty) |
+| 5 | `KaruiCaptainBossGodTotem` | `ArenaTotem_05.ao` | (2226, 3539) | (2917, 3539) | unknown (`add_totem_epk_5` empty) |
+| 6 | `KaruiCaptainBossGodTotem` | `ArenaTotem_04.ao` | (2197, 3497) | (2888, 3497) | Tawhoa (`totem_tangledegen_01.epk`) — `CGEKaruiCaptainBoss2TawhoaPlantGround` |
+| 7 | `KaruiCaptainBossGodTotem` | `ArenaTotem_03.ao` | (2195, 3445) | (2886, 3445) | unknown (`add_totem_epk_7` empty) |
+| 8 | `KaruiCaptainBossGodTotem` | `ArenaTotem_02.ao` | (2226, 3403) | (2917, 3403) | unknown (`add_totem_epk_8` empty) |
+
+Unmapped skills shared across indices 2, 4, 5, 7, 8 (triggered via `EASKaruiCaptainBoss2RequestDivineAid`, exact index assignment server-only): Ngamahu (`CGEKaruiCaptainBoss2NgamahuVolcanoLava`, `MPSKaruiCaptainBoss2NgamahuVolcanoProj`, `GSKaruiCaptainBoss2NgamahuVolcanoProjImpact`), Rongokurai (`CGEKaruiCaptainBoss2RongokuraiVoidGround`), Ramako (`CGEKaruiCaptainBoss2RamakoStarBurn`, `GSKaruiCaptainBoss2RamakoSunExplosion`), Tasalio (`GSKaruiCaptainBoss2TasalioWaterBullet`), Valako (`GTKaruiCaptainBoss2ValakoLightningStorm`, `GSKaruiCaptainBoss2ValakoLightningStormBolt`).
+**Smallest part that can be built alone:** serve the 9 totem objects in `G4_11_2` and drive `current_phase` (2→3→4 across `KaruiCaptainBoss_2` / `_3` / death) plus `skill_visuals_active` (0→1→0) on the three client-identified god totems (1 Arohongui, 3 Kitava, 6 Tawhoa) when those skills fire.
+
 **To check live** (once an Act 4 area is served, with `Game_POE2_BOSSES=1`):
 1. Yama at L47: life 160,243 (5,526 × 29), the basic attack 205–307 after the unique's −35 %, chaos cloud 120–179
    after it (both before `Game_POE2_MONSTER_DAMAGE`); the cloud lands 1.4 s into its 3.8 s action.

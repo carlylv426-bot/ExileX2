@@ -86,7 +86,7 @@ public class AnswersInBeatPoe2Tests : SharedState
         session.Handle(Move(180, 0), 0.9);
         var made = Beat(session, 1, Move(0, 180), Roll).ToList();
         int turned = made.FindIndex(m => Id(m) == InstanceMovementPoe2.DirectionMoveEchoId), rolled = made.FindIndex(m => Id(m) == InstanceSkillsPoe2.ActionStartedId);
-        Assert.InRange(turned, 0, rolled - 1);
+        Assert.InRange(turned, rolled + 1, made.Count);     // as recorded: before it the client's roll out of an attack went a third of the way
         var from = session.Walk.Cell(1);
         for (double t = 1.033; t < 1.8; t += 0.033) session.Tick(t);
         Assert.Equal(from.X, session.Walk.Cell(1.8).X);

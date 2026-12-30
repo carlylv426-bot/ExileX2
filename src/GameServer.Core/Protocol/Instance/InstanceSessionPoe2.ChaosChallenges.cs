@@ -67,7 +67,7 @@ public sealed partial class InstanceSessionPoe2
         if (ChaosExpedition && _chaosRoster is null && ChaosRooms is { } rooms)
         {
             if (argument.Equals("return", StringComparison.OrdinalIgnoreCase))
-                return TakeInAreaTransition(rooms.Entrance, now);
+                return TakeInAreaTransition(rooms.Entrance, now, protects: false);
             if (ChaosRewardPending && !_questFlags.Contains(Trial.Running) && ChaosRoomsReady)
             {
                 if (argument.Equals("reward", StringComparison.OrdinalIgnoreCase)) return ChaosTreasury(now);

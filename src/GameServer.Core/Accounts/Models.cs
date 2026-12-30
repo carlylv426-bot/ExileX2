@@ -211,7 +211,8 @@ public sealed record SavedCraft(byte Quality = 0, bool Corrupted = false, byte F
     ushort QualityType = 0, sbyte GemLevelBonus = 0, bool TwiceCorrupted = false, byte CorruptionResult = 0,
     uint Foresight = 0, IReadOnlyDictionary<int, int>? InherentExperience = null, int Hatching = 0, SavedSiphon? Siphon = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] byte CatalystQuality = 0,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] byte JewelSockets = 0) : SavedPart;
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] byte JewelSockets = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] byte UltimatumBoss = 0) : SavedPart;
 
 /// <summary>A Vaal Siphoner on an item: its Incubators row (HASH32), the kills so far and its level.</summary>
 public sealed record SavedSiphon(ushort Incubator, ushort Kills, byte Level) : SavedPart;

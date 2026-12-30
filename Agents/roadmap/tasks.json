@@ -8088,8 +8088,8 @@
     "test": "Poe2LevelTests",
     "suite": "Data",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Traced Clearfell Conquerors bridge rooms (bridge_wide_conquerors.arm, bridge_mid_conquerors.arm, bridge_slash_conquerors.arm in variant 57 league_felling_*.tgr), all 8 room-line object types (CourtGuardsClearfell, PrisonerCart, PrisonerCartDoor, VarekTutorial, ClearfellEncounterController, G1_2EncounterMinimapIcon, ConquerorsBlocker, ConquerorZombieCorpse) plus Prisoner.ot, VarekTutorial NPCTalk rows 2376-2378 and ConquerorsVarekRescued completion state in poe2-npcs.md and poe2-tile-objects.md; verified on generated G1_2 seeds 1 and 2 in Poe2LevelTests."
   },
   {
     "id": "LEAGUE-05",
@@ -8439,8 +8439,8 @@
     "test": "BossesLateScriptsPoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Documented all 9 totems of Tavakai's second arena (1 KaruiCaptainBossTukohamaTotem + 8 KaruiCaptainBossGodTotem with skill_visuals_active and current_phase states) with exact cells on generated G4_11_2 seeds 1 and 2, confirmed god/skill mappings (0 Tukohama, 1 Arohongui, 3 Kitava, 6 Tawhoa) and unknown server-only mappings (2,4,5,7,8), plus smallest standalone buildable slice in PORTING-POE2.md and Poe2BossesLate.TavakaiTotems; verified in BossesLateScriptsPoe2Tests."
   },
   {
     "id": "BOSS-55",
@@ -8639,8 +8639,8 @@
     "test": "InstanceItemsPoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Verified UltimatumTrialLength (ten trials at MinAreaLevel >= 75) and BaseItemTypes inheriting Metadata/Items/Ultimatum/UltimatumKey (UltimatumKey, UltimatumKeyNew, UltimatumKeyInProgress, UltimatumKeySpecial, UltimatumKeySpecialNew) with boss byte 0=unset, 1=Victorious (TrialmasterKey3), 2=Cowardly (TrialmasterKey1), 3=Deadly (TrialmasterKey2); added Item.UltimatumBoss, validation refusing >3 before serialization, ReadUltimatumBoss, SavedCraft.UltimatumBoss persistence, and tests in InstanceItemsPoe2Tests."
   },
   {
     "id": "COMBAT-50",

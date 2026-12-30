@@ -699,4 +699,30 @@ public static partial class Poe2BossesLate
         return (life, damage) == (1, 1) ? m
             : m with { Object = m.Object with { Life = (uint)Math.Max(1, Math.Round(m.Object.Life * life)) }, Attack = More(m.Attack), Ranged = More(m.Ranged) };
     }
+
+    // ---- Tavakai's second arena totems (BOSS-54) --------------------------------------------------------------------
+
+    public const string TavakaiTukohamaTotem = "Metadata/Monsters/KaruiChieftain/objects/KaruiCaptainBossTukohamaTotem";
+    public const string TavakaiGodTotem = "Metadata/Monsters/KaruiChieftain/objects/KaruiCaptainBossGodTotem";
+
+    /// <summary>One totem in Tavakai's second arena (<c>G4_11_2</c>, <c>boss_01.arm</c> / <c>boss_01_flip.arm</c> /
+    /// <c>boss_02.arm</c>): <paramref name="Index"/> is <c>god_totem_index</c> (0 for Tukohama, 1..8 for the eight
+    /// <c>KaruiCaptainBossGodTotem</c> placements), <paramref name="God"/> and <paramref name="Skill"/> are null when
+    /// the client's <c>add_totem_epk_N</c> bracket is empty and the index-to-god mapping is server-only.</summary>
+    public sealed record TavakaiTotemInfo(int Index, string Type, string Model, (int X, int Y) Seed1Cell, (int X, int Y) Seed2Cell,
+        string? God, string? Skill);
+
+    /// <summary>All nine totems of Tavakai's second arena (build 27643583, <c>G4_11_2</c> seeds 1 and 2).</summary>
+    public static readonly IReadOnlyList<TavakaiTotemInfo> TavakaiTotems =
+    [
+        new(0, TavakaiTukohamaTotem, "ArenaTotem_01.ao", (2276, 3540), (2967, 3540), "Tukohama", "EASKaruiCaptainBoss2TukohamaStab"),
+        new(1, TavakaiGodTotem, "ArenaTotem_02.ao", (2325, 3403), (3016, 3403), "Arohongui", "GSKaruiCaptainBoss2ArohonguiMoonBlast"),
+        new(2, TavakaiGodTotem, "ArenaTotem_03.ao", (2356, 3446), (3047, 3446), null, null),
+        new(3, TavakaiGodTotem, "ArenaTotem_04.ao", (2354, 3497), (3045, 3497), "Kitava", "ABTTKaruiCaptainBoss2KitavaBloodSiphon"),
+        new(4, TavakaiGodTotem, "ArenaTotem_05.ao", (2325, 3539), (3016, 3539), null, null),
+        new(5, TavakaiGodTotem, "ArenaTotem_05.ao", (2226, 3539), (2917, 3539), null, null),
+        new(6, TavakaiGodTotem, "ArenaTotem_04.ao", (2197, 3497), (2888, 3497), "Tawhoa", "CGEKaruiCaptainBoss2TawhoaPlantGround"),
+        new(7, TavakaiGodTotem, "ArenaTotem_03.ao", (2195, 3445), (2886, 3445), null, null),
+        new(8, TavakaiGodTotem, "ArenaTotem_02.ao", (2226, 3403), (2917, 3403), null, null),
+    ];
 }

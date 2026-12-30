@@ -262,4 +262,51 @@ public class Poe2LevelTests
         var npcs = TileObjectFile.Parse(data).Where(o => AreaObjects.IsPoe2TileNpc(o.Type)).Select(o => (o.Type, o.CellX, o.CellY));
         Assert.Equal(order.Contains("glyph") ? [("Metadata/NPC/Four_Act1/ClearfellPosting1", 277, 203)] : [], npcs);
     }
+
+    [Fact]
+    public void Clearfell_bridge_conquerors_rooms_contain_the_guards_cart_and_varek_tutorial()
+    {
+        // Verify VarekTutorial inherits league_category = "Conquerors" through VarekBase.
+        var ots = new Dictionary<string, string>
+        {
+            ["Metadata/NPC/League/Conquerors/VarekTutorial.ot"] = "version 3\nextends \"Metadata/NPC/League/Conquerors/VarekBase\"\n",
+            ["Metadata/NPC/League/Conquerors/VarekBase.ot"] = "version 3\nextends \"Metadata/NPC/NPC\"\nBaseEvents\n{\n\tserver_only = true\n\tleague_category = \"Conquerors\"\n}\n",
+            ["Metadata/NPC/NPC.ot"] = "version 3\nextends \"nothing\"\n",
+        };
+        Assert.Equal("Conquerors", Poe2Objects.LeagueCategory(ots.GetValueOrDefault, "Metadata/NPC/League/Conquerors/VarekTutorial"));
+        Assert.False(Poe2Objects.IsServerType("Metadata/NPC/League/Conquerors/VarekTutorial", ots.GetValueOrDefault));
+
+        // Parse the documented Conquerors bridge room lines (bridge_wide_conquerors.arm, variant 57 league_felling_*.tgr).
+        var room = RoomFile.Parse(
+            "version 36\r\n" +
+            "1\r\n\"Metadata/Terrain/Woods/Slash/slash.gt\"\r\n" +
+            "1 0\r\n1 1\r\n\"bridge_wide_conquerors\"\r\n" +
+            "1 1\r\n" +
+            "k 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\r\n" +
+            "0 0 0\r\n" +
+            "1\r\n" +
+            "42 58 1.10873 \"Metadata/Monsters/Conquerors/Encounters/CourtGuardsClearfell\"\r\n" +
+            "93 56 0 -1.72806 0 0 -0.760467 0.649377 0 0 0 1 \"Metadata/Terrain/Doodads/Leagues/Conquerors/PrisonerCart/PrisonerCart_01.ao\" \"Metadata/Terrain/Leagues/Conquerors/Encounters/PrisonerCart\" 0\r\n" +
+            "93 56 0 -1.72058 0 0 -0.758032 0.652217 0 0 0 1 \"Metadata/Terrain/Doodads/Leagues/Conquerors/PrisonerCart/PrisonerCart_door.ao\" \"Metadata/Terrain/Leagues/Conquerors/Encounters/PrisonerCartDoor\" 0\r\n" +
+            "93 56 0 -1.72058 0 0 -0.758032 0.652217 0 0 0 1 \"Metadata/NPC/League/Conquerors/Varek.ao\" \"Metadata/NPC/League/Conquerors/VarekTutorial\" 0\r\n" +
+            "54 56 0 -0 0 0 0 1 0 1 0 1 \"Metadata/Terrain/Doodads/Tools/Marker_Pin_Important_01.ao\" \"Metadata/Terrain/Leagues/Conquerors/Encounters/ClearfellEncounterController\" 0\r\n" +
+            "48 52 0 -0 0 0 0 1 0 0 0 1 \"Metadata/Terrain/Doodads/Tools/Marker_Pin_Flag_01.ao\" \"Metadata/MiscellaneousObjects/Conquerors/G1_2EncounterMinimapIcon\" 0\r\n" +
+            "85 114 0 -0.349069 0 -0 -0.17365 0.984807 0 0 1 -7.8125 1 \"Metadata/Effects/Environment/act1/tutorial/twilight_strand/force_wall/force_wall.ao\" \"Metadata/Terrain/Gallows/Act1/1_2/Objects/ConquerorsBlocker\" 0\r\n" +
+            "18 4 0 0.39278 0 0 0.19513 0.980777 0 0 0 1 \"Metadata/Monsters/Zombies/Lumberjack/LumberjackWet5Physics.ao\" \"Metadata/Terrain/Gallows/Act1/1_2/Objects/ConquerorZombieCorpse\" 0\r\n");
+
+        Assert.Equal("bridge_wide_conquerors", room.Tag);
+        Assert.Contains(room.Points, p => p.Name == "Metadata/Monsters/Conquerors/Encounters/CourtGuardsClearfell");
+        string[] expected =
+        [
+            "Metadata/Terrain/Leagues/Conquerors/Encounters/PrisonerCart",
+            "Metadata/Terrain/Leagues/Conquerors/Encounters/PrisonerCartDoor",
+            "Metadata/NPC/League/Conquerors/VarekTutorial",
+            "Metadata/Terrain/Leagues/Conquerors/Encounters/ClearfellEncounterController",
+            "Metadata/MiscellaneousObjects/Conquerors/G1_2EncounterMinimapIcon",
+            "Metadata/Terrain/Gallows/Act1/1_2/Objects/ConquerorsBlocker",
+            "Metadata/Terrain/Gallows/Act1/1_2/Objects/ConquerorZombieCorpse",
+        ];
+        foreach (string type in expected)
+            Assert.Contains(room.Doodads, d => d.Type == type);
+    }
 }

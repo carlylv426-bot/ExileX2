@@ -174,6 +174,21 @@ public static class InstancePassivesPoe2
     public const ushort AscendancyChoiceId = 0x41, FirstAscendancyChoiceId = 0x40;
     public const int AscendancyChoiceLength = 4;
 
+    /// <summary>S→C 0x98 (<see cref="InstanceWaypointsPoe2.OpenUi"/>) <c>a</c> argument for
+    /// <c>AscendancyClassSelectorWindow</c> (kind <c>0x08</c>; 1.0.1 build 27775983 dispatcher <c>0x14250ad10</c> case
+    /// <c>0x08</c> at <c>0x14250b1ee</c> → <c>0x141160120</c> → <c>0x140eaf640</c>, constructor textures at
+    /// <c>0x140eaf175</c>–<c>0x140eaf19f</c>): visual title-banner theme (<c>0</c> Karui, <c>1</c> Maraketh / Trial of the
+    /// Sekhemas, <c>2</c> Vaal / Trial of Chaos; values ≥ 3 clamp to <c>0</c> at <c>0x140eaf701</c>). First selection vs
+    /// paid change is determined by the client from the player's current class byte (<c>[player + 0x158] &gt;&gt; 5</c>),
+    /// not from this argument; cancelling/closing the window (<c>0x140eb01b0</c>) hides locally with no wire message
+    /// (<c>0x08</c> is absent from the <c>CloseUi</c> table at <c>0x1435a7da0</c>).</summary>
+    public const uint AscendancyThemeKarui = 0, AscendancyThemeMaraketh = 1, AscendancyThemeVaal = 2;
+
+    /// <summary>S→C 0x98 (<c>OpenUi</c>, kind <c>0x08</c>): opens <c>AscendancyClassSelectorWindow</c> with the given trial
+    /// banner <paramref name="theme"/> (<c>a</c>) and variant mode flag (<c>b</c>: <c>1</c> for Abyssal Lich).</summary>
+    public static byte[] OpenAscendancySelector(uint theme = AscendancyThemeMaraketh, bool variant = false) =>
+        InstanceWaypointsPoe2.OpenUi(World.Poe2Screens.Kinds["AscendancyClassSelectorWindow"], theme, variant ? 1u : 0u);
+
     /// <summary>C→S 0x41 (4 bytes; sender 0x140d0bfd0, next to the "AscendancyChoiceResponse" string; class 0x14339fd58,
     /// as 0x356): u8 route, u8 the Ascendancy row picked in the AscendancySelectorWindow (0x140d068b0; the row index from
     /// the row pointer, 165-byte rows). On 1.0 (wire 0x46) the window sends it only to change an ascendancy the character

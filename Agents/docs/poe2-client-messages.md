@@ -1107,7 +1107,9 @@ components Base, Stack, Toggleable and Usable. The older `/Omens/` path matches 
 
 - **The Atlas and Genesis trees' requests** (`0x46`–`0x48`, `0x361` / `0x362`; mapped statically in BUILD-07,
   PORTING-POE2.md). Still to see live: any of them, what the server answers, and whether the Atlas belongs to the
-  character or to the account's league. The ascendancy selector's opening message for `0x41` is open too.
+  character or to the account's league. The ascendancy selector's opening message (`0x98`, kind `0x08`, `a` = title
+  theme `0` Karui / `1` Maraketh / `2` Vaal, `b` = variant flag; 1.0.1 `0x14250b1ee` → `0x140eaf640`; local-only close
+  at `0x140eb01b0`) is documented in [poe2-trial-altar.md](poe2-trial-altar.md).
 - **The leave report (`0x355`).** Framed whole since wave 108 (u16 n, then u16 6 and 0x360 bytes); its contents are
   not read. Read struct `0x1411ece60` to learn what it carries; its size suggests performance figures.
 - **The caravan's stop travel (`0x143`, wave 90).** Statically from StopCaravanTown `0x1415ed500`, behind

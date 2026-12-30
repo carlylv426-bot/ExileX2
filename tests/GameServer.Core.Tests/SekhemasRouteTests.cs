@@ -69,7 +69,7 @@ public class SekhemasRouteTests
         var first = saved.Enter();
         _ = first.DamageMonsterQuietly(0, 300, 1).ToList();
         var s = saved.Enter(reload: true, selector: selector, screens: screens, expeditions: expeditions);
-        byte[] open = InstanceWaypointsPoe2.OpenUi(Poe2Screens.Kinds["AscendancyClassSelectorWindow"]);
+        byte[] open = InstancePassivesPoe2.OpenAscendancySelector(InstancePassivesPoe2.AscendancyThemeMaraketh);
         byte[] choice = [0, 0x40, 0, 12];
         s.Handle(choice, 0.2);
         Assert.Empty(saved.Nodes);

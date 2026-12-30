@@ -369,4 +369,153 @@ public class PassiveRulesPoe2TestsAscendancy
         Assert.Equal(0, c.Saves);
         c.Expect(ascendancy: 0, pointsLeft: 2, Gold, have: false);
     }
+
+    [Fact]
+    public void OpenAscendancySelector_encodes_verified_1_0_1_theme_and_variant_arguments()
+    {
+        Assert.Equal(
+            InstanceWaypointsPoe2.OpenUi(Poe2Screens.Kinds["AscendancyClassSelectorWindow"], InstancePassivesPoe2.AscendancyThemeMaraketh, 0),
+            InstancePassivesPoe2.OpenAscendancySelector(InstancePassivesPoe2.AscendancyThemeMaraketh));
+        Assert.Equal(
+            InstanceWaypointsPoe2.OpenUi(Poe2Screens.Kinds["AscendancyClassSelectorWindow"], InstancePassivesPoe2.AscendancyThemeVaal, 1),
+            InstancePassivesPoe2.OpenAscendancySelector(InstancePassivesPoe2.AscendancyThemeVaal, variant: true));
+    }
+
+    [Fact]
+    public void Trial_altar_connects_completed_trial_to_ascendancy_selection_and_reload_without_chat()
+    {
+        const string Running = "QuestSanctumInProgress", Used = "AscendancyDevice1Used";
+        const string FloorDone = "Sanctum-KillFloorBossCompleted", Held = "SanctumIntroNewHaveQuestTexts", Spent = "SanctumDeleteQuestKey";
+        const string Barya = "Metadata/Items/QuestItems/Sanctum/SanctumKeyQuest";
+        const string FirstAltar = "Metadata/Terrain/Gallows/Leagues/Sanctum/Objects/SanctumAscendancyDeviceFloor1";
+
+        var quests = new Poe2Quests(
+            [Running, Trial, Have, Held, Spent, Points, Used, FloorDone,
+             "Sanctum-KillFloorBossEntered", "SanctumFirstAreaEntered", "G2_2SaltGolemBossSeen", "SanctumInProgress"], [],
+            questItems: new Dictionary<string, Poe2Quests.QuestItem> { [Barya] = new(Held, Spent) });
+        var itemTypes = new Dictionary<string, Poe2Items.ItemType>
+        {
+            [Barya] = new(Barya, 1, "Barya", 18300, 1, 1, 1, 1, ["Base", "Quest"])
+        };
+
+        string[] flags = [Held, Running, "SanctumFirstAreaEntered", "SanctumInProgress"];
+        int[] passives = [];
+        IReadOnlyList<Accounts.SavedItem> items = [new(InstanceInventoriesPoe2.InventoryId(0), 0, 0, 18300, 1)];
+        int flagSaves = 0;
+
+        InstanceSessionPoe2 Enter(string area = "Sanctum_1", bool withBoss = true, bool expeditions = true)
+        {
+            var boss = new Poe2Monster(InstanceSessionPoe2.SekhemasBoss, 1, 22,
+                new MonsterObjectPoe2(240, 200, 60, MonsterObjectPoe2.BaseComponents))
+            { Placement = InstanceSessionPoe2.SekhemasBossSlot };
+            var altar = new ServerObjectPoe2(FirstAltar, 200, 200, ["Positioned", "InteractionAction"]);
+            var s = new InstanceSessionPoe2(
+                new PlayerObjectPoe2(204, 194, Life: 200, Mana: 100, ClassRow: Witch),
+                area: new Poe2Areas.Area(area, 110, 22, [], Act: 2),
+                monsters: withBoss ? [boss] : [],
+                serverObjects: [altar],
+                quests: quests, itemTypes: itemTypes,
+                items: items, onItems: x => items = [.. x],
+                questFlags: flags, onQuestFlags: x => { flags = [.. x]; flagSaves++; },
+                passives: passives, onPassives: x => passives = [.. x],
+                trialMode: TrialModePoe2.Encounter)
+            {
+                LaterActsTravel = true,
+                SekhemasRewardLanding = (204, 194),
+                TrialChallengesOn = expeditions,
+                TrialExpeditionsOn = expeditions,
+                OpenScreens = true,
+                TrialSelectorOn = true,
+            };
+            s.SetUpPassiveRules(Tree, rules: true, ascendancy: true);
+            s.Handle(AreaGenerated, 0);
+            return s;
+        }
+
+        List<byte[]> ClickAltar(InstanceSessionPoe2 s, double now)
+        {
+            var sent = new List<byte[]>();
+            sent.AddRange(s.Handle(Convert.FromHexString($"01A5002000C2660400FF08{s.ServerObjectId(0):X8}000000D2000000C8"), now));
+            sent.AddRange(s.Handle(InstanceCombatPoe2Tests.Release, now));
+            sent.AddRange(s.Tick(now + 0.4));
+            return sent;
+        }
+
+        List<byte[]> SendFirstChoice(InstanceSessionPoe2 s, byte row, double now)
+        {
+            byte[] wire = Convert.FromHexString($"004500{row:X2}");
+            var msgs = InstanceSessionPoe2.Split(wire, out int read, Poe2WireIds.Client);
+            Assert.Equal(wire.Length, read);
+            return [.. msgs.SelectMany(m => s.Handle(m, now))];
+        }
+
+        byte[] openSelector = InstancePassivesPoe2.OpenAscendancySelector(InstancePassivesPoe2.AscendancyThemeMaraketh);
+
+        // 1. Incomplete trial: clicking the altar does not open selection, and 0x45 is refused without saving.
+        var session = Enter(expeditions: false);
+        Assert.DoesNotContain(ClickAltar(session, 1.0), m => m.SequenceEqual(openSelector));
+        SendFirstChoice(session, Lich, 1.5);
+        Assert.Equal(0, session.AscendancyClass);
+        Assert.Equal(0, session.AscendancyPoints);
+        Assert.DoesNotContain(Have, flags);
+
+        // 2. Geode kill (shared boss kill flag without floor completion) never opens selection or authorizes 0x45.
+        var savedBeforeGeode = flags;
+        flags = [Trial];
+        var geode = Enter("MapGeode", withBoss: false);
+        Assert.DoesNotContain(ClickAltar(geode, 1.0), m => m.SequenceEqual(openSelector));
+        SendFirstChoice(geode, Lich, 1.5);
+        Assert.Equal(0, geode.AscendancyClass);
+        Assert.DoesNotContain(Have, flags);
+        flags = savedBeforeGeode;
+
+        // 3. Complete the first floor by killing the floor boss, then click the altar: opens verified Maraketh selector.
+        _ = session.DamageMonsterQuietly(0, 300, 2.0).ToList();
+        Assert.Contains(Trial, flags);
+        Assert.Contains(FloorDone, flags);
+        session = Enter(withBoss: false);
+        var opened = ClickAltar(session, 3.0);
+        Assert.Single(opened, m => m.SequenceEqual(openSelector));
+
+        // 4. Client-local cancel (walking away or reloading without confirming) expires selection and preserves clear.
+        session.Walk.Place(400, 400, 3.5);
+        session.Tick(3.6);
+        SendFirstChoice(session, Lich, 3.7);
+        Assert.Equal(0, session.AscendancyClass);
+        Assert.Contains(Trial, flags);
+        Assert.Contains(FloorDone, flags);
+
+        session = Enter(withBoss: false);
+        SendFirstChoice(session, Lich, 0.5);
+        Assert.Equal(0, session.AscendancyClass);
+        Assert.Single(ClickAltar(session, 1.0), m => m.SequenceEqual(openSelector));
+
+        // 5. Confirm class via native 0x45 (no chat command) and reload: class + HaveAscendancy persist, points still 0.
+        var picked = SendFirstChoice(session, Lich, 1.5);
+        Assert.Equal(Witch | LichClass << 5, ClassByteOf(picked));
+        Assert.Equal(LichClass, session.AscendancyClass);
+        Assert.Equal(0, session.AscendancyPoints);
+        Assert.Contains(Have, flags);
+
+        session = Enter(withBoss: false);
+        Assert.Equal(LichClass, session.AscendancyClass);
+        Assert.Equal(0, session.AscendancyPoints);
+
+        // 6. Click altar again to claim 2 points; reload and repeat click must grant no extra points or saves.
+        ClickAltar(session, 1.0);
+        Assert.Contains(Used, flags);
+        Assert.Contains(Points, flags);
+        Assert.Equal(2, session.AscendancyPoints);
+
+        session = Enter(withBoss: false);
+        Assert.Equal(LichClass, session.AscendancyClass);
+        Assert.Equal(2, session.AscendancyPoints);
+        int savesBeforeRepeat = flagSaves;
+        var repeat = ClickAltar(session, 1.0);
+        Assert.DoesNotContain(repeat, m => m.SequenceEqual(openSelector));
+        Assert.DoesNotContain(repeat, m => m[0] == 0 && m[1] == InstancePassivesPoe2.CharacterPassivesId);
+        Assert.Equal(TrialAltarStatusPoe2.AlreadyClaimed, session.UseTrialAltar(AscendancyTrialPoe2.Sekhemas).Status);
+        Assert.Equal(2, session.AscendancyPoints);
+        Assert.Equal(savesBeforeRepeat, flagSaves);
+    }
 }

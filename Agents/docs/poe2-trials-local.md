@@ -29,11 +29,12 @@ those after it, off.
 | `Game_POE2_TRIAL_EXPEDITIONS` | Enable rooms, relics, markets, higher tickets and saved Sekhemas checkpoints. |
 | `Game_POE2_TRIAL_PATHS` | Offer branching room choices. |
 
-`Game_POE2_TRIAL_NATIVE_SELECTOR=1` is experimental and additionally requires
-open screens. The local `/trial` menu remains available. A number can select
-a class only while the earned first choice is pending near the altar.
-`/trial cancel` closes the choice without claiming points. A subsequent use
-of the device claims the reward once.
+`Game_POE2_TRIAL_NATIVE_SELECTOR=1` (requiring `Game_POE2_OPEN_SCREENS=1`) sends
+the verified 1.0.1 Maraketh selector `OpenUi(0x08, 1, 0)` (see [poe2-trial-altar.md](poe2-trial-altar.md)).
+The local `/trial` menu remains available. A number can select a class only while
+the earned first choice is pending near the altar. `/trial cancel` (or walking away,
+matching the client's local-only window close) closes the choice without claiming
+points. A subsequent use of the device claims the reward once.
 
 On completing the local Chaos expedition, the Vaal stone chest claims the orb
 and any earned second pair of points together. The exit can still claim the

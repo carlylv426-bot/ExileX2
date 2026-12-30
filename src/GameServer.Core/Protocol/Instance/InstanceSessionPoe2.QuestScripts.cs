@@ -38,6 +38,30 @@ public sealed partial class InstanceSessionPoe2
         _delayedFlags.AddRange(flags.Where(f => !_questFlags.Contains(f.Flag) && !_delayedFlags.Any(d => d.Flag == f.Flag))
             .Select(f => (now + f.Seconds, f.Flag)).ToList());
 
+    // The objects whose change a dialogue script sends later (the Grim Tangle's roots): SetQuestFlags leaves them as they are until then.
+    private readonly List<(double At, string Type)> _delayedRefreshes = [];
+    private IReadOnlyList<(string Type, double Seconds)> _acceptRefreshes = [];
+
+    private void DelayRefreshes(IEnumerable<(string Type, double Seconds)> refreshes, double now) =>
+        _delayedRefreshes.AddRange(refreshes.Where(r => !RefreshWaits(r.Type)).Select(r => (now + r.Seconds, r.Type)).ToList());
+
+    private bool RefreshWaits(string type) => _delayedRefreshes.Any(d => string.Equals(d.Type, type, StringComparison.OrdinalIgnoreCase));
+
+    private IEnumerable<byte[]> DelayedRefreshTick(double now)
+    {
+        if (_delayedRefreshes.Count == 0 || _pausedAt is not null) yield break;
+        var due = _delayedRefreshes.Where(d => now >= d.At).Select(d => d.Type).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (due.Count == 0) yield break;
+        _delayedRefreshes.RemoveAll(d => due.Contains(d.Type));
+        for (int i = 0; i < _objects.Length; i++)
+        {
+            if (!due.Contains(_objects[i].TypePath) || !_objects[i].Present(_questFlags)) continue;
+            var updated = _objects[i].ForFlags(_questFlags);
+            foreach (var m in InPlaceUpdates(i, _objects[i], updated)) yield return m;
+            _objects[i] = updated;
+        }
+    }
+
     private IEnumerable<byte[]> DelayedFlagTick(double now)
     {
         if (_delayedFlags.Count == 0 || _pausedAt is not null) return [];

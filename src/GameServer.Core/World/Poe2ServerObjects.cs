@@ -182,6 +182,7 @@ public static class Poe2ServerObjects
             {
                 StateDefaults = defaults, StateRules = [.. type.Rules, .. Poe2QuestObjects.ServerRulesFor(type.Id)], Talks = type.Talks, NpcRow = type.NpcRow,
                 SharedTimers = type.SharedTimers, MaximumLife = type.MaximumLife,
+                StateFlag = type.Id == Poe2QuestBlocking.GrimTangleRootsDrawn ? (byte)0 : (byte)0x02,
                 AppearFlag = Poe2QuestObjects.AppearFlagOf(type.Id) ?? Poe2QuestObjects.Windows.GetValueOrDefault(type.Id).From
                     ?? type.BaseEvents?.SerialisationStartFlag,
                 InPlaceParts = Poe2QuestTriggers.PlayedInPlace.GetValueOrDefault(type.Id) ?? (readFlag is null ? [] : [Poe2QuestTriggers.Transition]),

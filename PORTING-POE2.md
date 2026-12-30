@@ -12403,7 +12403,16 @@ Gateway `Program.Poe2TownPortal.cs` (switches, the arrival), with hooks in `Inst
 - Entering the portal's own area and instance again shows it standing.
 - Saved: the open portal is per character, by its id, in the Gateway's memory (`Poe2TownPortals`, as PoE1's
   `OpenPortals`); the client keeps nothing for it.
-- Switches: `Game_POE2_PORTAL_CAST=0` (no cast, the portal at once), `Game_POE2_PORTAL_TYPE=1..7` (default 1).
+- No portal opens or stands where the client knows no parent town (`Poe2TownPortals.ClientKnowsTown`). On 1.0.1 the Portal component of a type 1 portal takes the town from the
+  current area's `ParentTown` (`0x14254b4d0`, `0x1421b5300`) when the object is made, before `0xb2`, and reads its name without a check (`0x1419a7827`). Without one the client ends:
+  The Riverbank (as the portal was made, and on coming back to it) and G2_1, 30 Dec 2026; in G1_2, G1_3, G1_4 and G1_5 the same portal works. `ParentTown` is empty for the first area of
+  each act (G1_1, G2_1, G3_1, G4_ship, G5_1, G6_7), 98 of 111 hideouts, Abyss_Depths1 to 3, Abyss_Boss1 and 2, IncursionTemple, IncursionTemplePresent and IncursionHub; all 254 maps,
+  the Sanctum, the citadels and the league bosses have one, so nobody is shut in there. A portal that was opened in such an area before is closed on entering it. That the others end the client too is inferred from the
+  same code. The button does nothing there on our server.
+- Recorded on the official server (28 and 29 Dec 2026): a field portal has type 1, the portal back in the town type 2 (ours sends 1 for both). In G2_1 the button works too, with type 5
+  (Camp Teleport): the portal opens beside the player at the usual time, taking it moves the player inside the same area (`0x1dd`, no area change) to the caravan's camp, where a second type 5
+  portal with the owner's name stands, and that one leads back the same way. Not built. In The Riverbank and the other areas without a parent town the button was not pressed in the recordings.
+- Switches: `Game_POE2_PORTAL_CAST=0` (no cast, the portal at once), `Game_POE2_PORTAL_TYPE=1..7` (default 1), `Game_POE2_PORTAL_PARENT_TOWN=0` (portals everywhere).
 
 **Not settled statically.** Which portal type the official server creates (1 Player as PoE1's scroll portal, or 5
 Camp Teleport whose label names the area and owner), the flags of the cast's `0x1c8` (bit `0x08` of `0x0408` is unexplained; the client ORs `0x8000` in and keeps them at action `+0x142`),

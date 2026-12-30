@@ -104,7 +104,7 @@ public sealed partial class InstanceSessionPoe2
         }
         if (Poe2TownPortals.TownFor(_area, _waypoints) is not { } town)
         {
-            PortalLog?.Invoke($"{how}: no portal from {_area?.Id ?? "this area"} (a town, or no town of its act is served)");
+            PortalLog?.Invoke($"{how}: no portal from {_area?.Id ?? "this area"} (a town, an area without a parent town in the client, or no town of its act is served)");
             return [];
         }
         var sent = new List<byte[]>();
@@ -191,6 +191,13 @@ public sealed partial class InstanceSessionPoe2
     {
         if (Poe2TownPortals.Of(PortalKey) is not { } open || _area is null) yield break;
         StandingPortal p;
+        if (open.Area == _area.Hash && !_area.Town && !Poe2TownPortals.ClientKnowsTown(_area))
+        {
+            // Opened before there was the rule: the client would end on it at every entry.
+            Poe2TownPortals.Close(PortalKey, open);
+            PortalLog?.Invoke($"the town portal at ({open.X}, {open.Y}) is closed: the client knows no parent town of {_area.Id}");
+            yield break;
+        }
         if (open.Area == _area.Hash && open.Instance == PortalInstance && !_area.Town)
             p = new(NewObjectId(), open.X, open.Y, open.Town, Back: false);
         else if (open.Town == _area.Hash && TownPortalSpot is { } spot)

@@ -631,6 +631,69 @@ public class TownPortalPoe2Tests
             new(Poe2TownPortals.MarkerType, null, null, 306, 250, 4.6f)]));
     }
 
+    static bool IsPortal(byte[] m) => Is(m, InstanceProtocolPoe2.CreateObjectId) && BinaryPrimitives.ReadUInt32BigEndian(m.AsSpan(13)) == PortalType;
+
+    // The Riverbank has no parent town in the client's WorldAreas, and the client ends there on any player's portal (1.0.1, 0x1419a7827, 30 Dec 2026).
+    [Fact]
+    public void Where_the_client_knows_no_town_no_portal_is_cast_and_none_stands()
+    {
+        string who = "PortalRiverbank" + Guid.NewGuid();
+        try
+        {
+            var session = Session(who, "G1_1", key: who, items: [new SavedItem(Main, 0, 0, Scroll.Hash, 3)]);
+            Assert.Empty(session.Handle(Create, 1));
+            Assert.DoesNotContain(Run(session, 1, 3), IsPortal);
+            Assert.Null(Poe2TownPortals.Of(who));
+            Assert.Equal((ushort)3, session.MainInventory.Single().Item.StackSize);
+
+            // One that was opened there before is closed on coming back, not shown; in Clearfell it stands.
+            Poe2TownPortals.Set(who, new(Poe2Areas.ById("G1_1")!.Hash, 7, 210, 200, Camp));
+            Assert.DoesNotContain(Run(Session(who, "G1_1", key: who), 0, 1), IsPortal);
+            Assert.Null(Poe2TownPortals.Of(who));
+            Poe2TownPortals.Set(who, new(Clearfell, 7, 210, 200, Camp));
+            Assert.Contains(Run(Session(who, "G1_2", key: who), 0, 1), IsPortal);
+        }
+        finally { Poe2TownPortals.Close(who); }
+    }
+
+    // ParentTown in the client's WorldAreas (1.0.1).
+    [Theory]
+    [InlineData("G1_1", false)]
+    [InlineData("G2_1", false)]
+    [InlineData("G3_1", false)]
+    [InlineData("G4_ship", false)]
+    [InlineData("G5_1", false)]
+    [InlineData("G6_7", false)]
+    [InlineData("HideoutFelled", false)]
+    [InlineData("MapHideoutFelled_Claimable", true)]
+    [InlineData("MapUberBoss_IronCitadel", true)]
+    [InlineData("Sanctum_1", true)]
+    [InlineData("G1_2", true)]
+    [InlineData("G1_4", true)]
+    [InlineData("G2_2", true)]
+    public void The_client_knows_the_town_of(string area, bool known) =>
+        Assert.Equal(known, Poe2TownPortals.ClientKnowsTown(new Poe2Areas.Area(area, 1, 1, [])));
+
+    // All areas against the client's own table, where the data is there.
+    [Fact]
+    public void Every_area_without_a_parent_town_is_known()
+    {
+        string table = Path.Combine("data", "poe2", "client-tables", "WorldAreas.json");
+        if (!File.Exists(table)) return;
+        using var json = System.Text.Json.JsonDocument.Parse(File.ReadAllText(table));
+        var rows = json.RootElement;
+        List<string> wrong = [];
+        foreach (var row in rows.EnumerateArray())
+        {
+            string id = row.GetProperty("Id").GetString()!;
+            bool town = row.TryGetProperty("IsTown", out var t) && t.ValueKind == System.Text.Json.JsonValueKind.True;
+            if (town || id is "NULL" or "CharacterSelect" or "CurrentTown" or "Design" or "Design_Lite" || id.EndsWith("_WorldMap") || id.StartsWith("Conquerors_TownMap")) continue;
+            bool parent = row.TryGetProperty("ParentTown", out var p) && p.ValueKind == System.Text.Json.JsonValueKind.Number;
+            if (Poe2TownPortals.ClientKnowsTown(new Poe2Areas.Area(id, 1, 1, [])) != parent) wrong.Add(id);
+        }
+        Assert.Empty(wrong);
+    }
+
     [Fact]
     public void A_death_during_the_cast_costs_the_scroll_and_opens_nothing_later()
     {

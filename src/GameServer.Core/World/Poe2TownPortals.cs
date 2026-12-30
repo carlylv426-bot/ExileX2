@@ -48,12 +48,27 @@ public static class Poe2TownPortals
         return only is null ? ByCharacter.TryRemove(character, out _) : ByCharacter.TryRemove(new KeyValuePair<string, Open>(character, only));
     }
 
+    /// <summary>Whether no portal opens or stands where the client knows no town to go back to (env <c>Game_POE2_PORTAL_PARENT_TOWN</c>, on unless "0").</summary>
+    public static bool ParentTownNeeded { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_PORTAL_PARENT_TOWN") != "0";
+
+    // The areas of the 1.0.1 client's WorldAreas without a ParentTown that are no town, world map or test area: the first of each act (G4_ship in the fourth), the abyss, the temple, and the hideouts (those not named Hideout...).
+    static readonly HashSet<string> WithoutParentTown = new(StringComparer.Ordinal)
+    {
+        "G1_1", "G2_1", "G3_1", "G4_ship", "G5_1", "G6_7", "Abyss_Depths1", "Abyss_Depths2", "Abyss_Depths3", "Abyss_Boss1", "Abyss_Boss2",
+        "IncursionTemplePresent", "IncursionTemple", "IncursionHub", "Conquerors_Endgame_Recruit", "PersonalHideout", "GuildHideout__",
+    };
+
+    /// <summary>Whether the client can make a player's portal (type 1) in <paramref name="area"/>. It takes the town from the area's ParentTown (1.0.1: 0x1421b5300) and reads
+    /// its name without a check (0x1419a7827): without one it ends with an access violation as soon as the portal is made (G1_1 and G2_1, 30 Dec 2026).</summary>
+    public static bool ClientKnowsTown(Poe2Areas.Area area) =>
+        !ParentTownNeeded || !WithoutParentTown.Contains(area.Id) && !area.Id.StartsWith("Hideout", StringComparison.Ordinal);
+
     /// <summary>The town a portal opened in <paramref name="area"/> leads to: the town of the area's act (WorldAreas Act;
     /// Act 1's Clearfell Encampment, the endgame's Ziggurat Refuge), the one the character has a waypoint in first when
-    /// the act has several; null in a town or where no town of the act is served.</summary>
+    /// the act has several; null in a town, where the client knows no town (<see cref="ClientKnowsTown"/>) or where no town of the act is served.</summary>
     public static Poe2Areas.Area? TownFor(Poe2Areas.Area? area, IReadOnlySet<string>? waypoints = null)
     {
-        if (area is null || area.Town) return null;
+        if (area is null || area.Town || !ClientKnowsTown(area)) return null;
         var towns = Poe2Areas.Act1.Concat(Poe2Areas.LaterActs).Concat(Poe2Areas.EndgameAreas)
             .Where(a => a.Town && a.Act == area.Act).ToList();
         return towns.FirstOrDefault(t => waypoints?.Contains(t.Id) == true) ?? towns.FirstOrDefault();

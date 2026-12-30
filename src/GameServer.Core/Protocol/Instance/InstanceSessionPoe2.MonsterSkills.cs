@@ -500,7 +500,7 @@ public sealed partial class InstanceSessionPoe2
         bool queueable = false;
         string? clipKey = TakeChainPart(i, KeyOfMove(i, move), now);
         var swing = ClockedSwing(_monsters[i], clipKey, at, move.FromReach ? foe : player, (int)Math.Round(move.ActionSeconds * 1000),
-            move.Kind == MonsterMoveKind.Melee, s.SwingSequence, near: true);
+            move.Kind == MonsterMoveKind.Melee, s.SwingSequence, near: true, sweeps: move.MeleeAction);
         // Whether the client plays a queued hit at that moment of its own (ClientPlaysQueued: a contact event, or the
         // Melee class's sweep).
         if (swing is { } clocked)

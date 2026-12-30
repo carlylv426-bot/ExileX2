@@ -545,13 +545,20 @@ public sealed class Poe2AnimationClips
     /// </summary>
     public (SwingTiming? Timing, string? Gap) Swing(string varietyId, string key, ushort sequence, string? model,
         (double X, double Y) facing, (double X, double Y) target, double attackSeconds, bool melee,
-        Poe2AnimationClock.Reach? reach = null, bool near = false) =>
-        Swing(varietyId, key, sequence, null, model, facing, target, attackSeconds, melee, reach, near);
+        Poe2AnimationClock.Reach? reach = null, bool near = false, bool sweeps = false) =>
+        Swing(varietyId, key, sequence, null, model, facing, target, attackSeconds, melee, reach, near, sweeps);
+
+    /// <summary>Whether a swing of the Melee class (<c>sweeps</c>) lands when its damage pattern reaches the target although its clip has a "contact"
+    /// event too (env <c>Game_POE2_SWEEP_BEFORE_CONTACT</c>, on unless "0"). Recorded on the official server (28 and 29 Dec 2026, 1.0.1), from the action's
+    /// begin to its hit: a Blood Cretin's attack_02 591 ms in the median of 31 (its circle turns from 542 to 642 ms, its contact is at 364), its attack_01
+    /// 458 of 19 (481 to 605, told up to a frame before; contact at 340), a Werewolf Prowler's attack_02 793 of 4 (788 to 824;
+    /// contact at 758). No clip with both was seen to hit at a contact outside its pattern.</summary>
+    public static bool SweepBeforeContact { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_SWEEP_BEFORE_CONTACT") != "0";
 
     // The same with the pool entry chosen by the caller (entry), instead of by the selector (the coverage report).
     (SwingTiming? Timing, string? Gap) Swing(string varietyId, string key, ushort sequence, int? entry, string? model,
         (double X, double Y) facing, (double X, double Y) target, double attackSeconds, bool melee,
-        Poe2AnimationClock.Reach? reach = null, bool near = false)
+        Poe2AnimationClock.Reach? reach = null, bool near = false, bool sweeps = false)
     {
         if (!Known(varietyId, out var v)) return (null, "no clips for the variety");
         string asked = key;
@@ -572,7 +579,7 @@ public sealed class Poe2AnimationClips
             foreach (var ao in aos)
             {
                 var (t, gap) = SwingOn(v, byClip, ao, key, part, sequence, part == pool ? entry : null, facing, target, attackSeconds, melee,
-                    reach ?? Poe2AnimationClock.Reach.Default, near);
+                    reach ?? Poe2AnimationClock.Reach.Default, near, sweeps);
                 if (t is null) return (null, gap);
                 if (first is null) first = t;
                 else if (Math.Abs(first.ContactSeconds - t.ContactSeconds) > 1e-6 || Math.Abs(first.DurationSeconds - t.DurationSeconds) > 1e-6
@@ -716,7 +723,7 @@ public sealed class Poe2AnimationClips
         FallbacksEnabled && Known(varietyId, out var v) && ActOf(v, PlayedKey(v, key) ?? key)?.Pool is not { Length: > 0 };
 
     (SwingTiming?, string?) SwingOn(Variety v, bool byClip, string ao, string key, Entry[] pool, ushort sequence, int? entryIndex, (double X, double Y) facing,
-        (double X, double Y) target, double attackSeconds, bool melee, Poe2AnimationClock.Reach reach, bool near)
+        (double X, double Y) target, double attackSeconds, bool melee, Poe2AnimationClock.Reach reach, bool near, bool sweeps)
     {
         var clips = pool.Select(e => ClipOf(ao, e.Clip)).ToArray();
         if (clips.Any(c => c is null)) return (null, $"{key}: clip missing in {ao}");
@@ -729,12 +736,14 @@ public sealed class Poe2AnimationClips
         int[] allContacts = [];
         int?[] sweepsMs = [];
         string source;
+        // (A swing of the Melee class lands by its patterns, SweepBeforeContact: its contact event is not its hit. A pattern the server cannot time leaves the event.)
+        bool swept = sweeps && SweepBeforeContact && melee && clip.Patterns is { Length: > 0 } all && all.All(p => Poe2AnimationClock.Unported(p) is null);
         // The clip's "contact" event first: the strike frame the animator set, which the client fires as the swing's
         // gameplay event (live 2026-11-30, scripts/re/frida/poe2-hit-timing.js: UrchinHag1's attack_01 contact at 697 ms,
         // fired 697-698 ms into the action). Without one, a melee clip's sweep reaching the target. The offsets scale by
         // the action's +0x588 (0x141a18e21: the Melee component data's own scale when its .ot sets one, else the actor's
         // scale), taken as the actor's.
-        if (clip.Events?.GetValueOrDefault("contact") is { Length: > 0 } contacts)
+        if (!swept && clip.Events?.GetValueOrDefault("contact") is { Length: > 0 } contacts)
         {
             contactMs = contacts[0];
             allContacts = contacts;

@@ -542,6 +542,15 @@ cell. Switching to direction input keeps the position reached during the click.
 The existing direction controls remain available. The packed slot value uses 0xff2909
 for Move so its wire id 0x20002909 fits the existing 24-bit skill field.
 
+## Cosmetics: `/mtx all`
+
+The chat command `/mtx all` gives the account every cosmetic of the game data that `mtx-looks.json` does not mark `unsupported`,
+also those that the shop does not sell. It leaves out hideout decorations and names with "[DNT]" or "DO NOT USE". It runs only when a player
+types it. It costs no points.
+
+Known gaps: it cannot be taken back (`/shopback` returns bought items only), and it is for the whole account: the owned list is saved with
+the account, so all its characters have them, after a new start too. The shop then answers "Already owned" for each of them.
+
 ## Carried gems and flask charges
 
 A loose skill gem saves supports under `InherentSupports`. Older socket hashes and complete records in

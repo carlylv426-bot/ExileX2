@@ -45,32 +45,45 @@ public class ExpeditionPoe2Tests
     // (travel, portal, death), the next area is a new session.
     [Theory]
     [InlineData("G4_3_2")]
+    [InlineData("G4_town")]
     [InlineData("G1_town")]
     public void The_areas_after_it_end_the_prompt_for_explosives(string area)
     {
         if (!Ready) return;
         var quests = Poe2Quests.Load(PresetWorldPoe2.Table("quests.json"));
-        // What she is told on entering, and the flags she has with the prompt's: the client replaces its set.
-        (List<byte[]> Sent, byte[] Ended) Enter(string id, bool detonator)
+        // Act 4's areas are served only by a Gateway that has them (Poe2Areas.ServeLaterActs).
+        Dictionary<string, Poe2Areas.Area> areas = new()
         {
-            var session = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 1000, GridY: 1000, Life: 100), area: Poe2Areas.ById(id), quests: quests,
+            ["G4_town"] = new("G4_town", 0xd423, 53, ["G3_town", "G4_13"], Town: true, Act: 4), ["G4_13"] = new("G4_13", 0x1c03, 53, ["G4_town"], Act: 4),
+            ["G4_3_2"] = new("G4_3_2", 0x72a2, 47, ["G4_3_1"], Act: 4), ["G1_town"] = Poe2Areas.ById("G1_town")!,
+        };
+        // What she is told on entering, and the flags she has with the prompt's: the client replaces its set.
+        (List<byte[]> Sent, byte[] Ended, string[] Flags) Enter(string id, bool detonator, params string[] had)
+        {
+            var session = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 1000, GridY: 1000, Life: 100), area: areas[id], quests: quests, questFlags: had,
                 serverObjects: detonator ? [Poe2ServerObjects.Of(Types[Poe2Expedition.Detonator], 1000, 1000)] : [])
             { ExplosivesOn = true, ExplosiveObject = Poe2ServerObjects.Of(Types[Poe2Expedition.Explosive], 0, 0), QuestObjectsOn = true };
             byte[] ended = InstanceQuestsPoe2.PlayerQuestFlags(InstanceSessionPoe2.DefaultPlayerId, quests.FlagRows([.. session.QuestFlags, Poe2Expedition.PromptEnded]));
             List<byte[]> sent = [.. session.Handle(AreaGenerated, -InstanceSessionPoe2.ArrivalSeconds)];
             Assert.DoesNotContain(Poe2Expedition.PromptEnded, session.QuestFlags);       // told, not kept
-            return (sent, ended);
+            return (sent, ended, [.. session.QuestFlags]);
         }
         static bool Is(byte[] m, ushort id) => m[0] == id >> 8 && m[1] == (byte)id;
 
-        var next = Enter(area, detonator: false);
+        // Before the first visit nothing ends it: the client would not show it there either.
+        var before = Enter(area, detonator: false);
+        Assert.DoesNotContain(Poe2Expedition.Visited, before.Flags);
+        Assert.DoesNotContain(before.Sent, m => m.SequenceEqual(before.Ended));
+
+        var island = Enter("G4_13", detonator: true, before.Flags);
+        Assert.Contains(island.Sent, m => Is(m, InstanceExpeditionPoe2.AddRulesetId));
+        Assert.DoesNotContain(island.Sent, m => m.SequenceEqual(island.Ended));
+        Assert.Contains(Poe2Expedition.Visited, island.Flags);
+
+        var next = Enter(area, detonator: false, island.Flags);
         Assert.DoesNotContain(next.Sent, m => Is(m, InstanceExpeditionPoe2.AddRulesetId));
         // The client looks once, as the area opens.
         Assert.InRange(next.Sent.FindIndex(m => m.SequenceEqual(next.Ended)), 0, next.Sent.FindIndex(m => Is(m, InstanceProtocolPoe2.EnterAreaId)));
-
-        var island = Enter("G4_13", detonator: true);
-        Assert.Contains(island.Sent, m => Is(m, InstanceExpeditionPoe2.AddRulesetId));
-        Assert.DoesNotContain(island.Sent, m => m.SequenceEqual(island.Ended));
     }
 
     [Fact]

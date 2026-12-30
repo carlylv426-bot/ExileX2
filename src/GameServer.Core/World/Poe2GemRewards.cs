@@ -167,6 +167,10 @@ public static class Poe2GemRewards
 
     const string ArtificersOrb = "Metadata/Items/Currency/CurrencyAddEquipmentSocket";
 
+    /// <summary>The flag of what a source of an area gives once, or null.</summary>
+    public static string? FlagOf(string? area, string source) => Of(area, source)?.Flag
+        ?? (area is null ? null : Items.FirstOrDefault(r => r.Area == area && r.Source.Equals(source, StringComparison.OrdinalIgnoreCase))?.Flag);
+
     /// <summary>What a monster or a chest of an area gives once, or null.</summary>
     public static Reward? Of(string? area, string source) =>
         area is null ? null : All.FirstOrDefault(r => r.Area == area && r.Source.Equals(source, StringComparison.OrdinalIgnoreCase));

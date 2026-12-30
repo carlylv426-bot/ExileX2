@@ -579,8 +579,9 @@ sub-scene, beside the ship's (`telepad1`).
   **The prompt** "Place your explosives, then use the Detonator" is the client's own (`0x1410e2590`). No message takes a ruleset away; the client
   drops it with the area (each connection makes a new world, `0x14187ca20`), but not the prompt: it stood in every later area (live 2026-12-30).
   On entering an area it looks once for the quest flag `CompletedFirstRemnantTutorial` (`0x1410e2170`) and ends when it is set. So the server tells
-  that flag before enter area wherever there is no detonator, and does not save it. That the prompt goes with it is read in the code, not yet
-  seen; whether it comes again on a second visit in the same client session is not known.
+  that flag before enter area wherever there is no detonator, and does not save it, but only to a character who has been there (`Visited-G4_13`):
+  the client then keeps the prompt ended, at Plunder's Point too (seen 2026-12-30, when it was told from the start). So the first visit
+  shows it and every later area ends it; on a second visit in the same client session it is not expected again.
 
   Known gaps: `fodder6`, `fodder7` and `faction5` are left out (the Expedition2 league's monsters); of `fodder3` and `fodder4` the
   `ExpeditionZombieHusk_` and the `ExpeditionRat` are missing in monster-varieties; the barrels and strongboxes of the "exploding fill"

@@ -665,7 +665,7 @@ bell, triggers and markers, so a map copy of him keeps the older script (the tab
 - Parts: SlamWaveEAA sets off CrowbellLeapSlamTriggerGA; each of the five enraged slams CrowbellDoubleSlamTriggerGA2 and CrowbellSlamWave; the bell slam, one blow
   23.5 cells ahead, and the bell combo CrowbellBellSlamTriggerGA1 and 2.
 - Open: the ways past a shut gate (`teleport1` to `3disabled`; one player alone never needs them) are not served; after her death the official server makes a new
-  area, this one puts him and the gates back in the same one.
+  area; this one rolls new packs and puts him and the gates back at their start ([after a death](poe2-1.0.md)).
 
 The older script, without the arenas:
 

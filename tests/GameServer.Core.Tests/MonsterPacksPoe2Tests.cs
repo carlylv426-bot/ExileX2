@@ -14,6 +14,23 @@ public class MonsterPacksPoe2Tests : SharedState
     // An open 400 × 400 area, with a wall at x 200.
     static bool Open(int x, int y) => x is >= 0 and < 400 && y is >= 0 and < 400 && x != 200;
 
+    /// <summary>The middle of the nearest pack was 149 cells or more from where she came in, 38 new instances, 27 to 29 Dec, 1.0.1.</summary>
+    [Fact]
+    public void No_pack_starts_near_the_place_where_the_player_comes_in()
+    {
+        for (int seed = 0; seed < 20; seed++)
+        {
+            var packOf = new List<int>();
+            var placed = Poe2MonsterPacks.Place(Wolves, (x, y) => x is >= 0 and < 800 && y is >= 0 and < 800, 800, 800, 640_000, [(400, 400)], new Random(seed), packOf,
+                monsters: 90, entry: (400, 400));
+            Assert.InRange(placed.Count, 90, 94);
+            Assert.All(placed, o => Assert.True(Math.Sqrt(Math.Pow(o.X - 400, 2) + Math.Pow(o.Y - 400, 2)) >= Poe2MonsterPacks.EntryRadius - Poe2MonsterPacks.SpreadRadius - 2));
+        }
+        // A level so small that most of its ground is nearer keeps its packs, as before.
+        Assert.Contains(Poe2MonsterPacks.Place(Wolves, (x, y) => x is >= 0 and < 250 && y is >= 0 and < 250, 250, 250, 62_500, [(125, 125)], new Random(3), entry: (125, 125)),
+            o => Math.Sqrt(Math.Pow(o.X - 125, 2) + Math.Pow(o.Y - 125, 2)) < 120);
+    }
+
     [Fact]
     public void Packs_spread_over_open_ground_away_from_the_arrival_with_their_members_together()
     {

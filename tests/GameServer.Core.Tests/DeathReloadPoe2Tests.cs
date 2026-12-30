@@ -33,6 +33,7 @@ public class DeathReloadPoe2Tests
         Assert.Equal(new InstanceSessionPoe2.PortalTravel(7, (200, 200)), s.LeavingByPortal);   // no checkpoint yet: the entry point
         Assert.False(s.MonsterBeaten(0));                                                       // what the instance keeps
         Assert.True(s.PlayerLife > 0);
+        Assert.True(s.LeavingByDeath);
     }
 
     [Fact]

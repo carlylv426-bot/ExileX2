@@ -75,6 +75,17 @@ public static class InstancePassivesPoe2
 
     public static byte[] Gold(uint amount) => new LoginWriter().U16(GoldId).U8(0).U32(amount).ToArray();
 
+    /// <summary>S→C 0x2dc (wire 0x2fd, reader 0x142566630, listener 0x140a4d0e0): the coins' sound, GoldCoinDrop for a heap, GoldCoinShop with kind 1;
+    /// nothing for an amount of 0. The official server sends it behind the total for every heap (222 heaps, 28 and 29 Dec, 1.0.1; recorded by length).</summary>
+    public const ushort GoldSoundId = 0x2dc;
+    public static byte[] GoldSound(uint amount, byte kind = 0) => new LoginWriter().U16(GoldSoundId).U8(0).U32(amount).U8(kind).ToArray();
+
+    /// <summary>S→C 0x2ad (wire 0x2cd, reader 0x142563f80, 0x1411b4070): the floating "+N Gold" (WorldPopupIconTypes row 3) at a cell; with an object, at
+    /// that. Which of the two the official server uses is not recorded.</summary>
+    public const ushort GoldShownId = 0x2ad;
+    public static byte[] GoldShown(int x, int y, uint amount) =>
+        new LoginWriter().U16(GoldShownId).U8(0).U32((uint)x).U32((uint)y).U32(0).U8(3).U32(amount).ToArray();
+
     /// <summary>The character tree's requests. <see cref="RefundAllId"/> was 0x48 until the 1.0 client showed that one to
     /// be the Atlas tree's (<see cref="AtlasRefundAllId"/>).</summary>
     public const ushort AllocateId = 0x3c, RefundId = 0x3e, RefundAllId = 0x3f;

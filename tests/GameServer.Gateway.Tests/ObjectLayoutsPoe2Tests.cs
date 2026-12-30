@@ -274,7 +274,7 @@ public sealed class ObjectLayoutsPoe2Tests(ITestOutputHelper output, LocalBundle
             ("a cosmetic more", InstanceMysteryBoxesPoe2.RecordAdded(records[1])), ("a cosmetic less", InstanceMysteryBoxesPoe2.RecordRemoved(1)),
             ("a prize", InstanceMysteryBoxesPoe2.Reveal(5, 6)), ("mods to choose", InstanceBenchesPoe2.RevealOptions([mod, mod])),
             ("a foreseen item", InstanceForesightPoe2.Result(1, item)), ("nothing foreseen", InstanceForesightPoe2.Failure(1)),
-            ("gold", InstancePassivesPoe2.Gold(5)), ("sales", InstanceAsyncTradePoe2.SoldItems([new(1, 2, 3, item), new(1, 2, 3, item)], true)),
+            ("gold", InstancePassivesPoe2.Gold(5)), ("its sound", InstancePassivesPoe2.GoldSound(5)), ("a script's sound", InstanceProtocolPoe2.SoundEffect(772)), ("its amount shown", InstancePassivesPoe2.GoldShown(1, 2, 5)), ("sales", InstanceAsyncTradePoe2.SoldItems([new(1, 2, 3, item), new(1, 2, 3, item)], true)),
             ("earnings", InstanceAsyncTradePoe2.Earnings([(1, 2), (3, 4)])), ("a vendor", InstanceNpcsPoe2.VendorDialogue(who, InstanceNpcsPoe2.VendorEvent.Buy)),
             ("another area", InstanceProtocolPoe2.ChangeArea(5)), ("checkpoints", InstanceCheckpointsPoe2.List([new(1, true, 2, 3), new(2, false, 4, 5)])),
         };

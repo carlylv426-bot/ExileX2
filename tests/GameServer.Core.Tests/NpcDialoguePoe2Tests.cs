@@ -400,7 +400,8 @@ public class NpcDialoguePoe2Tests
 
         // One replacement (the unidentified magic wand; the identified one and the normal one stay), the chat line that counts
         // it (ClientStrings row 7074), then the options.
-        Assert.Equal(["00DE", "0018", "00A3"], sent.Select(m => Convert.ToHexString(m, 0, 2)));
+        Assert.Equal("01F40000000000" + "03040000", Convert.ToHexString(sent[0]));       // the script's sound, 11 bytes as recorded
+        Assert.Equal(["01F4", "00DE", "0018", "00A3"], sent.Select(m => Convert.ToHexString(m, 0, 2)));
         Assert.Equal(InstanceShopPoe2.ChatLine("1 Item identified"), sent[^2]);
         Assert.Equal(InstanceNpcsPoe2.Talk(npc), sent[^1]);
         Assert.DoesNotContain(saved[^1], s => s.Unidentified);

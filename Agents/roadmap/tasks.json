@@ -4502,19 +4502,23 @@
     "verify": "Exercise a completed trial through selection and reload without a chat command. Check that an incomplete trial cannot open selection, cancellation preserves progress and a repeat interaction grants no extra points.",
     "files": [
       "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Passives.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TrialRoutes.cs",
       "src/GameServer.Core/Protocol/Instance/InstancePassivesPoe2.cs",
       "src/GameServer.Core/World/Poe2PassiveTree.cs",
       "tests/GameServer.Core.Tests/PassiveRulesPoe2Tests.cs",
+      "tests/GameServer.Core.Tests/PassiveRulesPoe2TestsAscendancy.cs",
+      "tests/GameServer.Core.Tests/SekhemasRouteTests.cs",
       "Agents/docs/poe2-trial-altar.md",
-      "tests/GameServer.Core.Tests/PassiveRulesPoe2TestsAscendancy.cs"
+      "Agents/docs/poe2-trials-local.md",
+      "Agents/docs/poe2-client-messages.md"
     ],
     "test": "PassiveRulesPoe2Tests",
     "suite": "Core",
     "needs": [
       "BUILD-04"
     ],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Verified 1.0.1 OpenUi (0x98, kind 0x08 at 0x14250b1ee -> 0x141160120 -> 0x140eaf640) theme arguments (0 Karui, 1 Maraketh, 2 Vaal), variant flag, Confirm (0x45 first choice / 0x46 change at 0x140eb0330), and client-local Cancel (0x140eb01b0, absent from CloseUi table 0x1435a7da0); added InstancePassivesPoe2.OpenAscendancySelector with Maraketh theme (1) on SanctumAscendancyDeviceFloor1, documented in Agents/docs/poe2-trial-altar.md, and verified completed-trial -> altar -> native 0x45 selection -> reload -> point claim -> repeat no-op plus incomplete/Geode refusal and cancel preservation in PassiveRulesPoe2TestsAscendancy and SekhemasRouteTests."
   },
   {
     "id": "BUILD-06",

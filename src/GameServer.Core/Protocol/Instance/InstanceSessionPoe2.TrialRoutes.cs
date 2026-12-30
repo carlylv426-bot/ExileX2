@@ -154,15 +154,16 @@ public sealed partial class InstanceSessionPoe2
             && (_ascendancyClass == 0 || _ascendancyClass == a.ClassNo))
             .Select(a => $"{a.Name} (/trial {a.ClassNo})");
         var prompt = InstanceShopPoe2.ChatLine("Choose by number: " + string.Join(", ", choices) + ". /trial cancel");
-        // The first-use argument is unverified. Explicit opt-in to the existing no-argument
-        // OpenUi primitive; never send the documented paid-change mode (2) here.
+        // Verified on 1.0.1 (build 27775983, OpenUi 0x98 case 0x08 at 0x14250b1ee -> 0x140eaf640): arg a selects the
+        // title-banner theme (1 = Maraketh / Trial of the Sekhemas), arg b is the variant flag (0 = normal), and the
+        // client determines first selection (C->S 0x45) vs paid change (C->S 0x46) from the player's own class byte.
         if (TrialExpeditionsOn && OpenScreens && TrialSelectorOn && FirstDeviceReady)
-            return [prompt, InstanceWaypointsPoe2.OpenUi(Poe2Screens.Kinds["AscendancyClassSelectorWindow"])];
+            return [prompt, InstancePassivesPoe2.OpenAscendancySelector(InstancePassivesPoe2.AscendancyThemeMaraketh)];
         return [prompt];
     }
 
-    // The first selector argument is unknown. This opt-in prompt uses the normal paid/earned
-    // validator, never the developer command. Re-check position on submit and expire on death.
+    // Opt-in chat fallback alongside the native selector; uses the normal earned validator, never the developer
+    // command. Re-check position on submit and expire on walk-away, death, or session exit (client cancel is local).
     private IReadOnlyList<byte[]>? TrialChoiceChat(string text, double now)
     {
         var line = text.Trim();

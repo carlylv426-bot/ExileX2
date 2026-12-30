@@ -142,7 +142,7 @@ public class TreeOfSoulsReleasePoe2Tests
         var later = fallen.ForFlags(new HashSet<string> { Released });
         Assert.Equal(((byte)2, (int?)1, (int?)1), (later.TransitionState, later.State("released"), later.State("visible")));
         // Transitionable's u8, before the StateMachine's 6 bytes (2 states, 0 timers, 1 02, 1 02) and the tasks byte.
-        Assert.Equal(Convert.FromHexString("02" + "0200" + "0102" + "0102" + "00"), later.Blob()[^8..]);
+        Assert.Equal(Convert.FromHexString("02" + "0200" + "0100" + "0100" + "00"), later.Blob()[^8..]);
 
         // "The Wound" (TreeOfSoulsReturnToUnaInClearfell): only visible moves, which only create_state_released_1's
         // IfState( visible, 0 … DisableRendering ) acts on: created again, not in place.

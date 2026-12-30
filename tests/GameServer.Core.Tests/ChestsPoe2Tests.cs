@@ -84,7 +84,7 @@ public class ChestsPoe2Tests : SharedState
         var chest = Poe2Chests.Of(Campsite, 1160, 1348, 0.08f);
 
         Assert.EndsWith(Interaction + "0100" + "0002" + "00", Hex(chest.Blob()));       // InteractionAction, 1 state 0 + 02, tasks
-        Assert.EndsWith(Interaction + "0100" + "0102" + "00", Hex(chest.Open().Blob()));
+        Assert.EndsWith(Interaction + "0100" + "0100" + "00", Hex(chest.Open().Blob()));
         Assert.True(chest.Open().Opened);
     }
 
@@ -366,7 +366,7 @@ public class ChestsPoe2Tests : SharedState
         Assert.Equal(2, sent.Count);
         Assert.Equal(ChestObjectPoe2.OpenedMessage(0x1001, 0x1000), sent[0]);
         // 0x2f9 to the StateMachine (component 7): 1 state, 0 timers, open = 1, 02.
-        Assert.Equal(InstanceProgressionPoe2.ComponentUpdate(0x1001, 7, Convert.FromHexString("0100" + "0102")), sent[1]);
+        Assert.Equal(InstanceProgressionPoe2.ComponentUpdate(0x1001, 7, Convert.FromHexString("0100" + "0100")), sent[1]);
         // A figurine has neither: the opened message alone.
         var boulder = Poe2Chests.Of(Boulder, 0, 0);
         Assert.Single(InstanceSessionPoe2.ChestOpenedMessages(0x1002, boulder, boulder.Open(), 0x1000));

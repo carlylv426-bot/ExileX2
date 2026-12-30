@@ -150,7 +150,6 @@ G5_14 and MapMezzanine (ProcessionChest, 50 to 120), TombWallChest_01 (G1_9, 83)
 | G1_4 | `NPC/Four_Act1/OldForestGlyph1`, `QuestObjects/Four_Act1/TreeOfSoulsRoots`, `Terrain/Gallows/Act1/1_4/Objects/BossRootDoor`, `Terrain/Gallows/Act1/1_4/Objects/TreeOfSoulsNailStake1`, `Terrain/Gallows/Act1/1_4/Objects/TreeOfSoulsNailStake2`, `Terrain/Gallows/Act1/1_4/Objects/TreeOfSoulsNailStake3` |
 | G1_5 | `Terrain/Gallows/Act1/1_5/Objects/T2_WeaponDrop` |
 | G1_6, G1_10 | `Chests/GrimTangleBoulder1`, `Chests/GrimTangleBoulder2`, `Chests/GrimTangleBoulder3`, `Chests/GrimTangleBoulder4`, `Chests/GrimTangleBoulder5`, `Chests/GrimTangleBoulder6` |
-| G1_6 | `QuestObjects/Four_Act1/GrimTangleRoots` |
 | G1_7 | `Terrain/Gallows/Act1/1_7/Objects/GraveyardArenaDoor`, `Terrain/Gallows/Act1/1_7/Objects/KnightGraveKnight`, `Terrain/Gallows/Act1/1_7/Objects/KnightGraveSword`, `Terrain/Gallows/Act1/1_7/Objects/Monument` |
 | G1_8 | `Terrain/Doodads/Woods/GraveyardDungeons/BossMedallions/BossMedallion`, `Terrain/Gallows/Act1/1_8/Objects/MausoleumSecretDoorSwitch`, `Terrain/Gallows/Act1/1_8/Objects/MausoleumSecretEntrance`, `Terrain/Maps/Crypt/Objects/CryptSecretDoor`, `Terrain/Maps/Crypt/Objects/CryptSecretDoorSwitch` |
 | G1_8, G1_9 | `Terrain/Doodads/Woods/GraveyardDungeons/BossMedallions/NormalMedallion` |

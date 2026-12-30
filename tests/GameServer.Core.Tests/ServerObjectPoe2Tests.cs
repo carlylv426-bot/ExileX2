@@ -30,7 +30,7 @@ public class ServerObjectPoe2Tests
         at += 5 + 2 * model.Length;
         // BaseEvents nothing; InteractionAction flag; NPC 01 FF; MinimapIcon 02; Transitionable 1; StateMachine: 2 states, 0
         // timers, compact 1 + 02, compact 0 + 02; tasks 0.
-        Assert.Equal("01" + "01FF" + "02" + "01" + "0200" + "0102" + "0002" + "00", Convert.ToHexString(b[at..]));
+        Assert.Equal("01" + "01FF" + "02" + "01" + "0200" + "0100" + "0000" + "00", Convert.ToHexString(b[at..]));
     }
 
     [Fact]

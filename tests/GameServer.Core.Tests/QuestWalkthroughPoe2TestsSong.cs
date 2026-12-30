@@ -40,6 +40,10 @@ public class QuestWalkthroughPoe2TestsSong
     static readonly Poe2ServerObjects.ObjectType RootsType = new(Roots, ["Positioned", "BaseEvents", "Animated"], "r.ao",
         Blocking: new Poe2QuestBlocking.Keys(6, Unblock: Unblocked));
 
+    // The same roots as the player sees them: two objects of a tile, their model the tile's.
+    static readonly Poe2ServerObjects.ObjectType DrawnType = new(Poe2QuestBlocking.GrimTangleRootsDrawn, ["Positioned", "BaseEvents", "StateMachine", "Animated"], null,
+        [State("open", 0)], [State("open", 1, Song)]);
+
     static readonly Poe2Quests Quests = new([Released, Summoned, Song, Unblocked, "Other"], [new("G1_town", 0x3f70, 1, true)]);
 
     sealed class Saved { public List<IReadOnlyCollection<string>> Flags = []; }
@@ -51,7 +55,8 @@ public class QuestWalkthroughPoe2TestsSong
         var session = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 426, GridY: 345, Life: 58), walkSpeed: 10,
             exits: [new AreaTransitionObjectPoe2(426, 290, Poe2Areas.ById("G1_7")!.Hash)],
             serverObjects: [Poe2ServerObjects.Of(SummonPoint, 432, 345), Poe2ServerObjects.Of(una ?? Una(), 432, 345),
-                .. new[] { 408, 417, 426, 435 }.Select(x => Poe2ServerObjects.Of(RootsType, x, 330))],
+                .. new[] { 408, 417, 426, 435 }.Select(x => Poe2ServerObjects.Of(RootsType, x, 330)),
+                .. new[] { 411, 433 }.Select(x => Poe2ServerObjects.Of(DrawnType, x, 290, model: "roots.ao"))],
             questFlags: flags ?? [Released, Summoned], quests: Quests, area: Poe2Areas.ById("G1_6"),
             onQuestFlags: list => saved.Flags.Add([.. list]));
         session.Handle(AreaGenerated, 0);
@@ -107,6 +112,34 @@ public class QuestWalkthroughPoe2TestsSong
         Assert.Equal(Poe2Areas.ById("G1_7")!.Hash, session.LeavingTo);
         Assert.DoesNotContain(FlagsMessage(session), walked);      // once
         Assert.Equal(saves + 1, saved.Flags.Count);
+    }
+
+    [Fact]
+    public void The_drawn_roots_stand_closed_and_open_two_seconds_into_the_song()
+    {
+        var session = Session(new Saved());
+        var drawn = Enumerable.Range(0, session.ServerObjects.Count).Where(i => session.ServerObjects[i].TypePath == Poe2QuestBlocking.GrimTangleRootsDrawn).ToList();
+        Assert.Equal(2, drawn.Count);
+        Assert.All(drawn, i => Assert.Equal(0, session.ServerObjects[i].State("open")));
+
+        // Neither changed nor created again with the song's flag.
+        uint[] ids = [.. drawn.Select(i => session.ServerObjectId(i))];
+        bool Names(byte[] m, uint id) => Convert.ToHexString(m).Contains(id.ToString("X8"));
+        var sung = Sing(session, 0);                               // from 6 s on
+        Assert.Contains(Song, session.QuestFlags);
+        Assert.DoesNotContain(sung, m => ids.Any(id => Names(m, id)));
+        Assert.DoesNotContain(session.Tick(7.95), m => ids.Any(id => Names(m, id)));
+        Assert.All(drawn, i => Assert.Equal(0, session.ServerObjects[i].State("open")));
+
+        // The update the official server sends for each (05 0201000100; 28 Dec, 1.0.1: 1.97 s after the option).
+        Assert.Equal(ids.Select(id => "02F9" + id.ToString("X8") + "00000000000000050201000100"),
+            session.Tick(8).Where(m => ids.Any(id => Names(m, id))).Select(Convert.ToHexString));
+        Assert.All(drawn, i => Assert.Equal(1, session.ServerObjects[i].State("open")));
+        Assert.DoesNotContain(session.Tick(14), m => ids.Any(id => Names(m, id)));
+
+        // Coming back, or after leaving in the first two seconds, they stand open.
+        Assert.All(Session(new Saved(), session.QuestFlags).ServerObjects.Where(o => o.TypePath == Poe2QuestBlocking.GrimTangleRootsDrawn),
+            o => Assert.Equal(1, o.State("open")));
     }
 
     [Fact]

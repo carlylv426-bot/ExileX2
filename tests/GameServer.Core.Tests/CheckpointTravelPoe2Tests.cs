@@ -443,7 +443,7 @@ public class CheckpointTravelPoe2Tests
         // Its states, the list and the current checkpoint, in this order; the states: checkpoint_state 1, reveal_minimap 1.
         ushort[] told = [0x02f9, InstanceCheckpointsPoe2.ListId, InstanceCheckpointsPoe2.CurrentCheckpointId];
         Assert.Equal(told, lit.Select(m => (ushort)(m[0] << 8 | m[1])).Where(told.Contains));
-        Assert.EndsWith("0200" + "0102" + "0102", Convert.ToHexString(lit.Single(m => Is(m, 0x02f9))));
+        Assert.EndsWith("0200" + "0100" + "0100", Convert.ToHexString(lit.Single(m => Is(m, 0x02f9))));
         Assert.Equal([3, 0, 1], saved.Checkpoints);
         Assert.Empty(Lists(session.Tick(1.1)));
 

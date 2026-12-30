@@ -13,7 +13,7 @@ namespace GameServer.Core.Protocol.Instance;
 /// <item>InteractionAction: u8 0; MinimapIcon: u8, bit 1 shown (as the exits');</item>
 /// <item>NPC: two bytes, u8 1 and u8 0xff (below);</item>
 /// <item>Stats: an empty table (7 bytes, as the exits'); Transitionable: u8 state;</item>
-/// <item>StateMachine: u8 shared-state count, u8 shared-timer count, per state a compact value and u8 0x02 (the client
+/// <item>StateMachine: u8 shared-state count, u8 shared-timer count, per state a compact value and u8 0 (<see cref="StateFlag"/>; the client
 /// keeps the server's value: the states follow the player's quest flags, <see cref="ForFlags"/>), per define_shared_timer
 /// a u32 0 and a u8 0 (reader 0x141e3ee40, as <see cref="StateMachineData"/>; the client throws unless both counts are
 /// the type's: the Tree of Souls' summoned Una has one, stabthetree);</item>
@@ -238,7 +238,7 @@ public sealed record ServerObjectPoe2(string TypePath, int GridX, int GridY, IRe
     }
 
     /// <summary>The StateMachine's data, as in the creation blob: u8 state count, u8 timer count 0, per state a compact
-    /// value and u8 0x02. PoE1's update reader (0x2ba, Agents/docs/protocol/12-quests.md §6) reads the same layout; a
+    /// value and <see cref="StateFlag"/>. PoE1's update reader (0x2ba, Agents/docs/protocol/12-quests.md §6) reads the same layout; a
     /// changed value runs the state's on_state_* events.</summary>
     public byte[] StateMachineData()
     {
@@ -345,8 +345,10 @@ public sealed record ServerObjectPoe2(string TypePath, int GridX, int GridY, IRe
     /// <summary>The server does not let it be clicked yet or any more (its InteractionAction says 0; the ritual altars, <see cref="World.Poe2RitualAltars"/>, and the drained basin, <see cref="World.Poe2BloodBasin"/>).</summary>
     public bool CannotInteract { get; init; }
 
-    /// <summary>The byte after each shared state's value (2 since wave 27; the official server sends the ritual altars' with 0).</summary>
-    public byte StateFlag { get; init; } = 0x02;
+    /// <summary>The byte after each shared state's value. The official server sends 0 in all 1,209 updates of objects with 1, 2, 3, 5 or 8 states
+    /// but one, and in every creation read (30 types, their values 0 and 1; 28 and 29 December 2026, 1.0.1); ours was 2 from wave 27 on (env <c>Game_POE2_STATE_FLAG</c>=2 brings it back). With the 0
+    /// the reader may take the type's own default (MonsterObjectPoe2.ServerSet).</summary>
+    public static byte StateFlag { get; } = Environment.GetEnvironmentVariable("Game_POE2_STATE_FLAG") == "2" ? (byte)2 : (byte)0;
 
     /// <summary>The type's body from the data (server_objects.py's "body"); null in an older file.</summary>
     public World.Poe2QuestBlocking.Keys? Body { get; init; }
@@ -531,13 +533,22 @@ public sealed record NpcTalk(int Index, string Category, string[]? Requires = nu
     /// Tangle Una's GrimTangleRootsUnblocked, 8 s after her song began (NPCTalk 163). Nested delays add up.</summary>
     public IReadOnlyList<(string Flag, double Seconds)> DelayedFlags => [.. FlagCalls().Where(f => f.Seconds > 0 && f.Flag != NeverSet)];
 
-    private IEnumerable<(string Flag, double Seconds)> FlagCalls()
+    /// <summary>The object types whose changed state the Script sends later, <c>Delay( 2.0, {ForEachOfType( "type", (){
+    /// DirtyStateMachine(); } );})</c>, with the seconds: the Grim Tangle's roots, 2 s into Una's song (NPCTalk 163).</summary>
+    public IReadOnlyList<(string Type, double Seconds)> DelayedRefreshes =>
+        [.. Calls("""\bForEachOfType\(\s*"([^"]+)"\s*,\s*\(\s*\)\s*\{\s*DirtyStateMachine\(\s*\)""").Where(c => c.Seconds > 0)];
+
+    private IEnumerable<(string Flag, double Seconds)> FlagCalls() =>
+        Calls(@"Set(?:Session|Party|PartySession)?QuestFlag(?:ForAll)?\(\s*([\w\-]+)\s*\)");
+
+    // The Script's calls of a pattern, its first group, and how many seconds of Delay they stand in.
+    private IEnumerable<(string Name, double Seconds)> Calls(string pattern)
     {
         string script = Script ?? "";
         var delays = Regex.Matches(script, @"\bDelay(?:IgnoringPause)?\(\s*(\d+(?:\.\d+)?)\s*,")
             .Select(m => (From: m.Index, To: CallEnd(script, script.IndexOf('(', m.Index)),
                 Seconds: double.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture))).ToList();
-        return Regex.Matches(script, @"Set(?:Session|Party|PartySession)?QuestFlag(?:ForAll)?\(\s*([\w\-]+)\s*\)")
+        return Regex.Matches(script, pattern)
             .Select(m => (m.Groups[1].Value, delays.Where(d => d.From < m.Index && m.Index < d.To).Sum(d => d.Seconds)));
     }
 

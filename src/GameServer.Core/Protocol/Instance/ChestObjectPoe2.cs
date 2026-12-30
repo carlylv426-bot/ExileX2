@@ -250,6 +250,6 @@ public sealed record ChestObjectPoe2(string TypePath, int GridX, int GridY, IRea
     void WriteStateMachine(BlobWriter w)
     {
         w.U8((byte)States.Count).U8(0);
-        foreach (var (_, v) in States) w.CompactI(v).U8(0x02);
+        foreach (var (_, v) in States) w.CompactI(v).U8(ServerObjectPoe2.StateFlag);
     }
 }

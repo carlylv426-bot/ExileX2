@@ -118,10 +118,10 @@ public class CheckpointsPoe2Tests
 
         // 0x2f9 on the checkpoint's StateMachine (component 4): both states 1, flags 02. The area map's destinations
         // (code 0x352, wire 0x355): checkpoint 1 at (243, 200). Then it is the current checkpoint: S→C 0x6b names it.
-        Assert.Equal([InstanceProgressionPoe2.ComponentUpdate(0x1001, 4, Convert.FromHexString("0200" + "0102" + "0102")),
+        Assert.Equal([InstanceProgressionPoe2.ComponentUpdate(0x1001, 4, Convert.FromHexString("0200" + "0100" + "0100")),
             Convert.FromHexString("0352" + "00" + "01" + "01" + "00F3" + "00C8"),
             InstanceCheckpointsPoe2.CurrentCheckpoint(0x1001)], lit);
-        Assert.Equal("02F9" + "00001001" + "00000000" + "00" + "0000" + "07" + "04" + "020001020102", Convert.ToHexString(lit[0]));
+        Assert.Equal("02F9" + "00001001" + "00000000" + "00" + "0000" + "07" + "04" + "020001000100", Convert.ToHexString(lit[0]));
         Assert.Equal([0], saved.Checkpoints);
         Assert.Equal(1, session.ServerObject(0).State(InstanceSessionPoe2.CheckpointState));
         Assert.Empty(session.Tick(2.5));                       // once

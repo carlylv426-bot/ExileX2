@@ -62,15 +62,15 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [SAVE-31](https://ehco.github.io/ExileX2/#SAVE-31) | P1 | Regression | Keep a failed save isolated from another character’s queue | SAVE-02 |
 | [SAVE-32](https://ehco.github.io/ExileX2/#SAVE-32) | P1 | Regression | Freeze queued inventory snapshots before the caller edits its lists | SAVE-09 |
 | [SAVE-33](https://ehco.github.io/ExileX2/#SAVE-33) | P1 | Regression | Play a Hardcore death from the last hit to the character list | — |
-| [SAVE-34](https://ehco.github.io/ExileX2/#SAVE-34) | P0 | Implementation | Keep the import source available until the outer transaction commits | — |
+| [SAVE-34](https://ehco.github.io/ExileX2/#SAVE-34) | P2 | Implementation | Keep the import source available until the outer transaction commits | — |
 | [SAVE-35](https://ehco.github.io/ExileX2/#SAVE-35) | P1 | Implementation | Check character ownership before retiring an account file | — |
 | [SAVE-36](https://ehco.github.io/ExileX2/#SAVE-36) | P1 | Investigation | Distinguish conflicting copies of one ID within a legacy import | — |
 | [SAVE-37](https://ehco.github.io/ExileX2/#SAVE-37) | P1 | Implementation | Separate an inaccessible import path from an absent file | — |
 | [SAVE-38](https://ehco.github.io/ExileX2/#SAVE-38) | P1 | Regression | Restore gem identity through the JSON to SQLite migration | — |
 | [SAVE-39](https://ehco.github.io/ExileX2/#SAVE-39) | P1 | Regression | Undo a partially completed gem conversion on a table error | — |
-| [SAVE-40](https://ehco.github.io/ExileX2/#SAVE-40) | P0 | Implementation | Reject the whole inventory transfer when either saved row is missing | — |
+| [SAVE-40](https://ehco.github.io/ExileX2/#SAVE-40) | P1 | Implementation | Reject the whole inventory transfer when either saved row is missing | — |
 | [SAVE-41](https://ehco.github.io/ExileX2/#SAVE-41) | P1 | Regression | Roll back the old and displaced saves when a rename aborts | — |
-| [SAVE-42](https://ehco.github.io/ExileX2/#SAVE-42) | P0 | Implementation | Stop a stale rename from moving a replacement character’s save | — |
+| [SAVE-42](https://ehco.github.io/ExileX2/#SAVE-42) | P1 | Implementation | Stop a stale rename from moving a replacement character’s save | — |
 | [SAVE-43](https://ehco.github.io/ExileX2/#SAVE-43) | P1 | Investigation | Compare character selection order for simultaneous creations | — |
 | [SAVE-44](https://ehco.github.io/ExileX2/#SAVE-44) | P1 | Regression | Retry a transient replacement with the same flushed file | — |
 | [SAVE-45](https://ehco.github.io/ExileX2/#SAVE-45) | P1 | Regression | Keep the database readable after one broken character record | — |
@@ -164,7 +164,7 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [ITEM-70](https://ehco.github.io/ExileX2/#ITEM-70) | P1 | Investigation | Check guard placement when the preferred strongbox ring is occluded | — |
 | [ITEM-71](https://ehco.github.io/ExileX2/#ITEM-71) | P1 | Regression | Remove a strongbox pack modifier before the first wave | — |
 | [ITEM-72](https://ehco.github.io/ExileX2/#ITEM-72) | P1 | Regression | Combine a restricted strongbox drop with its extra runes | — |
-| [ITEM-73](https://ehco.github.io/ExileX2/#ITEM-73) | P0 | Implementation | Retain uncredited gold when a pickup reaches the wallet ceiling | — |
+| [ITEM-73](https://ehco.github.io/ExileX2/#ITEM-73) | P2 | Implementation | Retain uncredited gold when a pickup reaches the wallet ceiling | — |
 | [ITEM-74](https://ehco.github.io/ExileX2/#ITEM-74) | P1 | Investigation | Check pickup eligibility before a staggered drop is announced | — |
 | [ITEM-75](https://ehco.github.io/ExileX2/#ITEM-75) | P1 | Regression | Restart item visibility dwell time after a brief approach | — |
 | [ITEM-76](https://ehco.github.io/ExileX2/#ITEM-76) | P1 | Regression | Release a distant item's visibility pin when the walk is cancelled | — |
@@ -173,8 +173,8 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [ITEM-79](https://ehco.github.io/ExileX2/#ITEM-79) | P1 | Investigation | Reconcile a stored one-time reward with a flag earned elsewhere | — |
 | [ITEM-80](https://ehco.github.io/ExileX2/#ITEM-80) | P1 | Regression | Keep the secondary offering drop independent of primary pickup credit | — |
 | [ITEM-81](https://ehco.github.io/ExileX2/#ITEM-81) | P1 | Investigation | Compare direct re-entry with pruning at the ground-item lifetime | — |
-| [ITEM-82](https://ehco.github.io/ExileX2/#ITEM-82) | P0 | Investigation | Resolve a third area entry during a pending ground-item handoff | — |
-| [ITEM-83](https://ehco.github.io/ExileX2/#ITEM-83) | P0 | Implementation | Keep acknowledged ground items when another visit's save task faults | — |
+| [ITEM-82](https://ehco.github.io/ExileX2/#ITEM-82) | P1 | Investigation | Resolve a third area entry during a pending ground-item handoff | — |
+| [ITEM-83](https://ehco.github.io/ExileX2/#ITEM-83) | P1 | Implementation | Keep acknowledged ground items when another visit's save task faults | — |
 
 ### [World & travel](https://ehco.github.io/ExileX2/#WORLD)
 
@@ -261,7 +261,7 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [WORLD-79](https://ehco.github.io/ExileX2/#WORLD-79) | P1 | Regression | Normalise tile heights inside an offset graph view | — |
 | [WORLD-80](https://ehco.github.io/ExileX2/#WORLD-80) | P2 | Regression | Respect locked ground vertices when ordinary checks are disabled | — |
 | [WORLD-81](https://ehco.github.io/ExileX2/#WORLD-81) | P1 | Investigation | Compare the last listed checkpoint with the full byte accepted for travel | — |
-| [WORLD-82](https://ehco.github.io/ExileX2/#WORLD-82) | P1 | Investigation | Measure current-checkpoint churn where two approach zones meet | — |
+| [WORLD-82](https://ehco.github.io/ExileX2/#WORLD-82) | P1 | Regression | Keep the nearest checkpoint current where two approach zones meet | — |
 | [WORLD-83](https://ehco.github.io/ExileX2/#WORLD-83) | P1 | Regression | Refill once when a map boss checkpoint overlaps an ordinary one | — |
 | [WORLD-84](https://ehco.github.io/ExileX2/#WORLD-84) | P1 | Investigation | Trace the revive target after a checkpoint trip with no landing | — |
 | [WORLD-85](https://ehco.github.io/ExileX2/#WORLD-85) | P1 | Regression | Land beside a checkpoint when another standing body occupies the preferred cell | — |
@@ -402,7 +402,7 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [SKILL-57](https://ehco.github.io/ExileX2/#SKILL-57) | P1 | Investigation | Check fallback when the first ready mortar cannot reach a target | — |
 | [SKILL-58](https://ehco.github.io/ExileX2/#SKILL-58) | P1 | Investigation | Track Dark Effigy aggro on nearby enemies with no eligible debuff | — |
 | [SKILL-59](https://ehco.github.io/ExileX2/#SKILL-59) | P1 | Investigation | Observe summon bonuses when Spirit blocks a meta totem | — |
-| [SKILL-60](https://ehco.github.io/ExileX2/#SKILL-60) | P0 | Implementation | Update the casting gem when two capture gems share a type | — |
+| [SKILL-60](https://ehco.github.io/ExileX2/#SKILL-60) | P1 | Implementation | Update the casting gem when two capture gems share a type | — |
 | [SKILL-61](https://ehco.github.io/ExileX2/#SKILL-61) | P1 | Investigation | Bind beside an ineligible corpse with a valid neighbour | — |
 | [SKILL-62](https://ehco.github.io/ExileX2/#SKILL-62) | P1 | Investigation | Replace a marked beast's capture gem before it dies | — |
 | [SKILL-63](https://ehco.github.io/ExileX2/#SKILL-63) | P1 | Regression | Resolve two marked beasts dying for the same gem in one update | — |
@@ -738,7 +738,7 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [TRADE-35](https://ehco.github.io/ExileX2/#TRADE-35) | P1 | Regression | Recompute the remaining prize pool between consecutive openings | TRADE-34 |
 | [TRADE-36](https://ehco.github.io/ExileX2/#TRADE-36) | P2 | Investigation | Trace an unopened box with no positive prize weight | — |
 | [TRADE-37](https://ehco.github.io/ExileX2/#TRADE-37) | P1 | Regression | Bring back guild stash items whose cell no longer fits their special tab | — |
-| [TRADE-38](https://ehco.github.io/ExileX2/#TRADE-38) | P0 | Implementation | Reserve room for the whole price in merchant earnings | — |
+| [TRADE-38](https://ehco.github.io/ExileX2/#TRADE-38) | P2 | Implementation | Reserve room for the whole price in merchant earnings | — |
 | [TRADE-39](https://ehco.github.io/ExileX2/#TRADE-39) | P1 | Regression | Bound sales history before the first sale of a new visit | — |
 | [TRADE-40](https://ehco.github.io/ExileX2/#TRADE-40) | P0 | Regression | Recover the confirmed prefix of a queue of merchant receipts | — |
 | [TRADE-41](https://ehco.github.io/ExileX2/#TRADE-41) | P1 | Investigation | Trace a price set on the cursor before the item is placed | — |
@@ -896,8 +896,8 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [CLIENT-54](https://ehco.github.io/ExileX2/#CLIENT-54) | P1 | Regression | Follow a listed character through a rename on another connection | — |
 | [CLIENT-55](https://ehco.github.io/ExileX2/#CLIENT-55) | P1 | Regression | Keep request records separate across character creation and deletion | — |
 | [CLIENT-56](https://ehco.github.io/ExileX2/#CLIENT-56) | P2 | Investigation | Reconcile restored bar positions with the editable slot range | — |
-| [CLIENT-57](https://ehco.github.io/ExileX2/#CLIENT-57) | P0 | Implementation | Keep valid format warnings when one stamped version is unreadable | — |
-| [CLIENT-58](https://ehco.github.io/ExileX2/#CLIENT-58) | P0 | Implementation | Detect ambiguous file entries in a stage stamp | — |
+| [CLIENT-57](https://ehco.github.io/ExileX2/#CLIENT-57) | P2 | Implementation | Name the unreadable version and the old files in one refusal | — |
+| [CLIENT-58](https://ehco.github.io/ExileX2/#CLIENT-58) | P2 | Implementation | Detect ambiguous file entries in a stage stamp | — |
 | [CLIENT-59](https://ehco.github.io/ExileX2/#CLIENT-59) | P1 | Implementation | Stop a missing experience row from shifting later level thresholds | — |
 | [CLIENT-60](https://ehco.github.io/ExileX2/#CLIENT-60) | P1 | Implementation | Match the entire seed when reading a tour failure | — |
 | [CLIENT-61](https://ehco.github.io/ExileX2/#CLIENT-61) | P1 | Implementation | Keep a tour retry from inheriting a failure from the previous run | — |

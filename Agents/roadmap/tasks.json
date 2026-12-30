@@ -8996,7 +8996,7 @@
   {
     "id": "SAVE-34",
     "title": "Keep the import source available until the outer transaction commits",
-    "priority": "P0",
+    "priority": "P2",
     "kind": "Implementation",
     "evidence": "ImportJson moves the input after Atomically returns. A nested call joins the caller’s transaction. SqliteAccountStoreTests.The_json_account_store_is_imported_once_and_kept_renamed runs the import at top level.",
     "task": "Call ImportJson inside a transaction that throws after the import returns. Defer archival until commit or refuse nesting before touching the input.",
@@ -9111,7 +9111,7 @@
   {
     "id": "SAVE-40",
     "title": "Reject the whole inventory transfer when either saved row is missing",
-    "priority": "P0",
+    "priority": "P1",
     "kind": "Implementation",
     "evidence": "UpdateCharacterAndAccount runs two update-only statements and ignores row counts. SqliteAccountStoreTests.Updates_change_the_record_and_never_add_one checks an absent ID on a single update.",
     "task": "Use disposable records for a bag-to-stash move. Remove the character between reading the pair and submitting it, then exercise the missing account case. Require the paired write to affect both records.",
@@ -9149,7 +9149,7 @@
   {
     "id": "SAVE-42",
     "title": "Stop a stale rename from moving a replacement character’s save",
-    "priority": "P0",
+    "priority": "P1",
     "kind": "Implementation",
     "evidence": "SqliteAccountStoreTests.A_late_update_of_a_deleted_character_does_not_reach_a_new_one_with_its_name replays UpdateCharacter by deleted ID. RenameCharacter also moves the Gateway save by old name even though the ID update can affect zero rows.",
     "task": "Hold a rename record, delete its character and create a replacement under the original name. Require the store to check the current ID and name before moving either save.",
@@ -9749,7 +9749,7 @@
   {
     "id": "TRADE-38",
     "title": "Reserve room for the whole price in merchant earnings",
-    "priority": "P0",
+    "priority": "P2",
     "kind": "Implementation",
     "evidence": "SellListed removes an item before Earn clamps the balance to uint.MaxValue. StashTabsPoe2Tests.A_price_beyond_any_stack_stops_no_other_sale starts without a balance in the high-priced currency.",
     "task": "Add a full-credit check before removing a listing. Run one batch with a sale that exactly fills a balance, another in that currency and one in a different currency.",
@@ -11065,9 +11065,9 @@
   {
     "id": "ITEM-73",
     "title": "Retain uncredited gold when a pickup reaches the wallet ceiling",
-    "priority": "P0",
+    "priority": "P2",
     "kind": "Implementation",
-    "evidence": "AddGold saturates at uint.MaxValue. GoldTick and PickupTick remove the heap after calling it. GoldWalkByPoe2Tests.Several_heaps_in_reach_make_one_total_and_one_save_and_leave_the_other_items collects multiple heaps with room to spare.",
+    "evidence": "AddGold saturates at uint.MaxValue. GoldTick and PickupTick remove the heap and call it through GoldTaken. GoldWalkByPoe2Tests.Several_heaps_in_reach_each_ring_and_make_one_save_and_leave_the_other_items collects multiple heaps with room to spare.",
     "task": "Give automatic and clicked pickup a shared rule that never removes more currency than can be credited. Reach the limit with several heaps, spend gold and collect what remained.",
     "verify": "After every pickup, saved gold plus unclaimed coins equals the initial total less spending. A full wallet leaves collectible gold in place. Making room later allows exactly the outstanding amount.",
     "files": [
@@ -11240,7 +11240,7 @@
   {
     "id": "ITEM-82",
     "title": "Resolve a third area entry during a pending ground-item handoff",
-    "priority": "P0",
+    "priority": "P1",
     "kind": "Investigation",
     "evidence": "Enter drains earlier sessions and registers its own visit before awaiting their saves. GroundItemsPoe2Tests.A_quick_login_again_takes_the_items_only_once_their_session_has_saved waits for the second entry before leaving.",
     "task": "Hold the first save open, start a second entry and supersede it with a third before releasing the save. Include departure of the middle visit before its result is laid down.",
@@ -11260,7 +11260,7 @@
   {
     "id": "ITEM-83",
     "title": "Keep acknowledged ground items when another visit's save task faults",
-    "priority": "P0",
+    "priority": "P1",
     "kind": "Implementation",
     "evidence": "Enter clears Left and awaits earlier save delegates while constructing its result. GroundItemsPoe2Tests.A_visit_whose_inventory_was_not_saved_leaves_nothing_and_ends leaves a visit with keep disabled. A faulted task does not return a Boolean refusal.",
     "task": "Enter two visits on one key. Leave the first with a confirmed drop while the second holds its own drop. Start another entry and fault or cancel the second visit's save task. Preserve already acknowledged items and remove abandoned visit bookkeeping on the failure path.",
@@ -11675,12 +11675,12 @@
   },
   {
     "id": "WORLD-82",
-    "title": "Measure current-checkpoint churn where two approach zones meet",
+    "title": "Keep the nearest checkpoint current where two approach zones meet",
     "priority": "P1",
-    "kind": "Investigation",
-    "evidence": "CheckpointTick activates every marker in range. MakeCurrent moves an older marker to the end and can call CheckpointsChanged. CheckpointTravelPoe2Tests.Walking_by_an_older_lit_checkpoint_makes_it_current_and_saves_the_order walks back to one older marker.",
-    "task": "Hold a stationary player inside two approach zones over several ticks, then move into only one. Compare object orders and collect save callbacks and current-object messages separately from the destination list.",
-    "verify": "Give counts per tick and the restored revive point for both orders. Separate initial lighting from any continued reorder or notification while stationary.",
+    "kind": "Regression",
+    "evidence": "CheckpointTick lights every unlit marker in range, nearest first, and then makes only the nearest one current. ActivateCheckpoint makes each newly lit marker current on the way. CheckpointTravelPoe2Tests.Walking_by_an_older_lit_checkpoint_makes_it_current_and_saves_the_order walks back to one older marker.",
+    "task": "Hold a stationary player inside two approach zones over several ticks, once with both markers unlit and once with both lit. Then walk until the other marker is the nearer one. Reverse the object order and collect save callbacks and current-object messages separately from the destination list.",
+    "verify": "After the first tick a stationary player causes no reorder, save or current-object message. The nearest marker is the restored revive point in both object orders and changes once when the other becomes nearer. Report how many current-object messages the tick that lights both sends.",
     "files": [
       "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Checkpoints.cs",
       "tests/GameServer.Core.Tests/CheckpointTravelPoe2Tests.cs"
@@ -11696,9 +11696,9 @@
     "title": "Refill once when a map boss checkpoint overlaps an ordinary one",
     "priority": "P1",
     "kind": "Regression",
-    "evidence": "ReachedRefillTick remembers individual entries in _refillsAt but combines their healing and shield effects. CheckpointRefillPoe2Tests.Standing_at_a_checkpoint_refills_only_once remains at a single marker.",
-    "task": "Use a marker with IsBossCheckpoint and an ordinary one. Enter both ranges with depleted resources on one tick. Spend resources, step out of only the boss range, then re-enter it while remaining at the ordinary checkpoint. Repeat in reverse object order.",
-    "verify": "The first entry performs one refill and restores shield. Spending while inside triggers no refill. Crossing back into the boss range grants one new refill in either object order.",
+    "evidence": "ActivateCheckpoint refills once, when a marker is first lit, and restores the energy shield only for one with IsBossCheckpoint. CheckpointTick can light several markers in one tick. CheckpointRefillPoe2Tests.A_lit_checkpoint_and_the_towns_waypoint_leave_the_flasks_as_they_are uses a single marker.",
+    "task": "Place a marker with IsBossCheckpoint and an ordinary one so that both are first lit in one tick, with life, mana, flasks and energy shield depleted. Spend resources again, leave both ranges and come back to each. Repeat in reverse object order.",
+    "verify": "The first entry fills every pool, energy shield included, in either object order and gives no flask more than its maximum. Spending while inside or coming back to a lit marker refills nothing.",
     "files": [
       "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Checkpoints.cs",
       "tests/GameServer.Core.Tests/CheckpointRefillPoe2Tests.cs"
@@ -13189,18 +13189,18 @@
   },
   {
     "id": "CLIENT-57",
-    "title": "Keep valid format warnings when one stamped version is unreadable",
-    "priority": "P0",
+    "title": "Name the unreadable version and the old files in one refusal",
+    "priority": "P2",
     "kind": "Implementation",
-    "evidence": "Poe2OlderData reads GetInt32 for each format inside a single try and discards the list on InvalidOperationException. DataStagePoe2Tests.A_file_older_than_the_server_is_named_with_what_goes_wrong checks an obsolete format alone.",
-    "task": "Use a disposable stamp containing one valid outdated file, a nonnumeric or out-of-range format and a fresh file. Isolate bad version metadata to its own entry and report it alongside any reliable warnings.",
-    "verify": "Both input orders name the malformed entry and the known old file with its remedy. The current file gets no downgrade warning and a bad number cannot abort the check.",
+    "evidence": "Poe2DataRequired.Judge reads GetInt32 for each format inside a single try. One value it cannot read turns the finding into \"stage.json cannot be used\" and drops the older and missing files found so far. DataRequiredPoe2Tests.An_older_file_is_refused_and_named_with_what_goes_wrong checks an obsolete format alone.",
+    "task": "Use a disposable stamp containing one valid outdated file, a nonnumeric or out-of-range format and a fresh file. Isolate bad version metadata to its own entry and report it alongside the files known to be old or missing.",
+    "verify": "The server still refuses to start. With the malformed entry sorted before or after the old file, the refusal names both and says what goes wrong with the old one. The current file is not listed.",
     "files": [
-      "src/GameServer.Gateway/Program.Poe2Stage.cs",
-      "tests/GameServer.Gateway.Tests/DataStagePoe2Tests.cs"
+      "src/GameServer.Core/World/Poe2DataRequired.cs",
+      "tests/GameServer.Core.Tests/DataRequiredPoe2Tests.cs"
     ],
-    "test": "DataStagePoe2Tests",
-    "suite": "Gateway",
+    "test": "DataRequiredPoe2Tests",
+    "suite": "Core",
     "needs": [],
     "done": false,
     "proof": ""
@@ -13208,7 +13208,7 @@
   {
     "id": "CLIENT-58",
     "title": "Detect ambiguous file entries in a stage stamp",
-    "priority": "P0",
+    "priority": "P2",
     "kind": "Implementation",
     "evidence": "Poe2StageCheck materializes files with ToDictionary, and its recovery list omits ArgumentException. DataStagePoe2Tests.Without_a_stamp_or_the_clients_files_nothing_is_claimed covers absent or structurally incomplete stamps.",
     "task": "Write a synthetic manifest with the same file key twice, first with matching values and then conflicting ones. Return an explicit ambiguous-stamp diagnostic and keep a control with distinct valid key names.",
@@ -13431,9 +13431,9 @@
     "title": "Tie queued movement timings to the read that supplied the direction",
     "priority": "P1",
     "kind": "Investigation",
-    "evidence": "Arrived updates one read timestamp. Handled uses it for all seen records, including callbacks deferred to a beat. AnswersInBeatPoe2Tests.A_way_a_turn_and_a_stop_in_one_beat_are_each_answered_in_their_order queues several moves before one beat.",
+    "evidence": "Arrived updates one read timestamp. Handled uses it for all seen records, including callbacks deferred to a beat. AnswersInBeatPoe2Tests.A_beat_gives_her_the_newest_order_alone sends several moves before one beat, of which only the newest is answered.",
     "task": "Queue movement from two simulated reads before either is handled. Emit the walk timing rows to disposable storage, then compare them with immediate handling of the same inputs.",
-    "verify": "Map every row to its input read and lock time. Report whether the first read’s queue delay, away time or collection delta is attributed to the second read, without relying on real-time limits.",
+    "verify": "Map every row to its input read and lock time, including a move whose answer a newer one replaced. Report whether the first read’s queue delay, away time or collection delta is attributed to the second read, without relying on real-time limits.",
     "files": [
       "src/GameServer.Gateway/Program.Poe2.cs",
       "src/GameServer.Gateway/Poe2WalkRecordLog.cs",
@@ -14992,7 +14992,7 @@
     "title": "Hide unselectable placeholder classes from the ascendancy command",
     "priority": "P2",
     "kind": "Implementation",
-    "evidence": "CanBecome excludes DNT-UNUSED names. AscendancyCommand builds its own list from owner, disabled status and base. TrialRewardsPoe2Tests.With_trials_off_old_flags_do_not_disable_the_test_command_or_native_choice uses a trials-off command with a table containing a placeholder.",
+    "evidence": "CanBecome excludes the placeholder names the client marks as unused. AscendancyCommand builds its own list from owner, disabled status and base. TrialRewardsPoe2Tests.With_trials_off_old_flags_do_not_disable_the_test_command_or_native_choice uses a trials-off command with a table containing a placeholder.",
     "task": "Use the same eligibility predicate for command suggestions and matching, retaining the base-class restriction. Exercise list, numeric and name forms against the placeholder, a variant and a valid class.",
     "verify": "Only valid test choices appear. Requests for a hidden entry cannot print a success message or mutate class, points or flags. The real choice remains usable with trials off.",
     "files": [
@@ -15857,7 +15857,7 @@
   {
     "id": "SKILL-60",
     "title": "Update the casting gem when two capture gems share a type",
-    "priority": "P0",
+    "priority": "P1",
     "kind": "Implementation",
     "evidence": "BindSpectre and Capture locate the held entry by the first matching hash. RenewSlottedGem takes both the entry ID and slot. With spectre data loaded, BindSpectrePoe2Tests.The_spirit_of_a_corpse_is_in_the_gem binds a single gem.",
     "task": "Select the inventory entry by casting slot as well as type. Test binding and beast capture using two synthetic gems of the same type and hash at different levels in separate slots, casting from the later entry. Reverse saved order.",

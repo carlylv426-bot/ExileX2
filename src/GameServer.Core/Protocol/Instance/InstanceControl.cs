@@ -97,6 +97,9 @@ public sealed record ControlRequest
     public uint Ticket { get; init; }
     public ushort Area { get; init; }
     public ulong Instance { get; init; }
+    /// <summary>"leave": <see cref="LeftGame"/>, <see cref="LeftToSelect"/>, or null for an end the client gave no word of (a lost connection).</summary>
+    public string? Left { get; init; }
+    public const string LeftGame = "game", LeftToSelect = "select";
     public bool New { get; init; }
     public uint Seed { get; init; }
     public int Level { get; init; }

@@ -27,6 +27,7 @@ Tests and tools that only load the code get them with `1`.
 | `Game_POE2_BLOOD_BASIN` | on | `0`: the Blood Basin of G1_8 is scenery: no Sanguar Acolyte, no Reforging Hammer | – |
 | `Game_POE2_STRONGBOX_CULTURE` | on | `0`: a strongbox calls any group of guards, not one of its area's cultures | – |
 | `Game_POE2_ALL_TOWN_GATES` | on | `0`: the Clearfell Encampment has its east gate to Clearfell only, not all three | – |
+| `Game_POE2_CLOSED_GAME_RESETS` | on | Auth. `0`: the character's area instances live their 8 to 15 minutes after the game was closed too (`Agents/docs/poe2-1.0.md`, "Leaving and coming back") | – |
 | `Game_POE2_PACKS_AFTER_DEATH` | on | `0`: after a death the same packs stand at the same places, alive again. On, as recorded, others elsewhere (`Agents/docs/poe2-1.0.md`, "Death") | – |
 | `Game_POE2_ALL_STAYS_AFTER_DEATH` | off | `1`: opened chests and items on the ground stay through a death. Off, as recorded: normal chests closed, items gone, magic chests open | – |
 | `Game_POE2_ENTRY_CLEAR` | on | `0`: packs begin 60 cells from where the player comes in, not 150 as recorded | – |

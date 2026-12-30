@@ -172,6 +172,47 @@ public class LoginServerSessionPoe2Tests
         Assert.False(directory.Handle(new() { Op = "resolve", Ticket = ticket }).Ok);
     }
 
+    /// <summary>The game closed: a new instance with the same seed. A lost connection, or a look at the character selection: the same instance.</summary>
+    [Theory]
+    [InlineData("game", false, true)]
+    [InlineData("select", true, true)]
+    [InlineData("select", false, false)]
+    [InlineData(null, true, false)]
+    public async Task Closing_the_game_ends_the_characters_instances(string? left, bool loginEnds, bool anew)
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        using var client = new TcpClient();
+        await client.ConnectAsync((IPEndPoint)listener.LocalEndpoint);
+        using var peer = await listener.AcceptTcpClientAsync();
+        foreach (bool endsFirst in new[] { false, true })
+        {
+            var accounts = new AccountService(new JsonAccountStore());
+            var registry = new InstanceRegistry(new FakeClock());
+            var directory = new InstanceDirectory(registry, accounts);
+            (InstanceDirectory.LoginLink Link, uint Ticket) LogIn()
+            {
+                InstanceDirectory.LoginLink? link = null;
+                var session = new LoginServerSession(accounts) { SteamAccount = "steam", Assign = s => directory.AssignStart(s, link!) };
+                link = new InstanceDirectory.LoginLink(peer.GetStream(), session.Keyring.Ciphers(1), session, "test");
+                RoundTrip(session, SteamLogin);
+                return (link, Assert.IsType<InstanceInfoPoe2>(Assert.Single(RoundTrip(session, new PlayPoe2(0, [new(0, 0)])))).U32_38);
+            }
+            const ushort clearfell = 0x9875;
+            var (link, login) = LogIn();
+            uint ticket = directory.Handle(new() { Op = "transfer", Ticket = login, Area = clearfell }).Ticket;
+            var before = registry.Get(directory.Handle(new() { Op = "resolve", Ticket = ticket }).Instance)!;
+            directory.Handle(new() { Op = "set_last_area", Ticket = ticket, Area = clearfell, Seed = before.Seed });
+
+            if (loginEnds && endsFirst) directory.Forget(link);
+            directory.Handle(new() { Op = "leave", Ticket = ticket, Left = left });
+            if (loginEnds && !endsFirst) directory.Forget(link);
+            var after = registry.Get(directory.Handle(new() { Op = "resolve", Ticket = LogIn().Ticket }).Instance)!;
+            Assert.Equal((clearfell, before.Seed), (after.AreaHash, after.Seed));
+            Assert.Equal(anew, after.Id != before.Id);
+        }
+    }
+
     [Fact]
     public void A_default_character_name_taken_elsewhere_is_reported_and_the_login_goes_on()
     {

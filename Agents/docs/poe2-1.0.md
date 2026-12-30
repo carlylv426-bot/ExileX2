@@ -745,7 +745,12 @@ With campaign mode a login enters the area the character left, with the same see
 client has loaded it (`set_last_area`), unless the server has no level for it or does not serve it (`Game_POE2_LATER_ACTS` or
 `Game_POE2_ENDGAME` off): such an area has no way out, so the player goes to the camp at once. The character starts at the area's way in.
 Items left on the ground lie there again as long as the instance lives (8 to 15 minutes after the last player left).
-In an instance that has expired, they are gone and killed monsters are back. An open endgame map is saved with the Atlas, so a map entered again
+In an instance that has expired, they are gone, killed monsters and beaten bosses are back and chests are closed; quest flags and one-time rewards
+stay with the character. Closing the game does the same at once (`Game_POE2_CLOSED_GAME_RESETS`, on unless `0`): a player of the official game reports it, it
+is not recorded. The login then makes a new instance with the seed of the one left. The server knows a closed game by `0x1b` with 0 (read from the
+client's code; not seen from a client yet), or by the login connection that ends at the character selection. In all three recorded exits the player went
+to the character selection first (`0x173`, answered with `0x28`). A connection that ends without either keeps its instances for their time: a lost connection
+must not lose an area, and Alt+F4 looks the same if the client sends no `0x1b`. Towns and the endgame's areas are not reset. An open endgame map is saved with the Atlas, so a map entered again
 after a Gateway restart has its waystone run, with its monsters back.
 `Game_POE2_START_AREA` overrides all of it. Auth reads it to choose the area. Set it for the Gateway too when the area is not
 served, or the Gateway sends the player to the camp.

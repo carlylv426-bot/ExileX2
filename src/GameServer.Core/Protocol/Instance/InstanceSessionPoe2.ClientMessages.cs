@@ -16,6 +16,12 @@ public sealed partial class InstanceSessionPoe2
     /// <see cref="InstanceProtocolPoe2.Disconnect"/> and closes the instance connection, and the client, still logged in, asks Auth for its character list again.</summary>
     public bool ExitRequested { get; private set; }
 
+    /// <summary>Set when the client said that the game ends (C→S 0x1b).</summary>
+    public bool QuitSaid { get; private set; }
+
+    /// <summary>What Auth is told of the connection's end (<see cref="ControlRequest.Left"/>).</summary>
+    public string? LeftFor => QuitSaid ? ControlRequest.LeftGame : ExitRequested ? ControlRequest.LeftToSelect : null;
+
     /// <summary>Set for a character of a Hardcore league (Game_POE2_HARDCORE_DEATHS=1): called once, at its death. It is moved to the parent
     /// league then (ClientStrings: "A character killed in the Hardcore league is moved to the Standard league"), so it does not come
     /// back to life in this instance ("Cannot revive in Hardcore"): the death screen's button leads to the character selection, as
@@ -59,6 +65,7 @@ public sealed partial class InstanceSessionPoe2
             ClientErrorLog?.Invoke(error);
             return [];
         }
+        if (Poe2ClientMessages.IsQuit(message)) { QuitSaid = true; return []; }
         if (Poe2ClientMessages.IsExitToCharacterSelect(message))
         {
             if (ExitToSelectOn) ExitRequested = true;

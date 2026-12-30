@@ -300,6 +300,13 @@ public static class Poe2ClientMessages
     public static bool? ReadSprintWithMoveSetting(ReadOnlySpan<byte> m) =>
         m.Length == 4 && BinaryPrimitives.ReadUInt16BigEndian(m) == SprintWithMoveSettingId ? m[3] != 0 : null;
 
+    /// <summary>C→S 0x1b (wire 0x20, "Disconnecting"): u8 route, u8 0 when the game ends (0x14100c9b0, before it closes the socket), 1 from
+    /// 0x140f7f250, which does not close. Read from the client's code, not yet seen from a client.</summary>
+    public const ushort DisconnectingId = 0x1b;
+
+    public static bool IsQuit(ReadOnlySpan<byte> m) =>
+        m.Length >= 4 && BinaryPrimitives.ReadUInt16BigEndian(m) == DisconnectingId && m[3] == 0;
+
     /// <summary>Whether <paramref name="m"/> is a C→S 0x173 (Exit to Character Selection).</summary>
     public static bool IsExitToCharacterSelect(ReadOnlySpan<byte> m) =>
         m.Length >= 2 && BinaryPrimitives.ReadUInt16BigEndian(m) == ExitToCharacterSelectId;

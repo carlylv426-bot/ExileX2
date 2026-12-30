@@ -8014,8 +8014,8 @@
     "test": "JsonAccountStoreTests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Added IAccountStore.UpdateCharacters (single-write in JsonAccountStore, single transaction in SqliteAccountStore), AccountService.ExchangeItems with idempotency, offer presence and backpack capacity validation, and InstanceDirectory exchange_items control op; verified in JsonAccountStoreTests (full backpack on either side, missing item, repeated request, failed store write)."
   },
   {
     "id": "LEAGUE-01",

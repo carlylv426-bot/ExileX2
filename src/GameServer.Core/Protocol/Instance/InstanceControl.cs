@@ -164,6 +164,10 @@ public sealed record ControlRequest
     public SavedAtlasPoe2? Atlas { get; init; }
     /// <summary>"set_caravan_stop": the area Act 2's caravan stands by (WorldAreas Id).</summary>
     public string? CaravanStop { get; init; }
+    /// <summary>"exchange_items": idempotency key, partner ticket and partner's offered items (PARTY-10).</summary>
+    public string? TradeId { get; init; }
+    public uint PartnerTicket { get; init; }
+    public List<SavedItem>? PartnerItems { get; init; }
 }
 
 public sealed record ControlResponse
@@ -257,6 +261,8 @@ public sealed record ControlResponse
     public SavedAtlasPoe2? Atlas { get; init; }
     /// <summary>"resolve": the area the PoE2 character's caravan stands by; null: none saved.</summary>
     public string? CaravanStop { get; init; }
+    /// <summary>"exchange_items": the partner character's saved inventory after the swap (PARTY-10).</summary>
+    public List<SavedItem>? PartnerItems { get; init; }
 }
 
 public sealed record ControlInstance(ulong Id, long CreatedUnix, int SecondsLeft, List<string> Players);

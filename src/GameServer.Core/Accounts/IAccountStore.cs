@@ -21,6 +21,13 @@ public interface IAccountStore
         UpdateAccount(account);
     }
 
+    /// <summary>Two characters changed together (a player-to-player trade): a store with transactions saves both or neither.</summary>
+    void UpdateCharacters(Character first, Character second)
+    {
+        UpdateCharacter(first);
+        UpdateCharacter(second);
+    }
+
     /// <summary>A character got a new name (<paramref name="renamed"/>, same id; PoE2's rename at character select): a
     /// store that keeps other saves under the name moves them to the new one in the same write.</summary>
     void RenameCharacter(Character renamed, string oldName) => UpdateCharacter(renamed);

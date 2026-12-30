@@ -52,6 +52,13 @@ public sealed class SqliteAccountStore(SaveDatabase db) : IAccountStore
         Upsert(a, onlyIfThere: true);
     });
 
+    /// <summary>Both character rows in one transaction: a player-to-player trade updates both inventories or neither.</summary>
+    public void UpdateCharacters(Character first, Character second) => db.Atomically(() =>
+    {
+        Upsert(first, onlyIfThere: true);
+        Upsert(second, onlyIfThere: true);
+    });
+
     /// <summary>The record under its new name and the Gateway's save of that character (the characters table, keyed by
     /// name) moved to it, in one transaction. A save left under the new name (a character of that name that no longer
     /// exists) is set aside first, as a deleted character's is.</summary>

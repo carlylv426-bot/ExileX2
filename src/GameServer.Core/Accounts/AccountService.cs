@@ -5,6 +5,15 @@ namespace GameServer.Core.Accounts;
 
 public enum AuthError { None, NameTaken, InvalidName, WeakPassword, BadCredentials, CharacterNameTaken, InvalidCharacterName, LimitReached, NotFound, SessionInvalid, InvalidClass, InvalidLevel }
 
+public enum TradeError { None, NotFound, SameCharacter, ItemMissing, BackpackFull, DuplicateRequest, WriteFailed }
+
+public readonly record struct TradeResult(Character? First, Character? Second, TradeError Error)
+{
+    public bool Ok => Error == TradeError.None;
+    public static TradeResult Success(Character first, Character second) => new(first, second, TradeError.None);
+    public static TradeResult Fail(TradeError error) => new(null, null, error);
+}
+
 public readonly record struct Result<T>(T? Value, AuthError Error)
 {
     public bool Ok => Error == AuthError.None;
@@ -17,7 +26,11 @@ public sealed class AccountService(IAccountStore store, TimeProvider? clock = nu
 {
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private readonly Dictionary<string, Session> _sessions = new();
+    private readonly HashSet<string> _completedTrades = new(StringComparer.Ordinal);
     private readonly object _gate = new();
+
+    public const uint MainInventoryId = 1;
+    public const int BackpackWidth = 12, BackpackHeight = 5;
 
     // The first playable area in Act 1.
     public static string StartingArea => "G1_1";
@@ -372,6 +385,113 @@ public sealed class AccountService(IAccountStore store, TimeProvider? clock = nu
     /// <summary>Replaces a PoE2 character's saved inventory and its account's stash together (wave 47).</summary>
     public Result<Character> SetItemsAndStash(string characterName, IReadOnlyList<SavedItem> items, IReadOnlyList<SavedItem> stash) =>
         SetItems(characterName, items, stash);
+
+    /// <summary>Swaps two sets of items between two characters in one store write, or refuses and changes neither
+    /// (PARTY-10). Every offered item must exist in its owner's saved inventory and every received item must fit in
+    /// the receiver's main backpack (<see cref="MainInventoryId"/>, 12×5 by default) after removing the outgoing offer.
+    /// <paramref name="requestId"/> prevents a repeated request from applying twice.</summary>
+    public TradeResult ExchangeItems(
+        string requestId,
+        string firstCharacter, IReadOnlyList<SavedItem> firstOffer,
+        string secondCharacter, IReadOnlyList<SavedItem> secondOffer,
+        Func<uint, (int Width, int Height)>? itemSize = null,
+        int backpackWidth = BackpackWidth, int backpackHeight = BackpackHeight)
+    {
+        if (string.IsNullOrWhiteSpace(requestId)) return TradeResult.Fail(TradeError.DuplicateRequest);
+        lock (_gate)
+        {
+            if (_completedTrades.Contains(requestId)) return TradeResult.Fail(TradeError.DuplicateRequest);
+            var first = store.FindCharacter(firstCharacter);
+            var second = store.FindCharacter(secondCharacter);
+            if (first is null || second is null) return TradeResult.Fail(TradeError.NotFound);
+            if (first.Id == second.Id) return TradeResult.Fail(TradeError.SameCharacter);
+
+            if (!TryTakeOffer(first.Items, firstOffer, out var firstRemaining, out var firstTaken) ||
+                !TryTakeOffer(second.Items, secondOffer, out var secondRemaining, out var secondTaken))
+                return TradeResult.Fail(TradeError.ItemMissing);
+
+            if (!TryPlaceAll(firstRemaining, secondTaken, itemSize, backpackWidth, backpackHeight, out var firstNext) ||
+                !TryPlaceAll(secondRemaining, firstTaken, itemSize, backpackWidth, backpackHeight, out var secondNext))
+                return TradeResult.Fail(TradeError.BackpackFull);
+
+            var updatedFirst = first with { Items = firstNext };
+            var updatedSecond = second with { Items = secondNext };
+            try
+            {
+                store.UpdateCharacters(updatedFirst, updatedSecond);
+            }
+            catch (Exception)
+            {
+                return TradeResult.Fail(TradeError.WriteFailed);
+            }
+            _completedTrades.Add(requestId);
+            return TradeResult.Success(updatedFirst, updatedSecond);
+        }
+    }
+
+    private static bool TryTakeOffer(IReadOnlyList<SavedItem>? current, IReadOnlyList<SavedItem> offer,
+        out List<SavedItem> remaining, out List<SavedItem> taken)
+    {
+        remaining = current is null ? [] : [.. current];
+        taken = new List<SavedItem>(offer.Count);
+        foreach (var wanted in offer)
+        {
+            int idx = remaining.FindIndex(item =>
+                item.InventoryId == wanted.InventoryId && item.X == wanted.X && item.Y == wanted.Y &&
+                item.TypeHash == wanted.TypeHash && item.Stack == wanted.Stack);
+            if (idx < 0) return false;
+            taken.Add(remaining[idx]);
+            remaining.RemoveAt(idx);
+        }
+        return true;
+    }
+
+    private static bool TryPlaceAll(List<SavedItem> existing, List<SavedItem> incoming,
+        Func<uint, (int Width, int Height)>? itemSize, int width, int height, out List<SavedItem> placed)
+    {
+        placed = [.. existing];
+        var grid = new bool[width, height];
+        foreach (var item in existing)
+        {
+            if (item.InventoryId != MainInventoryId) continue;
+            var (w, h) = SizeOf(item.TypeHash, itemSize);
+            for (int dx = 0; dx < w; dx++)
+                for (int dy = 0; dy < h; dy++)
+                    if (item.X + dx < width && item.Y + dy < height)
+                        grid[item.X + dx, item.Y + dy] = true;
+        }
+        foreach (var item in incoming)
+        {
+            var (w, h) = SizeOf(item.TypeHash, itemSize);
+            if (w <= 0 || h <= 0 || w > width || h > height) return false;
+            if (!TryFindSlot(grid, width, height, w, h, out byte fx, out byte fy)) return false;
+            for (int dx = 0; dx < w; dx++)
+                for (int dy = 0; dy < h; dy++)
+                    grid[fx + dx, fy + dy] = true;
+            placed.Add(item with { InventoryId = MainInventoryId, X = fx, Y = fy });
+        }
+        return true;
+    }
+
+    private static (int Width, int Height) SizeOf(uint typeHash, Func<uint, (int Width, int Height)>? itemSize) =>
+        itemSize is null ? (1, 1) : itemSize(typeHash);
+
+    private static bool TryFindSlot(bool[,] grid, int width, int height, int w, int h, out byte foundX, out byte foundY)
+    {
+        for (int x = 0; x <= width - w; x++)
+        {
+            for (int y = 0; y <= height - h; y++)
+            {
+                bool free = true;
+                for (int dx = 0; dx < w && free; dx++)
+                    for (int dy = 0; dy < h && free; dy++)
+                        if (grid[x + dx, y + dy]) free = false;
+                if (free) { foundX = (byte)x; foundY = (byte)y; return true; }
+            }
+        }
+        foundX = 0; foundY = 0;
+        return false;
+    }
 
     /// <summary>Replaces the stash folders of a PoE2 character's account, found by the character's name (wave 53). The
     /// stash's items are left as they are.</summary>

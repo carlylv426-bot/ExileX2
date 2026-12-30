@@ -42,5 +42,17 @@ public sealed class JsonAccountStore : IAccountStore
     public Character? GetCharacter(Guid id) { lock (_gate) return _s.Characters.FirstOrDefault(c => c.Id == id); }
     public void AddCharacter(Character c) { lock (_gate) Change(s => s.Characters.Add(c)); }
     public void UpdateCharacter(Character c) { lock (_gate) { var i = _s.Characters.FindIndex(x => x.Id == c.Id); if (i >= 0) { var kept = HardcoreDeathRules.PreserveCommittedDeath(c, _s.Characters[i]); Change(s => s.Characters[i] = kept); } } }
+    public void UpdateCharacters(Character first, Character second)
+    {
+        lock (_gate)
+        {
+            int i = _s.Characters.FindIndex(x => x.Id == first.Id);
+            int j = _s.Characters.FindIndex(x => x.Id == second.Id);
+            if (i < 0 || j < 0 || i == j) return;
+            var keptFirst = HardcoreDeathRules.PreserveCommittedDeath(first, _s.Characters[i]);
+            var keptSecond = HardcoreDeathRules.PreserveCommittedDeath(second, _s.Characters[j]);
+            Change(s => { s.Characters[i] = keptFirst; s.Characters[j] = keptSecond; });
+        }
+    }
     public void DeleteCharacter(Guid id) { lock (_gate) Change(s => s.Characters.RemoveAll(c => c.Id == id)); }
 }

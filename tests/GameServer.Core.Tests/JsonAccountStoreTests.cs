@@ -84,4 +84,143 @@ public class JsonAccountStoreTests : IDisposable
             foreach (string left in new[] { folder, folder + ".away" }) if (Directory.Exists(left)) Directory.Delete(left, recursive: true);
         }
     }
+
+    static SavedItem MainItem(byte x, byte y, uint hash, int stack = 1) =>
+        new(AccountService.MainInventoryId, x, y, hash, stack);
+
+    static void AssertEveryItemExistsOnce(AccountService svc, string first, string second, params uint[] expectedHashes)
+    {
+        var all = (svc.FindCharacter(first)!.Items ?? [])
+            .Concat(svc.FindCharacter(second)!.Items ?? [])
+            .Select(i => i.TypeHash)
+            .Order()
+            .ToArray();
+        Assert.Equal(expectedHashes.Order().ToArray(), all);
+    }
+
+    [Fact]
+    public void ExchangeItems_swaps_offers_atomically_and_refuses_duplicate_or_missing_items()
+    {
+        var store = new JsonAccountStore(_path);
+        var svc = new AccountService(store);
+        var a = svc.Register("alice_acc", "pass1234").Value!;
+        var b = svc.Register("bob_acc", "pass1234").Value!;
+        svc.CreateCharacter(a.Id, "Alice", CharacterClass.Warrior);
+        svc.CreateCharacter(b.Id, "Bob", CharacterClass.Witch);
+
+        var aItem1 = MainItem(0, 0, 1001);
+        var aItem2 = MainItem(1, 0, 1002);
+        var bItem1 = MainItem(0, 0, 2001);
+        var bItem2 = MainItem(1, 0, 2002);
+        svc.SetItems("Alice", [aItem1, aItem2]);
+        svc.SetItems("Bob", [bItem1, bItem2]);
+
+        // Missing item is refused and changes neither character.
+        var missing = svc.ExchangeItems("trade-missing", "Alice", [MainItem(0, 0, 9999)], "Bob", [bItem1]);
+        Assert.False(missing.Ok);
+        Assert.Equal(TradeError.ItemMissing, missing.Error);
+        AssertEveryItemExistsOnce(svc, "Alice", "Bob", 1001, 1002, 2001, 2002);
+
+        // Offering the same item twice when Alice only has one is refused.
+        var dupOffer = svc.ExchangeItems("trade-dup-offer", "Alice", [aItem1, aItem1], "Bob", [bItem1]);
+        Assert.False(dupOffer.Ok);
+        Assert.Equal(TradeError.ItemMissing, dupOffer.Error);
+        AssertEveryItemExistsOnce(svc, "Alice", "Bob", 1001, 1002, 2001, 2002);
+
+        // Valid swap moves aItem1 -> Bob and bItem1 -> Alice in one saved step.
+        var ok = svc.ExchangeItems("trade-1", "Alice", [aItem1], "Bob", [bItem1]);
+        Assert.True(ok.Ok);
+        AssertEveryItemExistsOnce(svc, "Alice", "Bob", 1001, 1002, 2001, 2002);
+        Assert.Contains(svc.FindCharacter("Alice")!.Items!, i => i.TypeHash == 2001);
+        Assert.DoesNotContain(svc.FindCharacter("Alice")!.Items!, i => i.TypeHash == 1001);
+        Assert.Contains(svc.FindCharacter("Bob")!.Items!, i => i.TypeHash == 1001);
+        Assert.DoesNotContain(svc.FindCharacter("Bob")!.Items!, i => i.TypeHash == 2001);
+
+        // Reload from disk confirms both sides persisted together.
+        var reloaded = new AccountService(new JsonAccountStore(_path));
+        AssertEveryItemExistsOnce(reloaded, "Alice", "Bob", 1001, 1002, 2001, 2002);
+
+        // Repeated request with the same requestId is refused and changes nothing.
+        var repeat = svc.ExchangeItems("trade-1", "Alice", [aItem2], "Bob", [bItem2]);
+        Assert.False(repeat.Ok);
+        Assert.Equal(TradeError.DuplicateRequest, repeat.Error);
+        AssertEveryItemExistsOnce(svc, "Alice", "Bob", 1001, 1002, 2001, 2002);
+        Assert.Contains(svc.FindCharacter("Alice")!.Items!, i => i.TypeHash == 1002);
+        Assert.Contains(svc.FindCharacter("Bob")!.Items!, i => i.TypeHash == 2002);
+    }
+
+    [Fact]
+    public void ExchangeItems_refuses_when_either_backpack_is_full_and_preserves_every_item_once()
+    {
+        var store = new JsonAccountStore(_path);
+        var svc = new AccountService(store);
+        var a = svc.Register("full_a", "pass1234").Value!;
+        var b = svc.Register("full_b", "pass1234").Value!;
+        svc.CreateCharacter(a.Id, "FullAlice", CharacterClass.Warrior);
+        svc.CreateCharacter(b.Id, "FullBob", CharacterClass.Witch);
+
+        // Use a small 2x1 backpack: Alice has 2 items (full), Bob has 2 items (full).
+        var a0 = MainItem(0, 0, 3001);
+        var a1 = MainItem(1, 0, 3002);
+        var b0 = MainItem(0, 0, 4001);
+        var b1 = MainItem(1, 0, 4002);
+        svc.SetItems("FullAlice", [a0, a1]);
+        svc.SetItems("FullBob", [b0, b1]);
+
+        // Alice gives 0 items, Bob gives 1 -> Alice's backpack is full.
+        var aFull = svc.ExchangeItems("full-1", "FullAlice", [], "FullBob", [b0], backpackWidth: 2, backpackHeight: 1);
+        Assert.False(aFull.Ok);
+        Assert.Equal(TradeError.BackpackFull, aFull.Error);
+        AssertEveryItemExistsOnce(svc, "FullAlice", "FullBob", 3001, 3002, 4001, 4002);
+
+        // Alice gives 1 item, Bob gives 0 -> Bob's backpack is full.
+        var bFull = svc.ExchangeItems("full-2", "FullAlice", [a0], "FullBob", [], backpackWidth: 2, backpackHeight: 1);
+        Assert.False(bFull.Ok);
+        Assert.Equal(TradeError.BackpackFull, bFull.Error);
+        AssertEveryItemExistsOnce(svc, "FullAlice", "FullBob", 3001, 3002, 4001, 4002);
+
+        // Alice gives 1 item and Bob gives 1 item -> freed slot makes room for both!
+        var fits = svc.ExchangeItems("full-3", "FullAlice", [a0], "FullBob", [b0], backpackWidth: 2, backpackHeight: 1);
+        Assert.True(fits.Ok);
+        AssertEveryItemExistsOnce(svc, "FullAlice", "FullBob", 3001, 3002, 4001, 4002);
+    }
+
+    [Fact]
+    public void ExchangeItems_leaves_both_characters_unchanged_when_the_store_write_fails()
+    {
+        string folder = _path + ".trade-folder", path = Path.Combine(folder, "accounts.json");
+        Directory.CreateDirectory(folder);
+        try
+        {
+            var store = new JsonAccountStore(path);
+            var svc = new AccountService(store);
+            var a = svc.Register("io_a", "pass1234").Value!;
+            var b = svc.Register("io_b", "pass1234").Value!;
+            svc.CreateCharacter(a.Id, "WriteAlice", CharacterClass.Warrior);
+            svc.CreateCharacter(b.Id, "WriteBob", CharacterClass.Witch);
+            var aItem = MainItem(0, 0, 5001);
+            var bItem = MainItem(0, 0, 6001);
+            svc.SetItems("WriteAlice", [aItem]);
+            svc.SetItems("WriteBob", [bItem]);
+
+            Directory.Move(folder, folder + ".away");
+            var failed = svc.ExchangeItems("trade-fail", "WriteAlice", [aItem], "WriteBob", [bItem]);
+            Directory.Move(folder + ".away", folder);
+
+            Assert.False(failed.Ok);
+            Assert.Equal(TradeError.WriteFailed, failed.Error);
+            AssertEveryItemExistsOnce(svc, "WriteAlice", "WriteBob", 5001, 6001);
+            Assert.Contains(svc.FindCharacter("WriteAlice")!.Items!, i => i.TypeHash == 5001);
+            Assert.Contains(svc.FindCharacter("WriteBob")!.Items!, i => i.TypeHash == 6001);
+
+            var reloaded = new AccountService(new JsonAccountStore(path));
+            AssertEveryItemExistsOnce(reloaded, "WriteAlice", "WriteBob", 5001, 6001);
+            Assert.Contains(reloaded.FindCharacter("WriteAlice")!.Items!, i => i.TypeHash == 5001);
+            Assert.Contains(reloaded.FindCharacter("WriteBob")!.Items!, i => i.TypeHash == 6001);
+        }
+        finally
+        {
+            foreach (string left in new[] { folder, folder + ".away" }) if (Directory.Exists(left)) Directory.Delete(left, recursive: true);
+        }
+    }
 }

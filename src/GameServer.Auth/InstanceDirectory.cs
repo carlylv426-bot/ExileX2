@@ -383,6 +383,24 @@ sealed class InstanceDirectory(InstanceRegistry registry, AccountService? accoun
                 if (!r.Ok) return new ControlResponse { Ok = false, Error = r.Error.ToString() };
                 return new ControlResponse { Ok = true, Character = info.Character };
             }
+            case "exchange_items":
+            {
+                if (accounts is null) return new ControlResponse { Ok = false, Error = "no account store" };
+                if (string.IsNullOrWhiteSpace(req.TradeId)) return new ControlResponse { Ok = false, Error = "missing trade id" };
+                if (!_tickets.TryGetValue(req.PartnerTicket, out var partner))
+                    return new ControlResponse { Ok = false, Error = "unknown partner ticket" };
+                var partnerCanonical = accounts.FindCharacter(partner.Character);
+                if (partnerCanonical is null || !HardcoreDeathRules.TicketMatches(partnerCanonical, partner.CharacterId, partner.League?.Name))
+                    return new ControlResponse { Ok = false, Error = "partner character is dead or its league has changed" };
+                var r = accounts.ExchangeItems(req.TradeId, info.Character, req.Items ?? [], partner.Character, req.PartnerItems ?? []);
+                if (!r.Ok) return new ControlResponse { Ok = false, Error = r.Error.ToString() };
+                return new ControlResponse
+                {
+                    Ok = true, Character = info.Character,
+                    Items = [.. r.First!.Items ?? []],
+                    PartnerItems = [.. r.Second!.Items ?? []],
+                };
+            }
             case "set_stash_folders":
             {
                 if (accounts is null) return new ControlResponse { Ok = false, Error = "no account store" };

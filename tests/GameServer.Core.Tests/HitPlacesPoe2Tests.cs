@@ -95,6 +95,18 @@ public sealed class HitPlacesPoe2Tests : IDisposable
         Assert.Equal((create, its, starts), (sent[4], sent[5], sent[6]));
     }
 
+    // Actions that begin in the frame of a hit come before the hits, in their own order; a hit of such an action needs it.
+    [Fact]
+    public void An_action_begun_between_two_hits_comes_before_both_and_the_rest_behind()
+    {
+        (HitPlacesPoe2.Enabled, HitPlacesPoe2.AllHits) = (true, true);
+        byte[] one = InstanceSkillsPoe2.TriggeredAction(50, 0x40000009, 33002, 1, 1), two = InstanceSkillsPoe2.TriggeredAction(50, 0x40000009, 33003, 1, 1), icon = InstanceTasksPoe2.AddRequirementIcon(60);
+        var sent = HitPlacesPoe2.WithTheirHits(HitPlacesPoe2.PlaceAll([InstanceSkillsPoe2.ActionHit(80, 60, 0x4201, 7, 1), one, icon,
+            InstanceSkillsPoe2.ActionHit(50, 61, 0x4088, 7, 33002, 2), two], 91, new()), 91);
+        Assert.Equal([0u, 0, 50, 80, 0], sent.Select(Place));
+        Assert.Equal((one, two, icon), (sent[0], sent[1], sent[4]));
+    }
+
     // The client counts a step at each of its sync points and plays what waits for that step at once, also inside a hit that has not written its angle yet.
     [Fact]
     public void A_monster_s_death_waits_until_the_hit_is_played_whole()

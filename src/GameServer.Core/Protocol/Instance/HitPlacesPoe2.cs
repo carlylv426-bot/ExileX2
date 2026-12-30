@@ -112,8 +112,9 @@ public static class HitPlacesPoe2
         return changed ?? batch;
     }
 
-    private static bool HasHeader(byte[] m) => m.Length >= HeaderLength && (m[0] << 8 | m[1]) is InstanceSkillsPoe2.ActionHitId or InstanceSkillsPoe2.ActionStartedId
-        or InstanceCombatPoe2.LifeUpdateId or InstanceCombatPoe2.StatsUpdateId or InstanceBuffsPoe2.AddBuffId or InstanceBuffsPoe2.RemoveBuffId or StunPoe2.ActorAnimationId;
+    private static bool HasHeader(byte[] m) => m.Length >= HeaderLength && ((m[0] << 8 | m[1]) is InstanceSkillsPoe2.ActionHitId or InstanceSkillsPoe2.ActionStartedId
+        or InstanceCombatPoe2.LifeUpdateId or InstanceCombatPoe2.StatsUpdateId or InstanceBuffsPoe2.AddBuffId or InstanceBuffsPoe2.RemoveBuffId or StunPoe2.ActorAnimationId
+        || AllHits && (m[0] << 8 | m[1]) is InstanceSkillsPoe2.TriggeredActionId or InstanceSkillsPoe2.DetachedActionId or InstanceSkillsPoe2.ActionBeginsId);
 
     private static uint U32(byte[] m, int at) => System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(m.AsSpan(at));
 
@@ -158,28 +159,25 @@ public static class HitPlacesPoe2
             else if (places.TryGetValue(U32(message, ObjectAt), out var by)) placed.Add(With(message, by));
             else first.Add(message);
         }
-        return AllHits ? [.. first, .. ByObject(placed), .. last] : [.. first, .. placed, .. last];
+        // The others that have no place (experience, icons) keep their order and hold up no hit: behind the placed ones.
+        return AllHits ? [.. first, .. ByObject([.. placed.Where(IsPlaced)]), .. placed.Where(m => !IsPlaced(m)), .. last] : [.. first, .. placed, .. last];
     }
 
-    // The placed messages by the number of the object they wait for, as the client goes through its objects; those of one object as they were, a message without a
-    // place with the one before it. Two objects whose hits meet on one target stay as they were made: their lives count down in that order.
+    // The placed messages by the number of the object they wait for, as the client goes through its objects; those of one object as they were. Two objects
+    // whose hits meet on one target stay as they were made: their lives count down in that order.
     private static IEnumerable<byte[]> ByObject(List<byte[]> placed)
     {
         var groups = new List<(uint Object, List<byte[]> Messages)>();
         var last = new Dictionary<uint, uint>();       // who was told something → the object it waited for
-        List<byte[]>? group = null;
         foreach (var message in placed)
         {
-            if (IsPlaced(message))
-            {
-                uint at = U32(message, UpdatingAt);
-                uint about = InstanceSkillsPoe2.TargetOf(message) ?? U32(message, ObjectAt);
-                if (last.TryGetValue(about, out uint before) && before > at) return placed;
-                last[about] = at;
-                group = groups.Find(g => g.Object == at).Messages;
-                if (group is null) groups.Add((at, group = []));
-            }
-            group!.Add(message);
+            uint at = U32(message, UpdatingAt);
+            uint about = InstanceSkillsPoe2.TargetOf(message) ?? U32(message, ObjectAt);
+            if (last.TryGetValue(about, out uint before) && before > at) return placed;
+            last[about] = at;
+            var group = groups.Find(g => g.Object == at).Messages;
+            if (group is null) groups.Add((at, group = []));
+            group.Add(message);
         }
         return groups.OrderBy(g => g.Object).SelectMany(g => g.Messages);
     }

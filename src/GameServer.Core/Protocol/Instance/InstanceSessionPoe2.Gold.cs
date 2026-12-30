@@ -5,8 +5,8 @@ namespace GameServer.Core.Protocol.Instance;
 /// <summary>
 /// Gold is picked up by walking past it, without a click; no other item is. The server starts it: in 173 logs of real
 /// clients every one of 366 heaps taken was named only by the click on it, and the client has no code of its own for the
-/// coin but its label, its counter and its place outside the gamepad's "nearest item" (0x1411ab05e). The amount and the
-/// sound come from the total alone (S→C 0x2db; the inventory panel's listener 0x140a49190 shows the change).
+/// coin but its label, its counter and its place outside the gamepad's "nearest item" (0x1411ab05e). The total
+/// (S→C 0x2db; the inventory panel's listener 0x140a4ce80) makes no sound: the coins are 0x2dc, the "+N Gold" over the place is 0x2ad.
 /// </summary>
 public sealed partial class InstanceSessionPoe2
 {
@@ -33,18 +33,24 @@ public sealed partial class InstanceSessionPoe2
         bool moves = Walk.Walking || _goldFrom is { } before && before != from;
         _goldFrom = from;
         if (_playerLife <= 0 || GoldWhileMoving && !moves || _groundItems.Count == 0 || !_itemTypes.TryGetValue(Poe2Items.GoldCoin, out var coin)) return [];
-        List<byte[]>? sent = null;
+        List<byte[]>? sent = null, gone = null;
         foreach (var (id, ground) in _groundItems)
         {
             if (ground.Item.TypeHash != coin.Hash || _falling.Contains(id) || !TakesGoldAt(from, (ground.GridX, ground.GridY))) continue;
-            AddGold(ground);
-            (sent ??= []).AddRange(GroundItemGone(id));
+            (sent ??= []).AddRange(GoldTaken(ground));
+            (gone ??= []).AddRange(GroundItemGone(id));
         }
         if (sent is null) return [];
-        // However many heaps: one total, and one save.
-        sent.Add(GoldMessage());
-        ProgressChanged();
-        return sent;
+        ProgressChanged();   // one save, however many heaps
+        return [.. sent, .. gone!];
+    }
+
+    // What the client is told of one heap, in the recorded order (30 frames with two heaps or more: each its own, the heaps go behind all of them).
+    private byte[][] GoldTaken(WorldItemObjectPoe2 heap)
+    {
+        AddGold(heap);
+        uint amount = (uint)heap.Item.StackSize;
+        return [GoldMessage(), InstancePassivesPoe2.GoldSound(amount), InstancePassivesPoe2.GoldShown(heap.GridX, heap.GridY, amount)];
     }
 
     // For the tests: an item lying in the area.

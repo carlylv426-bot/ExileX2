@@ -259,7 +259,7 @@ public static class InstanceSkillsPoe2
 
     /// <summary>Whether an action hit is one of a detached clone, a projectile's: kind bit 0x20 without a skill part (0x40), whose misses are told.</summary>
     internal static bool OfDetachedClone(byte[] hit) =>
-        hit.Length > HitBuildupPoe2.KindAt && (hit[0] << 8 | hit[1]) == ActionHitId && (hit[HitBuildupPoe2.KindAt] & 0x60) == 0x20;
+        hit.Length > HitBuildupPoe2.KindAt && (hit[0] << 8 | hit[1]) == ActionHitId && (hit[HitBuildupPoe2.KindAt] & 0x61) == 0x21;
 
     /// <summary>An action hit's angle byte (<see cref="HitAngle"/>).</summary>
     internal static byte? AngleOf(byte[] hit) =>

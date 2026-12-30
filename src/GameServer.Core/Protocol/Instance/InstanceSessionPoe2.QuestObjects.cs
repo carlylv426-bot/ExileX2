@@ -62,6 +62,11 @@ public sealed partial class InstanceSessionPoe2
                 // In place: created again it would not play "activate" and not glow (on_state_activate_1 only comes with a change); it glows until he is dead.
                 foreach (var m in InPlaceUpdates(i, o, _objects[i])) yield return m;
                 foreach (var m in SetQuestFlags([Poe2QuestObjects.ObeliskFlags[k], Poe2QuestTriggers.RunesSeen])) yield return m;
+                if (RustHeapOf(king) is var heap and >= 0)
+                {
+                    foreach (var m in RustKingEmerges(king, heap, now)) yield return m;
+                    yield break;
+                }
                 foreach (var m in WakeDormant(king, (_monsters[king].Object.GridX, _monsters[king].Object.GridY), now)) yield return m;
                 yield break;
             }

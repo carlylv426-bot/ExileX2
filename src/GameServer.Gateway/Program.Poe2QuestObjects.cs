@@ -36,6 +36,7 @@ partial class Program
         if (!Poe2QuestObjectsOn) return objects;
         var added = new List<Poe2Areas.PlacedObject>(layout.QuestTiles);
         added.AddRange(Poe2QuestObjects.SummonedAllies(objects));
+        added.AddRange(Poe2QuestObjects.RustHeaps(layout.Points.Select(p => new Poe2Areas.PlacedObject(p.Name, null, p.Room, p.X, p.Y, p.Angle))));
         added.AddRange(Poe2QuestObjects.CampHunters(layout.Points.Select(p => new Poe2Areas.PlacedObject(p.Name, null, p.Room, p.X, p.Y, p.Angle))));
         if (added.Count > 0)
             Console.WriteLine($"[gateway] {remote} {Poe2AreaId(hash)}: quest objects " + string.Join(", ", added.Select(o => $"{o.Type.Split('/')[^1]} ({o.X}, {o.Y})")));

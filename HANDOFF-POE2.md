@@ -38,6 +38,7 @@ Environment variables of the Gateway. The defaults are the merged code's.
 | `Game_POE2_COUNT_SPEAKS` | on | `0`: Count Geonor does not speak as she reaches Ogham Manor's three markers | – |
 | `Game_POE2_FOG_POEM` | on | `0`: Geonor, the Putrid Wolf, does not say the poem of his fog | – |
 | `Game_POE2_COUNT_MUSIC` | on | `0`: Count Geonor's music does not follow his fight (state `audio_param`) | – |
+| `Game_POE2_RUST_KING_ENTRANCE` | on | `0`: the Rust King stands beside the last obelisk with the click, without the heap of rust he comes out of | – |
 | `Game_POE2_OBELISK_MUSIC` | on | `0`: the first two obelisks of the Red Vale have no music of their own (`PlayPillarAudio`) | – |
 | `Game_POE2_BLOCKS_TOLD` | on | `0`: a blow she blocks is not told, and a shot she blocks looks and sounds like any other hit (`0x1cd` flag `0x40`) | – |
 | `Game_POE2_FULL_BAG_FALLS` | on | `0` leaves an item there is no room for as it lies | – |

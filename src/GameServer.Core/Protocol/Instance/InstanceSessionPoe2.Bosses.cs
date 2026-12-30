@@ -235,7 +235,7 @@ public sealed partial class InstanceSessionPoe2
         var s = _monsterStates[i];
         var at = MonsterCell(i, now);
         double d = Distance(at, player);
-        if (CrowbellDecides(i, at, player)) yield break;
+        if (CrowbellDecides(i, at, player) || i == _emergingKing) yield break;
         if (!b.Fighting)
         {
             double trigger = b.Script.Intro?.TriggerCells is > 0 and var t ? t : variety.MaxAgroRange > 0 ? variety.MaxAgroRange : BossTriggerCells;
@@ -251,6 +251,7 @@ public sealed partial class InstanceSessionPoe2
                 if (now < b.NoticedAt + before) { s.NextDecision = Math.Min(s.NextDecision, b.NoticedAt + before); yield break; }
             }
             foreach (var m in StartFight(i, b, at, player, now)) yield return m;
+            if (AttacksAtOnce(i)) foreach (var m in BossDecide(i, b, variety, player, now)) yield return m;
             yield break;
         }
         if (LeftSecondArena(b, player, now))

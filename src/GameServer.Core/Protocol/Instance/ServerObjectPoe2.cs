@@ -287,7 +287,10 @@ public sealed record ServerObjectPoe2(string TypePath, int GridX, int GridY, IRe
     /// none of its <see cref="GoneFlags"/> is, and it is not waiting for a summon point's click
     /// (<see cref="AwaitsSummon"/>).</summary>
     public bool Present(IReadOnlySet<string> questFlags) =>
-        !AwaitsSummon && (AppearFlag is null || questFlags.Contains(AppearFlag)) && !GoneFlags.Any(questFlags.Contains);
+        !AwaitsSummon && !LeftTheWorld && (AppearFlag is null || questFlags.Contains(AppearFlag)) && !GoneFlags.Any(questFlags.Contains);
+
+    /// <summary>Whether it was removed for good in this instance (the heap of rust the Rust King came out of).</summary>
+    public bool LeftTheWorld { get; init; }
 
     /// <summary>The flags after which the object is no longer created (Finn in the Hunting Grounds once he has said his
     /// piece and left: the finish flags of his two options, whose SetStateTo(depart, 1) sends him through his portal;

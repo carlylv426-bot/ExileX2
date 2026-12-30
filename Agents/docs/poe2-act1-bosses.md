@@ -460,7 +460,7 @@ Transitionable to 2 (S→C 0x2f9) for the fight of the nearest boss and back to 
 | RustKingSwordRainEAA | `empty_action_attack`, Snipe | action + nine 0x1fa of RustKingSwordRainTriggerGS (row 991, a circle of 10 cells) | nine circles in a row before him, one at each of the clip's geotrigger1 to 9 (1.34 to 1.61 s; `Game_POE2_RUST_KING_SWORDS=0`: one circle at her) | built, as recorded (28 Dec, two rains: 16 to 23 cells from him; a hit up to 10.8 cells from her). The clip's face event turns him to her from 0.314 to 0.978 s at 100 degrees a second, then he holds: 277 and 261 degrees recorded, 279 and 264 by that rule |
 | RustKingHurricaneProjectile | `geometry_projectiles_attack`, Stomp | projectile | a 60-cell cone | built, ours (shape) |
 | RustKingBossSummonSkeletonsGT | `geometry_trigger` 357 → RustKingBossSummonSkeleton (alternate_minion 1011), sword_summon_01's 18 contacts | summon at trigger points | one soldier per contact for 17 waves, evenly round him 60 → 55 cells out (no reachability test: a point in a wall moves to the nearest walkable cell) | built (17 adds) |
-| `pre_emerge_hidden` | `.ot` state | state | set at creation, cleared at aggro | built |
+| `pre_emerge_hidden` | `.ot` state | state | set at creation, cleared when he has come out of his heap | built |
 
 WorldAreas names him three times for the Red Vale. Its three `encounter_*` rooms each have an obelisk (`QuestChestBase`), a
 `ControllerSpawner`, a `CheckpointBoss_Rustking` and a `1_5/Objects/TheRustKingInert` point, on ground the player reaches.
@@ -470,7 +470,22 @@ him. QuestStates 26 says which obelisk calls him: "Destroy the Rust King guardin
 the one beside it, and opens and gives its rune when he dies (`InstanceSessionPoe2.QuestObjects.cs`). A character with
 TreeOfSoulsRedValeBossSlain that left the rune behind gets it without another fight (our choice).
 
-Not served: the inert object itself (he appears without its emerge clip and line).
+**His entrance** (`InstanceSessionPoe2.RustKingEntrance.cs`, `Game_POE2_RUST_KING_ENTRANCE`, on; `0`: he stands there with the click, without the heap). Recorded on
+the official server on 28 Dec 2026 (1.0.1), its times again on 27 Dec. The heap of rust (TheRustKingInert: Positioned, BaseEvents, Animated, Transitionable) lies at
+each of the three points from the start, not transitioned.
+
+| After the click takes effect | What is sent |
+|---|---|
+| 0, one frame | TreeOfSoulsRedValeBossActive; the obelisk activate 1 and unclickable 1; the King created at the heap's cell, hidden; the heap's Transitionable 2, by which the client plays `emerge_01` and "This is our land. We stand united!" |
+| until 10.000 s (9.991 on 27 Dec) | nothing; he is not seen, has full life and no bar |
+| 10.000 s, one frame | `0x1c5` and `0x2fa` for the heap; buff 2 of the King off, the eight stats of a hidden monster 0; states boss_life_bar, roaming, arena_sector_id, am_final, bb_collidable, bb_visible and audio_param 1, pre_emerge_hidden 0 |
+| 10.096 s, one frame | first_aggro 1, the damage taper, his first attack's order (a weapon slash both times) |
+
+The 10.000 s are the clip: `emerge_01` lasts 9983 ms, and the server's next frame ends it. *Inferred:* what hides him (`pre_emerge_hidden` 1 and `hidden_monster`), since only the
+size of his creation record was kept. *Ours,* not recorded: one who dies or goes farther than his arena meanwhile finds him standing there, and the fight begins once
+she is near; one who leaves the area finds heap and obelisk as before the click; after a lost fight he stays in sight; for a character that has slain him no
+heap lies there. *Not built:* the marker 30 cells before him (`BossTargetMarkerSerialized`) that he walks towards in the 0.096 s, and
+the checkpoint's own state in the click's frame. Not seen in our client yet. Tests: `Act1QuestObjectsPoe2Tests.RustKing.cs`.
 
 **The first two obelisks' fights** (`InstanceSessionPoe2.ObeliskFights.cs`, Game_POE2_OBELISK_FIGHTS, on). Recorded twice on the
 official server on 27 Dec 2026 (1.0.1). The click makes the obelisk glow (activate 1, unclickable 1, changed in place: its `.ot`

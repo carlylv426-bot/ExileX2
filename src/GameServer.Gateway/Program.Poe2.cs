@@ -187,7 +187,6 @@ partial class Program
         Poe2LiveSessions.Entry? live = null;
         bool transferred = false, replaced = false;
         Poe2ProtocolLog.Connection? protocolLog = null;
-        Func<string?>? leftFor = null;
         using var closed = CancellationTokenSource.CreateLinkedTokenSource(stop);
         using var playing = CancellationTokenSource.CreateLinkedTokenSource(closed.Token);   // the frames; a write of theirs is never cut off by it
         // Keep the connection open until Auth has finished the pending writes: a close answers Exit to Character Selection.
@@ -608,7 +607,6 @@ partial class Program
                 session.IsCharacterOnline = Poe2Live.IsOnline;
                 session.WaitForClient = true;
                 var groundVisit = new Poe2InstanceItems.Visit($"{instanceKey}|{ticket.MemoryKey}", session.TakeGroundItems, inventorySaves.Drain);
-                leftFor = () => session.LeftFor;
                 leaveInstance = saved =>
                 {
                     Poe2LeaveInstance(monsterVisit, session);   // wave 107
@@ -920,7 +918,7 @@ partial class Program
                 leaveInstance?.Invoke(inventorySaves is null || await inventorySaves.Drain());
                 // Auth counts the instance's lifetime from here, also when the game was closed. One who went on to another area it
                 // has moved already; a session that took this one's place is still in the instance.
-                if (entered != 0 && !replaced) await InstanceControl.CallAsync(new ControlRequest { Op = "leave", Ticket = entered, Left = leftFor?.Invoke() });
+                if (entered != 0 && !replaced) await InstanceControl.CallAsync(new ControlRequest { Op = "leave", Ticket = entered });
                 if (live is not null) Poe2Live.Leave(live);
                 protocolLog?.End();
                 Console.WriteLine($"[gateway] DISCONNECT {remote} (PoE2): {reason}");

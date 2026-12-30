@@ -39,27 +39,33 @@ sealed class InstanceDirectory(InstanceRegistry registry, AccountService? accoun
         int Level, Guid? CharacterId);
 
     /// <summary>Closing the game ends the character's area instances (env <c>Game_POE2_CLOSED_GAME_RESETS</c>, on unless "0"): a player of the
-    /// official game says so; not recorded. The client keeps its login connection as long as it runs, so the game was closed when it said so
-    /// (<see cref="ControlRequest.LeftGame"/>), or when that connection ends at the character selection. An end without a word is taken for a
-    /// lost connection: the instances stay their time.</summary>
+    /// official game says so; not recorded. No end of a connection tells a closed game from a lost connection, and one ends at every resurrection too:
+    /// the next login decides. From another process than the last one's the game was started anew; from the same one, or when Auth cannot tell
+    /// (<see cref="ClientProcess"/>), the instances stay their time.</summary>
     public static bool ClosedGameResets { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_CLOSED_GAME_RESETS") != "0";
 
-    // Who went back to the character selection and has not entered again.
-    private readonly ConcurrentDictionary<string, TicketInfo> _atSelect = new(StringComparer.OrdinalIgnoreCase);
+    // The game each character was last played with.
+    private readonly ConcurrentDictionary<string, ClientProcess> _playedWith = new(StringComparer.OrdinalIgnoreCase);
 
-    private void GameClosed(TicketInfo info)
+    private void EndIfGameWasClosed(string character, Guid? characterId, ClientProcess? game)
     {
-        if (ClosedGameResets && registry.Reset(info.Character, info.CharacterId?.ToString("N")) is > 0 and var gone)
-            Console.WriteLine($"[auth] {info.Character}'s game was closed: {gone} area instances end");
+        if (game is null) return;
+        string id = characterId?.ToString("N") ?? character;
+        bool closed = _playedWith.TryGetValue(id, out var last) && last != game;
+        _playedWith[id] = game;
+        if (closed && ClosedGameResets && registry.Reset(character, characterId?.ToString("N")) is > 0 and var gone)
+            Console.WriteLine($"[auth] {character}'s game was closed and started again: {gone} area instances end");
     }
 
     /// <summary>A logged-in client's login connection. Writes go through <see cref="SendAsync"/> (the reply loop and the
     /// control server both write).</summary>
-    public sealed class LoginLink(NetworkStream stream, ConnectionCiphers ciphers, LoginServerSession session, string peer)
+    public sealed class LoginLink(NetworkStream stream, ConnectionCiphers ciphers, LoginServerSession session, string peer, ClientProcess? game = null)
     {
         private readonly SemaphoreSlim _lock = new(1, 1);
         public LoginServerSession Session => session;
         public string Peer => peer;
+        /// <summary>The game at the other end, or null when that is not known.</summary>
+        public ClientProcess? Game => game;
 
         public async Task SendAsync(ILoginMessage message)
         {
@@ -92,7 +98,7 @@ sealed class InstanceDirectory(InstanceRegistry registry, AccountService? accoun
             return null;
         }
         _links[character] = link;
-        _atSelect.TryRemove(character, out _);
+        EndIfGameWasClosed(character, session.CharacterId, link.Game);
         var (start, seed) = Poe2Login.StartArea is { } test ? (test, 0u)
             : Poe2Areas.LoginArea(Poe2Login.CampaignStart ? accounts?.FindCharacter(character) : null);
         var inst = registry.Enter(start,
@@ -118,10 +124,7 @@ sealed class InstanceDirectory(InstanceRegistry registry, AccountService? accoun
     public void Forget(LoginLink link)
     {
         foreach (var kv in _links.Where(kv => kv.Value == link).ToList())
-        {
             _links.TryRemove(kv.Key, out _);
-            if (_atSelect.TryRemove(kv.Key, out var info)) GameClosed(info);
-        }
     }
 
     /// <summary>Serves <see cref="InstanceControl"/> requests on 127.0.0.1.</summary>
@@ -567,11 +570,6 @@ sealed class InstanceDirectory(InstanceRegistry registry, AccountService? accoun
                 registry.Leave(info.Instance, info.Character);
                 if (registry.Get(info.Instance) is { EmptySince: not null } empty)
                     Console.WriteLine($"[auth] {info.Character} left instance {empty.Id} empty: gone in {registry.TimeLeft(empty).TotalMinutes:0.0} min");
-                if (_latest.TryGetValue(info.Character, out uint newest) && newest != req.Ticket) return new ControlResponse { Ok = true };
-                if (req.Left == ControlRequest.LeftToSelect) _atSelect[info.Character] = info;
-                // The login connection may have ended before this word came.
-                if (req.Left == ControlRequest.LeftGame || req.Left == ControlRequest.LeftToSelect && !_links.ContainsKey(info.Character) && _atSelect.TryRemove(info.Character, out _))
-                    GameClosed(info);
                 return new ControlResponse { Ok = true };
             default:
                 return new ControlResponse { Ok = false, Error = $"unknown op {req.Op}" };

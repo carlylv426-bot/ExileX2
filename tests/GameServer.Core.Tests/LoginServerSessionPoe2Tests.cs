@@ -172,45 +172,73 @@ public class LoginServerSessionPoe2Tests
         Assert.False(directory.Handle(new() { Op = "resolve", Ticket = ticket }).Ok);
     }
 
-    /// <summary>The game closed: a new instance. A lost connection, or a look at the character selection: the same instance.</summary>
+    /// <summary>The next login from a game started anew: a new instance, with the seed of the one left. From the same game, or one Auth does not know: the
+    /// same instance. How the connections ended, which a resurrection does too, says nothing.</summary>
     [Theory]
-    [InlineData("game", false, true)]
-    [InlineData("select", true, true)]
-    [InlineData("select", false, false)]
-    [InlineData(null, true, false)]
-    public async Task Closing_the_game_ends_the_characters_instances(string? left, bool loginEnds, bool anew)
+    [InlineData(1, 0, true)]    // another process
+    [InlineData(0, 5, true)]    // the same number, given out again
+    [InlineData(0, 0, false)]
+    [InlineData(null, 0, false)]
+    public async Task A_game_started_anew_ends_the_characters_instances(int? otherId, int later, bool anew)
     {
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         using var client = new TcpClient();
         await client.ConnectAsync((IPEndPoint)listener.LocalEndpoint);
         using var peer = await listener.AcceptTcpClientAsync();
-        foreach (bool endsFirst in new[] { false, true })
+        var accounts = new AccountService(new JsonAccountStore());
+        var registry = new InstanceRegistry(new FakeClock());
+        var directory = new InstanceDirectory(registry, accounts);
+        var game = new ClientProcess(100, new(2026, 12, 30, 9, 0, 0, DateTimeKind.Utc), "PathOfExileSteam");
+        (InstanceDirectory.LoginLink Link, uint Ticket) LogIn(ClientProcess? from)
         {
-            var accounts = new AccountService(new JsonAccountStore());
-            var registry = new InstanceRegistry(new FakeClock());
-            var directory = new InstanceDirectory(registry, accounts);
-            (InstanceDirectory.LoginLink Link, uint Ticket) LogIn()
-            {
-                InstanceDirectory.LoginLink? link = null;
-                var session = new LoginServerSession(accounts) { SteamAccount = "steam", Assign = s => directory.AssignStart(s, link!) };
-                link = new InstanceDirectory.LoginLink(peer.GetStream(), session.Keyring.Ciphers(1), session, "test");
-                RoundTrip(session, SteamLogin);
-                return (link, Assert.IsType<InstanceInfoPoe2>(Assert.Single(RoundTrip(session, new PlayPoe2(0, [new(0, 0)])))).U32_38);
-            }
-            const ushort clearfell = 0x9875;
-            var (link, login) = LogIn();
-            uint ticket = directory.Handle(new() { Op = "transfer", Ticket = login, Area = clearfell }).Ticket;
-            var before = registry.Get(directory.Handle(new() { Op = "resolve", Ticket = ticket }).Instance)!;
-
-            if (loginEnds && endsFirst) directory.Forget(link);
-            directory.Handle(new() { Op = "leave", Ticket = ticket, Left = left });
-            if (loginEnds && !endsFirst) directory.Forget(link);
-            uint again = directory.Handle(new() { Op = "transfer", Ticket = LogIn().Ticket, Area = clearfell }).Ticket;
-            var after = registry.Get(directory.Handle(new() { Op = "resolve", Ticket = again }).Instance)!;
-            Assert.Equal(clearfell, after.AreaHash);
-            Assert.Equal(anew, after.Id != before.Id);
+            InstanceDirectory.LoginLink? link = null;
+            var session = new LoginServerSession(accounts) { SteamAccount = "steam", Assign = s => directory.AssignStart(s, link!) };
+            link = new InstanceDirectory.LoginLink(peer.GetStream(), session.Keyring.Ciphers(1), session, "test", from);
+            RoundTrip(session, SteamLogin);
+            return (link, Assert.IsType<InstanceInfoPoe2>(Assert.Single(RoundTrip(session, new PlayPoe2(0, [new(0, 0)])))).U32_38);
         }
+        (uint Ticket, ulong Instance) Clearfell(uint from)
+        {
+            uint ticket = directory.Handle(new() { Op = "transfer", Ticket = from, Area = 0x9875 }).Ticket;
+            return (ticket, directory.Handle(new() { Op = "resolve", Ticket = ticket }).Instance);
+        }
+        var (link, login) = LogIn(game);
+        var before = Clearfell(login);
+
+        // As at a resurrection: the connection to the Gateway is closed by the client, the login's stays.
+        directory.Handle(new() { Op = "leave", Ticket = before.Ticket });
+        Assert.Equal(before.Instance, Clearfell(LogIn(game).Ticket).Instance);
+
+        directory.Forget(link);
+        ClientProcess? next = otherId is { } n ? game with { Id = game.Id + n, Started = game.Started.AddMinutes(later) } : null;
+        Assert.Equal(anew, Clearfell(LogIn(next).Ticket).Instance != before.Instance);
+    }
+
+    [Fact]
+    public void The_new_instance_has_the_seed_the_login_brings()
+    {
+        var registry = new InstanceRegistry(new FakeClock());
+        var left = registry.Enter(0x9875, "Her", seed: 9406);
+        registry.Leave(left.Id, "Her");
+        Assert.Equal(1, registry.Reset("Her"));
+        Assert.Null(registry.Get(left.Id));
+        var after = registry.Enter(0x9875, "Her", seed: left.Seed);
+        Assert.Equal((true, 9406u), (after.Id != left.Id, after.Seed));
+    }
+
+    [Fact]
+    public async Task The_program_at_the_other_end_is_known_on_Windows()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        using var client = new TcpClient();
+        await client.ConnectAsync((IPEndPoint)listener.LocalEndpoint);
+        using var peer = await listener.AcceptTcpClientAsync();
+        var found = ClientProcess.Of(peer.Client.RemoteEndPoint, peer.Client.LocalEndPoint);
+        Assert.Equal(OperatingSystem.IsWindows() ? Environment.ProcessId : null, found?.Id);
+        Assert.NotEqual(true, found?.IsGame);   // the tests are not the game
+        Assert.Null(ClientProcess.Of(new IPEndPoint(IPAddress.Parse("192.0.2.1"), 1), peer.Client.LocalEndPoint));
     }
 
     [Fact]

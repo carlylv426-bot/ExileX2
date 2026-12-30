@@ -551,6 +551,9 @@ types it. It costs no points.
 Known gaps: it cannot be taken back (`/shopback` returns bought items only), and it is for the whole account: the owned list is saved with
 the account, so all its characters have them, after a new start too. The shop then answers "Already owned" for each of them.
 
+`mtx.json` and `mtx-looks.json` have a new format for it (2). Auth and Gateway do not start with older ones: whoever runs a server stops both and does
+[step 1](#step-1-after-every-update-make-the-game-data-again-required) once after the update. Characters, accounts and bought cosmetics stay.
+
 ## Carried gems and flask charges
 
 A loose skill gem saves supports under `InherentSupports`. Older socket hashes and complete records in

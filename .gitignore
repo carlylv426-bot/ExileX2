@@ -20,6 +20,8 @@ PathOfExile*.exe
 # Only the dat schema is source.
 /data/*
 !/data/schema/
+# The copy of data/ that the update steps keep: saves and login keys are in it.
+/data-before/
 /artifacts/
 # Installed server mods (the sample is in samples/).
 /mods/

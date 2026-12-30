@@ -9671,8 +9671,8 @@
     "test": "Poe2InventorySavesTestsOverlap",
     "suite": "Gateway",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Poe2InventorySavesTestsOverlap.Late_stash_settings_of_the_character_left_do_not_undo_the_next_ones_layout, with a filled and an empty list: Auth counts set_stash_settings among the saves of the account's record, so the held one and a new one of the earlier character are refused, the newer layout and the stash load again, and the earlier character still saves its own gold. Both cases fail without the change. Run on Auth's own directory and a disposable database, not in the client."
   },
   {
     "id": "SAVE-55",

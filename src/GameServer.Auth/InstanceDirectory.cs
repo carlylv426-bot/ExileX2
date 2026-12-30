@@ -243,7 +243,7 @@ sealed class InstanceDirectory(InstanceRegistry registry, AccountService? accoun
     private static bool SavesAccount(ControlRequest req) => req.Op switch
     {
         "set_items" => req.Stash is not null || req.GuildStash is not null || req.Merchant is not null,
-        "set_stash_folders" or "set_stash_tabs" or "set_shop" or "set_character_slots" or "set_mystery_boxes" or "set_guild" => true,
+        "set_stash_folders" or "set_stash_tabs" or "set_stash_settings" or "set_shop" or "set_character_slots" or "set_mystery_boxes" or "set_guild" => true,
         _ => false,
     };
 

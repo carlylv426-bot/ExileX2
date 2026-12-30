@@ -722,6 +722,42 @@ public sealed partial class Poe2InventorySavesTestsOverlap : SharedState
         Assert.Equal(6u, _accounts.FindCharacter("First")!.Gold);
     }
 
+    // The order, affinities and public flags of the stash tabs are the account's too. An empty list says that every tab has the
+    // defaults: it replaces a layout as any other list does.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Late_stash_settings_of_the_character_left_do_not_undo_the_next_ones_layout(bool empty)
+    {
+        SavedStashTabSettings[] older = empty ? [] : [new(0, 3, 1u << 3)], newer = [new(1, 0, 1u << 5, true), new(2, 1)];
+        var first = await Enter("Shared", 0, "First");
+        async Task<bool> Set(Client client, SavedStashTabSettings[] settings)
+        {
+            bool? saved = null;
+            client.Saves.Report(new() { Op = "set_stash_settings", StashSettings = [.. settings] }, answer => saved = answer.Ok);
+            await client.Saves.Drain();
+            return saved!.Value;
+        }
+        Assert.True(await Set(first, older));   // its own while it is the one in the game
+
+        // First changes them again, but Second is in the game with a new layout before that reaches Auth.
+        var hold = first.Hold = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        var late = Set(first, older);
+        var second = await Enter("Shared", 1, "Second");
+        second.Saves.Save([], [Coin with { InventoryId = Tab }]);
+        Assert.True(await Set(second, newer));
+        hold.SetResult();
+
+        Assert.False(await late);
+        Assert.False(await Set(first, older));
+        first.Saves.Report(new() { Op = "set_progress", Experience = 5, Gold = 6 }, saved => Assert.True(saved.Ok, saved.Error));
+        Assert.True(await first.Saves.Drain());
+        Assert.Equal(6u, _accounts.FindCharacter("First")!.Gold);
+        var again = (await Enter("Shared", 1, "Second")).Loaded;
+        Assert.Equal(newer, again.StashSettings!);
+        Assert.Equal([Coin with { InventoryId = Tab }], again.Stash!);
+    }
+
     // A burst of saves over the control port, where each has a connection and a task of its own.
     [Fact]
     public async Task The_last_of_a_burst_of_passive_lists_is_the_one_kept()

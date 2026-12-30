@@ -27,6 +27,17 @@ public class StopBeatPoe2Tests
     }
 
     [Fact]
+    public void A_walk_begun_and_ended_in_one_beat_goes_nowhere()
+    {
+        var walk = new DirectionWalk(100, 100, Speed);
+        walk.Turn(180, 0, 1);
+        walk.Turn(0, 180, 1);
+        Assert.Equal((100, 100), walk.StopOnTheBeat(1, Beat));
+        Assert.False(walk.Walking);
+        Assert.Equal((100.5, 100.5), walk.Position(2));
+    }
+
+    [Fact]
     public void What_holds_the_walk_or_stands_in_the_way_ends_the_last_beat()
     {
         var held = Walking();

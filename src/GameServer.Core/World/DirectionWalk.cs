@@ -239,6 +239,7 @@ public sealed class DirectionWalk
         bool turns = _turnRate is not null && Walking && length > 0;
         if (length == 0 || Math.Abs(dx / length - _dx) >= 1e-14 || Math.Abs(dy / length - _dy) >= 1e-14)
             _stepLeft = 0;
+        if (!Walking) _begunAt = now;
         (_dx, _dy) = length > 0 ? (dx / length, dy / length) : (0, 0);
         if (!turns) (_headX, _headY) = (_dx, _dy);
         if (length == 0) _moves = false;
@@ -247,12 +248,13 @@ public sealed class DirectionWalk
 
     /// <summary>The key let go, as the official server takes it (recorded there, 28 Dec, 1.0.1): it names the cell reached, and she walks on for one more
     /// <paramref name="beat"/> the old way (within a cell of the next one named in 91 to 95 % of 207 stops in the open, 16 to 29 % without it).
-    /// A start and a turn act at once.</summary>
+    /// A start and a turn act at once. A walk begun in the same beat has no old way: the client is told of the stop alone (InstanceSessionPoe2.KeepNewestOrder)
+    /// and stands, so she stands here too.</summary>
     public (int X, int Y) StopOnTheBeat(double now, double beat)
     {
         var here = Cell(now);
         if (_stopping) return here;
-        if (!Walking || _noWay || now < _pausedUntil || now < _since) return Turn(0, 0, now);
+        if (!Walking || _begunAt == now || _noWay || now < _pausedUntil || now < _since) return Turn(0, 0, now);
         // The way it goes now: to the next waypoint, or along its heading.
         double wayX = _headX, wayY = _headY;
         if (_turnRate is null && _steer is not null && _leg < _steer.Count)
@@ -267,6 +269,9 @@ public sealed class DirectionWalk
 
     // The last beat of a walk whose key is up.
     private bool _stopping;
+
+    // When she last began to walk from standing.
+    private double _begunAt = double.NegativeInfinity;
 
     private void EndStop() => (_stopping, _remaining, _dx, _dy, _moves) = (false, double.PositiveInfinity, 0, 0, false);
 

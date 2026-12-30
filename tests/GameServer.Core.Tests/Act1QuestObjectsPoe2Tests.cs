@@ -799,7 +799,7 @@ public class Act1QuestObjectsPoe2Tests
         Assert.Equal(1, session.ServerObjects[0].State("activated"));
         // StateMachine: 5 states, 1 timer, 5 × (compact value, 0x02), then the timer's u32 0 and u8 0; then Pathfinding
         // (none), Stats (7 bytes) and the tasks byte.
-        Assert.Equal(Convert.FromHexString("0501" + "0102" + "0002" + "0102" + "0002" + "0002" + "00000000" + "00"),
+        Assert.Equal(Convert.FromHexString("0501" + "0100" + "0000" + "0100" + "0000" + "0000" + "00000000" + "00"),
             una.StateMachineData());
     }
 

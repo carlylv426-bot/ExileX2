@@ -13,7 +13,7 @@ namespace GameServer.Core.Protocol.Instance;
 /// <item>InteractionAction: u8 0; MinimapIcon: u8, bit 1 shown (as the exits');</item>
 /// <item>NPC: two bytes, u8 1 and u8 0xff (below);</item>
 /// <item>Stats: an empty table (7 bytes, as the exits'); Transitionable: u8 state;</item>
-/// <item>StateMachine: u8 shared-state count, u8 shared-timer count, per state a compact value and u8 0x02 (the client
+/// <item>StateMachine: u8 shared-state count, u8 shared-timer count, per state a compact value and u8 0 (<see cref="StateFlag"/>; the client
 /// keeps the server's value: the states follow the player's quest flags, <see cref="ForFlags"/>), per define_shared_timer
 /// a u32 0 and a u8 0 (reader 0x141e3ee40, as <see cref="StateMachineData"/>; the client throws unless both counts are
 /// the type's: the Tree of Souls' summoned Una has one, stabthetree);</item>
@@ -238,7 +238,7 @@ public sealed record ServerObjectPoe2(string TypePath, int GridX, int GridY, IRe
     }
 
     /// <summary>The StateMachine's data, as in the creation blob: u8 state count, u8 timer count 0, per state a compact
-    /// value and u8 0x02. PoE1's update reader (0x2ba, Agents/docs/protocol/12-quests.md §6) reads the same layout; a
+    /// value and <see cref="StateFlag"/>. PoE1's update reader (0x2ba, Agents/docs/protocol/12-quests.md §6) reads the same layout; a
     /// changed value runs the state's on_state_* events.</summary>
     public byte[] StateMachineData()
     {
@@ -345,9 +345,10 @@ public sealed record ServerObjectPoe2(string TypePath, int GridX, int GridY, IRe
     /// <summary>The server does not let it be clicked yet or any more (its InteractionAction says 0; the ritual altars, <see cref="World.Poe2RitualAltars"/>, and the drained basin, <see cref="World.Poe2BloodBasin"/>).</summary>
     public bool CannotInteract { get; init; }
 
-    /// <summary>The byte after each shared state's value (2 since wave 27; the official server sends the ritual altars' and the Grim Tangle's roots' with 0,
-    /// and so all of 487 recorded updates of objects with one state; what the client makes of the 2 was not read).</summary>
-    public byte StateFlag { get; init; } = 0x02;
+    /// <summary>The byte after each shared state's value. The official server sends 0 in all 1,209 updates of objects with 1, 2, 3, 5 or 8 states
+    /// but one, and in every creation read (30 types, their values 0 and 1; 28 and 29 December 2026, 1.0.1); ours was 2 from wave 27 on (env <c>Game_POE2_STATE_FLAG</c>=2 brings it back). With the 0
+    /// the reader may take the type's own default (MonsterObjectPoe2.ServerSet).</summary>
+    public static byte StateFlag { get; } = Environment.GetEnvironmentVariable("Game_POE2_STATE_FLAG") == "2" ? (byte)2 : (byte)0;
 
     /// <summary>The type's body from the data (server_objects.py's "body"); null in an older file.</summary>
     public World.Poe2QuestBlocking.Keys? Body { get; init; }

@@ -122,7 +122,7 @@ public sealed record PortalObjectPoe2(int GridX, int GridY, byte PortalType = Po
         int[] states = [PortalType, -1, 0, 1, Look, 0];
         w.U8(0);    // Animated: the type's portal2.ao
         w.U8((byte)states.Length).U8(0);
-        foreach (int v in states) w.CompactI(v).U8(0x02);
+        foreach (int v in states) w.CompactI(v).U8(ServerObjectPoe2.StateFlag);
         w.U8(PortalType);   // Portal
         w.U8((byte)(Transition & 0x7f));   // Transitionable
         w.U8(0x02);         // MinimapIcon: shown

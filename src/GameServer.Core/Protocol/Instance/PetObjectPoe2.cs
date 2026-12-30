@@ -67,7 +67,7 @@ public sealed record PetObjectPoe2(int GridX, int GridY, uint Owner, IReadOnlyLi
                 case "PetAi": w.U32(Owner).U32(0); break;
                 case "StateMachine":
                     w.U8((byte)(SharedStates?.Count ?? 0)).U8((byte)SharedTimers);
-                    foreach (int v in SharedStates ?? []) w.CompactI(v).U8(0x02);
+                    foreach (int v in SharedStates ?? []) w.CompactI(v).U8(ServerObjectPoe2.StateFlag);
                     for (int i = 0; i < SharedTimers; i++) w.U32(0).U8(0);
                     break;
                 case "InteractionAction": w.U8(Poe2Build.CanInteract); break;

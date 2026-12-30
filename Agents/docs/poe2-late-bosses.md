@@ -100,7 +100,7 @@ Nobody can walk up to these on entering. The test lists each with its reason and
 |---|---|---|
 | `G4_11_2` | Tavakai's `KaruiCaptainBoss_2` and `KaruiCaptainBoss_3` | not placed: later forms of the fight, which come where the first stood |
 | `G5_8_2` | Blighted Revulsion (`PrimordialBlightBoss`) | not placed: the second form of the Heart of the Blight's fight |
-| `G4_3_2` | Diamora (`SirenBoss`) | **placed out of reach (open)**: `bossman_new.arm` puts her in the middle of a pool closed to walking. The nearest ground is 42 cells away and her reach is 12. No client file found opens the pool or brings her ashore |
+| `G4_3_2` | Diamora (`SirenBoss`) | **placed out of reach, comes ashore**: `bossman_new.arm` puts her in the middle of a pool closed to walking. The nearest ground is 42 cells away and her reach is 12. No client file found opens the pool or says how she gets out, so the server has her dive (`ChangeToStance3`) and come up beside the player (`CTS1BossFightStart`), in the middle again for her gaze (`Bosses/SirenAshore.cs`; when and where are ours, after guides; not seen in the client yet) |
 | `G5_8_1` | Caelus (`ImperialGraveyardKnight`) | **not placed (open)**: no room of the level names a place for him. `boss_yard.arm` has no `mapboss` point and no `BossRoomMinimapIcon` |
 
 ## Repeat the check

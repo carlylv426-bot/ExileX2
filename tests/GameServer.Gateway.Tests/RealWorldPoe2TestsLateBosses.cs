@@ -102,7 +102,7 @@ public sealed class RealWorldPoe2TestsLateBosses(ITestOutputHelper output, Local
         [M + "KaruiChieftain/KaruiCaptainBoss_3"] = (false, "the third form of Tavakai's fight, which comes where the first stood"),
         [M + "PrimordialBlightBoss/PrimordialBlightBoss"] = (false, "the second form of the Heart of the Blight's fight"),
         [M + "ImperialGraveyardKnight/ImperialGraveyardKnight"] = (false, "no room of G5_8_1 names a place for him: boss_yard.arm has no mapboss point and no BossRoomMinimapIcon"),
-        [M + "SirenMonster/SirenBoss"] = (true, "bossman_new.arm puts her in the middle of a pool closed to walking, 42 cells from the ring of ground around it"),
+        [M + "SirenMonster/SirenBoss"] = (true, "bossman_new.arm puts her in the middle of a pool closed to walking, 42 cells from the ring of ground around it; in the fight she comes ashore (SirenAshore.cs)"),
     };
 
     static readonly string[] LateBossAreas = ["G4_1_1", "G4_1_2", "G4_2_2", "G4_3_1", "G4_3_2", "G4_4_2", "G4_5_2", "G4_7", "G4_8b", "G4_10", "G4_11_2",

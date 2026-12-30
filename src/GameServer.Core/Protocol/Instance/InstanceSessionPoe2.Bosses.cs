@@ -1143,15 +1143,15 @@ public sealed partial class InstanceSessionPoe2
         if (s.ClipMove is { Move.Steered: true } && Distance(at, aim) < KitMinimum(i) + 1) aim = BossToward(at, aim, KitMinimum(i) + 1);
         if (move.Submerges) s.NoBody = Submerged(i, move, body, now, slow);
         TurnsTo(i, aim.X - at.X, aim.Y - at.Y);
-        NoteStance(i, skill?.Active);
-        if (!ordered)
+        if (!move.Unsent) NoteStance(i, skill?.Active);
+        if (!ordered && !move.Unsent)
         {
             byte[] told = InstanceSkillsPoe2.ActionStarted(MonsterId(i), at.X, at.Y, aim.X, aim.Y, skillId, s.Walk.ByOrder ? AttackOrderFlags : move.StartsHere ? (ushort)(MonsterActionFlags | InstanceSkillsPoe2.InPlaceFlag) : MonsterActionFlags,
                 (move.Aim == BossAim.Target || faces) && body is not ({ Kind: BossBodyMoveKind.Teleport, Variation: 0 } or { Kind: BossBodyMoveKind.Burrow })
                 && s.ClipMove is not { Move.Steered: true } ? PlayerId : null, s.SwingSequence, s.Walk.ByOrder ? OrderLast : null);
             yield return s.Walk.ByOrder ? Decided(MonsterId(i), told) : told;
         }
-        if (s.Walk.ByOrder) yield return OrderBegins(MonsterId(i), !ordered || now - s.OrderAt < HalfAFrame);
+        if (s.Walk.ByOrder && !move.Unsent) yield return OrderBegins(MonsterId(i), !ordered || now - s.OrderAt < HalfAFrame);
         // (Not through the context: a fight that was reset leaves the client's action looping all the same.)
         if (channelEnds is { } over) EndsChannel(i, s.SwingSequence, now, over);
         var ctx = Context(i);

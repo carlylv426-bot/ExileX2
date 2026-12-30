@@ -57,9 +57,10 @@ public class CrowbellCoursePoe2Tests
         public double Now;
         public IReadOnlyList<Poe2Bosses.Skill> Skills => _boss.Skills;
 
-        public static Fight? Begin(bool arena = true, bool area = false) => Data() is { } data ? new(data, arena, area) : null;
+        public static Fight? Begin(bool arena = true, bool area = false, IReadOnlyDictionary<string, Poe2Items.ItemType>? items = null, Poe2Gems? gems = null) =>
+            Data() is { } data ? new(data, arena, area, items, gems) : null;
 
-        Fight(string data, bool arena, bool area)
+        Fight(string data, bool arena, bool area, IReadOnlyDictionary<string, Poe2Items.ItemType>? items, Poe2Gems? gems)
         {
             string In(string file) => Path.Combine(data, file);
             var (table, kind) = (Poe2Bosses.Load(In("bosses.json")), Poe2Monsters.Load(In("monster-varieties.json"))[Act1BossScripts.Crowbell]);
@@ -79,7 +80,7 @@ public class CrowbellCoursePoe2Tests
             }))];
             Session = new(new PlayerObjectPoe2(GridX: 700, GridY: 275, Life: 50_000_000, Skills: Poe2StartingSkills.For(Poe2Classes.Of(CharacterClass.Warrior))),
                 monsters: [boss], walkable: (x, y) => _cells[y * Width + x] != 0, serverObjects: Poe2CrowbellArena.OutIsOpen(objects, grounds), random: new Random(7),
-                area: area ? Poe2Areas.ById("G1_11") : null)
+                area: area ? Poe2Areas.ById("G1_11") : null, itemTypes: items, gemTable: gems)
             {
                 AreaPushes = false, AnimationClips = Poe2AnimationClips.Load(In("animation-clips.json")), BossTable = table, MonsterSkillsEnabled = true,
                 VoiceLines = Poe2VoiceLines.Load(In("voice-lines.json")), DoorGrounds = grounds, CrowbellArena = arena ? Arena : null,
@@ -295,6 +296,25 @@ public class CrowbellCoursePoe2Tests
         f.Until(() => false, 0.2);
         Assert.True(s.MonsterDead(0));
         Assert.False(f.Shut(560));
+    }
+
+    [Fact]
+    public void Beaten_in_the_third_arena_he_gives_his_book_and_his_gem_there()
+    {
+        var book = new Poe2Items.ItemType(Poe2Drops.BossQuestItems[Act1BossScripts.Crowbell], 1, "Book", 0x20000001, 2, 2, 1, 1, ["Base", "Quest"]);
+        // (From level 90 on: only the reward gives one here.)
+        var gem = new Poe2Items.ItemType("Metadata/Items/Gems/SkillGemUncut3", 203, "Uncut Skill Gem (Level 3)", 0x20000003, 1, 1, 90, 1, ["Base", "Stack"], 20);
+        if (Fight.Begin(area: true, items: new[] { book, gem }.ToDictionary(t => t.Id), gems: new([], [new(gem.Id, gem.Row, gem.Name, gem.Hash, 3, Poe2Gems.SkillKind)])) is not { } f) return;
+        f.ToTheDoor();
+        f.Reaches("Hides", 20);
+        f.Stand((600, 410));
+        f.Reaches("Third", 1);
+        Assert.Empty(f.Session.GroundItems);
+        f.Hit(Life);
+        f.Until(() => false, 3);
+        Assert.True(f.Session.MonsterDead(0));
+        foreach (var type in new[] { book, gem })
+            Assert.InRange(Assert.Single(f.Session.GroundItems.Values, g => g.Item.TypeHash == type.Hash).GridX, f.Boss.X - 30, f.Boss.X + 30);
     }
 
     [Fact]

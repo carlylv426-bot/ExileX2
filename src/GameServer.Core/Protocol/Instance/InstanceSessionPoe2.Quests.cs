@@ -136,11 +136,13 @@ public sealed partial class InstanceSessionPoe2
     // objects whose states the flags change, created again (0x2fa, 0x2f7). Nothing for flags already set.
     internal IEnumerable<byte[]> SetQuestFlags(IEnumerable<string> flags)
     {
-        var added = WithLaterImplied(flags).Where(_questFlags.Add).ToList();   // wave 103: Act 2/3's implied flags
+        var set = WithLaterImplied(flags).ToList();     // wave 103: Act 2/3's implied flags
+        // Also when he falls a second time, in a new instance: his flag is set already, and the exits stayed off.
+        if (set.Contains(Poe2QuestObjects.FreythornBossDefeated)) foreach (var m in ClearQuestFlags(ExitsOff)) yield return m;
+        var added = set.Where(_questFlags.Add).ToList();
         if (added.Count == 0) yield break;
         // One still to come with its own delay (UnaWalkUnblock) is not implied before.
         added.AddRange(Poe2QuestTriggers.Implied(_questFlags).Concat(CountedFlags()).Where(f => !_delayedFlags.Any(d => d.Flag == f)).ToList().Where(_questFlags.Add));
-        if (added.Contains(Poe2QuestObjects.FreythornBossDefeated)) foreach (var m in ClearQuestFlags(ExitsOff)) yield return m;
         // A quest item handed over (wave 97: Una's lute for UnaLuteQuestDeliveredLute, the Runed Artifacts to Renly)
         // leaves the inventory with its held flag; using one from the inventory removed it already.
         foreach (var m in DeliverAndSave(added)) yield return m;

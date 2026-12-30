@@ -129,9 +129,9 @@ public class BeiraSkillDeliveryPoe2Tests : SharedState
         foreach (var (t, m) in created)
         {
             uint wolf = ObjectOf(m);
-            // It rises at once with the beam on (raising 1, sent by the server: flag 2), both in its creation (BeiraRaisedWolvesPoe2Tests) ...
+            // It rises at once with the beam on (raising 1), both in its creation (BeiraRaisedWolvesPoe2Tests) ...
             Assert.True(m.AsSpan().IndexOf(BitConverter.GetBytes(stance4)) > 0);
-            Assert.Equal([1, 0, 1, 2, 0], m[^5..]);
+            Assert.Equal([1, 0, 1, 0, 0], m[^5..]);
             // ... the beam ends at her stop_beams (2.424 s), it revives as her revive_wave (3.634 s) reaches it: recorded, 0.04 to 0.17 s later ...
             var off = sent.Single(x => Is(x.M, 0x2f9) && ObjectOf(x.M) == wolf && x.M[^2] == 0);
             Assert.Equal(2.43, Math.Round(off.T - start, 2), 1);

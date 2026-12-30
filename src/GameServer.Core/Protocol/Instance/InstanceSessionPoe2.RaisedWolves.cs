@@ -35,6 +35,7 @@ public sealed partial class InstanceSessionPoe2
     // What it is created with, at a cell: its beam, and its rise as it begins. (The client finds the clip itself.)
     internal ActingPoe2 WolfRising(int k, (int X, int Y) cell)
     {
+        _addObjects[k] = CurrentObject(k) with { PlainStates = true };
         SetMonsterState(k, "raising", 1);
         return new(BossBasicActionsPoe2.SkillId("ChangeToStance4")!.Value, NextActionSequence(MonsterId(k)), MonsterId(k), cell.X, cell.Y, ActingPoe2.BeginsFlags, 0) { Begins = true };
     }

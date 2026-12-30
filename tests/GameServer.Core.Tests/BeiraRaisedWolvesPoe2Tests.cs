@@ -87,8 +87,9 @@ public class BeiraRaisedWolvesPoe2Tests : SharedState
     static byte[] Creation(List<(double T, byte[] M)> sent, uint id) => sent.Single(x => Is(x.M, InstanceProtocolPoe2.CreateObjectId) && ObjectOf(x.M) == id).M;
     static byte[] Little(uint v) => BitConverter.GetBytes(v);
 
-    // The base data of a recorded wolf: two entries, owner = her, target = itself.
-    static byte[] Names(uint wolf) => [0x02, 0x02, 0x9c, 0xfc, 0xf0, 0x40, 0, 1, 1, .. Little(BossId), 0x3a, 0xac, 0x50, 0xb3, 0, 1, 1, .. Little(wolf)];
+    // The base data of a recorded wolf: two entries, owner = her, target = itself, the second with a 1 before its value
+    // (with a 0 the client writes "Attempted to add to a locked variable" into its log).
+    static byte[] Names(uint wolf) => [0x02, 0x02, 0x9c, 0xfc, 0xf0, 0x40, 0, 1, 1, .. Little(BossId), 0x3a, 0xac, 0x50, 0xb3, 1, 1, 1, .. Little(wolf)];
 
     [Fact]
     public void Each_wolf_names_her_as_its_owner_and_itself_as_its_target()
@@ -138,10 +139,12 @@ public class BeiraRaisedWolvesPoe2Tests : SharedState
             Assert.True(at > 0);
             Assert.Equal(w, BinaryPrimitives.ReadUInt32LittleEndian(born.M.AsSpan(at + 10)));
             Assert.Equal(0x0800, BinaryPrimitives.ReadUInt16LittleEndian(born.M.AsSpan(at + 22)));
-            Assert.Equal([1, 0, 1, 2, 0], born.M[^5..]);
+            Assert.Equal([1, 0, 1, 0, 0], born.M[^5..]);   // the state's flag is 0, as recorded
             // Nothing orders it again, and nothing but the end of the beam tells its state.
             Assert.DoesNotContain(sent, x => Is(x.M, InstanceSkillsPoe2.ActionStartedId) && ObjectOf(x.M) == w && SkillOf(x.M) == rise);
-            Assert.InRange(Assert.Single(sent, x => Is(x.M, 0x2f9) && ObjectOf(x.M) == w).T, 2.42, 2.44);
+            var off = Assert.Single(sent, x => Is(x.M, 0x2f9) && ObjectOf(x.M) == w);
+            Assert.InRange(off.T, 2.42, 2.44);
+            Assert.Equal([1, 0, 0, 0], off.M[^4..]);
             var stance = sent.First(x => Is(x.M, InstanceSkillsPoe2.SetStanceId) && ObjectOf(x.M) == w);
             Assert.Equal(3, stance.M[^1]);
             Assert.InRange(stance.T - born.T, 2.49, 2.52);

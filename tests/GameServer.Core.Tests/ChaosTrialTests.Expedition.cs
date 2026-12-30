@@ -272,6 +272,7 @@ public partial class ChaosTrialTests
         if (room == 0) Choose(s, "1", 1);
         if (room == 1) BeginSurvival(s);
         if (room == 2) ReachCores(s);
+        Assert.False(s.CannotBeDamaged);     // no such move is recorded, so it does not protect
         if (room == 0) _ = s.BossHitPlayer(3, _ => true, (1000, 1000), 2).ToList();
         else if (room == 1) Choose(s, "abandon", 6);
         else

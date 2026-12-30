@@ -142,7 +142,11 @@ public class SecondArenaPoe2Tests
             Assert.Empty(f.Session.GroundDamagePlayer(500, f.Now));
             Assert.Equal(life, f.Session.PlayerLife);
         }
+        // Recorded at both of Count Geonor's moves to his next arena (29 Dec 2026, 1.0.1): nothing hurts her there until she acts, once for 25 s.
         f.Run(6);
+        Assert.Empty(f.Session.GroundDamagePlayer(500, f.Now));
+        MoveProtectionPoe2Tests.Acts(f.Session);
+        f.Run(0.1);
         Assert.NotEmpty(f.Session.GroundDamagePlayer(500, f.Now));
     }
 
@@ -169,6 +173,8 @@ public class SecondArenaPoe2Tests
         var f = new Fight();
         f.Change();
         f.Run(16);
+        MoveProtectionPoe2Tests.Acts(f.Session);
+        f.Run(0.1);
         if (dies) foreach (var _ in f.Session.GroundDamagePlayer(10_000_000, f.Now, pastShield: true)) { }
         else f.Session.Handle(Pause, f.Now);
         var answer = f.Session.Handle(Resurrect, f.Now);

@@ -670,6 +670,8 @@ locked), `0x1dd` (`0x7fffffff`, `0x7f7fffff`), `0x1eb` of `grace_period` (row 6,
 (key 7579). Her first act (a movement key, a click to walk, a skill) ends it about 0.05 s later: `0x1ec` and the fourteen at 0. The seconds do not: a buff of 5 s stayed for 27.8 s.
 On the server: `InstanceSessionPoe2.MoveProtection.cs`, `ProtectMoved` behind every exit and checkpoint inside an area, `Game_POE2_MOVE_PROTECTION`. Not told so far: the `0x1fc`
 and the `0x1df`. After a resurrection nothing is recorded, so it does not protect.
+A boss who takes her to his next arena protects too: Count Geonor's two recorded moves have it (once she stood unhurt for 25.5 s, until she clicked; once 5.1 s).
+The rooms of the Trial of Chaos are not recorded; its moves do not protect (`TakeInAreaTransition`, `protects: false`).
 
 **A burnt death** (1.0.1, recorded 2026-12-29). A monster that dies ignited gets `0x1eb` with row 358 (`visual_burnt_death`: no source, no time, no values) behind its
 `0x1cf` with 0 life, in the same place of the frame: 204 of 204 that died ignited, none of 1,931 others. The row's picture is BuffVisuals row 2078 (`burnt_death`,

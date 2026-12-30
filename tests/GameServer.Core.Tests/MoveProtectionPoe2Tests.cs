@@ -61,7 +61,7 @@ public class MoveProtectionPoe2Tests : SharedState
     [Fact]
     public void A_way_inside_the_area_gives_it_right_behind_the_move()
     {
-        List<byte[]> Taken() => [.. (IReadOnlyList<byte[]>)typeof(InstanceSessionPoe2).GetMethod("TakeInAreaTransition", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(Entered(), [(230, 230), 2.0])!];
+        List<byte[]> Taken() => [.. (IReadOnlyList<byte[]>)typeof(InstanceSessionPoe2).GetMethod("TakeInAreaTransition", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(Entered(), [(230, 230), 2.0, true])!];
         var sent = Taken();
         int moved = sent.FindIndex(m => Kind(m) == InstanceMovementPoe2.TeleportId);
         Assert.True(moved >= 0 && Grace(sent[moved + 1]));

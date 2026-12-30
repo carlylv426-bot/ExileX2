@@ -123,7 +123,7 @@ public sealed partial class InstanceSessionPoe2
         var run = _chaosObjectives!;
         run.Summoned = 0;
         run.Started = now;
-        var sent = TakeInAreaTransition(ChaosRooms!.Landing(_chaosWave), now).ToList();
+        var sent = TakeInAreaTransition(ChaosRooms!.Landing(_chaosWave), now, protects: false).ToList();
         if (_chaosWave == 3)
         {
             int boss = _chaosRoster![3];
@@ -199,7 +199,7 @@ public sealed partial class InstanceSessionPoe2
         return [.. result, .. SetQuestFlags([Poe2ChaosRooms.Claimable])];
     });
 
-    private IReadOnlyList<byte[]> ChaosTreasury(double now) => [.. TakeInAreaTransition(ChaosRooms!.RewardLanding, now),
+    private IReadOnlyList<byte[]> ChaosTreasury(double now) => [.. TakeInAreaTransition(ChaosRooms!.RewardLanding, now, protects: false),
         InstanceShopPoe2.ChatLine("Local reward: click the Vaal stone chest for one Vaal Orb. /chaos return goes back to the entrance.")];
 
     // No ground drop and no instance-wide opened-chest cache. Claimability belongs to the character.

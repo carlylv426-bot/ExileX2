@@ -60,8 +60,8 @@ public sealed partial class InstanceSessionPoe2
     }
 
     // Takes an in-area transition to `target` (the partner's cell, or a telepad point): the player at the walkable cell
-    // nearest to it, its actions ended.
-    private IReadOnlyList<byte[]> TakeInAreaTransition((int X, int Y) target, double now)
+    // nearest to it, its actions ended. `protects`: false where no such move is recorded (the Trial of Chaos).
+    private IReadOnlyList<byte[]> TakeInAreaTransition((int X, int Y) target, double now, bool protects = true)
     {
         var from = Walk.Cell(now);
         var stop = EndActionsForTeleport(now);
@@ -69,7 +69,7 @@ public sealed partial class InstanceSessionPoe2
         PlaceFar(x, y, now);
         _minionsLeftBehind = true;
         _inAreaTaken.Add((from, (x, y)));
-        return [.. stop, InstanceMovementPoe2.Teleport(PlayerId, x, y), .. ProtectMoved(now)];
+        return [.. stop, InstanceMovementPoe2.Teleport(PlayerId, x, y), .. protects ? ProtectMoved(now) : []];
     }
 
     // The player's actions end before the server puts it elsewhere in the area (0x1dd): what it was walking to, its hold,

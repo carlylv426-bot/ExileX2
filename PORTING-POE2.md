@@ -9475,6 +9475,17 @@ of a standing body nine times, and passed at the larger circle in eight. With it
 still refused by the own size, which the Miller's two rolls 7 and 8 cells from his middle need. Open: why the other 10 differ; the rolls that stop for good at a body; what
 stands (one size, not measured); whether attack clips carry him by the same rule (they keep the larger size). `Game_POE2_ROLL_BODIES=0`: the old rule. An attack's last step
 (`0x1421ff090`, `0x1422031e0`) is refused only for bodies of the player's own team, so a crowd of monsters does not.
+*Which monsters are bodies at all* is the type's own word (`monster_bodies.py` reads it for all 1,625 varieties into `monster-bodies.json`, 345 have one). `blocking = false` in Positioned: 135
+varieties, unreal and flying ones, but also Rathbreaker, the Goblin Giant and the lightning clones. And handlers of shared states that call RemoveCollidability and MakeCollidable, for a new
+object and for each change: `collidable`, `lr_collidable`, `non_collidable`, `no_collision`, `tele_hide`, `invis` and more. The server follows both with the values it sent
+(`InstanceSessionPoe2.StateBodies.cs`, `Game_POE2_STATE_BODIES=0`: every living monster is one). A state the type itself starts at 1 goes out as 1 where the type is drawn and in the way by
+its own values: the zeros of before took the body on the client from 43 varieties, among them the rares of `LandmarkRareBase.ot`. *Open:* bodies given or taken by an animation's
+event or a Transitionable (the strongboxes' guards, the Breach's, the Siren); BossBase.ot's `bb_collidable`, which acts with use_shared_skill_events 1 alone; varieties that start unseen
+by their own values keep the zeros.
+*A Volatile Scarab* (the Perennial King's summons, `VolatileBeetle.ot`) has `visible` (0: DisableRendering) and `collidable` (0: RemoveCollidability). Recorded on the official server (1.0.1,
+2026-12-29, 30 of 30): made with both at 0, `visible` 1 in the 2nd frame (58 to 72 ms), `collidable` 1 in the 45th (1,476 to 1,493 ms), the first action after 2.57 s. The server sent neither,
+so the client walked through scarabs that the server led her round: in 15 of 16 legs of the lab with one within 3.5 cells of her way the two were 4 to 22 cells apart, in 1 of 480 without.
+Now it sends both (`Game_POE2_SUMMONS_FADE_IN=0`: neither). Tests: `StateBodiesPoe2Tests`.
 Server: `InstanceSessionPoe2.PlayerBodies.cs`, `DirectionWalk.Steer`, `PlayerPath`, the roll's `Tracked`; `Game_POE2_PLAYER_BODIES=0` turns
 it off. A held walk begun inside a body leaves it on the client's older search. Not a living monster's
 (`Game_POE2_HELD_AT_MONSTERS=1`, off until the monsters stand where the client has them: a ring that had run on

@@ -39,7 +39,7 @@ FORMATS = REPO / "src/GameServer.Gateway/data-formats.json"
 STEPS = ["experience_levels", "passives", "mods", "mod_skills", "buffs", "quests", "chests", "stash_layouts", "item_types", "arrow_looks", "side_stream", "gems",
          "bosses", "monster_tags", "monster_varieties", "monster_mods", "monster_skills", "monster_heals", "monster_cries", "monster_weapons", "monster_resistances", "monster_speeds",
          "animation_clips",
-         "player_clips", "server_objects", "supports", "ground_effects", "monster_emerge", "room_monsters", "quest_objects",
+         "player_clips", "server_objects", "supports", "ground_effects", "monster_emerge", "monster_bodies", "room_monsters", "quest_objects",
          "passive_tree", "jewel_sockets", "crafting", "strongboxes", "essence_prisons", "shrines", "supply_camps", "bosses_late", "voice_lines", "monster_hit_types", "mtx", "mtx_looks", "mystery_boxes", "timeless_jewels", "unique_jewels",
          "client_constants"]
 LATER_STEPS = {
@@ -50,7 +50,7 @@ LATER_STEPS = {
 ENDGAME_STEPS = {"monster_varieties_endgame": ("monster_varieties", {"POE2_ENDGAME": "1"})}
 # The files made from every variety file there is (variety_files.py), written again after the steps above.
 # monster_hit_types reads monster-skills.json too.
-AGAIN = ["monster_weapons", "monster_mods", "monster_skills", "monster_hit_types", "monster_emerge", "animation_clips"]
+AGAIN = ["monster_weapons", "monster_mods", "monster_skills", "monster_hit_types", "monster_emerge", "monster_bodies", "animation_clips"]
 # voice_lines reads the clips of every boss, so it comes after animation-clips.json is whole.
 AGAIN_STEPS = {name + "_again": (name, {}) for name in [*AGAIN, "voice_lines"]}
 OPTIONAL_STEPS = {**LATER_STEPS, **ENDGAME_STEPS, **AGAIN_STEPS}

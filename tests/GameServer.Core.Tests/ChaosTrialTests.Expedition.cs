@@ -123,6 +123,8 @@ public partial class ChaosTrialTests
             Assert.All(Enumerable.Range(0, 3), i => Assert.True(s.IsDormant(i)));
             Choose(s, d.ToString(), 101);
             int boss = Assert.Single(Enumerable.Range(0, 3), i => !s.IsDormant(i));
+            MoveProtectionPoe2Tests.Acts(s);
+            s.Tick(101.1);
             var life = s.PlayerLife;
             s.Tick(106);
             if (d == 6) Assert.True(s.PlayerLife < life);
@@ -272,6 +274,8 @@ public partial class ChaosTrialTests
         if (room == 0) Choose(s, "1", 1);
         if (room == 1) BeginSurvival(s);
         if (room == 2) ReachCores(s);
+        MoveProtectionPoe2Tests.Acts(s);      // unhurt in a new room until then
+        if (room == 0) s.Tick(1.5);
         if (room == 0) _ = s.BossHitPlayer(3, _ => true, (1000, 1000), 2).ToList();
         else if (room == 1) Choose(s, "abandon", 6);
         else

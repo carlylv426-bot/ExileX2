@@ -642,6 +642,8 @@ locked), `0x1dd` (`0x7fffffff`, `0x7f7fffff`), `0x1eb` of `grace_period` (row 6,
 (key 7579). Her first act (a movement key, a click to walk, a skill) ends it about 0.05 s later: `0x1ec` and the fourteen at 0. The seconds do not: a buff of 5 s stayed for 27.8 s.
 On the server: `InstanceSessionPoe2.MoveProtection.cs`, `ProtectMoved` behind every exit and checkpoint inside an area, `Game_POE2_MOVE_PROTECTION`. Not told so far: the `0x1fc`
 and the `0x1df`. After a resurrection nothing is recorded, so it does not protect.
+A boss who takes her to his next arena protects too: Count Geonor's two recorded moves have it (once she stood unhurt for 25.5 s, until she clicked; once 5.1 s).
+The rooms of the Trial of Chaos are not recorded; they follow the same rule, as the seven recorded room changes of the Trial of the Sekhemas do.
 
 **The globes** (1.0.1, build 27643583; recorded on the official server on 28 and 29 Dec 2026). The client draws the player's pool with
 its part of a point (the float at `+0x30`) at every world beat and does not ease. It fills by itself: the life pool's frame

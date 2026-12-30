@@ -48,7 +48,7 @@ public sealed partial class InstanceSessionPoe2
     {
         var sent = WithTypesTold(HitPlacesPoe2.WithTheirHits(BehindStarts(WithParts(TellingCosts(WithManaRun(GloryBehindStarts(BlowsAfterDeaths(WithHitStuns(WithOwedLetGo(batch, observationTime)), PlayerId)), observationTime)), observationTime)), PlayerId));   // InstanceSessionPoe2.StunBar.cs, InstanceSessionPoe2.Flasks.cs
         CostsLeft();
-        return InSight(sent);     // last: what waited is told or not by what the client has now (InstanceSessionPoe2.Sight.cs)
+        return InSight(WithBurntDeaths(sent));     // last: what waited is told or not by what the client has now (InstanceSessionPoe2.Sight.cs)
     }
 
     private IReadOnlyList<byte[]> BehindStarts(IReadOnlyList<byte[]> batch)

@@ -637,6 +637,11 @@ build's; 1.0 (handler `0x1421f11f0`, a jump table) has 3 rage `+0x298`, **4 Runi
 6 `+0x2e0`. In the entity record the Life component's pools come in the order life, mana, energy shield, rage, `+0x2e0`, Runic
 Ward, divinity (reader `0x1421edba0`; rage and `+0x2e0` 14 bytes, the others 18).
 
+**A burnt death** (1.0.1, recorded 2026-12-29). A monster that dies ignited gets `0x1eb` with row 358 (`visual_burnt_death`: no source, no time, no values) behind its
+`0x1cf` with 0 life, in the same place of the frame: 204 of 204 that died ignited, none of 1,931 others. The row's picture is BuffVisuals row 2078 (`burnt_death`,
+`StatusAilments/Ignited_death.epk`). In 142 of the 204 the hit that killed had lit it itself: `0x1eb` of `ignited` (5 s) stands in front of the life, and it runs out on the
+body. On the server: `InstanceSessionPoe2.BurntDeaths.cs`, `Game_POE2_BURNT_DEATHS`. That the killing hit ignites by the same chance as any other is inferred. Not yet filmed.
+
 **The globes** (1.0.1, build 27643583; recorded on the official server on 28 and 29 Dec 2026). The client draws the player's pool with
 its part of a point (the float at `+0x30`) at every world beat and does not ease. It fills by itself: the life pool's frame
 (`0x1421f85a0`) and the mana pool's (`0x1421fc6f0`) add rate x time / 60 of the stats it was told:

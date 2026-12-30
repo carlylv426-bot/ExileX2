@@ -43,6 +43,7 @@ public class GoldWalkByPoe2Tests
             InstancePassivesPoe2.Gold(23), InstancePassivesPoe2.GoldSound(11), InstancePassivesPoe2.GoldShown(215, 200, 11),
             InstanceProtocolPoe2.RemoveObject(a), InstanceProtocolPoe2.RemoveObject(b)], sent);
         Assert.Equal([8, 20], new[] { sent[1].Length, sent[2].Length });      // as recorded
+        Assert.Equal(4, sent[2][15]);      // "+N Gold"; 3 reads "+N Sacred Water" in the client
         Assert.Equal([(s.Experience, 23u)], _saved);
         Assert.Equal([far, scroll], s.GroundItems.Keys.Order());
         Assert.Empty(s.MainInventory);

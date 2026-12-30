@@ -120,6 +120,44 @@ public class CombatRulesPoe2TestsAccuracy
     }
 
     [Fact]
+    public void Monster_accuracy_scales_by_monster_type_ratio_at_equal_player_evasion()
+    {
+        // Build 27643583: MonsterTypes._1 (+0x08 -> monster_base_accuracy_multiplier 0x60b3, read at 0x14283e960).
+        // Level 10: agile BloodMonkey (ratio 100) = 72; heavy Brute (ratio 130) = 92; TheRustKing (ratio 200) = 144.
+        Assert.Equal(72, Poe2Monsters.Accuracy(100, 10));
+        Assert.Equal(92, Poe2Monsters.Accuracy(130, 10));
+        Assert.Equal(144, Poe2Monsters.Accuracy(200, 10));
+
+        var level10 = new Poe2Monsters.LevelStats(10, 500, 10, 10, Accuracy: 72, Evasion: 100, Armour: 50);
+        var agileVariety = new Poe2Monsters.Variety("Metadata/Monsters/BloodMonkey/BloodMonkey", 1, MonsterObjectPoe2.BaseComponents, AccuracyRatio: 100, EvasionRatio: 15);
+        var heavyVariety = new Poe2Monsters.Variety("Metadata/Monsters/Brute/Brute", 2, MonsterObjectPoe2.BaseComponents, AccuracyRatio: 130, ArmourRatio: 50);
+        var bossVariety = new Poe2Monsters.Variety("Metadata/Monsters/RustKing/RustKing", 3, MonsterObjectPoe2.BaseComponents, AccuracyRatio: 200, ArmourRatio: 100);
+
+        var player = new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 5800, Mana: 4800, ClassRow: 6,
+            Skills: Poe2StartingSkills.For(Warrior));
+        var session = new InstanceSessionPoe2(player, monsters:
+        [
+            new Poe2Monster(agileVariety.Id, 1, 10, new MonsterObjectPoe2(205, 200, 500, MonsterObjectPoe2.BaseComponents), Variety: agileVariety, LevelStats: level10),
+            new Poe2Monster(heavyVariety.Id, 2, 10, new MonsterObjectPoe2(206, 200, 500, MonsterObjectPoe2.BaseComponents), Variety: heavyVariety, LevelStats: level10),
+            new Poe2Monster(bossVariety.Id, 3, 10, new MonsterObjectPoe2(207, 200, 500, MonsterObjectPoe2.BaseComponents), Variety: bossVariety, LevelStats: level10),
+        ], random: new Random(1)) { CombatRules = true };
+        session.Handle(Convert.FromHexString("009A003533F5D53A64F181"), 0);
+
+        int agileAcc = session.MonsterAccuracy(0, 0);
+        int heavyAcc = session.MonsterAccuracy(1, 0);
+        int bossAcc = session.MonsterAccuracy(2, 0);
+        Assert.Equal((72, 92, 144), (agileAcc, heavyAcc, bossAcc));
+
+        // Against equal player evasion (300), higher accuracy ratio produces a strictly higher hit chance.
+        const int playerEvasion = 300;
+        double agileChance = Poe2OffenceCalc.HitChance(agileAcc, playerEvasion, againstPlayer: true);
+        double heavyChance = Poe2OffenceCalc.HitChance(heavyAcc, playerEvasion, againstPlayer: true);
+        double bossChance = Poe2OffenceCalc.HitChance(bossAcc, playerEvasion, againstPlayer: true);
+        Assert.True(heavyChance > agileChance, $"Expected Brute ({heavyChance:P1}) > BloodMonkey ({agileChance:P1})");
+        Assert.True(bossChance > heavyChance, $"Expected RustKing ({bossChance:P1}) > Brute ({heavyChance:P1})");
+    }
+
+    [Fact]
     public void The_multipliers_apply_to_the_rating_before_its_falloff()
     {
         var session = new Archer(Near, (Always, 50), (Close, -80)).Session;

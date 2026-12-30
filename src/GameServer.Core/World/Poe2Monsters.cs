@@ -54,7 +54,8 @@ public static class Poe2Monsters
         int SpeedRollMin = 0, int SpeedRollMax = 0, bool SpeedRollWalk = true, int SharedTimers = 0, TotemSkill? Totem = null,
         int SecondarySize = 0, int TargetingSize = 0, int Pushiness = 0, int? EvasionRatio = null,
         int? ArmourRatio = null, int EnergyShieldRatio = 0, int[]? Resistances = null, int Critical = 0, ushort Beast = 0, string? TamedAs = null,
-        ushort Spectre = 0, bool WeaponSets = false, int MinAgroRange = 0, bool CorpseUnusable = false, bool CorpseStays = false)
+        ushort Spectre = 0, bool WeaponSets = false, int MinAgroRange = 0, bool CorpseUnusable = false, bool CorpseStays = false,
+        int AccuracyRatio = 100)
     {
         /// <summary>Its row's ExperienceMultiplier, where its rarity's experience is already in <see cref="ExperienceMultiplier"/>.</summary>
         [System.Text.Json.Serialization.JsonIgnore] public int? OwnExperience { get; init; }
@@ -333,6 +334,32 @@ public static class Poe2Monsters
     /// <summary>A variety's life at a level: the level's base life × LifeMultiplier / 100, cut to a whole point (client 0x14282aa00), at least 1; of a monster with an energy shield both together.</summary>
     public static uint Life(Variety v, LevelStats? level) =>
         level is null ? FallbackLife : (uint)Math.Max(1, level.Life * v.LifeMultiplier / 100);
+
+    /// <summary>
+    /// A monster's base accuracy rating as the 1.0.1 client works it out (<c>monster_base_accuracy_rating</c>,
+    /// <c>0x14283e960</c>, build 27643583), using <c>GameConstants</c> <c>MonsterAccuracyBase</c> 28,
+    /// <c>MonsterAccuracyIncremental</c> 280 (/100 a level) and <c>MonsterAccuracyImprovement</c> 2.60 (percent a level)
+    /// scaled by <c>MonsterTypes._1</c> (+0x08 → <c>monster_base_accuracy_multiplier</c> <c>0x60b3</c> at
+    /// <c>0x1422020fb</c>; 100 for most types, 130 for <c>Brute</c>, 200 for <c>GuillotineExecutioner</c>/<c>TheRustKing</c>,
+    /// 250 for <c>SwollenMiller</c>, 340 for <c>BoneGolemCultist</c>, 500 for allied NPCs).
+    /// </summary>
+    public static int Accuracy(int ratio, int level)
+    {
+        int start = 28 + level * 280 / 100;
+        int scaled = start * ratio / 100;
+        int growth = (int)(Math.Pow(1.0 + 2.6 / 100.0, level) * 100.0);
+        return scaled * growth / 100;
+    }
+
+    /// <summary>Base accuracy for a monster instance: scales by <see cref="Variety.AccuracyRatio"/> when non-default
+    /// (and returns 0 whenever <see cref="Poe2Monster.LevelStats"/> is absent or has accuracy 0).</summary>
+    public static int BaseAccuracy(Poe2Monster monster)
+    {
+        if (monster.LevelStats is not { Accuracy: > 0 and var table }) return 0;
+        if (monster.Variety is { AccuracyRatio: > 0 and not 100 } v && monster.Level > 0)
+            return Accuracy(v.AccuracyRatio, monster.Level);
+        return table;
+    }
 
     /// <summary>
     /// A monster's evasion rating as the client works it out (virtual_base_evasion_rating, 0x14282b0f0), with the

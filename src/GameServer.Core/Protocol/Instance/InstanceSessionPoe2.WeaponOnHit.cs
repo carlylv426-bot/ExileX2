@@ -11,7 +11,7 @@ public sealed partial class InstanceSessionPoe2
 {
     /// <summary>The i-th monster's accuracy rating now.</summary>
     public int MonsterAccuracy(int i, double now) =>
-        (int)Math.Round((_monsters[i].LevelStats?.Accuracy ?? 0) * BlindMore(i, now)
+        (int)Math.Round(Poe2Monsters.BaseAccuracy(_monsters[i]) * BlindMore(i, now)
             * (MonsterHitModifiers ? Math.Max(0, 1 + ModAndAuraStat(i, "accuracy_rating_+%") / 100.0) : 1)
             * (MonsterMarked(i, now) && Poe2PassiveStats.Enabled ? Math.Max(0, 1 + S(PassiveStatBag(), "marked_enemy_accuracy_rating_+%") / 100.0) : 1));
 

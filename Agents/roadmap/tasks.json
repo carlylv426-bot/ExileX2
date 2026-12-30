@@ -8675,8 +8675,8 @@
     "test": "CombatRulesPoe2TestsAccuracy",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Found MonsterTypes._1 (+0x08 -> stat 0x60b3 monster_base_accuracy_multiplier at 0x1422020fb) and client accuracy calculator 0x14283e960 (build 27643583): ((28 + level*280/100)*ratio/100)*(int)(1.026^level*100)/100 (at level 10: agile BloodMonkey ratio 100 -> 72, heavy Brute ratio 130 -> 92, RustKing ratio 200 -> 144). Exported accuracyRatio in monster_varieties.py, added Poe2Monsters.Accuracy/BaseAccuracy, wired MonsterAccuracy, documented in poe2-offence-calc.md, and verified in CombatRulesPoe2TestsAccuracy."
   },
   {
     "id": "COMBAT-52",

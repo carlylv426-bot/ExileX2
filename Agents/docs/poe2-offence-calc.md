@@ -217,9 +217,10 @@ keeps wave 104's rule (a positive resistance down to 0 at most). Not changed her
 - **`Game_POE2_STUN_KEEPS_WAY`** (on; =0 off): a light stun halts a monster's walk and the walk goes on when it ends (same recording: 164 of 190 walked
   on in the very frame, 0.53 s after the flinch began; one hit in its attack begins a new one then, not the rest of the old).
 
-- `monster_base_accuracy_rating` (0x1423c50b0) and the elemental / chaos "more from monster level"
-  (0x1423c4510 / 0x1423c4690) read DefaultMonsterStats `Accuracy`, `MoreElementalDamage` (+0x40) and `MoreChaosDamage`
-  (+0x44): found, not ported (they read the table through `0x1421e74c0`, which the vectors do not emulate).
+- `monster_base_accuracy_rating` (`0x14283e960` on build 27643583; earlier `0x1423c50b0`): ported in `Poe2Monsters.Accuracy(ratio, level)` (COMBAT-51).
+  `0x142201690` (`0x1422020fb`) reads `MonsterTypes._1` (row `+0x08`, percent) into stat `0x60b3` (`monster_base_accuracy_multiplier`), and `0x14283e960` computes `((28 + level * 280 / 100) * multiplier / 100) * (int)(pow(1.026, level) * 100) / 100` using `GameConstants` `MonsterAccuracyBase` (28), `MonsterAccuracyIncremental` (280/100) and `MonsterAccuracyImprovement` (2.60%/level).
+  Comparison at level 10: agile `BloodMonkey` / `BrambleRhoa` (`_1 = 100`, `Evasion = 15`/`25`) → accuracy **72** (matching `DefaultMonsterStats` 72); heavy `Brute` (`_1 = 130`, `Armour = 50`) → accuracy **92**; `TheRustKing` / `GuillotineExecutioner` (`_1 = 200`) → accuracy **144**.
+- Elemental / chaos "more from monster level" (0x1423c4510 / 0x1423c4690) read DefaultMonsterStats `MoreElementalDamage` (+0x40) and `MoreChaosDamage` (+0x44): found, not ported (they read the table through `0x1421e74c0`, which the vectors do not emulate).
 - The player-facing chance to hit is 0x1426fe260 (above): monsters hit players far less often against high evasion
   than wave 104's 1.25 A / (A + 0.3 E) said.
 

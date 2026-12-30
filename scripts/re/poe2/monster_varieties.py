@@ -852,6 +852,7 @@ def main():
                      **({"corpseStays": True} if m.get("life", {}).get("prevent_corpse_sinking") else {}),
                      **{k[0].lower() + k[1:]: columns[row][k] for k in COMBAT},
                      "damageSpread": types[columns[row]["MonsterType"]]["DamageSpread"],
+                     "accuracyRatio": types[columns[row]["MonsterType"]]["_1"],
                      "evasionRatio": types[columns[row]["MonsterType"]]["Evasion"],
                      "armourRatio": types[columns[row]["MonsterType"]]["Armour"],
                      "energyShieldRatio": types[columns[row]["MonsterType"]]["EnergyShieldFromLife"], **attack(row)})

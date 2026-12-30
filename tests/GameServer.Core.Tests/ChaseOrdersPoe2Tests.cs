@@ -350,17 +350,18 @@ public sealed class ChaseOrdersPoe2Tests : SharedState
         int k = 0;
         for (; k * Frame < 6; k++)
         {
-            s.Walk.Place(Math.Min(480, 340 + (int)(50 * k * Frame)), 300, k * Frame);
+            s.Walk.Place(340 + (int)(50 * k * Frame), 300, k * Frame);
             s.Tick(k * Frame);
         }
         var at = s.MonsterCell(0, k * Frame);
-        Assert.True(at.X < 417, $"{at}");
+        Assert.True(at.X < 640 - 63, $"{at}");
         var her = (X: at.X + 40, at.Y);
         for (int end = k + 90; k < end; k++) { s.Walk.Place(her.X, her.Y, k * Frame); s.Tick(k * Frame); }
         Assert.InRange(InstanceSessionPoe2.Distance(s.MonsterCell(0, k * Frame), her), 0, 14);
     }
 
-    /// <summary>Recorded: one hit from beyond its range is ordered at her for 0.1 to 1.2 s after the wound, then no more.</summary>
+    /// <summary>Recorded: one hit from beyond its range is ordered at her for 0.1 to 1.2 s after the wound, then no more if she stays outside (its last order takes it on after her,
+    /// so she has to run).</summary>
     [Fact]
     public void One_hit_from_beyond_its_range_comes_for_a_moment()
     {
@@ -369,6 +370,7 @@ public sealed class ChaseOrdersPoe2Tests : SharedState
         for (int k = 0; k < 200; k++)
         {
             if (k == 30) { s.SetMonsterLife(0, 90_000); s.Provoke(0); }
+            if (k > 30) s.Walk.Place(420 + (int)(40 * (k - 30) * Frame), 300, k * Frame);
             orders.AddRange(s.Tick(k * Frame).Select(x => Read(x, k)).OfType<Order>().Where(o => o.Target is not null).Select(o => o.K * Frame));
         }
         Assert.NotEmpty(orders);

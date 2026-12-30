@@ -287,8 +287,8 @@ public sealed partial class InstanceSessionPoe2
         ChaseGivesUp && s.Aggro && _monsters[i].Variety is { MaxAgroRange: > 0 } v && d > Math.Max(v.MaxAgroRange + RangeMargin, NoticeRange(v)) && now >= s.AlarmUntil
         && (HurtGivesUp || _monsterLife[i] >= _monsters[i].Object.Life);
 
-    // Whether it lets her go at this decision. Recorded: no message tells it. The orders cease and the last one runs out, so it walks on to where that leads,
-    // and wanders there; it does not go home, and its life does not come back.
+    // Whether it lets her go at this decision. Recorded: no message tells it. The orders cease and the last one goes on: with orders the client walks it on after her until
+    // it wanders (and so does the server: within her range again it notices her again), by direction moves it ends its leg. It wanders there; it does not go home, and its life does not come back.
     private bool GivesUp(int i, MonsterState s, double d, double now)
     {
         if (s.Grudge is not null && s.GrudgeAt == now && OutOfRange(i, s, d, now)) s.AlarmUntil = now + AlarmSeconds;      // (MonsterTarget has just taken the wound's time)

@@ -406,8 +406,8 @@ public class NpcDialoguePoe2Tests
         Assert.Equal(InstanceNpcsPoe2.Talk(npc), sent[^1]);
         Assert.DoesNotContain(saved[^1], s => s.Unidentified);
         Assert.Equal(npc, session.TalkingTo);
-        // Nothing left to identify: only the options again.
-        Assert.Equal([InstanceNpcsPoe2.Talk(npc)], session.Handle(Option(9), 2));
+        // Nothing left to identify: the script's other sound (IdentifyAllClick, row 773), then the options again.
+        Assert.Equal([Convert.FromHexString("01F40000000000" + "03050000"), InstanceNpcsPoe2.Talk(npc)], session.Handle(Option(9), 2));
     }
 
     [Fact]

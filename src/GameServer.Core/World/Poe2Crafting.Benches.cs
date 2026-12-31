@@ -82,7 +82,7 @@ public static partial class Poe2Crafting
         Func<Item, Random, int, Item?>? sameUnique = null)
     {
         if (inputs.Count is 0 or > ThreeToOneItems || inputs.Sum(i => (int)i.Item.StackSize) < ThreeToOneItems) return null;
-        if (inputs.Any(i => !i.Item.Identified || i.Item.Corrupted || i.Item.Mirrored || i.Type.Width > ThreeToOneSlotWidth)) return null;
+        if (inputs.Any(i => !i.Item.Identified || i.Item.Corrupted || i.Item.Mirrored || i.Item.HasUnresolvedSocket || i.Type.Width > ThreeToOneSlotWidth)) return null;
         var type = inputs[0].Type;
         bool same = inputs.All(i => i.Item.TypeHash == type.Hash), mods = type.Components.Contains("Mods"), waystone = type.ClassName == WaystoneClass;
         if (mods && !waystone && (inputs.Any(i => i.Item.Rarity == ItemRarity.Normal) || inputs.Any(i => i.Item.Rarity != inputs[0].Item.Rarity))) return null;

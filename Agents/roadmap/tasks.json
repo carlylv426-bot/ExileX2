@@ -10586,8 +10586,8 @@
     "test": "ReforgingPoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "ReforgingPoe2Tests.A_gem_whose_support_is_not_known_is_never_reshaped and Three_to_one_never_takes_an_item_with_an_unknown_insert, each with a new deposit and with a bench restored after a login: Reshaped and ThreeToOne now refuse an item with HasUnresolvedSocket. Gold and items stay, with the definitions back the same socket index holds the original item, and the control with empty sockets still crafts. Both tests fail without the change. Run on the server alone, not in the client."
   },
   {
     "id": "ITEM-48",

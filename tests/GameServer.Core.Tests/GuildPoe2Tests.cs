@@ -521,6 +521,82 @@ public partial class GuildPoe2Tests
     }
 
     [Fact]
+    public void A_failed_guild_save_keeps_membership_name_and_stash_access_until_retry()
+    {
+        var initial = new SavedGuild("Exiles", "EXL", "Original", Points: 120, CreatedUnix: 99);
+        var saves = new Saves();
+        bool reject = true;
+        var session = InWorld(saves, initial, items: [new(Main, 0, 0, Wisdom.Hash, 5)], objects: [GuildStash(220, 200)]);
+        session.SetUpGuild(true, "Probe", initial, [], g =>
+        {
+            if (reject) throw new IOException("Cannot queue save.");
+            saves.Guilds.Add(g);
+        }, (i, s, g) => saves.Moves.Add((i, s, g)));
+        uint stash = session.ServerObjectId(0);
+
+        // Rejected rename keeps the previous name, membership and stash access, and emits no DetailsChanged.
+        var badRename = session.Handle(Str(InstanceGuildPoe2.RenameId, "Exiles Two"), 0);
+        Assert.DoesNotContain(badRename, m => Id(m) is InstanceGuildPoe2.DetailsId or InstanceGuildPoe2.LeftId);
+        Assert.NotNull(ChatText(Assert.Single(badRename)));
+        Assert.Equal(initial, session.Guild);
+        Assert.True(session.HasGuild);
+        Assert.Empty(saves.Guilds);
+        Assert.Contains("Exiles <EXL>", ChatText(Assert.Single(session.Handle(Chat("/myguild"), 0))));
+        session.Handle(Click(stash), 0);
+        Assert.Contains(session.Tick(3), m => Id(m) == InstanceWaypointsPoe2.OpenUiId);
+
+        // Accepted rename retry applies once and updates the panel details.
+        reject = false;
+        var goodRename = session.Handle(Str(InstanceGuildPoe2.RenameId, "Exiles Two"), 4);
+        var renamed = initial with { Name = "Exiles Two" };
+        Assert.Equal(InstanceGuildPoe2.DetailsChanged(new("Exiles Two", "EXL", "Original", 99)), Assert.Single(goodRename));
+        Assert.Equal(renamed, session.Guild);
+        Assert.Equal(renamed, Assert.Single(saves.Guilds));
+        Assert.Contains("Exiles Two <EXL>", ChatText(Assert.Single(session.Handle(Chat("/myguild"), 4))));
+
+        // Rejected tag, status, points and leave all preserve the renamed guild and stash access.
+        reject = true;
+        Assert.DoesNotContain(session.Handle(Chat("/myguild tag EX2"), 5), m => Id(m) == InstanceGuildPoe2.DetailsId);
+        Assert.DoesNotContain(session.Handle(Str(InstanceGuildPoe2.SetStatusId, "New status"), 5), m => Id(m) == InstanceGuildPoe2.DetailsId);
+        Assert.DoesNotContain(session.Handle(Chat("/myguild points 50"), 5), m => Id(m) == InstanceShopPoe2.BalanceId);
+        var badLeave = session.Handle(Str(InstanceGuildPoe2.RemoveMemberId, "Probe"), 5);
+        Assert.DoesNotContain(badLeave, m => Id(m) is InstanceGuildPoe2.LeftId or InstanceGuildPoe2.DetailsId);
+        Assert.NotNull(ChatText(Assert.Single(badLeave)));
+        Assert.Equal(renamed, session.Guild);
+        Assert.True(session.HasGuild);
+        Assert.Single(saves.Guilds);
+        session.Handle(Click(stash), 6);
+        Assert.Contains(session.Tick(9), m => Id(m) == InstanceWaypointsPoe2.OpenUiId);
+        session.Handle(GridPickUp(Main, session.MainInventory.Single().Id), 9);
+        Assert.Equal(2, session.Handle(GridPlace(GuildTab0, 0, 0), 9).Count);
+        Assert.Single(session.GuildStashTab(0));
+
+        // Accepted leave retry disbands once and closes stash access.
+        reject = false;
+        var goodLeave = session.Handle(Str(InstanceGuildPoe2.RemoveMemberId, "Probe"), 10);
+        Assert.Equal(InstanceGuildPoe2.Left(), goodLeave[0]);
+        Assert.Null(session.Guild);
+        Assert.False(session.HasGuild);
+        Assert.Equal(2, saves.Guilds.Count);
+        Assert.Null(saves.Guilds[^1]);
+        session.Handle(Click(stash), 11);
+        Assert.DoesNotContain(session.Tick(14), m => Id(m) == InstanceWaypointsPoe2.OpenUiId);
+
+        // Rejected create stays guildless; accepted retry creates once.
+        reject = true;
+        var badCreate = session.Handle(Str(InstanceGuildPoe2.CreateId, "Exiles Three"), 15);
+        Assert.DoesNotContain(badCreate, m => Id(m) == InstanceGuildPoe2.JoinedId);
+        Assert.Null(session.Guild);
+        Assert.False(session.HasGuild);
+        Assert.Equal(2, saves.Guilds.Count);
+        reject = false;
+        var goodCreate = session.Handle(Str(InstanceGuildPoe2.CreateId, "Exiles Three"), 16);
+        Assert.Equal(InstanceGuildPoe2.JoinedId, Id(goodCreate[0]));
+        Assert.Equal("Exiles Three", session.Guild!.Name);
+        Assert.Equal(3, saves.Guilds.Count);
+    }
+
+    [Fact]
     public void The_interface_spends_for_the_shop()
     {
         var saves = new Saves();

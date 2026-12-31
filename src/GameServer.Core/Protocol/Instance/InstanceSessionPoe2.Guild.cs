@@ -164,10 +164,16 @@ public sealed partial class InstanceSessionPoe2 : IGuildPoints
         if (_guild is { } g) yield return InstanceGuildPoe2.Joined(GuildDetails(g), GuildMembers());
     }
 
-    private void GuildChanged(SavedGuild? g)
+    private bool TrySaveGuild(SavedGuild? next, string action)
     {
-        _guild = g;
-        _onGuild?.Invoke(g);
+        try { _onGuild?.Invoke(next); }
+        catch (Exception error) when (error is IOException or InvalidOperationException or UnauthorizedAccessException)
+        {
+            GuildLog?.Invoke($"cannot queue guild {action}: {error.Message}");
+            return false;
+        }
+        _guild = next;
+        return true;
     }
 
     // After a move: a move that changed the guild stash saves it with the inventory (and the personal stash if that
@@ -249,7 +255,8 @@ public sealed partial class InstanceSessionPoe2 : IGuildPoints
         // The guild stash's tabs stay as they were (a guild made again finds its items), at least one.
         var g = new SavedGuild(clean, cleanTag, "", 0, Math.Max(_guildTabs.Count, 1), DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
             TabTypes: _guildTypes.Any(t => t != 0) ? [.. _guildTypes] : null);
-        GuildChanged(g);
+        if (!TrySaveGuild(g, $"create {g.Name} <{g.Tag}>"))
+            return [InstanceShopPoe2.ChatLine("Guild: could not save guild creation.")];
         GuildLog?.Invoke($"created {g.Name} <{g.Tag}>");
         return [InstanceGuildPoe2.Joined(GuildDetails(g), GuildMembers()),
             InstanceShopPoe2.ChatLine($"Guild {g.Name} <{g.Tag}> created; you are its leader. /myguild tag <tag> changes the tag.")];
@@ -260,7 +267,8 @@ public sealed partial class InstanceSessionPoe2 : IGuildPoints
         if (_guild is not { } g) return [InstanceShopPoe2.ChatLine("Guild: you are not in a guild.")];
         if (InstanceGuildPoe2.CleanName(name) is not { } clean)
             return [InstanceShopPoe2.ChatLine($"Guild: '{name}' is not a guild name."), InstanceGuildPoe2.DetailsChanged(GuildDetails(g))];
-        GuildChanged(g with { Name = clean });
+        if (!TrySaveGuild(g with { Name = clean }, $"rename to {clean}"))
+            return [InstanceShopPoe2.ChatLine("Guild: could not save guild rename.")];
         GuildLog?.Invoke($"renamed to {clean}");
         return [InstanceGuildPoe2.DetailsChanged(GuildDetails(_guild!))];
     }
@@ -270,7 +278,8 @@ public sealed partial class InstanceSessionPoe2 : IGuildPoints
         if (_guild is not { } g) return [InstanceShopPoe2.ChatLine("Guild: you are not in a guild.")];
         if (InstanceGuildPoe2.CleanTag(tag) is not { } clean)
             return [InstanceShopPoe2.ChatLine($"Guild: '{tag}' is not a tag ({InstanceGuildPoe2.MinTag} to {InstanceGuildPoe2.MaxTag} letters or digits).")];
-        GuildChanged(g with { Tag = clean });
+        if (!TrySaveGuild(g with { Tag = clean }, $"tag <{clean}>"))
+            return [InstanceShopPoe2.ChatLine("Guild: could not save guild tag.")];
         GuildLog?.Invoke($"tag <{clean}>");
         return [InstanceGuildPoe2.DetailsChanged(GuildDetails(_guild!)), InstanceShopPoe2.ChatLine($"Guild tag: <{clean}>.")];
     }
@@ -280,7 +289,8 @@ public sealed partial class InstanceSessionPoe2 : IGuildPoints
         if (_guild is not { } g) return [InstanceShopPoe2.ChatLine("Guild: you are not in a guild.")];
         string t = status.Trim();
         if (t.Length > InstanceGuildPoe2.MaxStatus) t = t[..InstanceGuildPoe2.MaxStatus];
-        GuildChanged(g with { Status = t });
+        if (!TrySaveGuild(g with { Status = t }, $"status message '{t}'"))
+            return [InstanceShopPoe2.ChatLine("Guild: could not save guild status.")];
         GuildLog?.Invoke($"status message '{t}'");
         return [InstanceGuildPoe2.DetailsChanged(GuildDetails(_guild!))];
     }
@@ -289,7 +299,8 @@ public sealed partial class InstanceSessionPoe2 : IGuildPoints
     private IReadOnlyList<byte[]> LeaveGuild()
     {
         if (_guild is not { } g) return [InstanceShopPoe2.ChatLine("Guild: you are not in a guild.")];
-        GuildChanged(null);
+        if (!TrySaveGuild(null, $"leave {g.Name}"))
+            return [InstanceShopPoe2.ChatLine("Guild: could not save guild departure.")];
         GuildLog?.Invoke($"left {g.Name}: disbanded");
         return [InstanceGuildPoe2.Left(), InstanceShopPoe2.ChatLine($"You left {g.Name}; the guild is disbanded. Its stash's items are kept for your next guild.")];
     }
@@ -329,7 +340,8 @@ public sealed partial class InstanceSessionPoe2 : IGuildPoints
         uint after = InstanceShopPoe2.Apply(p.Action, g.Points, p.Amount);
         if (after != g.Points)
         {
-            GuildChanged(g with { Points = after });
+            if (!TrySaveGuild(g with { Points = after }, $"points {g.Points} -> {after}"))
+                return [InstanceShopPoe2.ChatLine("Guild: could not save guild points.")];
             GuildLog?.Invoke($"guild points {g.Points} -> {after}");
         }
         return [InstanceShopPoe2.ChatLine($"Guild points: {g.Points} -> {after}."), InstanceShopPoe2.Balance(_shopPoints, after)];
@@ -425,13 +437,8 @@ public sealed partial class InstanceSessionPoe2 : IGuildPoints
         // The debit and every part are one guild snapshot. Do not publish the
         // purchase if the save cannot even be queued. The Gateway reports the
         // asynchronous result separately.
-        try { _onGuild?.Invoke(purchase); }
-        catch (Exception error) when (error is IOException or InvalidOperationException or UnauthorizedAccessException)
-        {
-            GuildLog?.Invoke($"cannot queue guild purchase of {itemId}: {error.Message}");
+        if (!TrySaveGuild(purchase, $"purchase of {itemId}"))
             return InstanceShopPoe2.DoesNotExist;
-        }
-        _guild = purchase;
         if (tab is not null)
         {
             AppendGuildTab(tab.Value);

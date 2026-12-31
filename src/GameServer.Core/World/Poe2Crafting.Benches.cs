@@ -173,7 +173,7 @@ public static partial class Poe2Crafting
     /// minimum modifier level or above; a Bloodmark one of its bloodline's Bloodforged ones; an Upgrading Forgemark the
     /// marked modifier one tier up, whatever the item level (the client's tier search 0x142b4cdf0 has no level test). They are
     /// all fractured then. Null for an unidentified, mirrored, corrupted or sanctified item, one without a Forgemark
-    /// (0x142b64a70), or when a mark has nothing to become. The other modifiers stay as they are.
+    /// (0x142b64a70), or when a mark has nothing to become or an Upgrading one no longer says what it was put on. The other modifiers stay as they are.
     /// </summary>
     public static Item? Reforge(Item item, Poe2Items.ItemType type, Context c)
     {
@@ -189,7 +189,7 @@ public static partial class Poe2Crafting
             if (MarkOf(placeholder, c) is not { } mark || c.Mods.ByHash(placeholder.Hash) is not { } row) return null;
             IReadOnlyList<ItemMod> beside = [.. item.Mods.Where(m => m.Section != ModSection.Explicit), .. kept, .. forged];
             ItemMod? made = mark.Upgrades
-                ? c.Mods.ByHash((ushort)placeholder.Values[ReforgedFromStat]) is { } from && NextTier(from, item, type, c) is { } better ? Poe2ModTable.Rolled(better, c.Random) : null
+                ? placeholder.Values.ElementAtOrDefault(ReforgedFromStat) is > 0 and <= ushort.MaxValue and int marked && c.Mods.ByHash((ushort)marked) is { } from && NextTier(from, item, type, c) is { } better ? Poe2ModTable.Rolled(better, c.Random) : null
                 : mark.Tag is { } tag
                 ? c.Mods.Roll(Poe2ModTable.TagsOf(item, type), item.ItemLevel, row.Kind, beside, c.Random, BloodforgedOf(tag))
                 : Poe2ModTable.Pick(AtLeast([.. c.Mods.Candidates(Poe2ModTable.TagsOf(item, type), item.ItemLevel, row.Kind, beside)], mark.MinimumModLevel), c.Random) is { } picked

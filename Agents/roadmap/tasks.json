@@ -10758,8 +10758,8 @@
     "test": "ReforgingPoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "ReforgingPoe2Tests.An_upgrading_forgemark_that_lost_its_modifier_is_refused_and_kept: whole, short, empty, retired, zero and too large values, from a save and straight into Poe2Crafting.Reforge. All but the whole one give no item and leave the save as it was; the whole one gives the next tier, fractured. The short, empty and too large cases fail without the change. From a save a short placeholder is already kept out of sight (KeptMods). Run on the server alone, not in the client."
   },
   {
     "id": "ITEM-57",

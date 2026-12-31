@@ -523,6 +523,51 @@ public class ReforgingPoe2Tests : SharedState
         Assert.Equal(2, session.MainInventory.Count);
     }
 
+    // An upgrading mark holds the hash of the modifier it was put on. A save can have it short (such a modifier is kept out of sight,
+    // InstanceSessionPoe2.KeptMods.cs), or with a modifier that a later build of the game no longer has.
+    [Theory]
+    [InlineData("whole")]
+    [InlineData("short")]
+    [InlineData("empty")]
+    [InlineData("retired")]
+    [InlineData("no hash")]
+    [InlineData("another's bits")]
+    public void An_upgrading_forgemark_that_lost_its_modifier_is_refused_and_kept(string state)
+    {
+        if (!Ready) return;
+        var mark = ForgemarkFor("Ring", f => f.Upgrades);
+        var session = LeagueBench(Gear(ItemWorldPoe2.Plain("Ring"), 0, Math.Max(1, mark.MinimumModLevel), ItemRarity.Magic, "Strength1"), Stack(mark.Id, x: 4));
+        session.Handle(Mark(IdOf(session, mark.Id), GearId(session), 0), 2);
+        session.Handle(ToLeague(GearId(session)), 3);
+        ushort strength = Mods.ById("Strength1")!.Hash, retired = (ushort)Enumerable.Range(1, ushort.MaxValue).First(h => Mods.ByHash((ushort)h) is null);
+        int[] values = state switch
+        {
+            "whole" => [mark.Hash, mark.Hash, strength], "short" => [mark.Hash, mark.Hash], "empty" => [mark.Hash], "retired" => [mark.Hash, mark.Hash, retired],
+            "no hash" => [mark.Hash, mark.Hash, 0], _ => [mark.Hash, mark.Hash, strength + 0x10000],
+        };
+        session = LeagueBench([.. session.SavedItems.Select(i => i.Mods is { Count: 1 } mods ? i with { Mods = [mods[0] with { Values = values }] } : i)]);
+        string before = Json(session.SavedItems);
+        Assert.Contains(string.Join(',', values), before);
+        // The same mark on an item that nothing looked through first.
+        var ring = ItemWorldPoe2.Plain("Ring");
+        var marked = Poe2Items.Create(ring) with
+        { Rarity = ItemRarity.Magic, ItemLevel = 82, Mods = [new ItemMod(ModSection.Explicit, Mods.ById("ReforgedSuffix1")!.Hash, values)] };
+        var direct = Poe2Crafting.Reforge(marked, ring, new(Mods, new Random(1)) { Data = CraftingData });
+        Assert.Equal(state == "whole" ? "Strength2" : null, direct is null ? null : Mods.ByHash(Assert.Single(Explicits(direct)).Hash)!.Id);
+
+        var answer = session.Handle(LeagueReforge, 3);
+
+        var item = At(session, League)!.Item;
+        if (state != "whole")
+        {
+            Assert.Empty(answer);
+            Assert.Equal(before, Json(session.SavedItems));
+            return;
+        }
+        Assert.Single(answer);
+        Assert.Equal((1, "Strength2"), ((int)item.FracturedCount, Mods.ByHash(Assert.Single(Explicits(item)).Hash)!.Id));
+    }
+
     [Fact]
     public void A_bloodmark_goes_on_one_suffix_and_becomes_a_bloodforged_modifier()
     {

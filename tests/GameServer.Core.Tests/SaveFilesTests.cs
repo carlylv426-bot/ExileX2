@@ -125,6 +125,30 @@ public class SaveFilesTests : IDisposable
     }
 
     [Fact]
+    public void A_transient_replacement_error_retries_with_the_same_flushed_temp_file()
+    {
+        SaveFiles.Write(Save, "old-payload");
+        var attempts = new List<(string TempPath, byte[] TempBytes, string PrimaryBefore)>();
+
+        SaveFiles.Write(Save, "new-payload", (source, destination) =>
+        {
+            attempts.Add((source, File.ReadAllBytes(source), File.ReadAllText(destination)));
+            if (attempts.Count == 1) throw new IOException("The process cannot access the file because it is being used by another process.");
+            File.Move(source, destination, overwrite: true);
+        });
+
+        Assert.Equal(2, attempts.Count);
+        Assert.Equal(attempts[0].TempPath, attempts[1].TempPath);
+        byte[] expected = System.Text.Encoding.UTF8.GetBytes("new-payload");
+        Assert.Equal(expected, attempts[0].TempBytes);
+        Assert.Equal(expected, attempts[1].TempBytes);
+        Assert.Equal(["old-payload", "old-payload"], attempts.Select(a => a.PrimaryBefore));
+        Assert.Equal("new-payload", File.ReadAllText(Save));
+        Assert.Equal("old-payload", File.ReadAllText(Save + ".bak"));
+        Assert.Empty(Directory.EnumerateFiles(_folder, "*.tmp"));
+    }
+
+    [Fact]
     public void A_backup_that_was_held_is_the_last_save_again_after_the_next_write()
     {
         SaveFiles.Write(Save, "one");

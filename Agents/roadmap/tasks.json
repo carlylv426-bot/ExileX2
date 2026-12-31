@@ -9203,8 +9203,8 @@
     "test": "SaveFilesTests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Added SaveFilesTests.A_transient_replacement_error_retries_with_the_same_flushed_temp_file injecting a replace delegate that raises one sharing-style IOException before moving, verifying both attempts see the same temp path, complete flushed bytes, and old primary until success, with backup holding old bytes and no leftover .tmp files; verified with full Release build, Core/Data/Gateway suites, and Python suites."
   },
   {
     "id": "SAVE-45",

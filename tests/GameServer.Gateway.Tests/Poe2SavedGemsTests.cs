@@ -109,6 +109,36 @@ public sealed class Poe2SavedGemsTests : IDisposable
     }
 
     [Fact]
+    public void A_table_error_mid_conversion_rolls_back_both_characters_and_a_reopened_retry_names_them_once()
+    {
+        int[] firstRows = [Poe2Gems.Encode(490, 1, 1), Poe2Gems.Encode(498, 2, 3)];
+        int[] secondRows = [Poe2Gems.Encode(498, 1, 0), Poe2Gems.EncodeSupport(4100, 1, 0, 1)];
+        MakeOld(Add("First", firstRows));
+        MakeOld(Add("Second", secondRows));
+
+        int calls = 0;
+        Assert.Throws<IOException>(() => _store.NameGems(() => ++calls == 2 ? throw new IOException("table unavailable") : Now));
+        Assert.Equal(2, calls);
+
+        using var reopenedDb = new SaveDatabase(Path.Combine(_folder, "saves.db"));
+        var reopened = new SqliteAccountStore(reopenedDb);
+        Assert.Null(reopened.FindCharacter("First")!.SkillGems);
+        Assert.Null(reopened.FindCharacter("Second")!.SkillGems);
+        Assert.Equal(firstRows, reopened.FindCharacter("First")!.Gems!);
+        Assert.Equal(secondRows, reopened.FindCharacter("Second")!.Gems!);
+
+        Assert.Equal(2, reopened.NameGems(() => Now).Count);
+        var first = reopened.FindCharacter("First")!;
+        var second = reopened.FindCharacter("Second")!;
+        Assert.Equal([new(LeapSlam, 1, 1), new(Spark, 2, 3)], first.SkillGems!);
+        Assert.Equal([new(Spark, 1, 0), new SavedGem(OldSupport, 1, 0, 1)], second.SkillGems!);
+        Assert.Equal(firstRows, first.Gems!);
+        Assert.Equal(secondRows, second.Gems!);
+
+        Assert.Empty(reopened.NameGems(() => throw new InvalidOperationException("nothing left to name")));
+    }
+
+    [Fact]
     public void A_gem_the_table_does_not_have_is_saved_again_with_the_others()
     {
         SavedGem lost = new(12345, 3, 2), lostSupport = new(12346, 1, 2, 0), spark = new(Spark, 2, 0);

@@ -33,6 +33,11 @@ public sealed class JsonAccountStore : IAccountStore
     /// <summary>Every account and character (the import into the save database, <see cref="SqliteAccountStore.ImportJson"/>).</summary>
     public (IReadOnlyList<Account> Accounts, IReadOnlyList<Character> Characters) All() { lock (_gate) return ([.. _s.Accounts], [.. _s.Characters]); }
 
+    /// <summary>Loads an existing account file for <see cref="SqliteAccountStore.ImportJson"/>, or returns null when no
+    /// file exists at <paramref name="path"/>. An inaccessible or unreadable path throws <see cref="UnreadableSaveException"/>.</summary>
+    internal static (IReadOnlyList<Account> Accounts, IReadOnlyList<Character> Characters)? TryLoad(string path) =>
+        SaveFiles.Load<State>(path, Opts) is { } s ? ([.. s.Accounts ?? []], [.. s.Characters ?? []]) : null;
+
     public Account? FindAccount(string name) { lock (_gate) return _s.Accounts.FirstOrDefault(a => a.Name.Equals(name, StringComparison.OrdinalIgnoreCase)); }
     public Account? GetAccount(Guid id) { lock (_gate) return _s.Accounts.FirstOrDefault(a => a.Id == id); }
     public void AddAccount(Account a) { lock (_gate) Change(s => s.Accounts.Add(a)); }

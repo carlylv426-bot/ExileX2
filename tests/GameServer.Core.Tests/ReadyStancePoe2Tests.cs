@@ -180,6 +180,34 @@ public class ReadyStancePoe2Tests
         Assert.Empty(Losses(plain, 4, 7));
     }
 
+    // The spin's clip turns towards the cursor (its start_target_update) until after the last projectile: those still to leave go where it is turned by then.
+    [Fact]
+    public void Its_projectiles_leave_as_the_spin_is_turned_by_then()
+    {
+        if (!Ready) return;
+        double way = Math.Atan2(14, 138.5) - 2 * Math.PI * 2 / 5;     // the third, with the cursor at +x
+        List<double> Hits(double at, bool turned)
+        {
+            var s = InStance("ChargedSlashPlayer", 1, Still(200 + (int)Math.Round(45 * Math.Cos(at)), 200 + (int)Math.Round(45 * Math.Sin(at))));
+            s.Answer([0, 0x62, 0, 1], 3.9);
+            var times = new List<double>();
+            double life = s.MonsterLife(0);
+            s.Answer(PresetWorldPoe2.UseAt(Slot(), 10, 0), 4);
+            s.Answer(Release, 4.02);
+            bool told = false;
+            for (double t = 4.033; t < 6; t += 0.033)
+            {
+                if (turned && !told && t > 4.3) { told = true; s.Answer(Convert.FromHexString("01A800" + 0.ToString("X8") + 20.ToString("X8") + Slot().ToString("X8")), t); }
+                foreach (var _ in s.Tick(t)) { }
+                if (s.MonsterLife(0) < life) { times.Add(t); life = s.MonsterLife(0); }
+            }
+            return times;
+        }
+        Assert.Single(Hits(way, false));
+        Assert.Empty(Hits(way, true));
+        Assert.Single(Hits(way + Math.PI / 2, true));
+    }
+
     // "Creates Chaining Projectiles of electricity": five, a fifth of the turn apart, one after the other.
     [Theory]
     [InlineData(1)]
@@ -190,14 +218,69 @@ public class ReadyStancePoe2Tests
         var first = new List<double>();
         for (int k = 0; k < 5; k++)
         {
-            double turn = -2 * Math.PI * k / 5;
+            double turn = Math.Atan2(14, 138.5) - 2 * Math.PI * k / 5;
             var hits = Losses(InStance("ChargedSlashPlayer", level, Still(200 + (int)Math.Round(45 * Math.Cos(turn)), 200 + (int)Math.Round(45 * Math.Sin(turn)))), 4, 8);
             first.Add(Assert.Single(hits));
         }
         Assert.Equal(first.Order(), first);
         Assert.True(first[4] - first[0] > 0.2, string.Join(" ", first));
-        double between = Math.PI / 5;
+        double between = Math.Atan2(14, 138.5) + Math.PI / 5;
         Assert.Empty(Losses(InStance("ChargedSlashPlayer", level, Still(200 + (int)(45 * Math.Cos(between)), 200 + (int)(45 * Math.Sin(between)))), 4, 8));
+    }
+
+    // The spin's projectiles chain: each enemy of a row is struck, the nearer ones first.
+    [Fact]
+    public void Its_projectiles_go_on_from_one_enemy_to_the_next()
+    {
+        if (!Ready) return;
+        Poe2Monster[] three = [Still(245, 205), Still(262, 225), Still(280, 200)];
+        var hits = Enumerable.Range(0, 3).Select(m => Losses(InStance("ChargedSlashPlayer", 1, three), 4, 8, m)).ToList();
+        Assert.All(hits, Assert.NotEmpty);
+        Assert.All(three.Skip(1), far => Assert.Empty(Losses(InStance("ChargedSlashPlayer", 1, far), 4, 8)));     // no projectile's own way takes them
+        Assert.True(hits[1][0] >= hits[0][0] && hits[2][0] >= hits[1][0], string.Join(" | ", hits.Select(h => string.Join(" ", h))));
+    }
+
+    // What the client was last told is_readied is.
+    static int ToldReadied(InstanceSessionPoe2 s) => ((Dictionary<uint, int>)WornStats.Get(s, "_statesTold")!).GetValueOrDefault(InstanceSessionPoe2.IsReadiedStat);
+
+    // It asks for is_readied as the action starts: it is told of the stance for half a second more, while the server is out of it at once.
+    [Theory]
+    [InlineData(false)]                 // Charged Slash
+    [InlineData(true)]                  // the sword's own attack
+    public void The_client_is_told_of_the_stance_for_half_a_second_after_a_skill_from_it(bool own)
+    {
+        if (!Ready) return;
+        var s = InStance("ChargedSlashPlayer", 1);
+        Assert.Equal(1, ToldReadied(s));
+        s.Handle(PresetWorldPoe2.UseAt(own ? Poe2StartingSkills.WeaponAttackId : Slot(), 10, 0), 4);
+        s.Handle(Release, 4.02);
+        Run(s, 4.03, 4.45);
+        Assert.Null(s.StanceBuff(4.45));
+        Assert.Equal(1, ToldReadied(s));
+        Assert.True(s.HasBuff(s.PlayerId, "readied_stance", 4.45));
+        Run(s, 4.45, 4.6);
+        Assert.Equal(0, ToldReadied(s));
+        Assert.False(s.HasBuff(s.PlayerId, "readied_stance", 4.6));
+    }
+
+    // A faster attack enters the stance again within that half second: the old one's end takes nothing from it.
+    [Theory]
+    [InlineData(0, "readied_stance")]       // the same buff
+    [InlineData(1, "blood_stance")]         // another, which must not stay behind
+    public void A_new_stance_entered_within_the_half_second_keeps_its_buff(int frenzy, string old)
+    {
+        if (!Ready) return;
+        var s = Duelist("ChannelledBloodiedBladePlayer", 1);
+        s.BonusPlayerStats["attack_speed_+%"] = 500;
+        if (frenzy > 0) s.GainCharges(ChargeTypePoe2.Frenzy, frenzy, 0.9);
+        Use(s, 1, 4, 10, hold: 9);
+        Assert.Equal(old, s.StanceBuff(4));
+        Use(s, 4, 4.45, 10, hold: 9);
+        Assert.Equal("readied_stance", s.StanceBuff(4.45));
+        Run(s, 4.45, 6);
+        Assert.Equal(1, ToldReadied(s));
+        Assert.True(s.HasBuff(s.PlayerId, "readied_stance", 6));
+        if (old != "readied_stance") Assert.False(s.HasBuff(s.PlayerId, old, 6));
     }
 
     // The final strike's own reach and speed (its damage is the first strikes': UseSetAttackMulti is off): Haemorrhage's melee

@@ -117,7 +117,9 @@ public sealed partial class InstanceSessionPoe2
         var (effects, sets) = weapon?.Attack is { } attack ? (attack.EffectsPerLevelRow, attack.StatSetsPerLevelRow)
             : (Poe2StartingSkills.PunchEffectsPerLevelRow, Poe2StartingSkills.PunchStatSetsPerLevelRow);
         var basic = _gemTable.Gems.FirstOrDefault(g => g.Levels.Any(l => l.EffectsPerLevelRow == effects));
-        var record = new GrantedSkillPoe2(SquireAttackId, effects, sets, Stats: stats, Source: armed);
+        // A sword's attack has further stat sets, as the player's.
+        var record = Poe2StartingSkills.WithFurtherSets(_gemTable, new(SquireAttackId, effects, sets, Stats: stats, Source: armed,
+            AdditionalStatSetRows: Poe2StartingSkills.ExtraStatSets(_gemTable, effects, sets)));
         var (least, most) = InstanceGemsPoe2.DamageRange(stats);
         var plain = new SquireSkill(SquireAttackId, record, SquireUse.Attack, basic, basic?.Levels.First(l => l.EffectsPerLevelRow == effects).Combat, null,
             AttackPoe2.Of(record)!, least, most, critical);
@@ -241,7 +243,7 @@ public sealed partial class InstanceSessionPoe2
         {
             sent.Add(InstanceEquipmentPoe2.Worn(m.Id, [.. before.Items.Where(b => look.Items.All(i => i.Slot != b.Slot)).Select(b => VisibleItem.Empty(b.Slot)),
                 .. look.Items.Select(i => new VisibleItem(i.Slot, i.Art, i.Stance, i.Type))], [.. records.Select(r => r.Id)], (byte)worn));
-            sent.Add(InstanceSkillsPoe2.WeaponRecords(m.Id, look.MainType, look.OffType));
+            sent.Add(SquireHandRecords(m.Id, look));
         }
         return sent;
     }
@@ -415,8 +417,10 @@ public sealed partial class InstanceSessionPoe2
                 var dealt = DamagePoe2.From(t => (low[t] + (high[t] - low[t]) * share) * scale);
                 if (dealt.Total <= 0) continue;
                 (_squireParts, _hitStunnedHeavily) = (dealt, false);
+                bool parried = MonsterParried(i, now);
                 sent.AddRange(MinionHitsMonster(m, i, Math.Max(1, (int)Math.Round(dealt.Total, MidpointRounding.AwayFromZero)), now));
                 if (_hitStunnedHeavily) SquireStunned(i);
+                sent.AddRange(SquireEngages(m, k, i, parried, now));
                 if (empowered is not null) sent.AddRange(SquireEmpoweredHit(m, empowered, i, now));
             }
         }

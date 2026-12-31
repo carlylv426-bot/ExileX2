@@ -1,7 +1,12 @@
 """The clip events player_clips.py reads (no game files needed)."""
+import contextlib
+import io
+import json
 import os
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import player_clips as pc  # noqa: E402
@@ -72,6 +77,29 @@ class Moves(unittest.TestCase):
         (*move, course), = pc.moves_of([{**event, "position": [0, 60.001, 0]}], "way", ("lean", 1000), 0, 1000)
         self.assertEqual((move[3], course[6]), (60.001, 0.5))       # its own way is the root's
         self.assertEqual(len(pc.moves_of([{**event, "position": [0, -80, 0]}], "way", ("lean", 1000), 0, 1000)[0]), 6)
+
+
+class MovingClips(unittest.TestCase):
+    """What a strike plays out of a walk (moving_animation), written under "Key|moving"."""
+
+    def test_only_the_named_strikes_get_their_own_moving_clip(self):
+        animations = ["SwordEngage", "SwordEngageMoving", "Sunder", "SunderMoving"]
+        tables = {"Animation": [{"Id": a, "_5": False} for a in animations],
+                  "GrantedEffects": [{"Id": k + "Player", "Animation": animations.index(k), "ActiveSkill": None} for k in ("SwordEngage", "Sunder")],
+                  "Characters": [{"Id": "Duelist", "ACTFile": "d.act"}]}
+        stance = {"parent": None, "wildcard": "", "keys": {k: [pc.Part(k, "t", moving=k + "Moving" if k + "Moving" in animations else None)]
+                                                          for k in animations}}
+        timing = lambda timeline, clip, unnamed=False: ({"length": 1000}, None)
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stderr(io.StringIO()), mock.patch.multiple(
+                pc, OUT=os.path.join(folder, "player-clips.json"), read_act=lambda act: {"Sword": stance},
+                pool_entries=lambda pool, wildcard: [{"clip": pool}], clip_timing=timing, contact_scale_of=lambda ao: None, GAPS=[]), \
+                mock.patch.object(pc.dat, "table", lambda name: tables.get(name, [])), mock.patch.object(pc.ac, "prefetch"):
+            pc.main()
+            with open(pc.OUT, encoding="utf-8") as f:
+                out = json.load(f)
+        keys = out["characters"]["d.act"]["Sword"]
+        self.assertEqual(keys["SwordEngage|moving"], keys["SwordEngageMoving"])
+        self.assertNotIn("Sunder|moving", keys)
 
 
 class Melee(unittest.TestCase):

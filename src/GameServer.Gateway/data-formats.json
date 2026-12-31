@@ -40,7 +40,7 @@
  "mtx.json": {"format": 2, "older": "cosmetics that the shop does not sell are missing from /mtx all", "missing": "shop purchases are refused"},
  "passive-tree.json": {"format": 2, "older": "a class's own versions of passive nodes are missing"},
  "passives.json": {"format": 1, "missing": "passives grant nothing"},
- "player-clips.json": {"format": 2, "older": "arrows start one cell too far out"},
+ "player-clips.json": {"format": 3, "older": "arrows start one cell too far out, and Engage does not carry the player forward on the server"},
  "quest-objects.json": {"format": 4, "older": "the roots across the Grim Tangle, the icon of the merchant in Keth, the deck of the Dreadnought's first arena, the Blood Basin, the Crowbell's gates and the Executioner's way out are missing"},
  "quests.json": {"format": 1, "missing": "no quests and no waypoint travel"},
  "room-monsters.json": {"format": 1, "missing": "the monsters that rooms place by name are not there", "for": ["Game_POE2_ROOM_MONSTERS"]},

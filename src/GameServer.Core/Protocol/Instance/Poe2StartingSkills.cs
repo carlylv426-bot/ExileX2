@@ -255,7 +255,7 @@ public static class Poe2StartingSkills
 
     // The record with the lists of its further stat sets (Poe2FurtherSetStats), by the gem table. No supports, and the player's
     // areas and durations are left out: the main list has no radius or duration of its own here either.
-    private static GrantedSkillPoe2 WithFurtherSets(Poe2Gems? gems, GrantedSkillPoe2 record)
+    internal static GrantedSkillPoe2 WithFurtherSets(Poe2Gems? gems, GrantedSkillPoe2 record)
     {
         if (gems is null || record.AdditionalStatSetRows is not { Count: > 0 }) return record;
         foreach (var gem in gems.Gems)

@@ -68,6 +68,8 @@ public sealed partial class InstanceSessionPoe2
                 : PlayerClips.AimWindows(ClassRow.ObjectType, ReadiedClip(effect)!, MainHand?.Stance, OffHand?.Stance, action.Seconds) ?? [];
             turn.Contact = turn.Frames is { } first ? first + (ClipContacts(effect, action.Seconds) is [var clip, ..] ? clip : action.Seconds * SpellReleasePoint)
                 : action.Start + PlayerContact(effect, action.SkillId, action.Seconds, SpellReleasePoint);
+            // The spin turns on while its projectiles leave.
+            if (effect == ChargedSlash && ReadiedClip(effect) != effect && turn.Windows is [var spin, ..]) turn.Contact = turn.Begins(action) + spin.To;
         }
         // An aim told in the beat goes into the frame that beat ends, as the action did: both are taken back alike, so that it turns as long as before.
         double told = ContactsAhead && turn.Frames is null ? now - PlayedAhead(now) : now;

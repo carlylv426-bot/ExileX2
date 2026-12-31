@@ -635,6 +635,16 @@ public class ItemBuffsPoe2Tests : SharedState
         // The radius of a banner of level 20 is 61 units; the area's share makes its root.
         double reach = InstanceSessionPoe2.AreaCells(61, Math.Sqrt(area));
         Assert.Equal([("WarBannerReservationPlayer", reach), ("DefianceBannerReservationPlayer", reach)], with.CarriedBanners);
+        // A circle for each, of its own look and its radius in cells.
+        var carried = typeof(InstanceSessionPoe2).GetField("_carried", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(with)!;
+        List<byte[]> Rings(object of) => (List<byte[]>)WornStats.Call(with, "LegacyRings", of)!;
+        Assert.Empty(Rings(carried));       // they are there already
+        Assert.Equal(2, Rings(Activator.CreateInstance(carried.GetType())!).Count(m => m[0] == InstanceBuffsPoe2.RemoveBuffId >> 8 && m[1] == (InstanceBuffsPoe2.RemoveBuffId & 0xff)));
+        var ring = PresetWorldPoe2.BuffRows.Find("enduring_legacy_aura_radius_visual")!;
+        var drawn = Rings(carried);
+        Assert.Equal(2, drawn.Count);
+        foreach (var (m, look) in drawn.Zip(new ushort?[] { null, (ushort)(ring.Visual!.Value + 2) }))
+            Assert.Equal(InstanceBuffsPoe2.AddBuff(with.PlayerId, (ushort)(m[13] << 8 | m[14]), (ushort)ring.Row, with.PlayerId, visual: look, aura: ((uint)Math.Round(reach), 0)), m);
         // An ally beside you.
         object minion = WornStats.Call(with, "FindMinion", with.MinionIds[0])!, other = WornStats.Call(empty, "FindMinion", empty.MinionIds[0])!;
         foreach (string stat in new[] { "accuracy_rating_+%", "armour_evasion_+%_final_from_defiance_banner" })

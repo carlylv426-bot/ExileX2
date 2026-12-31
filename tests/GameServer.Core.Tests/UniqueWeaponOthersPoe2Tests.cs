@@ -259,14 +259,14 @@ public class UniqueWeaponOthersPoe2Tests : SharedState
         }
         Assert.Equal((0, false), Fight(0, 0, false));
         Assert.Equal((1, false), Fight(0, 0, true));        // it consumes what it finds
-        // It strikes with both hands; in the main hand both hits count as consuming, and neither ends it.
-        Assert.Equal((2, true), Fight(1, 0, true));
-        // In the off hand the first hit applies it, so the second one finds it.
+        // Both hands are one strike and one charge; in the main hand it counts as consuming, and does not end it.
+        Assert.Equal((1, true), Fight(1, 0, true));
+        Assert.Equal((1, false), Fight(1, 0, false));
+        // In the off hand the strike applies it and consumes it.
         Assert.Equal(1, Fight(0, 1, false).Charges);
-        Assert.Equal((0, false), Fight(1, 0, false));
-        // One in each: Parried from the first hit on, never ended, so every further use gives a charge for each hit.
+        // One in each: Parried, never ended.
         Assert.Equal((1, true), Fight(1, 1, false));
-        Assert.Equal((2, true), Fight(1, 1, true));
+        Assert.Equal((1, true), Fight(1, 1, true));
     }
 
     [Fact]

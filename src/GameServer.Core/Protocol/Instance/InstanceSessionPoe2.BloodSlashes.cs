@@ -22,7 +22,7 @@ public sealed partial class InstanceSessionPoe2
     private const string PerforateNova = "PerforateFinalStrikeBloodSlashPlayer", PerforateDisks = "PerforateFinalStrikeMiniSandPlayer", CycloneBlood = "CycloneBloodPlayer", ArcticBlood = "ArcticCycloneBloodPlayer";
 
     /// <summary>The share of its way a wave has run after so many seconds.</summary>
-    public static double BloodWaveWay(double seconds) => 1 - Math.Pow(1 - Math.Clamp(seconds / BloodWaveSeconds, 0, 1), 3);
+    public static double BloodWaveWay(double seconds, double duration = BloodWaveSeconds) => 1 - Math.Pow(1 - Math.Clamp(seconds / duration, 0, 1), 3);
 
     private double SecondaryRadius(AttackUse use, int set) =>
         AreaCells(SkillModifiers.Radius(use.Value(set, "active_skill_base_secondary_area_of_effect_radius"), use.Modifiers.RadiusMultiplier));
@@ -33,9 +33,10 @@ public sealed partial class InstanceSessionPoe2
     private bool BloodNotSand() => !_usedSand || OffHandWeapon is { Weapon: not null } || _weaponSet == 0;
 
     // The waves of one use from a place; `struck` are the enemies they have hit.
-    private void SlashBlood(AttackUse use, int set, (double X, double Y) from, double angle, HashSet<int> struck, double now)
+    private void SlashBlood(AttackUse use, int set, (double X, double Y) from, double angle, HashSet<int> struck, double now, double duration = BloodWaveSeconds)
     {
-        int count = use.Value(set, "blood_slash_number_of_waves");
+        // The plain shockwave's set names no number of waves: it is one (InstanceSessionPoe2.ReadiedAttacks.cs).
+        int count = set == SetNamed(use, Shockwave) ? 1 : use.Value(set, "blood_slash_number_of_waves");
         if (count <= 0) return;
         double[] ways = use.Has(set, "blood_slash_nova") ? [.. Enumerable.Range(0, count).Select(k => 360.0 * k / count)] : DiskWays(count);
         double far = SetRadius(use, set), wide = SecondaryRadius(use, set);
@@ -43,7 +44,7 @@ public sealed partial class InstanceSessionPoe2
 
         IEnumerable<byte[]> Run(double done, double t)
         {
-            double share = BloodWaveWay(t - now + BloodWaveStep);
+            double share = BloodWaveWay(t - now + BloodWaveStep, duration);
             var sent = new List<byte[]>();
             var (min, max) = use.Damage(set);
             foreach (double way in ways)

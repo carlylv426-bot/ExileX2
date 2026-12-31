@@ -171,6 +171,40 @@ public class SkillSetSwapPoe2Tests
         });
     }
 
+    // The client starts no action in the frame of a swap (0x14222d910): the use's own goes into the next one.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_action_goes_into_the_frame_behind_the_swaps(bool walks)
+    {
+        if (!Ready) return;
+        With(true, () =>
+        {
+            var s = World(["LightningArrowPlayer"], 20, TwoBows);
+            Boxes(s, Skill, 2);
+            var clock = new Poe2FrameClock(1);
+            s.FramesReach = () => clock.WorldEnd;
+            if (walks) clock.Flush(1, s.Handle(PresetWorldPoe2.UseAt(InstanceSessionPoe2.ClickMoveSkill, 30, 0), 1));
+            double at = 1.1;
+            while (clock.WorldEnd < at) clock.End(clock.WorldEnd + 0.033);
+            var sent = s.Handle(PresetWorldPoe2.UseAt(Skill, 10, 0), at).ToList();
+            Assert.True(Has(sent, InstanceEquipmentPoe2.ActiveWeaponSet(s.PlayerId, 1)));
+            Assert.False(Starts(sent));
+            clock.Flush(at, sent);
+            double swap = clock.WorldEnd;
+            double? started = null;
+            for (double t = at + 0.005; t < at + 0.3 && started is null; t += 0.005)
+            {
+                sent = [.. s.Tick(t)];
+                if (Starts(sent)) started = t;
+                clock.End(t);
+            }
+            Assert.NotNull(started);
+            Assert.InRange(started.Value - at, 0.001, 0.07);
+            Assert.Equal(1, s.WeaponSet);
+        });
+    }
+
     // As the Gateway runs it: the client's frame that brings the swap begins when its own action is over, and no later than it has to.
     [Fact]
     public void The_swap_goes_into_the_clients_frame_behind_the_actions_end()

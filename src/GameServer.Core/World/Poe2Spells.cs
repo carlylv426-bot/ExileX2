@@ -299,6 +299,7 @@ public static class Poe2Spells
         ["FireballPlayer"] = new("Metadata/Projectiles/GreaterFireball", 2, false, 2),      // SkillArtVariations fireball
         ["FireboltPlayer"] = new("Metadata/Projectiles/Fireball", 2, false, 2),             // row 0, firebolt
         ["FrostboltPlayer"] = new("Metadata/Projectiles/GreaterFrostbolt", 2, false, 4),    // row 1718 of 1.0, as those below
+        ["ChargedSlashPlayer"] = new("Metadata/Projectiles/LightningAssaultArcProjectile", 2, false, 2), // row 2155 of 1.0.1, charged_slash
         ["SoulrendPlayer"] = new("Metadata/Projectiles/Soulrend", 2, false, 2),             // row 654
         ["EyeOfWinterPlayer"] = new("Metadata/Projectiles/FrozenSphere", 2, false, 2),      // row 1203
         ["FreezingShardsPlayer"] = new("Metadata/Projectiles/FreezingShards", 2, false, 2), // row 1722

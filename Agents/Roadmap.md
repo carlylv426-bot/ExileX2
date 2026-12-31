@@ -442,6 +442,10 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [SKILL-97](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-97) | P1 | Investigation | Track a returning remnant across player death | — |
 | [SKILL-98](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-98) | P1 | Investigation | Combine increased pickup range with the edge of a large monster | — |
 | [SKILL-99](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-99) | P1 | Regression | Deduplicate Snap proliferation where two branches reconverge | — |
+| [SKILL-100](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-100) | P1 | Implementation | Send Ready Stance's spin, projectiles and waves | — |
+| [SKILL-101](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-101) | P1 | Implementation | Strike with Engage as far as its lunge and blast reach | — |
+| [SKILL-102](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-102) | P1 | Implementation | Start a skill after its weapon set swap | — |
+| [SKILL-103](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-103) | P1 | Implementation | Show carried banners' circles and complete the Squire's sword attack | — |
 
 ### [Combat & movement](https://github.com/TheEvilLarry/ExileX2/blob/tracker/COMBAT.md)
 

@@ -9109,8 +9109,8 @@
     "test": "Poe2SavedGemsTests",
     "suite": "Gateway",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Added Poe2SavedGemsTests.A_table_error_mid_conversion_rolls_back_both_characters_and_a_reopened_retry_names_them_once verifying that a table provider throwing on the second character rolls back the entire NameGems transaction across a reopen, a working retry names both once while leaving legacy Gems rows intact, and a third pass does no further work; verified with full Release build, Core/Data/Gateway suites, and Python suites."
   },
   {
     "id": "SAVE-40",

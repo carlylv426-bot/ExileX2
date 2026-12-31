@@ -238,4 +238,79 @@ public class MonsterHealsPoe2Tests
         Run(s, 2.05, 5.5);
         Assert.Equal(Hurt + Full / 100 + Full / 200, s.MonsterLife(1));
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_healing_action_picks_the_eligible_ally_with_the_smallest_life_fraction(bool reversed)
+    {
+        const string effect = "SyntheticAllyHeal", buff = "synthetic_ally_heal";
+        var move = new MonsterMove(effect, 0x1001, MonsterMoveKind.Action, CooldownSeconds: 10, ActionSeconds: 0.5, DelaySeconds: 0.1,
+            MinCells: 0, MaxCells: 30, RadiusCells: 3, Damage: (0, 0), Spell: true) { NeedsNoLine = true };
+        var healerKit = new MonsterKit("SyntheticHealer", Immobile: true, MobileState: null, KeepsDistance: false, BarelyMoves: true,
+            RangeCells: 30, Moves: [move], OnDeath: [], Records: [], MeleeSkillId: null, RangedSkillId: null);
+        var healerVariety = new Poe2Monsters.Variety("SyntheticHealer", 1, MonsterObjectPoe2.BaseComponents,
+            AttackSpeed: 1000, MaximumAttackDistance: 4, MovementSpeed: 0, MaxAgroRange: 60, AttackEffect: 1195, AttackLevels: [[1, 21391, 26777]]);
+        var stillVariety = new Poe2Monsters.Variety("SyntheticStill", 2, MonsterObjectPoe2.BaseComponents,
+            AttackSpeed: 1000, MaximumAttackDistance: 4, MovementSpeed: 0, MaxAgroRange: 0);
+
+        Poe2Monster Make(string label, int x, int y, uint maxLife, ushort? team = null, bool healer = false)
+        {
+            var m = At(x, y);
+            return m with
+            {
+                VarietyId = label,
+                Object = m.Object with { Life = maxLife, Team = team ?? m.Object.Team },
+                Variety = healer ? healerVariety : stillVariety,
+                Kit = healer ? healerKit : null,
+                LevelStats = healer ? new(60, 100, 10, 10, 10, 10, 10) : null,
+            };
+        }
+
+        ushort enemyTeam = At(220).Object.Team == 1 ? (ushort)2 : (ushort)1;
+        // Opposite rankings: LowerFraction has more points (2000 > 1000) but a smaller fraction (20% < 50%).
+        // Excluded candidates (enemy, daemon, out-of-range ally at 31 > 30 cells) each have a worse fraction (5%).
+        (string Tag, Poe2Monster Monster, int Life, bool Daemon)[] entries =
+        [
+            ("healer", Make("Healer", 220, 200, 10_000, healer: true), 10_000, false),
+            ("lowerPoints", Make("LowerPoints", 212, 200, 2_000), 1_000, false),
+            ("lowerFraction", Make("LowerFraction", 228, 200, 10_000), 2_000, false),
+            ("enemy", Make("Enemy", 220, 206, 10_000, team: enemyTeam), 500, false),
+            ("daemon", Make("Daemon", 220, 194, 10_000), 500, true),
+            ("outOfRange", Make("OutOfRange", 251, 200, 10_000), 500, false),
+        ];
+        if (reversed) Array.Reverse(entries);
+
+        int IndexOf(string tag) => Array.FindIndex(entries, e => e.Tag == tag);
+
+        var s = new InstanceSessionPoe2(new PlayerObjectPoe2(200, 200, 100), monsters: [.. entries.Select(e => e.Monster)])
+        {
+            MonsterSkillsEnabled = true,
+            MonsterHeals = new(new Dictionary<string, Poe2MonsterHeals.Heal>
+            {
+                [effect] = new(buff, Radius: 5, Seconds: 4, PerMinute: 300, Self: false, Unique: null, Cures: []),
+            }, new Dictionary<string, string>(), null),
+        };
+        s.Handle(Convert.FromHexString("009A003533F5D53A64F181"), 0);
+        for (int i = 0; i < entries.Length; i++) SetLife(s, i, entries[i].Life);
+        ((HashSet<int>)SkillsEastWorldPoe2.Field(s, "_daemons")!).Add(IndexOf("daemon"));
+
+        int target = IndexOf("lowerFraction");
+        double? healedAt = null;
+        for (double t = 0; t <= 10; t += 0.05)
+        {
+            s.Tick(t);
+            if (s.MonsterHealingOn(target, t).ContainsKey(buff)) { healedAt = t; break; }
+        }
+        Assert.NotNull(healedAt);
+        Run(s, healedAt.Value + 0.05, healedAt.Value + 2.0);
+
+        Assert.True(s.MonsterLife(target) > entries[target].Life);
+        foreach (string other in new[] { "lowerPoints", "enemy", "daemon", "outOfRange" })
+        {
+            int idx = IndexOf(other);
+            Assert.Empty(s.MonsterHealingOn(idx, healedAt.Value));
+            Assert.Equal(entries[idx].Life, s.MonsterLife(idx));
+        }
+    }
 }

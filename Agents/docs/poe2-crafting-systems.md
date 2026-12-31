@@ -230,6 +230,7 @@ equal ones for waystones, relics and tablets.
   0), not corrupted or mirrored, no gem in its sockets. It becomes the uncut gem of its level (1 to 20; a spirit gem at
   least 4; a support gem of its tier) for the uncut gem's `GoldBaseTypePrices` gold (level 1: 11, 13: 1,310, 20: 13,750). Quality and added sockets are
   lost, which the client asks about first.
+- Ours: a price below 0 counts as none. The window does not take such a gem, and the button refuses one that already lies there.
 - The uncut gem and its gold are one save, as are the Verisium Anvil's item, metal and flag.
 - Inferred: the uncut gem lies in the window's slot afterwards.
 

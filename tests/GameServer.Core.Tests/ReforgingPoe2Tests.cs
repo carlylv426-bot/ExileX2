@@ -853,6 +853,84 @@ public class ReforgingPoe2Tests : SharedState
         }
     }
 
+    // The real tables with other prices for the uncut gems, read as the server reads them.
+    static Poe2CraftingData WithUncutGold(params (int Level, int Cost)[] prices)
+    {
+        var root = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(PresetWorldPoe2.Table("crafting.json")))!;
+        root["uncutGold"] = new System.Text.Json.Nodes.JsonObject(prices.Select(p =>
+            KeyValuePair.Create($"Metadata/Items/Gems/SkillGemUncut{p.Level}", (System.Text.Json.Nodes.JsonNode?)p.Cost)));
+        string path = Path.Combine(Path.GetTempPath(), $"crafting-{Guid.NewGuid():N}.json");
+        try
+        {
+            File.WriteAllText(path, root.ToJsonString());
+            return Poe2CraftingData.Load(path);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(-1310)]
+    [InlineData(int.MinValue)]
+    public void A_negative_price_reshapes_no_gem_and_gives_no_gold(int price)
+    {
+        if (!Ready || CraftingData.UncutGold.Count == 0) return;
+        const uint gold = 5000;
+        var prices = WithUncutGold((13, price), (12, 1186));
+        var gem = GemOf("Fireball");
+        var (saves, together, alone) = (new List<IReadOnlyList<SavedItem>>(), new List<SavedWithItems>(), new List<uint>());
+        InstanceSessionPoe2? At5000(params SavedItem[] items)
+        {
+            if (Speaking(Mentor, items, saves.Add, gold, (_, left) => alone.Add(left), ["UnaFindTheSeedSeen"], together.Add) is not { } s) return null;
+            s.CraftingData = prices;
+            s.Handle(Option(12), 2);
+            Assert.Equal(InstanceBenchesPoe2.GemReshapingUi, s.BenchUi);
+            saves.Clear(); together.Clear(); alone.Clear();
+            return s;
+        }
+        void Unchanged(InstanceSessionPoe2 s, string before)
+        {
+            Assert.Equal((before, gold), (Json(s.SavedItems), s.Gold));
+            Assert.Empty(saves);
+            Assert.Empty(together);
+            Assert.Empty(alone);
+        }
+
+        // Not offered: the window does not take the gem.
+        if (At5000(LooseGem(gem, 13)) is not { } offered) return;
+        string kept = Json(offered.SavedItems);
+        Assert.Empty(offered.Handle(ToReshape(Bag(offered)[0]), 3));
+        Assert.Empty(offered.Handle(Reshape, 4));
+        Assert.Empty(offered.BenchItems);
+        Unchanged(offered, kept);
+
+        // Already in the window, and again after a new login with what was kept: refused at the button.
+        var session = At5000(LooseGem(gem, 13) with { InventoryId = Reshaping }, LooseGem(gem, 12))!;
+        for (int login = 0; login < 2; login++)
+        {
+            if (login > 0) session = At5000([.. session.SavedItems])!;
+            kept = Json(session.SavedItems);
+            Assert.Equal(gem.Hash, At(session, Reshaping)!.Item.TypeHash);
+            session.Handle(Reshape, 3);
+            session.Handle(Reshape, 4);
+            Assert.Equal(gem.Hash, At(session, Reshaping)!.Item.TypeHash);
+            Unchanged(session, kept);
+        }
+
+        // The gem comes out again, and the one with a good price beside it is reshaped for exactly that, once.
+        uint good = Assert.Single(Bag(session));
+        Assert.Equal(2, session.Handle(FromReshape(At(session, Reshaping)!.Id), 5).Count);
+        Assert.Equal(2, session.Handle(ToReshape(good), 6).Count);
+        saves.Clear(); together.Clear(); alone.Clear();
+        Assert.Equal(2, session.Handle(Reshape, 7).Count);
+        Assert.Empty(session.Handle(Reshape, 8));
+        var made = At(session, Reshaping)!.Item;
+        Assert.Equal((12, gold - 1186), (PresetWorldPoe2.Gems.UncutByHash(made.TypeHash)!.Tier, session.Gold));
+        Assert.Equal(gold - 1186, Assert.Single(together).Progress!.Gold);      // the gem and the balance in one save
+        Assert.Equal(made.TypeHash, Assert.Single(Assert.Single(saves), i => i.InventoryId == Reshaping).TypeHash);
+        Assert.Empty(alone);
+    }
+
     [Fact]
     public void Gem_reshaping_refuses_and_keeps_everything()
     {

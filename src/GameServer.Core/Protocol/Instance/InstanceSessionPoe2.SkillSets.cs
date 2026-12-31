@@ -42,6 +42,9 @@ public sealed partial class InstanceSessionPoe2
     private bool SwapWaits(uint skillId) => SwapFreeAt(skillId) is { } free && FrameBegins() < free;
 
     // A use with the swap before it. One the server refuses (no mana) sends nothing, and so does its swap: the old set is taken again.
+    // What the use answers goes into the client's frame behind the swap's: the swap also bars every action but a move for at least 10 ms where the
+    // client's Actor still has one, a finished one or a walk too (0x1422255a0 sets its +0x434, 0x14222d910 refuses by it; build 27643583), so an
+    // action in the swap's own frame was never played.
     private IReadOnlyList<byte[]> UseWithItsSet(ReadOnlySpan<byte> message, uint skillId, double now)
     {
         byte had = _weaponSet;
@@ -49,7 +52,12 @@ public sealed partial class InstanceSessionPoe2
         var combo = _combo.ToList();
         var swapped = SwapForSkill(skillId) ?? [];
         var answers = HandleInput(message, now, gated: true);
-        if (answers.Count > 0 || !ReferenceEquals(action, _playerAction) || WalksUp(now) || _queuedUse is not null) return [.. swapped, .. answers];
+        if (answers.Count > 0 || !ReferenceEquals(action, _playerAction) || WalksUp(now) || _queuedUse is not null)
+        {
+            if (FramesReach is null || swapped.Count == 0) return [.. swapped, .. answers];
+            ScheduleBehindThis(() => answers);
+            return swapped;
+        }
         SwapWeaponSet(had);
         (_playerLife, _playerMana, _playerEnergyShield) = (life, mana, shield);
         foreach (var (id, count) in combo) _combo[id] = count;

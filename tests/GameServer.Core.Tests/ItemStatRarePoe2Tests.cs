@@ -604,16 +604,16 @@ public class ItemStatRarePoe2Tests
             Run(s, at + 0.03, at + 1.5);
             return [.. had.Select((life, i) => life - (int)s.MonsterLife(i))];
         }
-        int whole = Lost(true, 0, 0)[0];
-        Assert.True(whole > 1000);
-        Assert.InRange(Lost(true, 100, 0)[0] / (double)whole, 1.495, 1.505);
-        Assert.Equal([whole], Lost(false, 100, 0));                                         // not from the stance
+        int whole = Lost(true, 0, 0)[0], strike = Lost(false, 0, 0)[0];                     // from the stance with the shockwave's
+        Assert.True(strike > 1000);
+        Assert.InRange((Lost(true, 100, 0)[0] - whole) / (double)strike, 0.495, 0.505);
+        Assert.Equal([strike], Lost(false, 100, 0));                                        // not from the stance
         var two = Lost(true, 100, 0, (200, 230));
-        Assert.Equal(whole, two[0]);
-        Assert.InRange(two[1] / (double)whole, 0.495, 0.505);
+        Assert.InRange(two[0] / (double)whole, 0.99, 1.01);                                // each hit rolls its own damage
+        Assert.InRange(two[1] / (double)strike, 0.495, 0.505);
         Assert.Equal(0, Lost(true, 100, 0, (200, 250))[1]);                                 // too far: the first one takes it
         var three = Lost(true, 100, 0, (200, 230), (200, 175));
-        Assert.Equal(whole, three[0]);
+        Assert.InRange(three[0] / (double)whole, 0.99, 1.01);
         Assert.Equal(1, three.Skip(1).Count(l => l > 0));                                   // one clone
         Assert.Equal((15, 1), (OfRecord("EarthrendPlayer", 0x6fb3u, (Stat, 15)), OfRecord("EarthrendPlayer", 0x62eau, (Stat, 15))));
         Assert.Equal(0, OfRecord("LightningArrowPlayer", 0x6fb3u, (Stat, 15)));

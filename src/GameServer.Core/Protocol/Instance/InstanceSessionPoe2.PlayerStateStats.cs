@@ -59,6 +59,12 @@ public sealed partial class InstanceSessionPoe2
     public static uint SlamsBoostedStat => 0x4757u;
     public static uint StrikesBoostedStat => 0x5103u;
 
+    /// <summary>is_readied, in_blood_stance and in_sand_stance: a skill begun with the first plays its "…Readied" animation (1.0.1: 0x141d9058d,
+    /// 0x141c206e2).</summary>
+    public static uint IsReadiedStat => 0x6078u;
+    public static uint InBloodStanceStat => 0x21abu;
+    public static uint InSandStanceStat => 0x21acu;
+
     // virtual_cannot_block but for the stuns, which PlayerStunBlocks has: neither a chance (1.0.1 0x1426508a6) nor a raised shield or a
     // parry (0x141d98952) blocks then.
     private bool CannotBlock(Dictionary<string, int> s) => S(s, "cannot_block") != 0 || _playerEnergyShield <= 0 && S(s, "cannot_block_while_no_energy_shield") != 0;
@@ -86,6 +92,9 @@ public sealed partial class InstanceSessionPoe2
         (ActionSpeedStat, (s, now) => now < s._playerImprisonedUntil ? -100 : s.SpeedTold ? s.PlayerActionSlow(now) : 0),
         (ImprisonedStat, (s, now) => now < s._playerImprisonedUntil ? 100 : 0),
         (NoChannelStat, (s, now) => now < s._playerImprisonedUntil ? int.MinValue : 0),
+        (IsReadiedStat, (s, now) => Flag(s.ShownStance(now) is not null)),
+        (InBloodStanceStat, (s, now) => Flag(s.ShownStance(now)?.Blood == true)),
+        (InSandStanceStat, (s, now) => Flag(s.ShownStance(now)?.Sand == true)),
         (StealthUndetectableStat, (s, now) => Flag(now < s._undetectedUntil || s.BagStat("stealth_undetectable") != 0)),
     ];
 

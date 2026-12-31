@@ -49,7 +49,7 @@ Out:
   "chains": [[[{"clip": "timeline|clip", "min_duration", ..., "hand": 1|2|3 when the part names one}, ...] per chain
   part (`then`)], ...],
   (a key "Melee|moving" or "MeleeSword|moving" is its moving_animation MeleeWithStep, of "DoubleSlam|moving" and
-  "LightningStrike|moving" the slam's own moving animation; the other skills' are not written)
+  "LightningStrike|moving" the slam's own moving animation, of "SwordEngage|moving" Engage's; the other skills' are not written)
   "stanceParents": {ACT file: {stance: parent stance}},
   "clips": {"timeline|clip": {"length": ms, "contact": [ms, ...], "lock": [[from ms, to ms], ...], "contactAt": [x, y, z],
   "repeatZone": [from ms, to ms], "slowZone": [from ms, to ms], "perfect": [leeway ms, max_stage ms],
@@ -104,6 +104,9 @@ STEP = "MeleeWithStep"
 # The slams whose moving clip no moving_animation names: Animation.dat lists it with them (its column _10), and the action takes it by itself
 # (Rolling Slam in 17 of 17 recorded uses, by the distance: InstanceSessionPoe2.SlamPlaysItsMovingClip).
 MOVING_SLAMS = {"DoubleSlam": "DoubleSlamMoving", "LightningStrike": "LightningStrikeMoving"}
+# The strikes whose moving_animation carries their user on while the plain clip stands still. Only Engage's lunge was seen in the client (31 Dec
+# 2026); some twenty other skills name such a clip too and are left as they are.
+MOVING_STRIKES = {"SwordEngage": "SwordEngageMoving"}
 HANDS = {"with_main_hand": 1, "with_off_hand": 2, "with_both_hands": 3}
 
 
@@ -717,7 +720,7 @@ def main():
            "classes": {c["Id"]: c["ACTFile"] for c in characters if c["ACTFile"]},
            "characters": {}, "stanceParents": {}, "chains": [], "clips": {}, "contactScale": {}, "gaps": GAPS}
     chain_index = {}
-    wanted = {"Melee", *MOVING_SLAMS.values()}
+    wanted = {"Melee", *MOVING_SLAMS.values(), *MOVING_STRIKES.values()}
     skills = dat.table("ActiveSkills")
     forms = dat.table("ShapeShiftForms")
     for e in effects:
@@ -831,7 +834,7 @@ def main():
                 for k in list(keys):
                     if (s["keys"].get(k) or [None])[0] and s["keys"][k][0].moving == STEP:
                         keys[k + "|moving"] = keys[STEP]
-            for k, moving in MOVING_SLAMS.items():
+            for k, moving in {**MOVING_SLAMS, **MOVING_STRIKES}.items():
                 if k in keys and moving in keys:
                     keys[k + "|moving"] = keys[moving]
             table[name] = keys

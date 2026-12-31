@@ -874,7 +874,7 @@ public sealed partial class InstanceSessionPoe2
         var obj = type.Object with { GridX = cell.X, GridY = cell.Y, Team = MinionTeam, Owner = totem ? PlayerId : null };
         if (GiganticFactor(supports, totem, skillId) != 1) obj = obj with { ExtraStats = [.. obj.ExtraStats, GiganticSize] };
         sent.Add(InstanceProtocolPoe2.CreateObject(minion.Id, InstanceEntities.ObjectTypeHash(type.TypePath), (WithRider(obj, minion) with { Stance = CreatedStance(type.VarietyId), OwnId = minion.Id }).Blob()));
-        if (obj.Skills is { Count: > 0 }) sent.Add(InstanceSkillsPoe2.WeaponRecords(minion.Id, obj.MainHandType, obj.OffHandType));
+        if (obj.Skills is { Count: > 0 }) sent.Add(IsSquire(minion) && obj.Held is { } worn ? SquireHandRecords(minion.Id, worn) : InstanceSkillsPoe2.WeaponRecords(minion.Id, obj.MainHandType, obj.OffHandType));
         DeployMinion(minion);
         sent.AddRange(LineageOnSpawn(minion, now));
         sent.AddRange(Board(minion, now));

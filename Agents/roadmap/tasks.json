@@ -16630,5 +16630,92 @@
     "needs": [],
     "done": false,
     "proof": ""
+  },
+  {
+    "id": "SKILL-100",
+    "title": "Send Ready Stance's spin, projectiles and waves",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "Charged Slash used from Ready Stance spins and has a further stat set for chaining projectiles, and the sword's own attack has further sets for a shockwave and a wave of blood. The client picks the readied animation by is_readied as the action starts.",
+    "task": "Aim, time and show the spin's projectiles, send one wave at each contact of the sword's readied clip, and keep telling the client of the stance for half a second after a skill used from it, while the server is out of it at once.",
+    "verify": "Check the three contacts of the spin, the five projectiles and their chaining, the reach and width of both waves, and the is_readied state and stance buff during and after the half second.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.ReadiedAttacks.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.ReadyStance.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.BloodSlashes.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.AimTurn.cs",
+      "tests/GameServer.Core.Tests/ReadyStancePoe2Tests.cs",
+      "tests/GameServer.Core.Tests/ShockwavesPoe2Tests.cs"
+    ],
+    "test": "ShockwavesPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": true,
+    "proof": "PoE2 1.0 · ShockwavesPoe2Tests.From_Ready_Stance_it_sends_a_shockwave_as_far_as_its_set_says, From_Blood_Stance_it_sends_a_wider_and_longer_one and ReadyStancePoe2Tests.Its_projectiles_go_on_from_one_enemy_to_the_next and The_client_is_told_of_the_stance_for_half_a_second_after_a_skill_from_it passed in a filtered offline run."
+  },
+  {
+    "id": "SKILL-101",
+    "title": "Strike with Engage as far as its lunge and blast reach",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "Engage lunges and draws a blast from the sword's tip on. Its strike stayed where the player began to act and did not cover the blast, and with two weapons each could consume Parried on its own.",
+    "task": "Move the player by the lunge's own moving clip, strike in the blast's area and whom the lunge passes, and make both weapons one strike that consumes Parried once for one charge, also on a kill and with Greentusk in either hand.",
+    "verify": "Check targets at several distances and beside and behind the player, those the lunge passes, and the charges with Greentusk in neither, one or both hands.",
+    "files": [
+      "scripts/re/poe2/player_clips.py",
+      "src/GameServer.Core/World/Poe2PlayerSwing.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.PlayerClock.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Attacks.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.HitDebuffs.cs",
+      "tests/GameServer.Core.Tests/EngagePoe2Tests.cs",
+      "tests/GameServer.Core.Tests/UniqueWeaponOthersPoe2Tests.cs"
+    ],
+    "test": "EngagePoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": true,
+    "proof": "PoE2 1.0 · EngagePoe2Tests.It_reaches_as_far_as_its_blast, It_strikes_who_the_lunge_passes and The_blast_starts_at_the_tip_and_narrows and UniqueWeaponOthersPoe2Tests passed in a filtered offline run."
+  },
+  {
+    "id": "SKILL-102",
+    "title": "Start a skill after its weapon set swap",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "The client starts no action but a move in the frame of a weapon set swap (0x14222d910), so a use that swapped the set was never played.",
+    "task": "Send the swap at once and what the use answers, or the next swing of a held use, in the client's frame behind it.",
+    "verify": "Use a skill bound to the other weapon set, standing and out of a walk, and check that the swap goes first and the action follows within a few frames.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.SkillSets.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.cs",
+      "tests/GameServer.Core.Tests/SkillSetSwapPoe2Tests.cs"
+    ],
+    "test": "SkillSetSwapPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": true,
+    "proof": "PoE2 1.0 · SkillSetSwapPoe2Tests.The_action_goes_into_the_frame_behind_the_swaps passed in a filtered offline run."
+  },
+  {
+    "id": "SKILL-103",
+    "title": "Show carried banners' circles and complete the Squire's sword attack",
+    "priority": "P1",
+    "kind": "Implementation",
+    "evidence": "A carried banner of The Fallen Formation had no circle. The Squire's attack with a sword lacked the further stat sets the client reads for it, which crashed the client, his hand records did not name his stance, and his Engage did not consume Parried.",
+    "task": "Show one circle of its own look and radius for each carried banner, give the Squire's attack all its stat sets, name his stance in his hand records, and give him a Frenzy Charge of his own for the Parried his Engage consumes.",
+    "verify": "Check the circles' buffs, the stat sets of every skill he has with each weapon class, the stance name, and his charges with and without Parried and Greentusk.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.EnduringLegacy.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.SquireFights.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.SquireEngage.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Minions.cs",
+      "src/GameServer.Core/Protocol/Instance/Poe2StartingSkills.cs",
+      "tests/GameServer.Core.Tests/SquireFightsPoe2Tests.cs",
+      "tests/GameServer.Core.Tests/ItemBuffsPoe2Tests.cs"
+    ],
+    "test": "SquireFightsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": true,
+    "proof": "PoE2 1.0 · SquireFightsPoe2Tests.Every_skill_of_his_has_all_its_stat_sets, His_hand_records_name_his_stance and His_Engage_consumes_Parried_for_one_charge_a_strike, with the circles checked in ItemBuffsPoe2Tests, passed in a filtered offline run."
   }
 ]

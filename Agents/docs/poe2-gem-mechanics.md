@@ -718,7 +718,7 @@ The rules below are the 1.0 client's (27491293), in `InstanceSessionPoe2.Minions
     - Glory: Hammer of the Gods, with 20 Glory from the Power of the enemies he heavily stuns.
     - Open: the other channelled skills (Shield Charge, Cyclone, Blade Plunge, Raise Shield, Parry ...), Ancestral Cry, Sandblast and Liberator's
       Chariot (Glory of other sources), Tempest Bell (the one melee gem with Combo), and what needs charges: the one way he could
-      gain some, Engage consuming Parried, is not built. No melee gem starts
+      gain some, is Engage consuming Parried (`InstanceSessionPoe2.SquireEngage.cs`). No melee gem starts
       with a projectile; Charged Slash's and Falling Thunder's come only from a charged blade and from Power Charges. Of a skill with
       several parts he does the first.
     - Earthrend (`InstanceSessionPoe2.SquireBlades.cs`): his fissure and its Buried Blade by the player's rules, with his damage. The blade stands
@@ -3131,7 +3131,8 @@ stun. The player walks at half speed in it.
 
 - The client knows the stance by the buff alone: `readied_stance`, `blood_stance`, `sand_stance`, `blood_and_sand_stance` grant
   `in_readied_stance`, `in_blood_stance`, `in_sand_stance`; `is_readied` is any of them (0x1427cc850). An action asks for it as it starts
-  (0x141d7f0b1), so the buff goes after the 0x1c8 of the skill that breaks the stance.
+  (0x141d7f0b1), so the buff and the state stats `is_readied`, `in_blood_stance`, `in_sand_stance` go half a second after the 0x1c8 of the skill
+  that breaks the stance (tried on build 27643583: without that Charged Slash played its plain slash). The server is out of the stance at once.
 - Blood or Sand Stance: the attack consumed a Frenzy Charge. Gladiator's Prowess gives both.
 - Warcries, marks and skills with `active_skill_maintains_readied_stance_state` leave it: it goes on when they end.
 - A skill used from it plays its "...Readied" animation (Animation has 20), which the server times.
@@ -3182,8 +3183,12 @@ the supported skill's stance 25 % increased area; the client has no reader of th
   on (`0x141d26630`), an enemy once in each stroke (`0x141d25e70`), for 6 s like its Sand Disks. *Inferred*: the gem's own attack speed is not in
   that division.
 - With one weapon and both stances weapon set 1 takes Blood, set 2 Sand (KeywordPopups ReadyStance).
-- Open: the second drill with two weapons and its other coating; the sword's own attack from Blood Stance (sets MeleeReadiedSlash…), which strikes
-  as its plain one. Not seen in the client: it needs the further stat set in the skill's record.
+- Open: the second drill with two weapons and its other coating. Not seen in the client: it needs the further stat set in the skill's record.
+- **The sword's own attack** (class `0x143a06aa8`, `default_melee_readied.geal`) sends one at each contact of its clip, besides its strike (`0x141ea2b70`):
+  from Ready Stance a shockwave, 33 far in 0.4 s and 12 to either side of its way, +30 % damage at level 1; from Blood Stance a wave of blood, 43 and 16, in 0.5 s.
+  A stance gives one such wave (or disk) an attack: the second of two swords sends a plain shockwave (`0x141cef930`).
+  Each wave is of one hand; two swords' readied clip has two contacts, at 23 % and 30 % of the attack.
+  Open: from the stance the client's action has the shockwave's set (`0x141ea2b30`), so its strike may deal that set's damage too; ours deals the plain one's.
 
 ### Coatings, and unique weapons that use them
 

@@ -827,7 +827,11 @@ public sealed partial class InstanceSessionPoe2
                 foreach (var m in ReleaseRegistered(now)) yield return m;
             yield break;
         }
-        if (_playerLife > 0 && !AttackCoolsDown(held.SkillId, now) && SwapForSkill(held.SkillId) is { } swapped) foreach (var m in swapped) yield return m;   // another skill's use swapped
+        if (_playerLife > 0 && !AttackCoolsDown(held.SkillId, now) && SwapForSkill(held.SkillId) is { } swapped)   // another skill's use swapped
+        {
+            foreach (var m in swapped) yield return m;
+            if (FramesReach is not null && swapped.Count > 0) yield break;      // its action in the client's next frame (InstanceSessionPoe2.SkillSets.cs)
+        }
         if (_playerLife > 0 && EnterStance(held, now) is { } stance)
         {
             foreach (var m in stance) yield return m;

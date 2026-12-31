@@ -67,6 +67,21 @@ public static class Poe2PlayerSwing
             || p.Shape == "Hourglass" && ConeCovers(p, Math.PI, facing, target, range, targetingSize);
     }
 
+    /// <summary>
+    /// Whether Engage's blast reaches a target: the client draws it at the sword's contact, <paramref name="ahead"/> cells before the
+    /// player, as long as the swing's range (engage.geal: GetSwingRange), narrowing to a point. That it strikes where it is drawn is a
+    /// player's report of the live game (2026-12-31); its width, half its length to either side, is measured in a recording.
+    /// </summary>
+    public static bool ThrustCovers((int X, int Y) aim, (int X, int Y) target, double ahead, double range, double targetingSize)
+    {
+        double length = Math.Sqrt((double)aim.X * aim.X + (double)aim.Y * aim.Y);
+        if (length == 0 || range <= 0) return false;
+        double along = (target.X * (double)aim.X + target.Y * (double)aim.Y) / length - ahead;
+        double aside = Math.Abs(target.X * (double)aim.Y - target.Y * (double)aim.X) / length;
+        if (along < -targetingSize || along > range + targetingSize) return false;
+        return aside <= (range - Math.Clamp(along, 0, range)) / 2 + targetingSize;
+    }
+
     // 0x141d57640 (the apex and R', as Poe2AnimationClock.SweepProgress has them for monsters) and 0x141d74a40.
     static bool ConeCovers(Poe2AnimationClips.Pattern p, double turn, (double X, double Y) facing, (int X, int Y) target, double range, int size)
     {

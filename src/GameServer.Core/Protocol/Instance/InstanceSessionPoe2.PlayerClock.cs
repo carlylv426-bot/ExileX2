@@ -171,7 +171,7 @@ public sealed partial class InstanceSessionPoe2
         : WeaponAttackGem is { } own && own.Is("Melee") ? own : null;
 
     // What a melee swing covers (Poe2PlayerSwing): its damage patterns, the hand's maximum attack distance and the aim.
-    private sealed record PlayerSwing(Poe2AnimationClips.Pattern[] Patterns, int HandMaximum, (int X, int Y) Aim, double Area = 1);
+    private sealed record PlayerSwing(Poe2AnimationClips.Pattern[] Patterns, int HandMaximum, (int X, int Y) Aim, double Area = 1, double? Thrust = null);
 
     private (int X, int Y) _swungWay;       // where the last swing went
 
@@ -197,7 +197,9 @@ public sealed partial class InstanceSessionPoe2
             Poe2AnimationClips.NoteGap($"player {ClassRow.ObjectType} {effectId} swing", gap!);
             return null;
         }
-        return new(swings.Length == 1 ? swings[0] : swings[k], handMaximum, aim);
+        // Engage's blast is drawn from its contact on (engage.geal, on_contact), hit or miss.
+        double? thrust = effectId.Split('|')[0] == EngageEffect && PlayerContactAt(effectId, seconds) is { } tip ? -tip.Y / UnitsPerCell : null;
+        return new(swings.Length == 1 ? swings[0] : swings[k], handMaximum, aim, Thrust: thrust);
     }
 
     // The swing at its contact: the client moves the action's cell along with the object it was used on (0x141c1fe80, during a
@@ -211,7 +213,8 @@ public sealed partial class InstanceSessionPoe2
 
     // The same for what stands at a cell and is so large.
     private static bool Swings(PlayerSwing? swing, (int X, int Y) player, (int X, int Y) at, double size) =>
-        swing?.Patterns.Any(p => Poe2PlayerSwing.Covers(p, swing.Aim, (at.X - player.X, at.Y - player.Y), swing.HandMaximum, (int)size, swing.Area)) == true;
+        swing?.Patterns.Any(p => Poe2PlayerSwing.Covers(p, swing.Aim, (at.X - player.X, at.Y - player.Y), swing.HandMaximum, (int)size, swing.Area)
+            || swing.Thrust is double ahead && Poe2PlayerSwing.ThrustCovers(swing.Aim, (at.X - player.X, at.Y - player.Y), ahead, Poe2PlayerSwing.Range(p, swing.HandMaximum, swing.Area), size)) == true;
 
     // The walk while the player acts (Poe2ActionPace), by the stats the skill's record gave the client. The client's slowdown
     // (0x141c21c50) wants can_perform_skill_while_moving in the record (the action's vtable +0x58); Cyclone's class

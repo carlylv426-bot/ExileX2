@@ -144,7 +144,7 @@ public sealed partial class InstanceSessionPoe2
     private readonly record struct HitFinds(bool Culls, bool EatsFreeze, bool Parried, bool EatsShock, double More, int ParriedMore = 0, bool InCullRange = false, bool FullLife = false, double Blood = 0);
 
     private HitFinds FindOnMonster(AttackUse? use, int set, int i, double now) => use is null || !HitDebuffs ? default
-        : new((use.Has(set, CullFlag) || WornFlag(CullFlag)) && InCullRange(i), (use.Own(set, FreezeEater) is not null || Shatters(use, set)) && FrozenForSkills(i, now), MonsterParried(i, now),
+        : new((use.Has(set, CullFlag) || WornFlag(CullFlag)) && InCullRange(i), (use.Own(set, FreezeEater) is not null || Shatters(use, set)) && FrozenForSkills(i, now), MonsterParried(i, now) || ParriedForOtherWeapon(use, i, now) == true,
             EatsShock(use, set, i, now), (_hitPierced > 0 ? 1 + use.Value(set, "active_skill_projectile_damage_+%_final_if_pierced_enemy") / 100.0 : 1)
                 * (MonsterImmobilised(i, now) ? 1 + use.Value(set, VsImmobilised) / 100.0 : 1)
                 * (_monsters[i].Object.Rarity is MonsterRarity.Unique ? 1 + use.Value(set, VsUnique) / 100.0 : 1),
@@ -162,6 +162,7 @@ public sealed partial class InstanceSessionPoe2
     private IEnumerable<byte[]> AfterDebuffHit(AttackUse use, int set, int i, HitFinds found, double now)
     {
         if (!HitDebuffs) yield break;
+        bool parriedFirst = false;
         bool culls = found.Culls || found.InCullRange && LastAttackCritical && CriticalsCull();
         if (culls && MonsterTargetable(i, now)) foreach (var m in Cull(i, now)) yield return m;
         if (culls && _monsterLife[i] <= 0)
@@ -178,7 +179,18 @@ public sealed partial class InstanceSessionPoe2
             if (Shatters(use, set)) foreach (var m in AttackArea(use, 1, MonsterCell(i, now), SetRadius(use, 1), now)) yield return m;
         }
         else if (found.EatsShock) foreach (var m in ConsumeShock(use, i, now)) yield return m;
-        else if (found.Parried) foreach (var m in ConsumeParried(use, set, i, now)) yield return m;
+        // Not where the other weapon of the same strike has consumed it.
+        else if (ParriedForOtherWeapon(use, i, now) is null && (found.Parried || EngageConsumesUnparried(use, set, i, now)))
+        {
+            bool inflicts = EngageInflictsParry(use, set);
+            if (inflicts && !found.Parried && _monsterLife[i] > 0)
+            {
+                parriedFirst = true;
+                foreach (var m in ParryByHit(use, i, now)) yield return m;
+            }
+            foreach (var m in ConsumeParried(use, set, i, now)) yield return m;
+            if (use.FlagsOf(0).Contains(BothWeapons)) _strikeConsumed = (i, now, found.Parried || inflicts);
+        }
         foreach (var m in StagStrike(use, set, i, now)) yield return m;
         // "Gain Onslaught for {0} seconds on Killing Blow with Boosted Skills".
         if (_monsterLife[i] <= 0 && use.Boosted)
@@ -202,16 +214,36 @@ public sealed partial class InstanceSessionPoe2
             foreach (var m in DazeMonster(i, now, skill)) yield return m;
         // "Engage applies Parried on Hit while in Off-hand" (Greentusk).
         if (use.Has(set, "base_skill_applies_parry") && !use.Has(set, "base_cannot_apply_parried") && use.Modifiers.Stat("base_cannot_apply_parried") == 0
-            || set == 0 && use.Gem.Effect.Id == "EngagePlayer" && OffHandLocal(Greentusk) != 0
+            || EngageInflictsParry(use, set) && !parriedFirst && ParriedForOtherWeapon(use, i, now) is null
             // Raise Shield's own input stat of it (ActiveSkills shield_block: it becomes base_skill_applies_parry).
             || set == 0 && use.Gem.Effect.Id == RaiseShieldEffect && S(CombatStatsLocked(now), "raise_shield_skill_inflicts_parry") != 0)
-        {
-            bool lately = ConsumedLately(i, ParriedBuff, now);
-            foreach (var m in ParryMonster(i, now, skill, ParrySeconds(now)).Concat(WeakenToCriticals(i, S(CombatStatsLocked(now), "apply_X_stacks_of_critical_weakness_on_parry"), skill, now))) yield return m;
-            // Shattering Parry: "Supported skills Break {0} Armour when inflicting Parried".
-            if (!lately) foreach (var m in BreakArmour(skill, i, use.Modifiers.Stat("apply_X_armour_break_to_targets_when_applying_parry_with_supported_skills"), now)) yield return m;
-        }
+            foreach (var m in ParryByHit(use, i, now)) yield return m;
     }
+
+    private List<byte[]> ParryByHit(AttackUse use, int i, double now)
+    {
+        bool lately = ConsumedLately(i, ParriedBuff, now);
+        List<byte[]> sent = [.. ParryMonster(i, now, use.SkillId, ParrySeconds(now)), .. WeakenToCriticals(i, S(CombatStatsLocked(now), "apply_X_stacks_of_critical_weakness_on_parry"), use.SkillId, now)];
+        // Shattering Parry: "Supported skills Break {0} Armour when inflicting Parried".
+        if (!lately) sent.AddRange(BreakArmour(use.SkillId, i, use.Modifiers.Stat("apply_X_armour_break_to_targets_when_applying_parry_with_supported_skills"), now));
+        return sent;
+    }
+
+    // Both weapons strike at once, so they consume Parried once, and each hits for what it adds; also when the first one kills. In the live
+    // game it is so (reported by a player, 2026-12-31). What the first of them consumed it from, and whether its strike counts as on a Parried one.
+    private (int Monster, double At, bool Parried)? _strikeConsumed;
+
+    // For the second weapon of that strike, whether the monster was Parried for it; null for any other hit.
+    private bool? ParriedForOtherWeapon(AttackUse use, int i, double now) =>
+        use.OffHand && use.FlagsOf(0).Contains(BothWeapons) && _strikeConsumed is var (monster, at, parried) && monster == i && at == now ? parried : null;
+
+    // "Engage applies Parried on Hit while in Off-hand" (Greentusk).
+    private bool EngageInflictsParry(AttackUse use, int set) => set == 0 && use.Gem.Effect.Id == EngageEffect && OffHandLocal(Greentusk) != 0;
+
+    // Whether Engage consumes from one that is not Parried: Greentusk in the off hand inflicts it with that strike, and in the main hand
+    // "All Hits count as Consuming the Parried Debuff".
+    private bool EngageConsumesUnparried(AttackUse use, int set, int i, double now) => set == 0 && use.Gem.Effect.Id == EngageEffect
+        && (MainHandLocal(Greentusk) != 0 || OffHandLocal(Greentusk) != 0 && !ConsumedLately(i, ParriedBuff, now));
 
     private readonly Dictionary<int, List<double>> _freezesConsumed = [];   // by monster, when the player did
 
@@ -224,7 +256,7 @@ public sealed partial class InstanceSessionPoe2
         times.Add(now);
     }
 
-    private const string Greentusk = "local_unique_greentusk";
+    private const string EngageEffect = "EngagePlayer", Greentusk = "local_unique_greentusk";
 
     // A skill that consumes Parried (Disengage, Fangs of Frost) sets its burst off at the monster it struck (where, ours).
     private IEnumerable<byte[]> ConsumeParried(AttackUse use, int set, int i, double now)

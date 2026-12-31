@@ -637,13 +637,15 @@ public static class InstanceGemsPoe2
             AdditionalStatSetRows: rows.StatSetRows.Count > 1 ? [.. rows.StatSetRows.Skip(1)] : null, Minion: gem.Effect.Minion,
             Supports: refs.Count > 0 ? refs : null, CooldownMs: (uint)Math.Max(0, cooldown.BaseMs),
             SkillStats: projectile.Count > 0 ? projectile : null) { HandStats = hand?.Stats, CooldownBypass = SkillCooldownPoe2.BypassOf(gem.Effect.Id) };
-        return record with
+        var made = record with
         {
             FurtherSetStats = DiskLists(gem.Effect, rows.Combat, playerStats, modifiers, World.Poe2FurtherSetStats.Of(gem.Effect, rows.Combat, record.RecordStats, OfSupports, modifiers,
                 (set, flags) => World.Poe2SkillRecordStats.PlayerProjectileStats(set, flags, gem.Effect.Types, modifiers.AdditionalProjectiles,
                         World.Poe2ProjectileCount.ExtraChance(playerStats, gem.Weapons is [6]), playerStats?.ContainsKey(World.Poe2PassiveStats.DualWielding) == true) is { Count: > 0 } volley
                     ? [.. volley, .. WornNova(modifiers, flags), .. ProjectileContinuationPoe2.RecordStats(modifiers, n => set.GetValueOrDefault(n), flags.Contains)] : [])),
         };
+        // Charged Slash's spin at its own attack speed (InstanceSessionPoe2.ReadiedAttacks.cs).
+        return made with { FurtherSetStats = InstanceSessionPoe2.ReadiedSpeed(gem.Effect, made.RecordStats, made.FurtherSetStats) };
     }
 
     // The player's own on Sand Disks, in the list of the set that throws them: the disk's action reads sand_disk_movement_speed_+% itself

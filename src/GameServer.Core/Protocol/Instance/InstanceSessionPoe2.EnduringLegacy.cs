@@ -75,7 +75,34 @@ public sealed partial class InstanceSessionPoe2
         foreach (var gone in _carriedShown.Where(b => !mine.Any(o => o.Rule == b.Rule) && b.Rule != _bannerInside?.Rule)) sent.AddRange(RemoveBuff(PlayerId, gone.Rule.Banner!.Buff));
         foreach (var shown in mine.Where(b => !_carriedShown.Any(o => o.Rule == b.Rule && o.Stats.SequenceEqual(b.Stats)))) sent.AddRange(ApplyBuff(PlayerId, shown.Rule.Banner!.Buff, double.PositiveInfinity, now));
         _carriedShown = mine;
+        sent.AddRange(LegacyRings(mine));
         sent.AddRange(GiveSpiritStats(EnduringLegacyEffect, now, [.. mine.SelectMany(b => b.Stats)]));
+        return sent;
+    }
+
+    // The circle of each carried banner: a buff of its own, whose BuffVisuals row names the perimeter of the kind (MiscAnimated FallenFormation*Perimeter).
+    // The client scales that to the first number of the buff's aura block, in cells (0x1419badbe: over the row's 450 x 0.092). Seen working in the client on 31 Dec 2026.
+    private const string LegacyRing = "enduring_legacy_aura_radius_visual";
+    private readonly List<(HandRule Rule, uint Radius, ushort Instance)> _legacyRings = [];
+
+    private List<byte[]> LegacyRings(IReadOnlyList<CarriedBanner> carried)
+    {
+        var sent = new List<byte[]>();
+        if (Buffs.Find(LegacyRing) is not { } ring) return sent;
+        static uint Cells(CarriedBanner b) => (uint)Math.Round(b.Radius);
+        foreach (var gone in _legacyRings.Where(r => !carried.Any(b => b.Rule == r.Rule && Cells(b) == r.Radius)).ToList())
+        {
+            sent.Add(InstanceBuffsPoe2.RemoveBuff(PlayerId, gone.Instance));
+            _legacyRings.Remove(gone);
+        }
+        foreach (var b in carried.Where(b => !_legacyRings.Any(r => r.Rule == b.Rule)))
+        {
+            // BuffVisuals: _war is the definition's own, then _dread and _defiance.
+            int look = b.Rule.Reservation switch { "DreadBannerReservationPlayer" => 1, "DefianceBannerReservationPlayer" => 2, _ => 0 };
+            ushort instance = NextBuffInstance(PlayerId);
+            sent.Add(InstanceBuffsPoe2.AddBuff(PlayerId, instance, (ushort)ring.Row, PlayerId, visual: look > 0 && ring.Visual is int war ? (ushort)(war + look) : null, aura: (Cells(b), 0)));
+            _legacyRings.Add((b.Rule, Cells(b), instance));
+        }
         return sent;
     }
 

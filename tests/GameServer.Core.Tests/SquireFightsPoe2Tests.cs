@@ -89,6 +89,75 @@ public sealed class SquireFightsPoe2Tests : SharedState
         Assert.Equal(Fight([Mace()]).PlayerObject.Stats!.Count, Fight([Mace(), glove]).PlayerObject.Stats!.Count);
     }
 
+    // The client reads one more reference for each further stat set of the skill: a sword's attack without them crashed it (live 2026-12-31).
+    [Theory]
+    [InlineData("One Hand Sword")]
+    [InlineData("Two Hand Sword")]
+    [InlineData("One Hand Mace")]
+    [InlineData("Two Hand Mace")]
+    [InlineData("One Hand Axe")]
+    [InlineData("Two Hand Axe")]
+    [InlineData("Warstaff")]
+    [InlineData("Spear")]
+    [InlineData("Dagger")]
+    [InlineData("Flail")]
+    public void Every_skill_of_his_has_all_its_stat_sets(string className)
+    {
+        if (!Ready || !PresetWorldPoe2.Items.Values.Any(t => t.ClassName == className && Poe2Items.IsGeneralGearBase(t))) return;
+        var s = Fight([Weapon(className)]);
+        Run(s, 1, 3);
+        var skills = s.MinionObject(Him(s)).Skills!;
+        Assert.Contains(skills, k => k.Id == Attack);
+        foreach (var k in skills)
+            if (PresetWorldPoe2.Gems.Gems.SelectMany(g => g.Levels).FirstOrDefault(l => l.EffectsPerLevelRow == k.EffectsPerLevelRow) is { } level)
+                Assert.Equal(level.StatSetRows, [k.StatSetsPerLevelRow, .. k.AdditionalStatSetRows ?? []]);
+    }
+
+    // The client starts an attack only by a key of the stance it has him in: a sword's and a slam's are not in "default".
+    [Theory]
+    [InlineData("One Hand Sword", null, "OneHandSword")]
+    [InlineData("Two Hand Sword", null, "TwoHandSword")]
+    [InlineData("One Hand Sword", "One Hand Sword", "OneHandSwordOneHandSword")]
+    [InlineData(null, null, "Unarmed")]
+    public void His_hand_records_name_his_stance(string? main, string? off, string stance)
+    {
+        if (!Ready) return;
+        List<SavedItem> items = [];
+        if (main is not null) items.Add(Weapon(main));
+        if (off is not null) items.Add(InHand(Poe2Squire.OffhandRow, off, 1000));
+        var s = Fight(items);
+        s.PlayerClips = PresetWorldPoe2.Clips;
+        var records = Run(s, 1, 3).Where(m => m[0] == InstanceSkillsPoe2.WeaponRecordsId >> 8 && m[1] == (InstanceSkillsPoe2.WeaponRecordsId & 0xff) && U32(m, 2) == Him(s)).ToList();
+        var name = new LoginWriter().WStr(stance).ToArray();
+        Assert.NotEmpty(records);
+        Assert.All(records, r => Assert.True(r.AsSpan().IndexOf(name) > 0 && r[13] == 1, Convert.ToHexString(r)));
+    }
+
+    [Theory]
+    [InlineData(0, 0, false, 0)]
+    [InlineData(0, 0, true, 1)]
+    [InlineData(1, 0, false, 1)]
+    [InlineData(0, 1, false, 1)]
+    [InlineData(1, 1, false, 1)]
+    public void His_Engage_consumes_Parried_for_one_charge_a_strike(int main, int off, bool parried, int charges)
+    {
+        if (!Ready) return;
+        const string Stat = "local_unique_greentusk";
+        SavedItem Sword(byte row, int with) => In(row, ItemStatUniqueHitsPoe2Tests.Worn(ItemWorldPoe2.Plain("One Hand Sword"), (Stat, with)));
+        var s = Fight([Sword(Poe2Squire.WeaponRow, main), Sword(Poe2Squire.OffhandRow, off)], [Socket("EngagePlayer", 0, 1)]);
+        int Held(double at) => (int)Call(s, "SquireCharges", ChargeTypePoe2.Frenzy, at)!;
+        double t = 1;
+        for (; t < 12 && Lost(s) == 0; t += 0.02)
+        {
+            if (parried && t < 1.01) foreach (var _ in s.ParryMonster(0, t, 0, 60)) { }
+            s.Tick(t);
+        }
+        Assert.True(Lost(s) > 0);
+        Assert.Equal(charges, Held(t));
+        Assert.Equal(charges > 0, s.HasBuff(Him(s), "frenzy_charge", t));
+        Assert.Equal(0, s.Charges(ChargeTypePoe2.Frenzy, t));
+    }
+
     [Fact]
     public void His_weapons_attack_time_is_his()
     {

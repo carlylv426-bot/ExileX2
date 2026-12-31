@@ -9,8 +9,8 @@ namespace GameServer.Core.Protocol.Instance;
 /// active_skill_maintains_readied_stance_state leave it (KeywordPopups ReadyStance).
 /// <para>The client knows of it by the buff: readied_stance grants in_readied_stance, blood_stance in_blood_stance, sand_stance
 /// in_sand_stance, blood_and_sand_stance both; is_readied is any of them (0x1427cc850). An action asks for is_readied as it starts
-/// (0x141d7f0b1), so the buff goes after the 0x1c8 of the skill that breaks the stance. With it the client plays that skill's
-/// "…Readied" animation, whose clip the server times too.</para>
+/// (0x141d7f0b1), so the buff and the state stats go half a second (StanceShownSeconds) after the 0x1c8 of the skill that breaks the stance. With it the
+/// client plays that skill's "…Readied" animation, whose clip the server times too.</para>
 /// <para>Blood or Sand Stance: the attack consumed a Frenzy Charge (SkillConsumesFrenzyChargesOnUse; Gladiator's Prowess gives both), or by
 /// its own hits: "Blood Stance if it Consumed Parried", "Sand Stance instead if an enemy was Heavy Stunned", each for the gem that can enter that one.</para>
 /// Ours: a use within ReadiedStancePostBufferTimeMs (GameConstants, 300 ms) after the key was let go still is one from the
@@ -53,6 +53,23 @@ public sealed partial class InstanceSessionPoe2
     private bool _usedReadied, _usedBlood, _usedSand;   // the action in progress was started from the stance
     private double _readiedUseAt = double.NegativeInfinity;
 
+    // The client is still told of the stance this long after a skill used from it ended it: it asks for is_readied as the action starts, and
+    // told "over" by then it plays the plain animation (tried on build 27643583, 31 Dec 2026: Charged Slash played its plain slash, with this its
+    // spin and projectiles). Only the client is told: InStance is false meanwhile.
+    private const double StanceShownSeconds = 0.5;
+    private (ReadyStance Stance, double Until)? _shownStance;      // the one such a skill ended
+
+    // The stance the client is told of.
+    private ReadyStance? ShownStance(double now) => InStance(now) ? _stance : _shownStance is { } shown && now < shown.Until ? shown.Stance : null;
+
+    // The buff of that one goes: its time is over, or a new stance begins, whose buff may have another name.
+    private IEnumerable<byte[]> HideShownStance(double now)
+    {
+        if (_shownStance is not { } shown) return [];
+        _shownStance = null;
+        return HideBuff(PlayerId, shown.Stance.Buff, now);
+    }
+
     private bool InStance(double now) => _stance is { } s && now < s.Until;
 
     // A use begins, before its hits are laid out and its action starts (NoteStanceUse, which ends the stance).
@@ -94,7 +111,7 @@ public sealed partial class InstanceSessionPoe2
         var (_, blood, sand) = ReadyStancePoe2.Gems.First(g => g.Gem == effect.Id);
         _held = null;
         _stance = new(hand.Id, held.SkillId, held.Flags, (charged || own && _stanceEarned.Blood) && blood, (charged || own && _stanceEarned.Sand) && sand);
-        return [.. StanceAction(_stance, held.Aim, now), .. ShowBuff(PlayerId, _stance.Buff, double.PositiveInfinity, now, hand.Id), .. GuardOfStance(held.SkillId, now), .. ChampionsOfStance(_stance.Blood, _stance.Sand, now)];
+        return [.. StanceAction(_stance, held.Aim, now), .. HideShownStance(now), .. ShowBuff(PlayerId, _stance.Buff, double.PositiveInfinity, now, hand.Id), .. GuardOfStance(held.SkillId, now), .. ChampionsOfStance(_stance.Blood, _stance.Sand, now)];
     }
 
     private IEnumerable<byte[]> StanceAction(ReadyStance stance, (int X, int Y) aim, double now)
@@ -147,7 +164,13 @@ public sealed partial class InstanceSessionPoe2
             || effect.Id == ShieldParry && GemModifiers(skillId).Stat(Poe2PassiveStats.ParryKeepsStance) != 0
             || (effect.Sets ?? []).Any(s => s.Flags.Contains("active_skill_maintains_readied_stance_state")));
         if (stays && double.IsPositiveInfinity(_stance!.Until)) _stance.Interrupted = true;
-        else if (!stays) _stormMessages.AddRange(DropStance(now));
+        else if (!stays)
+        {
+            var ended = _stance!;
+            _stance = null;
+            _shownStance = (ended, now + StanceShownSeconds);
+            Schedule(now + StanceShownSeconds, t => ReferenceEquals(_shownStance?.Stance, ended) ? HideShownStance(t) : []);
+        }
     }
 
     /// <summary>The Parry a shield grants (ActiveSkills parry, active_skill_index 0x3da in 0x1427cc760).</summary>

@@ -644,6 +644,7 @@ public sealed partial class InstanceSessionPoe2
         int? played = combo?.Part ?? ClipPart(clip, swing, now);
         PlaysClipPart(clip, played, swing, seconds, now);
         var contacts = PlayerContacts(clip, skillId, seconds, clock.ByHand, played, swing);
+        contacts ??= ReadiedContacts(use, seconds);
         bool reckoned = ContactsAhead && contacts is not null && _timedEnd is null;       // with what the client is ahead
         if (shoots) _boltTakenAt = swing + (contacts is [var taken, ..] ? taken : seconds);
         if (_timedEnd is { } ended) (seconds, contacts) = (ended.Seconds, effectId == ChargedShot ? [0] : TimedContacts(effectId, ended));
@@ -671,6 +672,7 @@ public sealed partial class InstanceSessionPoe2
             ThrowDrill(use, struckSet, combo?.Part, from, aim, contact, seconds);
             AssaultWithShades(use, struckSet, monster, from, aim, contact);
             FlingSand(use, aim, contact);
+            SendShockwaves(use, aim, contacts is { Length: > 0 } ? [.. contacts.Select(c => swing + c)] : [contact]);
         }
         ReadyStaffWave(gem, aim, contact);
         if (HitDebuffs && effectId == StampedeEffect)
@@ -771,7 +773,8 @@ public sealed partial class InstanceSessionPoe2
                     _skillHits.Add(new(HitTime(contacts, n, slashed, swing, seconds, effectId), Toward(from, aim, reach), monster, radius,
                         wide == 0, min, max, hits[k].Stun, n == 0 ? dashed : null, hitReach + StrikeSlack, Use: use, Set: set,
                         Swing: SwingOf(swung, seconds, aim, readied > 0 ? SetRange(use, set) : weapon.Range, n, slashed, played))
-                        { Began = HitDebuffs && monster is null && effectId == Boneshatter ? from : null });
+                        // Engage's lunge carries him past who stands close: the stab strikes from where he began too (a player's report, 2026-12-31).
+                        { Began = HitDebuffs && (monster is null && effectId == Boneshatter || effectId == EngageEffect) ? from : null });
                 }
                 if (effectId == FlickerStrike)
                 {

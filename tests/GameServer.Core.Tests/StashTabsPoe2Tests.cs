@@ -113,9 +113,10 @@ public class StashTabsPoe2Tests
 
     static InstanceSessionPoe2 InWorld(uint points, Saves? saves = null, IEnumerable<SavedStashTab>? bought = null,
         IEnumerable<SavedItem>? stash = null, IEnumerable<SavedItem>? items = null, IEnumerable<SavedStashFolder>? folders = null,
-        SavedMerchant? merchant = null, bool earnings = true, bool allTabs = false, Poe2StashLayouts? layouts = null)
+        SavedMerchant? merchant = null, bool earnings = true, bool allTabs = false, Poe2StashLayouts? layouts = null,
+        IReadOnlyDictionary<string, Poe2Items.ItemType>? itemTypes = null)
     {
-        var session = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 58), walkSpeed: 10, itemTypes: Types,
+        var session = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 58), walkSpeed: 10, itemTypes: itemTypes ?? Types,
             items: items, onItems: saves is null ? null : i => saves.Items(i), stash: stash, onStashMove: saves is null ? null : (i, s) => saves.Items(i, s),
             stashFolders: folders, onStashFolders: saves is null ? null : saves.Folders.Add,
             stashTabs: bought, onStashTabs: saves is null ? null : (t, p) => saves.Tabs.Add((t, p)), stashLayouts: layouts ?? Layouts,
@@ -632,6 +633,62 @@ public class StashTabsPoe2Tests
         Assert.Equal((InstanceAsyncTradePoe2.SoldItemsId, (byte)0, 1u), (history.U16(), history.U8(), history.CompactUInt()));
         Assert.Empty(new Poe2MerchantLedger(null).Earnings);   // an older save
         Assert.Empty(new Poe2MerchantLedger(new()).Sales);
+    }
+
+    [Fact]
+    public void A_ledger_bounds_saved_sales_on_load_without_backfilling_or_dropping_an_unknown_item()
+    {
+        const int Extra = 5;
+        const ulong UnknownNumber = 50;
+        var unknown = new Poe2Items.ItemType("Metadata/Items/Relics/Relic1", 1700, "Relic", 987654, 1, 1, 1, 4500, ["Base"]);
+        int total = InstanceAsyncTradePoe2.HistoryLength + Extra;
+        SavedSale[] savedSales = [.. Enumerable.Range(1, total).Select(i => new SavedSale((ulong)i, Wisdom.Hash, 1,
+            new(Tab4, 0, 0, (ulong)i == UnknownNumber ? unknown.Hash : Sword.Hash, 1)))];
+
+        static (List<ulong> Numbers, byte IsNew) ReadSales(byte[] packet)
+        {
+            var r = new LoginReader(packet);
+            Assert.Equal((InstanceAsyncTradePoe2.SoldItemsId, (byte)0), (r.U16(), r.U8()));
+            uint count = r.CompactUInt();
+            var numbers = new List<ulong>((int)count);
+            for (int i = 0; i < count; i++)
+            {
+                numbers.Add(r.RawU64());
+                r.U32(); r.U32(); r.U8(); r.Blob();
+            }
+            byte isNew = r.U8();
+            Assert.Equal(packet.Length, r.Position);
+            return (numbers, isNew);
+        }
+
+        var saves = new Saves();
+        var session = InWorld(0, saves, bought: [MerchantsTab], stash: [new(Tab4, 0, 0, Sword.Hash, 1, Note: "~b/o 3 wisdom")],
+            merchant: new([], savedSales));
+
+        // Storage retains only the newest 100 including the unresolvable entry before any sale occurs.
+        ulong[] newest = [.. Enumerable.Range(Extra + 1, InstanceAsyncTradePoe2.HistoryLength).Select(i => (ulong)i)];
+        Assert.Equal(newest, session.MerchantLedger.Records.Select(s => s.Number));
+        Assert.Equal(unknown.Hash, session.MerchantLedger.Records.Single(s => s.Number == UnknownNumber).Item.TypeHash);
+
+        // Asking for history immediately omits the unresolvable entry without backfilling older sales.
+        var (firstReply, firstIsNew) = ReadSales(session.Handle([0x02, 0xe0, 0], 1).Single());
+        Assert.Equal(0, firstIsNew);
+        Assert.Equal(newest.Where(n => n != UnknownNumber), firstReply);
+
+        // Selling another item evicts one oldest retained record and follows the last number.
+        session.Tick(0);
+        var persisted = saves.Written.Single().Merchant!;
+        ulong[] afterSale = [.. Enumerable.Range(Extra + 2, InstanceAsyncTradePoe2.HistoryLength).Select(i => (ulong)i)];
+        Assert.Equal(afterSale, persisted.Sales!.Select(s => s.Number));
+        Assert.Equal(unknown.Hash, persisted.Sales!.Single(s => s.Number == UnknownNumber).Item.TypeHash);
+        Assert.Equal(Sword.Hash, persisted.Sales![^1].Item.TypeHash);
+
+        // Reopening with every definition available replies with all 100 sales including the previously unknown entry.
+        var allTypes = new Dictionary<string, Poe2Items.ItemType>(Types) { [unknown.Id] = unknown };
+        var reopened = InWorld(0, bought: [MerchantsTab], merchant: persisted, itemTypes: allTypes);
+        var (reopenedReply, reopenedIsNew) = ReadSales(reopened.Handle([0x02, 0xe0, 0], 1).Single());
+        Assert.Equal(0, reopenedIsNew);
+        Assert.Equal(afterSale, reopenedReply);
     }
 
     [Fact]

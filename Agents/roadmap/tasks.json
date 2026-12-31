@@ -9786,8 +9786,8 @@
     "test": "StashTabsPoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Poe2MerchantLedger now trims loaded saved sales to the newest InstanceAsyncTradePoe2.HistoryLength (100) in its constructor; verified by StashTabsPoe2Tests.A_ledger_bounds_saved_sales_on_load_without_backfilling_or_dropping_an_unknown_item plus full Release build, Core/Data/Gateway suites, and Python suites."
   },
   {
     "id": "TRADE-40",

@@ -84,7 +84,7 @@ public class GemSupportsPoe2Tests
         var expected = new BlobWriter().U32(skill.Id).U8(0).U8(0).U32(6113).U8(0).U32(7797).U8(0).U32(7837).U8(0).U32(7877)
             .U8(0).U8(1).U8(0).U32(19917).U8(0).U32(25133).U32(0)
             .U32(0).U32(0).U32(0).U8(SkillCooldownPoe2.NoBypass)
-            .Stats([(InstanceGemsPoe2.BaseManaCostStat, 14), (InstanceGemsPoe2.ManaCostStat, 16)]).Stats(null).Stats(null).U8(0);
+            .Stats([(InstanceGemsPoe2.ManaCostStat, 16), (InstanceGemsPoe2.BaseManaCostStat, 14)]).Stats(null).Stats(null).U8(0);
         Assert.Equal(expected.ToArray(), w.ToArray());
         Assert.Equal([(InstanceGemsPoe2.BaseManaCostStat, 14), (InstanceGemsPoe2.ManaCostStat, 14)], InstanceGemsPoe2.Skill(RollingSlam, 1, 0)!.Stats);
     }

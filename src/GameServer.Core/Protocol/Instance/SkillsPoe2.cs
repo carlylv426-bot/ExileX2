@@ -137,13 +137,17 @@ public static class ActorSkillsPoe2
             w.U32(0);
         }
         w.U32(0).U32(0).U32(s.CooldownMs).U8(SkillCooldownPoe2.TellsTheBypass ? s.CooldownBypass : (byte)0)
-         .Stats(s.Shown(0));
-        for (int k = 0; k < (s.AdditionalStatSetRows?.Count ?? 0); k++) w.Stats(s.Shown(k + 1));
+         .Stats(InKeyOrder(s.Shown(0)));
+        for (int k = 0; k < (s.AdditionalStatSetRows?.Count ?? 0); k++) w.Stats(InKeyOrder(s.Shown(k + 1)));
         if (s.Minion)
         {
             w.U8(checked((byte)(s.Minions?.Count ?? 0)));
-            foreach (var entry in s.Minions ?? []) w.Stats(entry);
+            foreach (var entry in s.Minions ?? []) w.Stats(InKeyOrder(entry));
         }
         w.U8(0);
     }
+
+    // The client finds a stat of a record by halves (0x142b77100), so one out of order reads as absent.
+    private static IReadOnlyList<(uint Key, int Value)>? InKeyOrder(IReadOnlyList<(uint Key, int Value)>? stats) =>
+        stats is null ? null : [.. stats.OrderBy(s => s.Key)];
 }

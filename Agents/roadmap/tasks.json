@@ -9351,8 +9351,8 @@
     "test": "TrialAtomicSaveTests",
     "suite": "Gateway",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Added TrialAtomicSaveTests.Catching_a_nested_trial_exception_restores_the_outer_snapshot_and_keeps_the_next_save_clean verifying that catching a nested SaveTrial exception restores the outer flags, drops nested progress, emits one set_trial carrying outer flags and appended checkpoint, and leaves the subsequent regular set_items save free of trial fields; verified with full Release build, Core/Data/Gateway suites, and Python suites."
   },
   {
     "id": "SAVE-53",

@@ -13597,8 +13597,8 @@
     "test": "MonsterHealsPoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Added MonsterHealsPoe2Tests.A_healing_action_picks_the_eligible_ally_with_the_smallest_life_fraction (both forward and reversed rosters) with a synthetic short-radius healer, two wounded allies with opposite remaining-points vs remaining-fraction rankings (1000/2000 vs 2000/10000), a lower-fraction enemy, a daemon, and an out-of-range ally (31 > 30 cells); verified with full Release build, Core/Data/Gateway suites, and Python suites."
   },
   {
     "id": "BOSS-63",

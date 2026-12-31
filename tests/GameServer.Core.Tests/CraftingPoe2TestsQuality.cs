@@ -1,5 +1,6 @@
 using GameServer.Core.Accounts;
 using GameServer.Core.Protocol.Instance;
+using GameServer.Core.Protocol.Login;
 using GameServer.Core.World;
 
 namespace GameServer.Core.Tests;
@@ -78,5 +79,60 @@ public partial class CraftingPoe2Tests
         Assert.Equal(0, writes);
         Assert.Equal(tab, Assert.Single(session.StashTab(4)));
         Assert.Equal(pack, Assert.Single(session.MainInventory));
+    }
+
+    // ClientStrings.ItemErrorInAsyncTrade, on the other way to change an item: a Forgemark (C→S 0x9d). The wand and the marks lie in
+    // the Merchant's tab in turn; without its price the same item takes the mark, or gives it.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_listed_item_neither_takes_nor_gives_a_forgemark(bool listMark)
+    {
+        const uint trade = 0x804;
+        var markType = Orb("TestForgemark", 0x70000013);
+        var types = new Dictionary<string, Poe2Items.ItemType>(Types) { [markType.Id] = markType };
+        var placeholder = new Poe2ModTable.Mod("ReforgedSuffix1", 501, "", Poe2ModTable.Suffix, 1, 77, ["Reforged"],
+            [new("reforged_currency_hash", 0, 0), new("reforged_currency_display_hash", 0, 0), new("reforged_from_mod_database_hash", 0, 0)], [("default", 0)],
+            Source: Poe2Crafting.ReforgedPool);
+        var weapon = new SavedItem(Main, 2, 0, Wand.Hash, 1, ItemLevel: 30, Rarity: (byte)ItemRarity.Rare,
+            Mods: [new(Spell.Hash, [30]), new(Cast.Hash, [10]), new(Int.Hash, [6])]);
+        var marks = new SavedItem(Main, 0, 0, markType.Hash, 2);
+        var listed = (listMark ? marks : weapon) with { InventoryId = trade, Note = "~b/o 3 wisdom" };
+        int writes = 0;
+        var session = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 58),
+            itemTypes: types, items: [listMark ? weapon : marks], stash: [listed], mods: new Poe2ModTable([Spell, Mana, Cast, Int, placeholder]),
+            onStashMove: (_, _) => writes++, onItems: _ => writes++, stashTabs: [new(InstanceStashPoe2.TradeStash, "M")])
+        {
+            MerchantSales = false, Benches = true,
+            CraftingData = new(new Dictionary<string, int>(), [], [])
+            {
+                Forgemarks = new Dictionary<string, Poe2CraftingData.Forgemark>
+                    { [markType.Id] = new(markType.Id, ["Wand"], 0, 1, 4321, null, Bloodmark: false, SuffixOnly: false, Upgrades: false) },
+            },
+        };
+        session.Handle(AreaGenerated, 0);
+        Poe2Inventory.Entry Tab() => Assert.Single(session.StashTab(4));
+        Poe2Inventory.Entry Pack() => Assert.Single(session.MainInventory);
+        byte[] MarkCastSpeed()
+        {
+            var ((from, mark), (into, target)) = listMark ? ((trade, Tab()), (Main, Pack())) : ((Main, Pack()), (trade, Tab()));
+            return Convert.FromHexString($"809D00{from:X8}{mark.Id:X8}{into:X8}{target.Id:X8}{1:X8}");
+        }
+
+        var (tab, pack) = (Tab(), Pack());
+        Assert.Empty(session.Handle(MarkCastSpeed(), 1));
+        Assert.Equal(0, writes);
+        Assert.Equal((tab, pack), (Tab(), Pack()));
+
+        // Its price taken away, it has a new id.
+        session.Handle(new LoginWriter().U16(InstanceAsyncTradePoe2.SetPriceId).U8(0).U32(trade).U32(tab.Id).WStr("").ToArray(), 2);
+        Assert.NotEqual(tab.Id, Tab().Id);
+        writes = 0;
+        Assert.Equal(2, session.Handle(MarkCastSpeed(), 3).Count);
+        Assert.True(writes > 0);
+        var (left, made) = listMark ? (Tab(), Pack()) : (Pack(), Tab());
+        Assert.Equal((markType.Hash, 1), (left.Item.TypeHash, left.Item.StackSize));
+        Assert.Equal([Spell.Hash, placeholder.Hash, Int.Hash], Explicits(made.Item).Select(m => m.Hash));
+        Assert.Equal([4321, 4321, Cast.Hash], Explicits(made.Item)[1].Values);
     }
 }

@@ -148,7 +148,7 @@ public sealed partial class InstanceSessionPoe2
         if (ReferenceEquals(orb, target)) return Refused("the item is its own target");
         // ClientStrings.ItemErrorInAsyncTrade: a listed item cannot be modified. This includes
         // spending from a priced stack. An ordinary stash item or a withdrawn listing remains usable.
-        if (orb.Item.Note is not null && IsMerchantTab(from) || target.Item.Note is not null && IsMerchantTab(into)) return Refused("a listed item cannot be modified");
+        if (Listed(from, orb) || Listed(into, target)) return Refused("a listed item cannot be modified");
         if (into == _well) return Refused("Items in the Well of Souls slot cannot be modified");   // VeiledItemCannotBeModifiedError
         if (_itemTypesByHash.GetValueOrDefault(orb.Item.TypeHash) is not { } orbType
             || _itemTypesByHash.GetValueOrDefault(target.Item.TypeHash) is not { } targetType) return Refused("an unknown item type");

@@ -43,6 +43,9 @@ public sealed partial class InstanceSessionPoe2
 
     private bool IsMerchantTab(Poe2Inventory inventory) => StashTypeOf(inventory) == InstanceStashPoe2.TradeStash;
 
+    /// <summary>Whether the entry is for sale: it has a price and lies in a Merchant's tab.</summary>
+    private bool Listed(Poe2Inventory inventory, Poe2Inventory.Entry entry) => entry.Item.Note is not null && IsMerchantTab(inventory);
+
     // C→S 0x1bb: a price on an item of a Merchant's tab (it stays where it is), or on the held item before the client
     // places it into a tab. The item goes out again with its note (the same cell, a new id); a note-less 0x1bb unlists it.
     private IReadOnlyList<byte[]> SetItemPrice(InstanceAsyncTradePoe2.SetPrice price)

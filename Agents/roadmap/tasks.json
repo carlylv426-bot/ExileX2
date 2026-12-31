@@ -10739,8 +10739,8 @@
     "test": "CraftingPoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "CraftingPoe2Tests.A_listed_item_neither_takes_nor_gives_a_forgemark, with the item and with the mark for sale: nothing changes and nothing is saved; with the price taken away and the new id the mark goes on the chosen modifier once. Currency and Forgemarks share one check now (Listed). Both cases fail without it. Synthetic mark and modifiers, on the server alone, not in the client."
   },
   {
     "id": "ITEM-56",

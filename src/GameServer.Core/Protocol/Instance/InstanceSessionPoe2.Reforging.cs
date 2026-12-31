@@ -242,6 +242,7 @@ public sealed partial class InstanceSessionPoe2
     {
         if (InventoryOf(use.InventoryId) is not { } from || from.Find(use.ItemId) is not { } mark || InventoryOf(use.TargetInventoryId) is not { } into
             || into.Find(use.TargetId) is not { } target || ReferenceEquals(mark, target)) return RefusedAtBench("the Forgemark or its target is not there");
+        if (Listed(from, mark) || Listed(into, target)) return RefusedAtBench("a listed item cannot be modified");
         if (EquipmentRowOf(into.InventoryId) is not null) return RefusedAtBench("the target is equipped");
         if (into == _well) return RefusedAtBench("Items in the Well of Souls slot cannot be modified");
         if (_itemTypesByHash.GetValueOrDefault(mark.Item.TypeHash) is not { } markType || _itemTypesByHash.GetValueOrDefault(target.Item.TypeHash) is not { } type

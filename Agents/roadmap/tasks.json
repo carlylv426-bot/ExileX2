@@ -13242,8 +13242,8 @@
     "test": "Poe2ServerDefaultsTests",
     "suite": "Gateway",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Poe2ServerDefaultsTests.A_level_table_with_a_gap_or_a_duplicate_is_refused passed on a23cb988 with this change, played on the server alone: a missing middle level, a doubled one, both at once with the row count unchanged, a missing level 1 and a level 0 are each refused with a message that names the level. All six cases fail without the change. Level_starts_come_from_the_staged_Poe2_table_in_level_order still passes for a shuffled table, a missing file and 3,200,000,000 experience."
   },
   {
     "id": "CLIENT-60",

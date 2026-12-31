@@ -77,6 +77,34 @@ public class ShopServicesPoe2Tests
         Assert.Empty(shopSaved);
     }
 
+    [Fact]
+    public void A_refused_character_slot_save_publishes_nothing_and_a_retry_succeeds_once()
+    {
+        var saved = new List<(int Slots, uint Points)>();
+        bool fail = true;
+        var session = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 58), walkSpeed: 10);
+        session.SetUpShop(200, null, Poe2Microtransactions.Empty, null);
+        session.SetUpAccountServices(24, 2, (slots, points) =>
+        {
+            if (fail) throw new IOException("disk full");
+            saved.Add((slots, points));
+        });
+        session.Handle(AreaGenerated, 0);
+
+        var refused = session.Handle(Purchase("CharacterSlotBundle", 180), 1);
+        Assert.Equal(InstanceShopPoe2.DoesNotExist, ResultOf(refused[^1]));
+        Assert.Equal((200u, 2), (session.ShopPoints, session.BoughtCharacterSlots));
+        Assert.Empty(saved);
+
+        fail = false;
+        var accepted = session.Handle(Purchase("CharacterSlotBundle", 180), 2);
+        Assert.Equal(2, accepted.Count);
+        Assert.Equal(20u, BalanceOf(accepted[0]));
+        Assert.Equal(InstanceShopPoe2.Success, ResultOf(accepted[^1]));
+        Assert.Equal((20u, 12), (session.ShopPoints, session.BoughtCharacterSlots));
+        Assert.Equal([(12, 20u)], saved);
+    }
+
     [Theory]
     [InlineData(20u, 24, 0, "CharacterSlot", 30u, InstanceShopPoe2.NotEnoughPoints)]
     [InlineData(500u, 24, 231, "CharacterSlot", 30u, InstanceShopServicesPoe2.TooManyCharacterSlots)]

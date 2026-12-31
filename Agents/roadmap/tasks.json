@@ -10301,8 +10301,8 @@
     "test": "ShopServicesPoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "InstanceSessionPoe2.BuyAccountService now stages nextPoints and nextSlots and invokes TrySaveCharacterSlots before mutating session state, returning [ShopSaveError(), PurchaseResult(DoesNotExist)] on synchronous I/O refusal; verified by ShopServicesPoe2Tests.A_refused_character_slot_save_publishes_nothing_and_a_retry_succeeds_once plus full Release build, Core/Data/Gateway suites, and Python suites."
   },
   {
     "id": "TRADE-67",

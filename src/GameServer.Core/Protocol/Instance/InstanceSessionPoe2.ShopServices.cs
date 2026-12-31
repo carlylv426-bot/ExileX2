@@ -69,11 +69,28 @@ public sealed partial class InstanceSessionPoe2
                 $"code {refused}, balance {_shopPoints}, slots {total}{(_servicesSetUp ? "" : " (the account's slots are not known)")}");
             return [InstanceShopPoe2.PurchaseResult(refused)];
         }
-        _shopPoints -= purchase.Price;
-        _boughtCharacterSlots += slots;
-        _onCharacterSlots?.Invoke(_boughtCharacterSlots, _shopPoints);
+        uint nextPoints = _shopPoints - purchase.Price;
+        int nextSlots = _boughtCharacterSlots + slots;
+        if (!TrySaveCharacterSlots(nextSlots, nextPoints))
+            return [ShopSaveError(), InstanceShopPoe2.PurchaseResult(InstanceShopPoe2.DoesNotExist)];
+        _shopPoints = nextPoints;
+        _boughtCharacterSlots = nextSlots;
         ShopLog?.Invoke($"bought {purchase.ItemId} for {purchase.Price} points: {slots} character slot{(slots == 1 ? "" : "s")}, " +
             $"{total + slots} in all ({_boughtCharacterSlots} bought); balance {_shopPoints}");
         return InstanceShopPoe2.Completed([], _shopPoints, GuildPoints);
+    }
+
+    private bool TrySaveCharacterSlots(int slots, uint points)
+    {
+        try
+        {
+            _onCharacterSlots?.Invoke(slots, points);
+            return true;
+        }
+        catch (Exception error) when (error is IOException or InvalidOperationException or UnauthorizedAccessException)
+        {
+            ShopLog?.Invoke($"character slot save rejected ({error.GetType().Name})");
+            return false;
+        }
     }
 }

@@ -270,4 +270,104 @@ public class Poe2GatewaySessionsTests
             Directory.Delete(folder, recursive: true);
         }
     }
+
+    [Fact]
+    public async Task Listing_a_shared_field_stays_consistent_while_occupants_move_between_areas()
+    {
+        var sockets = new List<TcpClient>();
+        try
+        {
+            var accounts = new AccountService(new JsonAccountStore());
+            var directory = new InstanceDirectory(new InstanceRegistry(), accounts);
+            var a1 = accounts.Register("ListHost", "pw1234").Value!.Id;
+            var a2 = accounts.Register("ListGuest", "pw1234").Value!.Id;
+            Assert.True(accounts.CreateCharacter(a1, "Host", CharacterClass.Witch, "Standard").Ok);
+            Assert.True(accounts.CreateCharacter(a2, "Guest", CharacterClass.Ranger, "Standard").Ok);
+
+            async Task<uint> LogIn(string account)
+            {
+                using var listener = new TcpListener(IPAddress.Loopback, 0);
+                listener.Start();
+                var client = new TcpClient();
+                sockets.Add(client);
+                await client.ConnectAsync((IPEndPoint)listener.LocalEndpoint);
+                var peer = await listener.AcceptTcpClientAsync();
+                sockets.Add(peer);
+                InstanceDirectory.LoginLink? link = null;
+                var session = new LoginServerSession(accounts) { Assign = s => directory.AssignStart(s, link!) };
+                link = new InstanceDirectory.LoginLink(peer.GetStream(), session.Keyring.Ciphers(1), session, account);
+                session.Handle(new AccountLogin(2, account, new byte[32], AccountService.ClientPasswordDigest("pw1234"),
+                    new byte[32], false, false, 0x40, 0));
+                return Assert.IsType<InstanceInfoPoe2>(Assert.Single(session.Handle(new PlayPoe2(0, [new(0, 0)])))).U32_38;
+            }
+
+            uint hostLogin = await LogIn("ListHost");
+            uint guestLogin = await LogIn("ListGuest");
+            const ushort clearfell = 0x9875;
+            const ushort camp = 0x1e60;
+
+            var hostField = directory.Handle(new ControlRequest { Op = "transfer", Ticket = hostLogin, Area = clearfell, New = true });
+            Assert.True(hostField.Ok, hostField.Error);
+            var guestJoin = directory.Handle(new ControlRequest { Op = "transfer", Ticket = guestLogin, Area = clearfell, Instance = hostField.Instance });
+            Assert.True(guestJoin.Ok, guestJoin.Error);
+            Assert.Equal(hostField.Instance, guestJoin.Instance);
+
+            var firstReply = directory.Handle(new ControlRequest { Op = "list", Ticket = hostField.Ticket, Area = clearfell });
+            Assert.True(firstReply.Ok, firstReply.Error);
+            var firstEntry = Assert.Single(firstReply.Instances!, i => i.Id == hostField.Instance);
+            Assert.Equal(["Guest", "Host"], firstEntry.Players.OrderBy(p => p, StringComparer.Ordinal).ToArray());
+
+            const int iterations = 120;
+            using var gate = new Barrier(2);
+            var replies = new List<ControlResponse>(iterations);
+            uint guestTicket = guestJoin.Ticket;
+
+            var mover = Task.Run(() =>
+            {
+                gate.SignalAndWait();
+                for (int i = 0; i < iterations; i++)
+                {
+                    var left = directory.Handle(new ControlRequest { Op = "transfer", Ticket = guestTicket, Area = camp });
+                    Assert.True(left.Ok, left.Error);
+                    guestTicket = left.Ticket;
+                    var back = directory.Handle(new ControlRequest { Op = "transfer", Ticket = guestTicket, Area = clearfell, Instance = hostField.Instance });
+                    Assert.True(back.Ok, back.Error);
+                    guestTicket = back.Ticket;
+                }
+            });
+
+            var lister = Task.Run(() =>
+            {
+                gate.SignalAndWait();
+                for (int i = 0; i < iterations; i++)
+                    replies.Add(directory.Handle(new ControlRequest { Op = "list", Ticket = hostField.Ticket, Area = clearfell }));
+            });
+
+            await Task.WhenAll(mover, lister);
+
+            Assert.Equal(iterations, replies.Count);
+            foreach (var reply in replies)
+            {
+                Assert.True(reply.Ok, reply.Error);
+                var entry = Assert.Single(reply.Instances!, i => i.Id == hostField.Instance);
+                Assert.Equal(entry.Players.Count, entry.Players.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+                Assert.Contains("Host", entry.Players);
+                Assert.All(entry.Players, p => Assert.Contains(p, new[] { "Host", "Guest" }));
+            }
+
+            // Move Guest out for good: the retained first reply is untouched, and a final query reflects only Host.
+            var departed = directory.Handle(new ControlRequest { Op = "transfer", Ticket = guestTicket, Area = camp });
+            Assert.True(departed.Ok, departed.Error);
+            Assert.Equal(["Guest", "Host"], firstEntry.Players.OrderBy(p => p, StringComparer.Ordinal).ToArray());
+
+            var finalReply = directory.Handle(new ControlRequest { Op = "list", Ticket = hostField.Ticket, Area = clearfell });
+            Assert.True(finalReply.Ok, finalReply.Error);
+            var finalEntry = Assert.Single(finalReply.Instances!, i => i.Id == hostField.Instance);
+            Assert.Equal(["Host"], finalEntry.Players);
+        }
+        finally
+        {
+            foreach (var s in sockets) s.Dispose();
+        }
+    }
 }

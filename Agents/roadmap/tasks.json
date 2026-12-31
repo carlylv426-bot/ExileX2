@@ -9576,8 +9576,8 @@
     "test": "Poe2GatewaySessionsTests",
     "suite": "Gateway",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Added InstanceRegistry.ListSnapshots (copying Players and TimeLeft under _lock) and switched InstanceDirectory list op to it; added Poe2GatewaySessionsTests.Listing_a_shared_field_stays_consistent_while_occupants_move_between_areas verifying concurrent list/transfer interleaving, retained reply immutability, and final occupant query (9/9 Poe2GatewaySessionsTests)."
   },
   {
     "id": "WORLD-57",

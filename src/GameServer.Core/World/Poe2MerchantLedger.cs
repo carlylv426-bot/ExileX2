@@ -21,7 +21,9 @@ public sealed class Poe2MerchantLedger
 
     public Poe2MerchantLedger(SavedMerchant? saved = null)
     {
-        _sales = [.. (saved?.Sales ?? []).Select(s => ((SavedSale?)s, (Sale?)null))];
+        var sales = saved?.Sales ?? [];
+        int start = Math.Max(0, sales.Count - InstanceAsyncTradePoe2.HistoryLength);
+        _sales = [.. sales.Skip(start).Select(s => ((SavedSale?)s, (Sale?)null))];
         foreach (var e in saved?.Earnings ?? []) Earn(e.Currency, e.Amount);
     }
 

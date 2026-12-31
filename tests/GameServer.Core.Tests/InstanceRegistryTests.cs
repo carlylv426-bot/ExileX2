@@ -181,6 +181,49 @@ public class InstanceRegistryTests
     }
 
     [Fact]
+    public void A_shared_field_expires_only_after_the_last_visitor_leaves_and_reentry_resets_the_timer()
+    {
+        var clock = new FakeClock();
+        var lifetime = TimeSpan.FromMinutes(8);
+        var reg = new InstanceRegistry(clock) { Lifetime = lifetime };
+
+        var field = reg.Enter(Clearfell, "A");
+        Assert.Same(field, reg.EnterExisting(field.Id, "B"));
+
+        // First occupant moves to town; field stays occupied and survives past its lifetime.
+        reg.Enter(Town, "A");
+        Assert.Null(field.EmptySince);
+        clock.Now += lifetime + TimeSpan.FromMinutes(2);
+        Assert.Same(field, reg.Get(field.Id));
+        Assert.Same(field, Assert.Single(reg.List(Clearfell)));
+        Assert.Equal(lifetime, reg.TimeLeft(field));
+
+        // Second occupant leaves; advance to just before expiry, then re-enter to clear the timer.
+        reg.Leave(field.Id, "B");
+        Assert.Equal(clock.Now, field.EmptySince);
+        clock.Now += lifetime - TimeSpan.FromSeconds(1);
+        Assert.Equal(TimeSpan.FromSeconds(1), reg.TimeLeft(field));
+        Assert.Same(field, reg.Enter(Clearfell, "A"));
+        Assert.Null(field.EmptySince);
+        Assert.Equal(lifetime, reg.TimeLeft(field));
+        clock.Now += TimeSpan.FromMinutes(2);
+        Assert.Same(field, reg.Get(field.Id));
+
+        // Last departure starts a full new interval; after a full lifetime both visitors lose the expired ID.
+        reg.Leave(field.Id, "A");
+        Assert.Equal(lifetime, reg.TimeLeft(field));
+        clock.Now += lifetime - TimeSpan.FromSeconds(1);
+        Assert.Same(field, reg.Get(field.Id));
+        clock.Now += TimeSpan.FromSeconds(1);
+        Assert.Null(reg.Get(field.Id));
+        Assert.Empty(reg.List(Clearfell));
+        Assert.Null(reg.EnterExisting(field.Id, "A"));
+        Assert.Null(reg.EnterExisting(field.Id, "B"));
+        Assert.NotSame(field, reg.Enter(Clearfell, "A"));
+        Assert.NotSame(field, reg.Enter(Clearfell, "B"));
+    }
+
+    [Fact]
     public void Time_left_is_the_full_lifetime_while_occupied_then_counts_down()
     {
         var clock = new FakeClock();

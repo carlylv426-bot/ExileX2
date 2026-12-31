@@ -9520,8 +9520,8 @@
     "test": "InstanceRegistryTests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Added InstanceRegistryTests.A_shared_field_expires_only_after_the_last_visitor_leaves_and_reentry_resets_the_timer verifying that a shared field survives past its lifetime while one occupant remains, re-entry just before expiry clears the timer, the last departure starts a full new interval, and both visitors lose access to the expired ID; verified with full Release build, Core/Data/Gateway suites, and Python suites."
   },
   {
     "id": "WORLD-54",

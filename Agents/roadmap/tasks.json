@@ -9279,8 +9279,8 @@
     "test": "SaveFieldsCheckPoe2Tests",
     "suite": "Gateway",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Added SaveFieldsCheckPoe2Tests.An_interrupted_schema_reply_retries_and_cancellation_stops_before_another_connection verifying that closing the first save_fields request after the probe does not report an older build, retries cleanly and completes once on a matching schema reply, and cancels during the retry delay without opening another connection; verified with full Release build, Core/Data/Gateway suites, and Python suites."
   },
   {
     "id": "SAVE-49",

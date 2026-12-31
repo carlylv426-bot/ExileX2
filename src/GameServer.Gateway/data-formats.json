@@ -10,7 +10,7 @@
  "default-monster-stats.json": {"format": 1, "missing": "monsters have no life and damage of their level"},
  "essence-prisons.json": {"format": 2, "older": "the monsters round an essence have no small prisons", "for": ["Game_POE2_ESSENCES"]},
  "flat-physical-damage.json": {"format": 1, "missing": "skills lack their flat physical damage"},
- "gems.json": {"format": 2, "older": "some triggered skills and the talismans' basic attacks are missing"},
+ "gems.json": {"format": 3, "older": "some triggered skills and the talismans' basic attacks are missing, and the skill panel shows no detail lines"},
  "gold-respec-prices.json": {"format": 1, "missing": "refunding a passive has the wrong price"},
  "ground-effects.json": {"format": 2, "older": "burning, chilled and other grounds are drawn at their art's size and not as wide as they are", "for": ["Game_POE2_GROUND_EFFECTS"]},
  "item-types.json": {"format": 2, "older": "crossbows reload without their own time"},

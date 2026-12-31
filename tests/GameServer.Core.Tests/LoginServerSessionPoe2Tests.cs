@@ -555,4 +555,84 @@ public class LoginServerSessionPoe2Tests
         worn["Second"] = 503;
         Check();
     }
+
+    [Fact]
+    public async Task Shared_field_keeps_the_hosts_quest_snapshot_while_a_guests_new_field_inherits_its_updated_flags()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        using var client = new TcpClient();
+        await client.ConnectAsync((IPEndPoint)listener.LocalEndpoint);
+        using var peer = await listener.AcceptTcpClientAsync();
+
+        var accounts = new AccountService(new JsonAccountStore());
+        var hostAccount = accounts.Register("host", "pw1234").Value!;
+        var guestAccount = accounts.Register("guest", "pw1234").Value!;
+        accounts.CreateCharacter(hostAccount.Id, "HostHero", CharacterClass.Witch);
+        accounts.CreateCharacter(guestAccount.Id, "GuestHero", CharacterClass.Ranger);
+        Assert.True(accounts.SetQuestFlags("HostHero", ["a1_host_flag", "a1_host_progress"]).Ok);
+        Assert.True(accounts.SetQuestFlags("GuestHero", ["a1_guest_initial"]).Ok);
+
+        var registry = new InstanceRegistry(new FakeClock())
+        {
+            QuestFlagsOf = name => accounts.FindCharacter(name)?.QuestFlags,
+        };
+        var directory = new InstanceDirectory(registry, accounts);
+
+        uint LogIn(string accountName)
+        {
+            InstanceDirectory.LoginLink? link = null;
+            var session = new LoginServerSession(accounts) { Assign = s => directory.AssignStart(s, link!) };
+            link = new InstanceDirectory.LoginLink(peer.GetStream(), session.Keyring.Ciphers(1), session, accountName);
+            RoundTrip(session, new AccountLogin(2, accountName, new byte[32], AccountService.ClientPasswordDigest("pw1234"),
+                new byte[32], false, false, 0x40, 0));
+            return Assert.IsType<InstanceInfoPoe2>(Assert.Single(RoundTrip(session, new PlayPoe2(0, [new(0, 0)])))).U32_38;
+        }
+
+        uint hostLogin = LogIn("host");
+        uint guestLogin = LogIn("guest");
+        const ushort clearfell = 0x9875;
+
+        // Host generates a non-town field; its quest snapshot is captured at creation.
+        var hostField = directory.Handle(new() { Op = "transfer", Ticket = hostLogin, Area = clearfell, New = true });
+        Assert.True(hostField.Ok);
+        var hostResolved = directory.Handle(new() { Op = "resolve", Ticket = hostField.Ticket });
+        Assert.True(hostResolved.Ok);
+        Assert.Equal(["a1_host_flag", "a1_host_progress"], hostResolved.AreaFlags);
+
+        // Guest joins the shared field by explicit instance ID and receives the host's AreaFlags alongside its own QuestFlags.
+        var guestJoin = directory.Handle(new() { Op = "transfer", Ticket = guestLogin, Area = clearfell, Instance = hostField.Instance });
+        Assert.True(guestJoin.Ok);
+        Assert.Equal(hostField.Instance, guestJoin.Instance);
+        var guestFirst = directory.Handle(new() { Op = "resolve", Ticket = guestJoin.Ticket });
+        Assert.True(guestFirst.Ok);
+        Assert.Equal(["a1_host_flag", "a1_host_progress"], guestFirst.AreaFlags);
+        Assert.Equal(["a1_guest_initial"], guestFirst.QuestFlags);
+
+        // Edit the guest's saved flags (and the host's) and resolve the shared field again: AreaFlags still match the host's snapshot.
+        Assert.True(directory.Handle(new()
+        {
+            Op = "set_quest_flags",
+            Ticket = guestJoin.Ticket,
+            Session = guestFirst.Session,
+            Order = 1,
+            Flags = ["a1_guest_initial", "a1_guest_edited"],
+        }).Ok);
+        Assert.True(accounts.SetQuestFlags("HostHero", ["a1_host_later"]).Ok);
+
+        var guestSecond = directory.Handle(new() { Op = "resolve", Ticket = guestJoin.Ticket });
+        Assert.True(guestSecond.Ok);
+        Assert.Equal(["a1_host_flag", "a1_host_progress"], guestSecond.AreaFlags);
+        Assert.Equal(["a1_guest_edited", "a1_guest_initial"], guestSecond.QuestFlags);
+
+        // Starting a new field as the guest inherits the guest's edited flags without affecting the earlier shared field.
+        var guestNew = directory.Handle(new() { Op = "transfer", Ticket = guestJoin.Ticket, Area = clearfell, New = true });
+        Assert.True(guestNew.Ok);
+        Assert.NotEqual(hostField.Instance, guestNew.Instance);
+        var guestNewResolved = directory.Handle(new() { Op = "resolve", Ticket = guestNew.Ticket });
+        Assert.True(guestNewResolved.Ok);
+        Assert.Equal(["a1_guest_edited", "a1_guest_initial"], guestNewResolved.AreaFlags);
+        Assert.Equal(["a1_guest_edited", "a1_guest_initial"], guestNewResolved.QuestFlags);
+        Assert.Equal(["a1_host_flag", "a1_host_progress"], registry.Get(hostField.Instance)!.QuestFlags);
+    }
 }

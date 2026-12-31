@@ -10377,8 +10377,8 @@
     "test": "GuildPoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Replaced GuildChanged with failure-aware TrySaveGuild (invokes _onGuild before assigning _guild and catches IOException/InvalidOperationException/UnauthorizedAccessException) across create, rename, tag, status, leave, points, and purchase; verified with GuildPoe2Tests.A_failed_guild_save_keeps_membership_name_and_stash_access_until_retry (49/49 GuildPoe2Tests)."
   },
   {
     "id": "TRADE-71",

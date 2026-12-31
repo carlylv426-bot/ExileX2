@@ -42,7 +42,12 @@ public sealed partial class InstanceSessionPoe2
             if (part.Hash != 0)
             {
                 // By id, else by the catalogue's itemHash ("TransmutedPeddlersRain" is MtxTypes' "GuildTransmutedPeddlersRain").
-                if ((_mtxTable.Find(part.Id) ?? _mtxTable.ByHash(part.Hash)) is { } mtx) cosmetics.Add(mtx);
+                // When both resolve, they must name the same cosmetic.
+                var byId = _mtxTable.Find(part.Id);
+                var byHash = _mtxTable.ByHash(part.Hash);
+                if (byId is not null && byHash is not null && byId.Hash != byHash.Hash)
+                    missing.Add($"{part.Id} (cosmetic id {byId.Hash} conflicts with hash {byHash.Hash} ({byHash.Id}))");
+                else if ((byId ?? byHash) is { } mtx) cosmetics.Add(mtx);
                 else missing.Add($"{part.Id} (cosmetic {part.Hash} not in {Poe2Microtransactions.DefaultPath})");
             }
             else if (InstanceStashTabsPoe2.Find(_stashLayouts, part.Id, part.Quantity) is { } tab) tabs.Add(tab);

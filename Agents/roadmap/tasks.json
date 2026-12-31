@@ -10242,8 +10242,8 @@
     "test": "MtxBundlesPoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "InstanceSessionPoe2.BuyBundle now resolves both _mtxTable.Find(part.Id) and _mtxTable.ByHash(part.Hash) and rejects the bundle as DoesNotExist before any debit, save, ownership change, or receipt when both resolve to different cosmetics; verified by MtxBundlesPoe2Tests.A_bundle_part_whose_id_and_hash_name_different_cosmetics_is_refused_before_any_change plus full Release build, Core/Data/Gateway suites, and Python suites."
   },
   {
     "id": "TRADE-64",

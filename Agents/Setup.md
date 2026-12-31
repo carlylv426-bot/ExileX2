@@ -36,8 +36,9 @@ Steam build 27643583, on purpose. You can start right after step 3, for most tas
 that version from Steam into a folder of its own: [how to get it](ClientBuild.md#get-this-build-when-steam-has-a-newer-one). It is a large download, so ask first.
 Then, or if Steam is in another place, add `--bundles "D:\...\Bundles2"` to step 4.
 
-**Unique items** need one more step after step 4, which loads a page for each of them from a public website. Ask your person, then run
-`python -B scripts/re/poe2/uniques.py`. Without it the server knows no unique item and more than a dozen tests are red, so do it before you test a change.
+**Unique items, shop bundles and mystery boxes** come with the checkout (`data/pinned`), the same for everybody, and step 4 puts them in place.
+Do not run `uniques.py` for a setup. With game data from before that, `python -B scripts/re/poe2/pinned.py install` adds them without step 4;
+stop the servers first.
 
 ## When a step fails
 

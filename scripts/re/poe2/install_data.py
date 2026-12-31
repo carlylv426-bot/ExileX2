@@ -29,6 +29,9 @@ import tempfile
 import time
 import traceback
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # Embedded Python may omit the script directory.
+import pinned  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 OOZ = REPO / "Tools/ooz"
@@ -40,7 +43,7 @@ STEPS = ["experience_levels", "passives", "mods", "mod_skills", "buffs", "quests
          "bosses", "monster_tags", "monster_varieties", "monster_mods", "monster_skills", "monster_heals", "monster_cries", "monster_weapons", "monster_resistances", "monster_speeds",
          "animation_clips",
          "player_clips", "server_objects", "supports", "ground_effects", "monster_emerge", "monster_bodies", "room_monsters", "quest_objects",
-         "passive_tree", "jewel_sockets", "crafting", "strongboxes", "essence_prisons", "shrines", "supply_camps", "bosses_late", "voice_lines", "monster_hit_types", "mtx", "mtx_looks", "mystery_boxes", "timeless_jewels", "unique_jewels",
+         "passive_tree", "jewel_sockets", "crafting", "strongboxes", "essence_prisons", "shrines", "supply_camps", "bosses_late", "voice_lines", "monster_hit_types", "mtx", "mtx_looks", "timeless_jewels", "unique_jewels",
          "client_constants"]
 LATER_STEPS = {
     "monster_varieties_later": ("monster_varieties", {"POE2_LATER_ACTS": "1"}),
@@ -64,12 +67,9 @@ EXTRA_OUTPUTS = {"monster_varieties_later": ["monster-packs-later"],
                  "monster_varieties": ["default-monster-stats", "monster-packs"]}
 PROGRAM_STEPS = ["side_stream", "client_constants"]
 # What the steps import and is no step itself.
-HELPERS = ["dat", "extractor", "geometry_attacks", "spawned_objects", "variety_files", "room_monster_names", "cooldowns", "projectile_art", "spell_growth", "install_data"]
-# No game table has the shop's bundles and box contents: both come from the catalogue the client caches when its shop is
-# opened. Without one, mtx writes no mtx-bundles.json and mystery_boxes does not run.
-SHOP_DATA = Path(os.getenv("LOCALAPPDATA", "")) / "Path of Exile 2/ShopData"
-SHOP_STEP = "mystery_boxes"
-SHOP_OUTPUTS = {"mtx": ["mtx-bundles"]}
+HELPERS = ["dat", "extractor", "geometry_attacks", "spawned_objects", "variety_files", "room_monster_names", "cooldowns", "projectile_art", "spell_growth", "install_data", "pinned"]
+# uniques.json, mtx-bundles.json and mystery-boxes.json are no step: they are not made from the game alone, so every stage gets
+# the repository's copy of them (pinned.py), also over the bundles that mtx.py writes from a shop catalogue on this PC.
 # The one supported client (Agents/ClientBuild.md), and the SHA-256 of its unchanged Bundles2/_.index.bin.
 PROFILE, BUILD = "1.0.1", "27643583"
 INDEX = "54e351e41af084d7a425dd2566285ece5ff8f0ceed04c5207e1c4e489e69e59f"
@@ -222,12 +222,8 @@ def stamp(data, build, bundles, files):
     return name
 
 
-def has_shop_catalogue():
-    return any(SHOP_DATA.glob("*.json"))
-
-
 def validate(data, name, build):
-    extra = EXTRA_OUTPUTS.get(name, []) + (SHOP_OUTPUTS.get(name, []) if has_shop_catalogue() else [])
+    extra = EXTRA_OUTPUTS.get(name, [])
     outputs = [OUTPUTS.get(name) or f"poe2/{name.replace('_', '-')}.json", *(f"poe2/{stem}.json" for stem in extra)]
     for relative in outputs:
         path = data / relative
@@ -324,9 +320,6 @@ def main():
         return
     full = args.through == STEPS[-1]
     steps = STEPS[:STEPS.index(args.through) + 1]
-    if SHOP_STEP in steps and not has_shop_catalogue():
-        steps.remove(SHOP_STEP)
-        print(f"No shop catalogue in {SHOP_DATA}: mystery-boxes.json and mtx-bundles.json are left out", flush=True)
     for wanted, option, more in ((args.later_acts, "--later-acts", LATER_STEPS), (args.endgame, "--endgame", ENDGAME_STEPS)):
         if wanted and not full:
             parser.error(f"{option} requires the full base stage")
@@ -344,6 +337,7 @@ def main():
     build = steam_build(args.bundles)
     check_setting()
     check_build(build, args.bundles)
+    pinned.check(build)
     steps = without_client(steps, args.bundles)
     print(f"Profile {PROFILE}, Steam build {build}, {args.bundles}, {len(steps)} steps", flush=True)
     if args.check:
@@ -370,6 +364,8 @@ def main():
                           POE2_CACHE=str((stage if args.keep else root) / "cache"), POE2_STRICT_GENERATION="1",
                           LEVELGEN_POE2_BUNDLES=str(args.bundles), LEVELGEN_OOZ=str(OOZ / "ooz_worker.mjs"))
         outputs = generate(root, stage, steps, build)
+        if full:
+            outputs.extend(pinned.put(root / "data", build))
         outputs.append(stamp(root / "data", build, args.bundles, outputs))
         manifest = {"profile": PROFILE, "steamBuild": build, "partial": not full, "steps": steps, "files": outputs}
         (stage / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")

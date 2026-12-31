@@ -142,9 +142,6 @@ def data(bundles):
     run(sys.executable, "-B", "scripts/re/poe2/install_data.py", "--stage", STAGE, "--later-acts", "--endgame", "--client-tables", "--late-bosses")
     run(sys.executable, "-B", "scripts/re/poe2/install_data.py", "--verify", STAGE)
     install(stage / "data", ROOT / "data", ROOT / "data-before" / datetime.now().strftime("%Y%m%d-%H%M%S"))
-    if not (ROOT / "data/poe2/uniques.json").is_file():
-        print("Unique items: data/poe2/uniques.json is not made from the game. Without it no unique item is known and more than a dozen tests are red.\n"
-              "It loads one page for each unique from a public website, so ask your person, then: python -B scripts/re/poe2/uniques.py")
     print("DATA READY. NEXT: start the servers or pick a task, see Agents/Setup.md.")
 
 

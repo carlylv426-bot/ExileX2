@@ -20,6 +20,8 @@ PathOfExile*.exe
 # Only the dat schema is source.
 /data/*
 !/data/schema/
+# The one exception for game data: three files that are not made from the game alone (scripts/re/poe2/pinned.py).
+!/data/pinned/
 # The copy of data/ that the update steps keep: saves and login keys are in it.
 /data-before/
 /artifacts/

@@ -19,6 +19,6 @@ Keep production data paths relative to the repository root. Gateway tests share 
 
 ## Keep private inputs local
 
-Do not launch, patch or change anyone’s installed game as part of normal development. Live tests require a separately authorized, isolated setup and disposable saves. Keep both listeners on loopback. Never commit client files, extracted catalogs, captures, private logs, decompiled material, saves, accounts, personal paths, credentials, keys or generated outputs. Only `data/schema` is source under `data`.
+Do not launch, patch or change anyone’s installed game as part of normal development. Live tests require a separately authorized, isolated setup and disposable saves. Keep both listeners on loopback. Never commit client files, extracted catalogs, captures, private logs, decompiled material, saves, accounts, personal paths, credentials, keys or generated outputs. Only `data/schema` is source under `data`, and `data/pinned` the one exception: three checked files that are not made from the game alone ([pinned.py](scripts/re/poe2/pinned.py)). Add no other file there.
 
 Update relevant documentation with the change. For roadmap work, include the ID in the PR title and record verified evidence in [tasks.json](Agents/roadmap/tasks.json). The tracker reads the latest main and open GitHub activity. Never mark work complete just because an issue closed.

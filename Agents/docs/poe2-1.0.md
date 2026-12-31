@@ -274,12 +274,15 @@ game is not started. If Steam is in another place, set `$env:POE2_BUNDLES` to th
 codes below 8 are success.
 
 **Copy the new files over your old `data/`. Never delete or replace the folder:** the commands do not write everything that is in
-it. Lost would be your characters (`saves.db`), the login keys, the instance secret, `poe2/uniques.json` (no unique item is known
-then) and the shop's two files if the client has no shop catalogue cached. The last line first checks the new data and copies nothing if it is not complete. Then it keeps a
+it. Lost would be your characters (`saves.db`), the login keys and the instance secret. The last line first checks the new data and copies nothing if it is not complete. Then it keeps a
 copy of the old folder in `data-before` (Git ignores it: your characters and keys are in it), and adds and overwrites, but deletes nothing.
 
-Without an older `data/`, make `uniques.json` afterwards with `python -B scripts/re/poe2/uniques.py`, which loads one page for each unique from poe2db.tw
-([more about it](#generate-the-echo-catalogue)).
+**Three files are not made on your PC but come with the repository** (`data/pinned`, one copy for each client build): `uniques.json`, which also
+reads poe2db, and `mtx-bundles.json` and `mystery-boxes.json`, which read the shop catalogue a client last downloaded, with that day's sale
+prices. Made by everybody they would differ. Every stage gets them; `python -B scripts/re/poe2/pinned.py install` puts them into a `data/` that
+is there already. Renew them only for a new client build or when an entry is wrong: run `uniques.py`, `mtx.py` and `mystery_boxes.py`, read what
+`pinned.py renew` lists, then `pinned.py renew --write` and commit with the reason. A change on poe2db or a sale is no reason by itself.
+Tests: `test_pinned.py`.
 
 What the two servers do at their start (`Poe2DataRequired.cs`), before they open a save or a key:
 
@@ -289,7 +292,7 @@ What the two servers do at their start (`Poe2DataRequired.cs`), before they open
 | a file missing that a feature needs | does not start; not for a feature that is switched off with `0`, such as `Game_POE2_LATER_ACTS=0` |
 | no data at all, or data without a `stage.json` | does not start |
 | an older file written again by a single script since | starts with a warning, for its age is not known |
-| `uniques.json` missing | starts with a warning, for the commands above do not make it |
+| `uniques.json` missing | starts with a warning; `pinned.py install` puts it back |
 
 For developers, `Game_POE2_ALLOW_OLD_DATA=1` starts with any data and prints what is wrong with it at every start. Do not report a bug seen that way.
 
@@ -331,8 +334,8 @@ The data holds `poe2/stage.json`: the profile, the Steam build, and the SHA-256 
 generated file. It is copied with the data, and the Gateway compares it at its start with the client files it opens
 (`Program.Poe2Stage.cs`), in one line beginning `poe2 data:`. `ERROR` is data from other client files, after a Steam
 update for example. `WARNING` names files written again by a single script since, or gone. This line stops nothing; another build and
-[data older than the server](#step-1-after-every-update-make-the-game-data-again-required) do. `uniques.json`
-is not covered, for the stage does not write it. Tests: `DataStagePoe2Tests`, `test_install_data.py`.
+[data older than the server](#step-1-after-every-update-make-the-game-data-again-required) do.
+Tests: `DataStagePoe2Tests`, `test_install_data.py`.
 
 The last step, `client_constants`, reads the 64-byte table of the client's latency side channel from the program beside
 `Bundles2` (`Poe2LatencyAnswers.cs`). It and `side_stream`, which reads the program too, are left out, with a note, when only the bundles are
@@ -347,8 +350,8 @@ Later steps are not in those counts: `side_stream` adds `side-stream.json` (for 
 `monster_resistances` adds `monster-resistances.json` (what each monster type resists of itself).
 An `animation-clips.json` without `stanceActs` (what a monster's clips are after a change of stance) or `at` (where a clip's events are)
 works as before; for bosses that change stance run `animation_clips` and `voice_lines` again.
-The bundles and mystery boxes need the shop catalogue the client caches in
-`%LOCALAPPDATA%\Path of Exile 2\ShopData`, which is only read; without it the stage skips both files.
+The bundles, mystery boxes and uniques are pinned, not generated ([why](#step-1-after-every-update-make-the-game-data-again-required)). The scripts
+that make them anew read the shop catalogue the client caches in `%LOCALAPPDATA%\Path of Exile 2\ShopData`, and poe2db.
 Stages made before the monster projectile fix lack most ranged attacks. In 1.0 the projectile's table Id is only in
 `GrantedEffects.SkillID`; the `monster_projectile_variation` constant is gone from those skills. In the same way a skill's added
 attack time moved from the stat `total_attack_time_+_ms` to `GrantedEffectsPerLevel` column `_23`. The client
@@ -881,7 +884,7 @@ It stops on an unfinished or partial stage, missing files, and on any Steam buil
 If Steam's `appmanifest_2694490.acf` is not in the library, or describes another folder, it says that the builds were not
 compared. The test applies the same rules before it plays a session. A private test that needs a file of `--later-acts`,
 `--endgame` or `--client-tables` fails with the missing option's name when the stage was made without it, and one of the
-items without `uniques.json` names the [script that writes it](#generate-the-echo-catalogue). Two do not: the
+items without `uniques.json` names the script that writes it. Two do not: the
 routes of `RealWorldPoe2Tests` that can do without the later acts leave them out, and `ServedModelsPoe2Tests` checks the
 models in the files the stage has. All of them read their tables from the stage and none from `data/poe2`. Keep optional gameplay switches at their defaults.
 

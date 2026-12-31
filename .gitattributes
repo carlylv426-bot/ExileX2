@@ -1,0 +1,2 @@
+# Their SHA-256 are in pinned.json: no line end may change.
+/data/pinned/*.json -text

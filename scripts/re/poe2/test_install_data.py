@@ -15,6 +15,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import client_constants  # noqa: E402
 import install_data  # noqa: E402
+import pinned  # noqa: E402
 
 
 class InstallDataTests(unittest.TestCase):
@@ -235,26 +236,13 @@ class InstallDataTests(unittest.TestCase):
                                        "poe2/monster-packs-endgame.json", "poe2/monster-weapons.json"])
 
     def test_every_catalogue_the_server_reads_is_generated(self):
-        # The DefaultPath constants of the server's loaders. uniques.json has its own step in the notes (poe2-1.0.md).
+        # The DefaultPath constants of the server's loaders. Each is generated or pinned (pinned.py), none is both.
         read = {name for source in (install_data.REPO / "src").rglob("*.cs")
                 for name in re.findall(r'DefaultPath = "data/(poe2/[a-z0-9-]+\.json)"', source.read_text(encoding="utf-8"))}
         self.assertIn("poe2/monster-weapons.json", read)
         made = {f"poe2/{stem}.json" for step in install_data.STEPS
-                for stem in (step.replace("_", "-"), *install_data.EXTRA_OUTPUTS.get(step, []),
-                             *install_data.SHOP_OUTPUTS.get(step, []))}
-        self.assertEqual(read - made, {"poe2/uniques.json"})
-
-    def test_shop_files_need_the_clients_cached_catalogue(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            data, shop = Path(tmp) / "data", Path(tmp) / "ShopData"
-            (data / "poe2").mkdir(parents=True)
-            shop.mkdir()
-            (data / "poe2/mtx.json").write_text("[1]")
-            with patch.object(install_data, "SHOP_DATA", shop):
-                self.assertEqual(install_data.validate(data, "mtx", "unknown"), ["poe2/mtx.json"])
-                (shop / "catalogue.json").write_text("{}")
-                with self.assertRaises(FileNotFoundError):
-                    install_data.validate(data, "mtx", "unknown")
+                for stem in (step.replace("_", "-"), *install_data.EXTRA_OUTPUTS.get(step, []))}
+        self.assertEqual(read - made, {f"poe2/{name}" for name in pinned.NAMES})
 
     @staticmethod
     def bundles(tmp):
@@ -265,14 +253,15 @@ class InstallDataTests(unittest.TestCase):
 
     BASE = [s for s in install_data.STEPS if s not in install_data.PROGRAM_STEPS]     # the steps without the client's program
 
-    def staged_steps(self, shop, options=("--later-acts",)):
+    def staged_steps(self, options=("--later-acts",)):
         steps = []
         with tempfile.TemporaryDirectory() as tmp:
             stage = Path(tmp) / "stage"
 
             def generate(root, stage, chosen, build):
                 steps.extend(chosen)
-                (root / "data").mkdir()
+                (root / "data/poe2").mkdir(parents=True)
+                (root / "data/poe2/mtx-bundles.json").write_text("this PC's own")     # as mtx.py leaves it with a shop catalogue
                 return []
 
             with patch.dict(os.environ, Game_POE2_BUILD="1.0.1"), \
@@ -280,21 +269,23 @@ class InstallDataTests(unittest.TestCase):
                                                "--bundles", str(self.bundles(tmp))]), \
                     patch.object(install_data, "preflight", return_value=[]), \
                     patch.object(install_data, "steam_build", return_value="27643583"), \
-                    patch.object(install_data, "has_shop_catalogue", return_value=shop), \
                     patch.object(install_data, "generate", generate), contextlib.redirect_stdout(io.StringIO()):
                 install_data.main()
-            self.assertIs(json.loads((stage / "manifest.json").read_text())["partial"], False)
+            manifest, stamp = (json.loads((stage / name).read_text()) for name in ("manifest.json", "data/poe2/stage.json"))
+            self.assertIs(manifest["partial"], False)
+            for name in pinned.NAMES:
+                self.assertIn(f"poe2/{name}", manifest["files"])
+                self.assertEqual(stamp["files"][f"poe2/{name}"], pinned.sha256(pinned.PINNED / name))
+                self.assertEqual((stage / "data/poe2" / name).read_bytes(), (pinned.PINNED / name).read_bytes())
         return steps
 
-    def test_a_stage_without_a_shop_catalogue_is_still_whole(self):
-        later = [*self.BASE, *install_data.LATER_STEPS, *install_data.AGAIN_STEPS]
-        self.assertEqual(self.staged_steps(True), later)
-        self.assertEqual(self.staged_steps(False), [s for s in later if s != "mystery_boxes"])
+    def test_every_whole_stage_holds_the_pinned_files(self):
+        self.assertEqual(self.staged_steps(), [*self.BASE, *install_data.LATER_STEPS, *install_data.AGAIN_STEPS])
 
     def test_the_files_made_from_every_variety_come_after_the_last_varieties(self):
-        self.assertEqual(self.staged_steps(True, ("--endgame",)),
+        self.assertEqual(self.staged_steps(("--endgame",)),
                          [*self.BASE, *install_data.ENDGAME_STEPS, *install_data.AGAIN_STEPS])
-        self.assertEqual(self.staged_steps(True, ("--later-acts", "--endgame")),
+        self.assertEqual(self.staged_steps(("--later-acts", "--endgame")),
                          [*self.BASE, *install_data.LATER_STEPS, *install_data.ENDGAME_STEPS, *install_data.AGAIN_STEPS])
         # Each script that reads the variety files (variety_files.py) is one of those steps.
         readers = {p.stem for p in install_data.HERE.glob("*.py")
@@ -398,7 +389,8 @@ class InstallDataTests(unittest.TestCase):
             # What the Gateway compares at its start goes along with the data.
             made = json.loads((stage / "data/poe2/stage.json").read_text())
             self.assertEqual(("1.0.1", "27643583", hashlib.sha256(b"index").hexdigest()), (made["profile"], made["steamBuild"], made["index"]))
-            self.assertEqual({"poe2/quest-objects.json": hashlib.sha256(b"staged").hexdigest()}, made["files"])
+            self.assertEqual({"poe2/quest-objects.json": hashlib.sha256(b"staged").hexdigest(),
+                              **{f"poe2/{name}": pinned.sha256(pinned.PINNED / name) for name in pinned.NAMES}}, made["files"])
             self.assertEqual({"poe2/quest-objects.json": install_data.formats()["poe2/quest-objects.json"]}, made["formats"])
             self.assertIn("poe2/stage.json", json.loads((stage / "manifest.json").read_text())["files"])
 
@@ -409,8 +401,8 @@ class InstallDataTests(unittest.TestCase):
         made.add("poe2/client-tables.json")
         self.assertEqual(set(), set(install_data.formats()) - made)
         # The servers need every other file too, but for: no weight change is measured in the first, the program beside the bundles gives the next
-        # two, and the step for the last does not run without the shop's catalogue. ExperienceLevels.json is asked for by name.
-        self.assertEqual({"poe2/mod-experiments.json", "poe2/side-stream.json", "poe2/client-constants.json", "poe2/mystery-boxes.json",
+        # two. ExperienceLevels.json is asked for by name.
+        self.assertEqual({"poe2/mod-experiments.json", "poe2/side-stream.json", "poe2/client-constants.json",
                           "tables/ExperienceLevels.json"}, made - set(install_data.formats()))
         listed = json.loads(install_data.FORMATS.read_text(encoding="utf-8"))
         # Format 1 has no older file: the entry says what goes wrong without it.

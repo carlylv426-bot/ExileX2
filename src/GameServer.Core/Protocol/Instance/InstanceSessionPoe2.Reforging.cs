@@ -271,7 +271,7 @@ public sealed partial class InstanceSessionPoe2
         int lowest = gem.CraftingLevel >= 0 ? gem.CraftingLevel : gem.SupportData?.CraftingLevel ?? 0;
         if (lowest <= 0) return null;
         int tier = gem.Kind == Poe2Gems.SupportKind ? Math.Clamp(lowest, 1, 5) : Math.Clamp(LevelOf(gem, item), gem.Kind == Poe2Gems.SpiritKind ? 4 : 1, 20);
-        return _gemTable.UncutGems.FirstOrDefault(u => u.Kind == gem.Kind && u.Tier == tier && CraftingData.UncutGold.ContainsKey(u.Id));   // not a quest's own
+        return _gemTable.UncutGems.FirstOrDefault(u => u.Kind == gem.Kind && u.Tier == tier && CraftingData.UncutGold.TryGetValue(u.Id, out int cost) && cost >= 0);   // not a quest's own
     }
 
     // C→S wire 0x26e: the gem in the window becomes that uncut gem for its gold; quality and added sockets are lost. It lies
@@ -280,7 +280,7 @@ public sealed partial class InstanceSessionPoe2
     {
         if (_benchUi != InstanceBenchesPoe2.GemReshapingUi || _reshaping.Items.FirstOrDefault() is not { } entry) return RefusedAtBench("no gem to reshape");
         if (Reshaped(entry.Item) is not { } uncut || _itemTypesByHash.GetValueOrDefault(uncut.Hash) is not { } type
-            || !CraftingData.UncutGold.TryGetValue(type.Id, out int cost)) return RefusedAtBench("the gem cannot be reshaped");
+            || !CraftingData.UncutGold.TryGetValue(type.Id, out int cost) || cost < 0) return RefusedAtBench("the gem cannot be reshaped");
         if (cost > _gold) return [.. RefusedAtBench($"{cost} gold needed"), GoldMessage()];
         if (_reshaping.Replace(entry.Id, Poe2Items.Create(type)) is not { } change) return [];
         using var together = SaveTogether();   // the uncut gem and its gold

@@ -10605,8 +10605,8 @@
     "test": "ReforgingPoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "ReforgingPoe2Tests.A_negative_price_reshapes_no_gem_and_gives_no_gold passed for -1, -1310 and the lowest int on a23cb988 with this change, game data from client build 27643583, played on the server alone. A gem laid in, one already in the window and the same after a new login stay as they are, with the gold; the gem with a good price beside it costs 1,186 once and is saved with the balance. All three cases fail without the change."
   },
   {
     "id": "ITEM-49",

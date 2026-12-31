@@ -10528,8 +10528,8 @@
     "test": "ReforgingPoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Added ReforgingPoe2Tests.Three_to_one_debits_uneven_nonadjacent_stacks_in_coordinate_order_across_a_reload using a synthetic stackable recipe placed by hand in nonadjacent slots (X=0 stack 3, X=4 stack 5), verifying per-cell coordinate-order debits across two crafts with a reload in between ((0:2,4:1) then (0:1,4:2)), compatible output stacking (1->2), and no-op refusal with 2 units left; verified with full Release build, Core/Data/Gateway suites, and Python suites."
   },
   {
     "id": "ITEM-45",

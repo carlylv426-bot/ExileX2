@@ -191,6 +191,80 @@ public sealed partial class Poe2InventorySavesTestsOverlap : SharedState
         Assert.Equal(sale, Assert.Single(ledger.Sales));
     }
 
+    [Fact]
+    public async Task OpenVisit_recovers_only_the_confirmed_prefix_of_queued_merchant_receipts()
+    {
+        var socketedJewel = new SavedItem(0, 0, 0, 777, 1, ItemLevel: 68, Rarity: 2,
+            Mods: [new(0x1234, [15, 22], 1)], Name: [11u, 22u]);
+        var craftedGear = new SavedItem(1, 3, 1, 888, 1, ItemLevel: 75, Rarity: 2, RequiredLevel: 52,
+            Mods: [new(0x2345, [40]), new(0x3456, [12, 18], 2, new("BoneA", true))],
+            Implicits: [new(0x4567, [9])], Name: [33u, 44u],
+            Craft: new(Quality: 20, Corrupted: true, Fractured: 1, Enchants: [new(0x5678, [7])],
+                Sockets: [777u, 0u], DefenceRoll: 85,
+                Jewels: new Dictionary<int, SavedItem> { [0] = socketedJewel }),
+            Note: "~b/o 12 wisdom");
+        var listedA = Gem with { InventoryId = 0x804, X = 0, Y = 0, Note = "~b/o 4 wisdom" };
+        var listedB = Gem with { InventoryId = 0x804, X = 1, Y = 0, TypeHash = 457, Note = "~b/o 5 wisdom" };
+        var listedC = Gem with { InventoryId = 0x804, X = 2, Y = 0, TypeHash = 458, Note = "~b/o 6 wisdom" };
+        var listedD = craftedGear with { InventoryId = 0x804, X = 3, Y = 0 };
+
+        SavedItem[] initialStash = [listedA, listedB, listedC, listedD];
+        SavedItem[] items1 = [Coin with { Stack = 4 }];
+        SavedItem[] stash1 = [listedB, listedC, listedD];
+        SavedItem[] items2 = [Coin with { Stack = 15 }, craftedGear];
+        SavedItem[] stash2 = [listedD];
+        SavedItem[] items3 = [Coin with { Stack = 27 }, craftedGear];
+        SavedItem[] stash3 = [];
+
+        var sale1 = new InstanceAsyncTradePoe2.Sale(100, Coin.TypeHash, 4, new(listedA.TypeHash, ["Base"], 1));
+        var sale2a = new InstanceAsyncTradePoe2.Sale(200, Coin.TypeHash, 5, new(listedB.TypeHash, ["Base"], 1));
+        var sale2b = new InstanceAsyncTradePoe2.Sale(201, Coin.TypeHash, 6, new(listedC.TypeHash, ["Base"], 1));
+        var sale3 = new InstanceAsyncTradePoe2.Sale(300, Coin.TypeHash, 12, new(listedD.TypeHash, ["Base"], 1));
+
+        (Poe2MerchantLedger Ledger, Poe2MerchantLedger.RecordBatch Record, TaskCompletionSource<bool>[] Replies) QueueThree()
+        {
+            var ledger = new Poe2MerchantLedger();
+            TaskCompletionSource<bool>[] replies =
+            [
+                new(TaskCreationOptions.RunContinuationsAsynchronously),
+                new(TaskCreationOptions.RunContinuationsAsynchronously),
+                new(TaskCreationOptions.RunContinuationsAsynchronously),
+            ];
+            int next = 0;
+            var record = ledger.OpenVisit([], initialStash, () => replies[Math.Min(next++, replies.Length - 1)].Task);
+            record([sale1], items1, stash1);
+            record([sale2a, sale2b], items2, stash2);
+            record([sale3], items3, stash3);
+            Assert.Empty(ledger.Sales);
+            return (ledger, record, replies);
+        }
+
+        // Reopening on a deserialized copy of the middle snapshot confirms only the first two batches in order.
+        var (ledger, record, replies) = QueueThree();
+        ledger.OpenVisit(Copy(items2), Copy(stash2), () => Task.FromResult(true));
+        Assert.Equal([sale1, sale2a, sale2b], ledger.Sales);
+
+        foreach (var reply in replies) reply.SetResult(true);
+        await Task.WhenAll(replies.Select(r => r.Task));
+        await Task.Yield();
+        record([sale3], items3, stash3);
+        Assert.Equal([sale1, sale2a, sale2b], ledger.Sales);
+
+        // The unconfirmed final batch stays absent across another visit even if the later snapshot appears later.
+        ledger.OpenVisit(Copy(items3), Copy(stash3), () => Task.FromResult(true));
+        Assert.Equal([sale1, sale2a, sale2b], ledger.Sales);
+
+        // Matching only the final backpack with a different stash cannot confirm the queued snapshots.
+        var (mismatch, _, mismatchReplies) = QueueThree();
+        mismatch.OpenVisit(Copy(items3), Copy(stash2), () => Task.FromResult(true));
+        Assert.Empty(mismatch.Sales);
+        foreach (var reply in mismatchReplies) reply.SetResult(true);
+        await Task.WhenAll(mismatchReplies.Select(r => r.Task));
+        await Task.Yield();
+        mismatch.OpenVisit(Copy(items3), Copy(stash3), () => Task.FromResult(true));
+        Assert.Empty(mismatch.Sales);
+    }
+
     [Theory]
     [InlineData(false, false)]
     [InlineData(true, false)]

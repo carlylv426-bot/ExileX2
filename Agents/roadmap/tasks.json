@@ -9557,8 +9557,8 @@
     "test": "LoginServerSessionPoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Added LoginServerSessionPoe2Tests.Shared_field_keeps_the_hosts_quest_snapshot_while_a_guests_new_field_inherits_its_updated_flags exercising two logins with distinct quest flags joining a host-created field by explicit instance ID, editing guest and host saved flags, re-resolving the shared field, and creating a fresh field as the guest (47/47 LoginServerSessionPoe2Tests)."
   },
   {
     "id": "WORLD-56",

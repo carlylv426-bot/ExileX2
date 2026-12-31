@@ -154,6 +154,52 @@ public class TrialAtomicSaveTests : SharedState
     }
 
     [Fact]
+    public async Task Catching_a_nested_trial_exception_restores_the_outer_snapshot_and_keeps_the_next_save_clean()
+    {
+        var calls = new List<ControlRequest>();
+        var queue = new Poe2InventorySaves(1, (req, _) =>
+        {
+            calls.Add(req);
+            return Task.FromResult(new ControlResponse { Ok = true });
+        }, Assert.Fail);
+
+        queue.SaveTrial(() =>
+        {
+            queue.SaveTrialFlags([Running]);
+            try
+            {
+                queue.SaveTrial<int>(() =>
+                {
+                    queue.SaveTrialFlags([Cleared]);
+                    queue.SaveProgress(50, 7);
+                    throw new InvalidOperationException("nested mutation failed");
+                });
+            }
+            catch (InvalidOperationException) { }
+            queue.SaveSekhemasCheckpoint("floor2");
+            return true;
+        });
+
+        queue.Save([Barya]);
+        Assert.True(await queue.Drain());
+
+        Assert.Equal(2, calls.Count);
+        var trial = calls[0];
+        Assert.Equal("set_trial", trial.Op);
+        Assert.Equal([Running], trial.Flags!);
+        Assert.Equal("floor2", trial.SekhemasCheckpoint);
+        Assert.Null(trial.Progress);
+
+        var regular = calls[1];
+        Assert.Equal("set_items", regular.Op);
+        Assert.Equal([Barya], regular.Items!);
+        Assert.Null(regular.Flags);
+        Assert.Null(regular.SekhemasCheckpoint);
+        Assert.Null(regular.Progress);
+        Assert.Null(regular.Values);
+    }
+
+    [Fact]
     public void A_trial_update_preserves_unknown_character_fields_on_reload()
     {
         string folder = Directory.CreateTempSubdirectory("trial-fields-").FullName;

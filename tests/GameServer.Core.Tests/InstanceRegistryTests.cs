@@ -467,4 +467,46 @@ public class InstanceRegistryTests
         Assert.Null(parties.Of("P6"));
         Assert.Equal(Poe2PartyRegistry.PartyError.NotInParty, parties.Leave("P6").Error);
     }
+
+    [Fact]
+    public async Task Two_concurrent_acceptances_for_the_last_party_seat_admit_one_and_keep_the_other_invite()
+    {
+        var parties = new Poe2PartyRegistry();
+        var invited = parties.Invite("Alice", "P2");
+        Assert.True(invited.Ok);
+        uint id = invited.Party!.Id;
+        Assert.True(parties.Accept("P2", id).Ok);
+        foreach (string member in new[] { "P3", "P4", "P5" })
+        {
+            Assert.True(parties.Invite("Alice", member).Ok);
+            Assert.True(parties.Accept(member, id).Ok);
+        }
+        Assert.Equal(parties.MaxSize - 1, parties.Of("Alice")!.Members.Count);
+
+        // One free seat left: invite two candidates before either answers, then release both accepts together.
+        Assert.True(parties.Invite("Alice", "Bob").Ok);
+        Assert.True(parties.Invite("Alice", "Cara").Ok);
+        using var start = new Barrier(2);
+        var bobTask = Task.Run(() => { start.SignalAndWait(); return parties.Accept("Bob", id); });
+        var caraTask = Task.Run(() => { start.SignalAndWait(); return parties.Accept("Cara", id); });
+        var results = await Task.WhenAll(bobTask, caraTask);
+
+        var (bob, cara) = (results[0], results[1]);
+        Assert.NotEqual(bob.Ok, cara.Ok);
+        var (winner, loser, refusal) = bob.Ok ? ("Bob", "Cara", cara) : ("Cara", "Bob", bob);
+        Assert.Equal(Poe2PartyRegistry.PartyError.PartyFull, refusal.Error);
+        Assert.Equal(id, parties.Of(winner)!.Id);
+        Assert.Null(parties.Of(loser));
+        Assert.Equal(parties.MaxSize, parties.Of("Alice")!.Members.Count);
+        Assert.Equal([loser], parties.Of("Alice")!.Invites);
+
+        // Once the winner leaves, the surviving invite fills the vacated seat once.
+        Assert.True(parties.Leave(winner).Ok);
+        var retried = parties.Accept(loser, id);
+        Assert.True(retried.Ok);
+        Assert.Equal(id, parties.Of(loser)!.Id);
+        Assert.Empty(parties.Of("Alice")!.Invites);
+        Assert.True(parties.Leave(loser).Ok);
+        Assert.Equal(Poe2PartyRegistry.PartyError.InviteNotFound, parties.Accept(loser, id).Error);
+    }
 }

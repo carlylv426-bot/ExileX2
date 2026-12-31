@@ -9407,8 +9407,8 @@
     "test": "InstanceRegistryTests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Added InstanceRegistryTests.Two_concurrent_acceptances_for_the_last_party_seat_admit_one_and_keep_the_other_invite releasing two Barrier-synchronized Accept calls for the 6th party seat, verifying one succeeds and one returns PartyFull while preserving the refused invite to fill the vacated seat exactly once; verified with full Release build, Core/Data/Gateway suites, and Python suites."
   },
   {
     "id": "PARTY-13",

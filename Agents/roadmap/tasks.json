@@ -9070,8 +9070,8 @@
     "test": "SqliteAccountStoreTests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "SqliteAccountStore.ImportJson now loads through SaveFiles via JsonAccountStore.TryLoad instead of gating on File.Exists, and SaveFiles.Read fails fast with UnreadableSaveException when a directory occupies the path; verified by SqliteAccountStoreTests.A_directory_at_the_import_path_is_refused_without_marking_the_import_final and No_json_account_store_imports_nothing_and_is_not_looked_for_again plus full Release build, Core/Data/Gateway suites, and Python suites."
   },
   {
     "id": "SAVE-38",

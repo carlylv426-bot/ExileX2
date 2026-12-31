@@ -21,6 +21,7 @@ public static class SaveFiles
     {
         // No File.Exists first: it also says "no" when the file is there but can't be checked, and a save taken for
         // missing is a save started over.
+        if (Directory.Exists(path)) throw Unreadable(path, new IOException($"{path} is a directory"), held: false);
         try { return Retry(path, () => File.ReadAllText(path)); }
         catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { return null; }
         catch (Exception e) when (Held(e)) { throw Unreadable(path, e, held: true); }

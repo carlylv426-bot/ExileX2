@@ -157,12 +157,12 @@ public sealed class SqliteAccountStore(SaveDatabase db) : IAccountStore
         if (db.GetMeta(Done) is not null) return 0;
         var store = new SqliteAccountStore(db);
         int imported = 0;
-        bool exists = File.Exists(path);
+        bool exists = false;
         db.Atomically(() =>
         {
-            if (exists)
+            if (JsonAccountStore.TryLoad(path) is var (accounts, characters))
             {
-                var (accounts, characters) = new JsonAccountStore(path).All();
+                exists = true;
                 foreach (var a in accounts.Where(a => store.GetAccount(a.Id) is null)) { store.AddAccount(a); imported++; }
                 foreach (var c in characters.Where(c => store.GetCharacter(c.Id) is null)) { store.AddCharacter(c); imported++; }
             }

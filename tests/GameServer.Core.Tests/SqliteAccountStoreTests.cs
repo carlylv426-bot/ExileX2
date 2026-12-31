@@ -196,6 +196,34 @@ public class SqliteAccountStoreTests : IDisposable
         Assert.NotNull(db.GetMeta("accounts_imported"));
     }
 
+    [Fact]
+    public void A_directory_at_the_import_path_is_refused_without_marking_the_import_final()
+    {
+        string path = Path.Combine(_folder, "accounts.json");
+        Directory.CreateDirectory(path);
+        using var db = new SaveDatabase(DbPath);
+
+        var error = Assert.Throws<UnreadableSaveException>(() => SqliteAccountStore.ImportJson(db, path));
+        Assert.Equal(path, error.Path);
+        Assert.Contains("directory", error.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Null(db.GetMeta("accounts_imported"));
+        Assert.True(Directory.Exists(path));
+
+        // Replace the invalid directory with a real account store and retry: imported once and retired.
+        Directory.Delete(path);
+        var a = NewAccount("Sepehr");
+        var c = NewCharacter(a, "Seppy");
+        Json([a], [c]);
+        Assert.Equal(2, SqliteAccountStore.ImportJson(db, path));
+        Assert.NotNull(db.GetMeta("accounts_imported"));
+        Assert.True(File.Exists(path + ".imported") && !File.Exists(path));
+        var store = new SqliteAccountStore(db);
+        Assert.Equal(a, store.GetAccount(a.Id));
+        Assert.Equal(c, store.GetCharacter(c.Id));
+        Json([a], [c]);
+        Assert.Equal(0, SqliteAccountStore.ImportJson(db, path));
+    }
+
     // A disposable accounts.json with these records.
     string Json(Account[] accounts, Character[] characters)
     {

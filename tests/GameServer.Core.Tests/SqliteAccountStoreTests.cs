@@ -189,6 +189,69 @@ public class SqliteAccountStoreTests : IDisposable
     }
 
     [Fact]
+    public void A_broken_character_record_reports_unreadable_without_blocking_other_accounts_or_losing_its_bytes()
+    {
+        Account owner = NewAccount("Owner"), other = NewAccount("Other");
+        Character healthy = NewCharacter(owner, "Healthy", minutesAgo: 10), broken = NewCharacter(owner, "Broken", minutesAgo: 5),
+            otherChar = NewCharacter(other, "Independent");
+        const string damaged = "{ not json";
+
+        string ReadRaw(Guid id)
+        {
+            using var conn = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={DbPath};Pooling=False");
+            conn.Open();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "SELECT character FROM account_characters WHERE id = $id";
+            cmd.Parameters.AddWithValue("$id", id.ToString());
+            return (string)cmd.ExecuteScalar()!;
+        }
+
+        void WriteRaw(Guid id, string payload)
+        {
+            using var conn = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={DbPath};Pooling=False");
+            conn.Open();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "UPDATE account_characters SET character = $json WHERE id = $id";
+            cmd.Parameters.AddWithValue("$json", payload);
+            cmd.Parameters.AddWithValue("$id", id.ToString());
+            Assert.Equal(1, cmd.ExecuteNonQuery());
+        }
+
+        string originalJson;
+        using (var db = new SaveDatabase(DbPath))
+        {
+            var store = new SqliteAccountStore(db);
+            store.AddAccount(owner);
+            store.AddAccount(other);
+            store.AddCharacter(healthy);
+            store.AddCharacter(broken);
+            store.AddCharacter(otherChar);
+            originalJson = ReadRaw(broken.Id);
+            WriteRaw(broken.Id, damaged);
+
+            Assert.Equal(DbPath, Assert.Throws<UnreadableSaveException>(() => store.FindCharacter(broken.Name)).Path);
+            Assert.Equal(DbPath, Assert.Throws<UnreadableSaveException>(() => store.GetCharacter(broken.Id)).Path);
+            Assert.Equal(DbPath, Assert.Throws<UnreadableSaveException>(() => store.CharactersOf(owner.Id)).Path);
+
+            Assert.Equal(healthy, store.FindCharacter(healthy.Name));
+            store.UpdateAccount(other with { PasswordHash = "updated" });
+            store.UpdateCharacter(otherChar with { Level = 42 });
+        }
+
+        Assert.Equal(damaged, ReadRaw(broken.Id));
+
+        using var reopenedDb = new SaveDatabase(DbPath);
+        var reopened = new SqliteAccountStore(reopenedDb);
+        Assert.Equal("updated", reopened.GetAccount(other.Id)!.PasswordHash);
+        Assert.Equal(42, reopened.GetCharacter(otherChar.Id)!.Level);
+        Assert.Throws<UnreadableSaveException>(() => reopened.CharactersOf(owner.Id));
+
+        WriteRaw(broken.Id, originalJson);
+        Assert.Equal([healthy.Id, broken.Id], reopened.CharactersOf(owner.Id).Select(c => c.Id));
+        Assert.Equal(broken, reopened.GetCharacter(broken.Id));
+    }
+
+    [Fact]
     public void No_json_account_store_imports_nothing_and_is_not_looked_for_again()
     {
         using var db = new SaveDatabase(DbPath);

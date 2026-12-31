@@ -157,6 +157,9 @@ public sealed class InstanceRegistry(TimeProvider? clock = null)
         }
     }
 
+    /// <summary>An immutable snapshot of a live area instance taken under the registry lock.</summary>
+    public sealed record InstanceSnapshot(ulong Id, DateTimeOffset Created, TimeSpan TimeLeft, IReadOnlyList<string> Players);
+
     /// <summary>Live instances of an area, newest first.</summary>
     public IReadOnlyList<AreaInstanceState> List(ushort area, string? character = null, string? league = null, bool solo = false,
         string? identity = null)
@@ -169,15 +172,31 @@ public sealed class InstanceRegistry(TimeProvider? clock = null)
         }
     }
 
-    /// <summary>How long until an instance expires: its full lifetime while someone is in it.</summary>
-    public TimeSpan TimeLeft(AreaInstanceState inst)
+    /// <summary>Consistent snapshots of live instances of an area, newest first, taken under the registry lock.</summary>
+    public IReadOnlyList<InstanceSnapshot> ListSnapshots(ushort area, string? character = null, string? league = null, bool solo = false,
+        string? identity = null)
     {
         lock (_lock)
         {
-            if (inst.EmptySince is not { } t) return inst.Lifetime;
-            var left = inst.Lifetime - (_clock.GetUtcNow() - t);
-            return left > TimeSpan.Zero ? left : TimeSpan.Zero;
+            Prune();
+            var now = _clock.GetUtcNow();
+            return [.. _instances.Values.Where(i => i.AreaHash == area && CanEnter(i, identity ?? character, league, solo))
+                .OrderByDescending(i => i.Created)
+                .Select(i => new InstanceSnapshot(i.Id, i.Created, TimeLeftLocked(i, now), [.. i.Players]))];
         }
+    }
+
+    /// <summary>How long until an instance expires: its full lifetime while someone is in it.</summary>
+    public TimeSpan TimeLeft(AreaInstanceState inst)
+    {
+        lock (_lock) return TimeLeftLocked(inst, _clock.GetUtcNow());
+    }
+
+    private static TimeSpan TimeLeftLocked(AreaInstanceState inst, DateTimeOffset now)
+    {
+        if (inst.EmptySince is not { } t) return inst.Lifetime;
+        var left = inst.Lifetime - (now - t);
+        return left > TimeSpan.Zero ? left : TimeSpan.Zero;
     }
 
     public AreaInstanceState? Get(ulong id)

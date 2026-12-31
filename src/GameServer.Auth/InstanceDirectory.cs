@@ -332,9 +332,9 @@ sealed class InstanceDirectory(InstanceRegistry registry, AccountService? accoun
             }
             case "list":
             {
-                var list = registry.List(req.Area, info.Character, info.League?.Name, info.League?.Ssf ?? false,
+                var list = registry.ListSnapshots(req.Area, info.Character, info.League?.Name, info.League?.Ssf ?? false,
                         info.CharacterId?.ToString("N"))
-                    .Select(i => new ControlInstance(i.Id, i.Created.ToUnixTimeSeconds(), (int)registry.TimeLeft(i).TotalSeconds, [.. i.Players]))
+                    .Select(i => new ControlInstance(i.Id, i.Created.ToUnixTimeSeconds(), (int)i.TimeLeft.TotalSeconds, [.. i.Players]))
                     .ToList();
                 return new ControlResponse { Ok = true, Area = req.Area, IsTown = registry.IsTown(req.Area), Instances = list };
             }

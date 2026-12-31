@@ -9147,8 +9147,8 @@
     "test": "ShopServicesPoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "ShopServicesPoe2Tests.A_rename_undone_with_its_transaction_leaves_both_saves_and_sets_none_aside: a rename inside a transaction that then throws leaves, after reopening, the old name, both saves and the one save set aside before; the retry moves the save and sets the displaced one aside once. No defect found: the code is unchanged. The test fails when the rollback is made a commit."
   },
   {
     "id": "SAVE-42",

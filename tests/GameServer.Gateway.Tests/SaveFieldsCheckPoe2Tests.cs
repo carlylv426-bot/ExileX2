@@ -3,6 +3,9 @@ extern alias auth;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using System.Text.Json;
+using GameServer.Core.Accounts;
+using GameServer.Core.Protocol.Instance;
 using GameServer.Core.World;
 using InstanceDirectory = auth::InstanceDirectory;
 
@@ -63,5 +66,67 @@ public sealed class SaveFieldsCheckPoe2Tests
         later.Start();
         var serving = new InstanceDirectory(new InstanceRegistry()).ServeControlAsync(later);
         Assert.Null(await check);
+    }
+
+    [Fact]
+    public async Task An_interrupted_schema_reply_retries_and_cancellation_stops_before_another_connection()
+    {
+        // Part 1: accept the probe, close the first schema request without an answer, then answer the retry with a matching schema.
+        {
+            var (listener, port) = Listen();
+            using var _ = listener;
+            using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            int requests = 0;
+            var serving = Task.Run(async () =>
+            {
+                while (!stop.IsCancellationRequested)
+                {
+                    using var tcp = await listener.AcceptTcpClientAsync(stop.Token);
+                    using var reader = new StreamReader(tcp.GetStream(), Encoding.UTF8, leaveOpen: true);
+                    if (await reader.ReadLineAsync(stop.Token) is null) continue;   // probe connection
+                    if (Interlocked.Increment(ref requests) == 1) continue;        // close first request without an answer
+                    var reply = new ControlResponse { Ok = true, Build = SaveFields.Build, SaveFields = [.. SaveFields.Known] };
+                    string line = JsonSerializer.Serialize(reply, InstanceControl.Json) + "\n";
+                    await tcp.GetStream().WriteAsync(Encoding.UTF8.GetBytes(line), stop.Token);
+                }
+            });
+
+            Assert.Null(await Program.Poe2SaveFieldsCheck(port, Again, stop.Token));
+            Assert.Equal(2, Volatile.Read(ref requests));
+            stop.Cancel();
+            try { await serving; } catch (OperationCanceledException) { }
+        }
+
+        // Part 2: cancel while waiting to retry after an interrupted request; no further connection is made.
+        {
+            var (listener, port) = Listen();
+            using var _ = listener;
+            using var serverStop = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            using var checkStop = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            int connections = 0, requests = 0;
+            var firstInterrupted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var serving = Task.Run(async () =>
+            {
+                while (!serverStop.IsCancellationRequested)
+                {
+                    using var tcp = await listener.AcceptTcpClientAsync(serverStop.Token);
+                    Interlocked.Increment(ref connections);
+                    using var reader = new StreamReader(tcp.GetStream(), Encoding.UTF8, leaveOpen: true);
+                    if (await reader.ReadLineAsync(serverStop.Token) is null) continue;
+                    Interlocked.Increment(ref requests);
+                    firstInterrupted.TrySetResult();
+                }
+            });
+
+            var check = Program.Poe2SaveFieldsCheck(port, TimeSpan.FromSeconds(10), checkStop.Token);
+            await firstInterrupted.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            await Task.Delay(50);
+            checkStop.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => check);
+            await Task.Delay(100);
+            Assert.Equal((2, 1), (Volatile.Read(ref connections), Volatile.Read(ref requests)));
+            serverStop.Cancel();
+            try { await serving; } catch (OperationCanceledException) { }
+        }
     }
 }

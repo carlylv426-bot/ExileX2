@@ -914,6 +914,39 @@ public sealed partial class Poe2InventorySavesTestsOverlap : SharedState
         Assert.Equal([0], _accounts.FindCharacter("First")!.Poe2Atlas!.Completed);   // and no write takes a completed node back
     }
 
+    // The current session's own write, but with the Atlas of another layout or of none: neither half is taken.
+    [Theory]
+    [InlineData(1u)]
+    [InlineData(0u)]
+    public async Task A_waystone_is_not_spent_on_a_map_of_another_layout(uint seed)
+    {
+        ServeMaps();
+        var client = await Enter("Shared", 0, "First");
+        client.Saves.Save([Gem]);
+        var state = Begin(client);
+        client.Saves.Report(new() { Op = "set_atlas", AtlasCharacterId = client.Loaded.CharacterId, Atlas = Poe2Endgame.Save("First") }, saved => Assert.True(saved.Ok, saved.Error));
+        Assert.True(await client.Saves.Drain());
+        var before = _accounts.FindCharacter("First")!.Poe2Atlas!;
+        Assert.NotEqual(0u, before.Seed);
+        Poe2Endgame.Activate("First", state.Runnable[0].Id, Poe2Waystones.Run(5, []), waystone: Gem);
+
+        client.Saves.AtlasWithNextItems(Poe2Endgame.Save("First")! with { Seed = seed == 0 ? 0 : before.Seed + seed, Completed = [5] });
+        client.Saves.Save([]);
+        Assert.False(await client.Saves.Drain());
+
+        var fromDisk = new AccountService(new SqliteAccountStore(_db)).FindCharacter("First")!;
+        Assert.Equal([Gem], fromDisk.Items ?? []);
+        Assert.Equal((before.Seed, null, before.Runs), (fromDisk.Poe2Atlas!.Seed, fromDisk.Poe2Atlas.Open, fromDisk.Poe2Atlas.Runs));
+        Assert.Equal(before.Completed, fromDisk.Poe2Atlas.Completed);
+
+        Poe2Endgame.Reset();
+        var again = await Enter("Shared", 0, "First");
+        var map = OpenMap(again.Saves, Begin(again));                 // the saved layout's own map still opens in one write
+        Assert.True(await again.Saves.Drain());
+        Stored("First", [], [], []);
+        Assert.Equal(map.Seed, _accounts.FindCharacter("First")!.Poe2Atlas!.Open!.Seed);
+    }
+
     [Theory]
     [InlineData(false)]   // Auth never had the write: the waystone is there and no map is open
     [InlineData(true)]    // it had, only its answer was lost: the waystone is spent and the map is open

@@ -12437,8 +12437,8 @@
     "test": "Poe2InventorySavesTestsOverlap",
     "suite": "Gateway",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Poe2InventorySavesTestsOverlap.A_waystone_is_not_spent_on_a_map_of_another_layout, with a different seed and with none: AccountService.SetItems now makes the layout check SetAtlas had, and refuses the whole write. Items, run and completed nodes read back from the disposable database are unchanged, and the saved layout's own map still opens in one write. The test fails without the change. Run on the server alone, not in the client."
   },
   {
     "id": "ATLAS-34",

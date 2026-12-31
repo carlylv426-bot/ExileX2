@@ -9538,8 +9538,8 @@
     "test": "InstanceRegistryTests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Added InstanceRegistryTests.A_guest_keeps_its_chosen_instance_after_the_creator_opens_another verifying that after a guest joins the host's field and the host opens a fresh field, ordinary travel returns them to different IDs, and a subsequent explicit selection updates only the guest's ordinary return while leaving the host's saved choice unchanged; verified with full Release build, Core/Data/Gateway suites, and Python suites."
   },
   {
     "id": "WORLD-55",

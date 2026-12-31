@@ -9297,8 +9297,8 @@
     "test": "Poe2InventorySavesTestsOverlap",
     "suite": "Gateway",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Added Poe2InventorySavesTestsOverlap.A_cancelled_waiter_consumes_no_order_and_a_throwing_sender_consumes_its_order_and_releases_the_next verifying that cancelling a waiting Atlas save never invokes the sender and leaves the next queued write at order 2, while a throw inside the sender consumes order 3 and releases the semaphore for order 4; verified with full Release build, Core/Data/Gateway suites, and Python suites."
   },
   {
     "id": "SAVE-50",

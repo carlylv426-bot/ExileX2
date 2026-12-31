@@ -72,4 +72,42 @@ public sealed partial class Poe2InventorySavesTestsOverlap
         await Task.WhenAll(items, atlas);
         Assert.Equal([("set_items", 42ul, 1ul), ("set_atlas", 42ul, 2ul)], got);
     }
+
+    [Fact]
+    public async Task A_cancelled_waiter_consumes_no_order_and_a_throwing_sender_consumes_its_order_and_releases_the_next()
+    {
+        var first = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var got = new List<(string Op, ulong Session, ulong Order)>();
+        var send = Poe2InventorySaves.InSession(42, async (request, _) =>
+        {
+            got.Add((request.Op, request.Session, request.Order));
+            if (got.Count == 1) await first.Task;
+            if (request.Op == "throw_op") throw new InvalidOperationException("sender failed");
+            return new() { Ok = true };
+        });
+
+        var held = send(new() { Op = "set_items" }, CancellationToken.None);
+        Assert.Equal([("set_items", 42ul, 1ul)], got);
+
+        using var cancelAtlas = new CancellationTokenSource();
+        var cancelledAtlas = send(new() { Op = "set_atlas" }, cancelAtlas.Token);
+        cancelAtlas.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancelledAtlas);
+        Assert.Single(got);
+
+        var next = send(new() { Op = "set_progress" }, CancellationToken.None);
+        first.SetResult();
+        await Task.WhenAll(held, next);
+        Assert.Equal([("set_items", 42ul, 1ul), ("set_progress", 42ul, 2ul)], got);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => send(new() { Op = "throw_op" }, CancellationToken.None));
+        var afterThrow = await send(new() { Op = "set_items" }, CancellationToken.None);
+        Assert.True(afterThrow.Ok);
+        Assert.Equal([
+            ("set_items", 42ul, 1ul),
+            ("set_progress", 42ul, 2ul),
+            ("throw_op", 42ul, 3ul),
+            ("set_items", 42ul, 4ul),
+        ], got);
+    }
 }

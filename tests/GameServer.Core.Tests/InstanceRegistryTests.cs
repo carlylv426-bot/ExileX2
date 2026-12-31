@@ -82,6 +82,35 @@ public class InstanceRegistryTests
     }
 
     [Fact]
+    public void A_guest_keeps_its_chosen_instance_after_the_creator_opens_another()
+    {
+        var reg = new InstanceRegistry();
+        var first = reg.Enter(Clearfell, "Host");
+        Assert.Same(first, reg.EnterExisting(first.Id, "Guest"));
+
+        reg.Enter(Town, "Host");
+        reg.Enter(Town, "Guest");
+        var fresh = reg.EnterNew(Clearfell, "Host");
+        Assert.NotEqual(first.Id, fresh.Id);
+        reg.Enter(Town, "Host");
+
+        // Ordinary travel returns each character to its own last instance (different IDs).
+        var guestReturn = reg.Enter(Clearfell, "Guest");
+        var hostReturn = reg.Enter(Clearfell, "Host");
+        Assert.Equal(first.Id, guestReturn.Id);
+        Assert.Equal(fresh.Id, hostReturn.Id);
+        Assert.NotEqual(guestReturn.Id, hostReturn.Id);
+
+        // Changing the guest's choice via explicit selection updates only the guest's ordinary return.
+        var third = reg.EnterNew(Clearfell, "Other");
+        Assert.Same(third, reg.EnterExisting(third.Id, "Guest"));
+        reg.Enter(Town, "Guest");
+        reg.Enter(Town, "Host");
+        Assert.Equal(third.Id, reg.Enter(Clearfell, "Guest").Id);
+        Assert.Equal(fresh.Id, reg.Enter(Clearfell, "Host").Id);
+    }
+
+    [Fact]
     public void A_login_with_the_seed_left_gets_that_instance_or_a_new_one_of_the_same_seed()
     {
         var reg = new InstanceRegistry { SeedFor = _ => 7 };

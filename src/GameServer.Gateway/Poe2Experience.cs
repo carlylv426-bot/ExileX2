@@ -21,6 +21,16 @@ static class Poe2Experience
         string path = Path.Combine(folder, "tables", "ExperienceLevels.json");
         if (!File.Exists(path)) return [0];
         using var d = JsonDocument.Parse(File.ReadAllBytes(path));
-        return [.. d.RootElement.EnumerateArray().OrderBy(r => r.GetProperty("Level").GetInt32()).Select(r => (uint)r.GetProperty("Experience").GetInt64())];
+        var rows = d.RootElement.EnumerateArray().OrderBy(r => r.GetProperty("Level").GetInt32()).ToArray();
+        // A gap or a duplicate would give a level another's experience. Refused, not cut short:
+        // Progression.AddExperience caps the experience at the last threshold.
+        for (int i = 0; i < rows.Length; i++)
+        {
+            int level = rows[i].GetProperty("Level").GetInt32();
+            if (level != i + 1)
+                throw new InvalidDataException($"{path}: " + (level < 1 ? $"level {level} is below 1"
+                    : level <= i ? $"level {level} is there twice" : $"level {i + 1} is missing"));
+        }
+        return [.. rows.Select(r => (uint)r.GetProperty("Experience").GetInt64())];
     }
 }

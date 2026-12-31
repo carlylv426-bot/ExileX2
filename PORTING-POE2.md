@@ -1520,7 +1520,7 @@ follow. Code: `InstanceSessionPoe2.Experience.cs`, `InstanceProgressionPoe2.cs`.
 - **The level table**: `scripts/re/poe2/experience_levels.py` writes
   `data/tables/ExperienceLevels.json` from PoE2's ExperienceLevels. Its 100 rows
   match PoE1's (level 2: 525). Without it the experience is 0 and kills level
-  nobody up.
+  nobody up. A table with a missing or repeated level is refused.
 - **A new level**:
   - sends the class's new maximum life and mana (`0x1d3`, `Poe2CharacterStats`)
     and refills both (`0x1cf`, life pool and mana pool);

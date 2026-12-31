@@ -46,4 +46,30 @@ public class Poe2ServerDefaultsTests
         }
         finally { root.Delete(recursive: true); }
     }
+
+    [Theory]
+    [InlineData("""[{"Level":4,"Experience":40},{"Level":1,"Experience":0},{"Level":2,"Experience":20}]""",
+        "level 3 is missing")]
+    [InlineData("""[{"Level":4,"Experience":40},{"Level":2,"Experience":20},{"Level":1,"Experience":0},{"Level":4,"Experience":41},{"Level":3,"Experience":30}]""",
+        "level 4 is there twice")]
+    [InlineData("""[{"Level":4,"Experience":40},{"Level":2,"Experience":20},{"Level":1,"Experience":0},{"Level":2,"Experience":21}]""",
+        "level 2 is there twice")]
+    [InlineData("""[{"Level":4,"Experience":40},{"Level":3,"Experience":30},{"Level":1,"Experience":0},{"Level":4,"Experience":41}]""",
+        "level 2 is missing")]
+    [InlineData("""[{"Level":3,"Experience":30},{"Level":2,"Experience":20}]""", "level 1 is missing")]
+    [InlineData("""[{"Level":2,"Experience":20},{"Level":0,"Experience":5},{"Level":1,"Experience":10}]""",
+        "level 0 is below 1")]
+    public void A_level_table_with_a_gap_or_a_duplicate_is_refused(string table, string fault)
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            string path = Path.Combine(root.CreateSubdirectory("tables").FullName, "ExperienceLevels.json");
+            File.WriteAllText(path, table);
+            string message = $"{path}: {fault}";
+            Assert.Equal(message, Assert.Throws<InvalidDataException>(() => Poe2Experience.LoadExperience(root.FullName)).Message);
+            Assert.Equal(message, Assert.Throws<InvalidDataException>(() => Poe2Experience.ExperienceFor(2, root.FullName)).Message);
+        }
+        finally { root.Delete(recursive: true); }
+    }
 }

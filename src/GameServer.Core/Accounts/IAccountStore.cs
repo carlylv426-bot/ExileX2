@@ -14,11 +14,13 @@ public interface IAccountStore
     void DeleteCharacter(Guid id);
 
     /// <summary>A character and its account changed together (a PoE2 item between the inventory and the account's stash):
-    /// a store with transactions saves both or neither.</summary>
-    void UpdateCharacterAndAccount(Character character, Account account)
+    /// a store with transactions saves both or neither. False, with nothing changed, when one of the two is no longer there.</summary>
+    bool UpdateCharacterAndAccount(Character character, Account account)
     {
+        if (GetCharacter(character.Id) is null || GetAccount(account.Id) is null) return false;
         UpdateCharacter(character);
         UpdateAccount(account);
+        return true;
     }
 
     /// <summary>A character got a new name (<paramref name="renamed"/>, same id; PoE2's rename at character select): a

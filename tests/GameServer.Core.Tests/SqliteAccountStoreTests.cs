@@ -311,4 +311,80 @@ public class SqliteAccountStoreTests : IDisposable
         foreach (var found in new[] { reopened.FindCharacter("Seppy")!, reopened.GetCharacter(fresh.Id)! })
             Assert.Equal((fresh.Id, 1, 7u), (found.Id, found.Level, Assert.Single(found.Items!).TypeHash));
     }
+
+    // A coin going from the bag to the account's stash. One of the two rows goes between the read of the pair and its write.
+    [Theory]
+    [InlineData("")]
+    [InlineData("character")]
+    [InlineData("account")]
+    public void An_item_between_a_character_and_its_accounts_stash_is_saved_in_both_rows_or_in_neither(string missing)
+    {
+        SavedItem coin = new(1, 0, 0, 7, 1), stored = coin with { InventoryId = 0x800 };
+        var a = NewAccount("Sepehr") with { Poe2Stash = [] };
+        var c = NewCharacter(a, "Seppy") with { Items = [coin] };
+        using (var db = new SaveDatabase(DbPath))
+        {
+            var store = new SqliteAccountStore(db);
+            store.AddAccount(a);
+            store.AddCharacter(c);
+            if (missing == "character") store.DeleteCharacter(c.Id);
+            if (missing == "account") Delete(a.Id);
+            Assert.Equal(missing == "", store.UpdateCharacterAndAccount(c with { Items = [] }, a with { Poe2Stash = [stored] }));
+        }
+        using var again = new SaveDatabase(DbPath);
+        var reopened = new SqliteAccountStore(again);
+        Assert.Equal(missing switch { "character" => null, "account" => [coin], _ => [] }, reopened.GetCharacter(c.Id)?.Items);
+        Assert.Equal(missing switch { "account" => null, "character" => [], _ => [stored] }, reopened.GetAccount(a.Id)?.Poe2Stash);
+        reopened.UpdateCharacter(c with { Level = 90 });   // alone, it still brings no deleted record back
+        Assert.Equal(missing == "character" ? null : 90, reopened.GetCharacter(c.Id)?.Level);
+    }
+
+    // The service tells its caller, which then keeps the change to save it again or ends the visit.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_stash_move_whose_character_went_meanwhile_is_told_as_not_saved(bool deleted)
+    {
+        SavedItem stored = new(0x800, 0, 0, 7, 1);
+        using var db = new SaveDatabase(DbPath);
+        var inner = new SqliteAccountStore(db);
+        var a = NewAccount("Sepehr");
+        var c = NewCharacter(a, "Seppy");
+        inner.AddAccount(a);
+        inner.AddCharacter(c);
+        // Another process of the same database deletes it once the service has read the pair.
+        var accounts = new AccountService(new DeletesBeforeTheWrite(inner, deleted ? c.Id : null));
+        Assert.Equal(deleted ? AuthError.NotFound : AuthError.None, accounts.SetItems("Seppy", [], [stored]).Error);
+        Assert.Equal(deleted ? null : [stored], inner.GetAccount(a.Id)!.Poe2Stash);
+    }
+
+    sealed class DeletesBeforeTheWrite(SqliteAccountStore inner, Guid? character) : IAccountStore
+    {
+        public Account? FindAccount(string name) => inner.FindAccount(name);
+        public Account? GetAccount(Guid id) => inner.GetAccount(id);
+        public void AddAccount(Account account) => inner.AddAccount(account);
+        public void UpdateAccount(Account account) => inner.UpdateAccount(account);
+        public IReadOnlyList<Character> CharactersOf(Guid accountId) => inner.CharactersOf(accountId);
+        public Character? FindCharacter(string name) => inner.FindCharacter(name);
+        public Character? GetCharacter(Guid id) => inner.GetCharacter(id);
+        public void AddCharacter(Character added) => inner.AddCharacter(added);
+        public void UpdateCharacter(Character changed) => inner.UpdateCharacter(changed);
+        public void DeleteCharacter(Guid id) => inner.DeleteCharacter(id);
+
+        public bool UpdateCharacterAndAccount(Character changed, Account account)
+        {
+            if (character is { } id) inner.DeleteCharacter(id);
+            return inner.UpdateCharacterAndAccount(changed, account);
+        }
+    }
+
+    void Delete(Guid account)
+    {
+        using var db = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={DbPath};Pooling=False");
+        db.Open();
+        using var delete = db.CreateCommand();
+        delete.CommandText = "DELETE FROM accounts WHERE id = $id";
+        delete.Parameters.AddWithValue("$id", account.ToString());
+        Assert.Equal(1, delete.ExecuteNonQuery());
+    }
 }

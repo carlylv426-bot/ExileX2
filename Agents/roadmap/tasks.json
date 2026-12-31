@@ -9128,8 +9128,8 @@
     "test": "SqliteAccountStoreTests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "SqliteAccountStoreTests.An_item_between_a_character_and_its_accounts_stash_is_saved_in_both_rows_or_in_neither (both rows there, the character gone, the account gone; read again after reopening) and A_stash_move_whose_character_went_meanwhile_is_told_as_not_saved: UpdateCharacterAndAccount looks for both rows inside the transaction and answers false with neither written, and AccountService.SetItems then fails with NotFound. An update of one record alone still adds none. The three cases with a missing half fail without the check. Run on disposable databases, not in the client."
   },
   {
     "id": "SAVE-41",

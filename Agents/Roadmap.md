@@ -446,6 +446,41 @@ Select an ID for the evidence, work, acceptance criteria, files and focused test
 | [SKILL-101](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-101) | P1 | Implementation | Strike with Engage as far as its lunge and blast reach | — |
 | [SKILL-102](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-102) | P1 | Implementation | Start a skill after its weapon set swap | — |
 | [SKILL-103](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-103) | P1 | Implementation | Show carried banners' circles and complete the Squire's sword attack | — |
+| [SKILL-104](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-104) | P1 | Regression | Spark: measure how far a spark walks at each speed | — |
+| [SKILL-105](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-105) | P1 | Regression | Orb of Storms: account for the orb from the release to its first bolt | — |
+| [SKILL-106](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-106) | P1 | Regression | Lightning Warp: compare the arrival cell with the target's place | — |
+| [SKILL-107](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-107) | P1 | Regression | Incinerate: prove the cone's edges and that fuel is what makes it burn | — |
+| [SKILL-108](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-108) | P1 | Investigation | Blink: arrival on uneven ground and next to obstacles | — |
+| [SKILL-109](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-109) | P1 | Investigation | Fireball: decide what the infused ring hits beside the struck enemy | — |
+| [SKILL-110](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-110) | P1 | Investigation | Ember Fusillade: find where the infused beam starts | — |
+| [SKILL-111](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-111) | P1 | Investigation | Firestorm: check which gifts of a fire infusion the cold and lightning storms share | — |
+| [SKILL-112](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-112) | P1 | Regression | Living Bomb: early burst, expiry and a target that dies first | — |
+| [SKILL-113](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-113) | P1 | Regression | Flame Wall: cover its quality and find the wall's real width | — |
+| [SKILL-114](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-114) | P2 | Implementation | Flameblast: choose a Solar Orb by direction with a gamepad | — |
+| [SKILL-115](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-115) | P1 | Investigation | Arc: replace the assumed chain reach | — |
+| [SKILL-116](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-116) | P1 | Investigation | Ball Lightning: match each ball of a cast with its detached action | — |
+| [SKILL-117](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-117) | P1 | Investigation | Lightning Conduit: the bolts past one for each enemy | — |
+| [SKILL-118](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-118) | P1 | Investigation | Mana Tempest: leave, linger and come back | — |
+| [SKILL-119](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-119) | P1 | Investigation | Frostbolt: the burst at the end of its range and its Chilled Ground | — |
+| [SKILL-120](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-120) | P1 | Investigation | Frost Bomb: a weaker Exposure and the frost that stays on the ground | — |
+| [SKILL-121](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-121) | P1 | Regression | Ice Nova: start from a Frostbolt that is about to end | — |
+| [SKILL-122](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-122) | P1 | Regression | Comet: the echo of its quality together with infusions | — |
+| [SKILL-123](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-123) | P1 | Investigation | Frost Wall: where the crystals stand and what breaks them | — |
+| [SKILL-124](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-124) | P1 | Investigation | Frost Darts: delay the explosion and the chunks as the client does | — |
+| [SKILL-125](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-125) | P1 | Investigation | Eye of Winter: how near an orb must be, and the first shard | — |
+| [SKILL-126](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-126) | P1 | Investigation | Snap on a Frostbolt: infusion, ailments and a bolt used twice | — |
+| [SKILL-127](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-127) | P1 | Regression | Temporal Chains: slow the expiry of effects that start before and after it | — |
+| [SKILL-128](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-128) | P1 | Regression | Elemental Weakness: replace it while its hits are on the way | — |
+| [SKILL-129](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-129) | P1 | Regression | Arctic Armour: two attackers inside one cooldown | — |
+| [SKILL-130](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-130) | P1 | Regression | Elemental Conflux: a spell cast in one element that lands in the next | — |
+| [SKILL-131](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-131) | P1 | Regression | Archmage: maximum mana that changes between the cost and the hit | — |
+| [SKILL-132](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-132) | P1 | Regression | Convalescence: a full shield, death and its held cooldown | — |
+| [SKILL-133](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-133) | P1 | Regression | Mana Remnants: a critical hit that also kills | — |
+| [SKILL-134](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-134) | P1 | Regression | Siphon Elements: one hit that gives several ailments | — |
+| [SKILL-135](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-135) | P1 | Investigation | Spirits of Solerai: which spells bring one, and the limit | — |
+| [SKILL-136](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-136) | P1 | Regression | Cast on Elemental Ailment: energy past the maximum and from several enemies | — |
+| [SKILL-137](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-137) | P1 | Regression | Barrier Invocation: energy from partial and over-killing shield damage | — |
+| [SKILL-138](https://github.com/TheEvilLarry/ExileX2/blob/tracker/SKILL.md#skill-138) | P1 | Investigation | Elemental Invocation: energy that its spells cannot use | — |
 
 ### [Combat & movement](https://github.com/TheEvilLarry/ExileX2/blob/tracker/COMBAT.md)
 

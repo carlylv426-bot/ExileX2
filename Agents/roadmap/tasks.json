@@ -16717,5 +16717,640 @@
     "needs": [],
     "done": true,
     "proof": "PoE2 1.0 · SquireFightsPoe2Tests.Every_skill_of_his_has_all_its_stat_sets, His_hand_records_name_his_stance and His_Engage_consumes_Parried_for_one_charge_a_strike, with the circles checked in ItemBuffsPoe2Tests, passed in a filtered offline run."
+  },
+  {
+    "id": "SKILL-104",
+    "title": "Spark: measure how far a spark walks at each speed",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "CasterQualityPoe2Tests.Sparks_fly_faster covers the quality's speed. An EX2-DevKit rehearsal against another server commit measured a walk ratio of 1.1156 where 1 was expected.",
+    "task": "Repeat the measurement on current main: follow one spark over open ground without a target at gem levels 1 and 20, with and without quality. Compare the distance with speed times time and with the path the server gives its hits.",
+    "verify": "State the ratio at each level. If it is not 1, name the cause and fix it. If it is, record why the rehearsal differed. Hits must fall on the walked path in both cases.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Spells.cs",
+      "tests/GameServer.Core.Tests/CasterQualityPoe2Tests.cs"
+    ],
+    "test": "CasterQualityPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-105",
+    "title": "Orb of Storms: account for the orb from the release to its first bolt",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "SpellOrb strikes at once and then every period. CasterReachPoe2Tests covers range, limit, radius and the sixth bolt. An EX2-DevKit rehearsal against another server commit did not find the expected spell_orb event at its first step.",
+    "task": "Cast one orb with a monster in reach and record placement, first bolt, each later bolt and the end, at gem levels 1 and 20. Repeat without a monster and with the leash passed between two bolts.",
+    "verify": "The orb exists from the release. Bolt times match FiringTimesMs, a bolt without a target still uses a hit, and only expiry or the last bolt leaves an infusion. Explain the rehearsal's missing event.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Spells.cs",
+      "tests/GameServer.Core.Tests/CasterReachPoe2Tests.cs"
+    ],
+    "test": "CasterReachPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-106",
+    "title": "Lightning Warp: compare the arrival cell with the target's place",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "WarpTo puts the player on the target's cell only when that cell is walkable. The search distance WarpReach of 15 cells is marked as ours. An EX2-DevKit rehearsal against another server commit measured a move of 0.33 of the way where 0.55 to 0.9 was expected.",
+    "task": "Warp to a culled monster, to a marked one that falls into culling range later, and to a Ball Lightning. Vary the distance and put one target on a cell the player cannot stand on.",
+    "verify": "Record the start, target and arrival cells and the teleport sent. The player arrives where the target stood. The unwalkable case has a stated outcome, and the infusion and explosion lie at the target.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Infusions.cs",
+      "tests/GameServer.Core.Tests/CasterSkillsPoe2Tests.cs"
+    ],
+    "test": "CasterSkillsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-107",
+    "title": "Incinerate: prove the cone's edges and that fuel is what makes it burn",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "SpellCone takes incinerate_cone_angle on each side of the aim, else active_skill_cone_angle, and never less than 15 degrees. SpellActionsPoe2Tests covers the fuel. An EX2-DevKit rehearsal of the gem passes even when the skill does nothing.",
+    "task": "Place monsters just inside and outside both edges and the radius, at the first and last stage. Run each case with fuel, without fuel and with a fire infusion.",
+    "verify": "Only monsters in the cone are hit and burn. The edges are those of the data at each stage. Without fuel nothing is hit. The infused cone is larger and exposes by its stat.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Spells.cs",
+      "tests/GameServer.Core.Tests/SpellActionsPoe2Tests.cs"
+    ],
+    "test": "SpellActionsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-108",
+    "title": "Blink: arrival on uneven ground and next to obstacles",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "SpiritGuardsPoe2Tests.Blink_crosses_a_pit_and_stops_at_a_wall covers the way. The client's bound on the difference in height is not modelled, as the note on BlinkReservationPlayer in skill_checks_spirit.json says. An EX2-DevKit rehearsal of the gem passes even when the skill does nothing.",
+    "task": "Compare BlinkPlace with the client's rule at walls, pits, narrow gaps and ends without a free cell in the search radius. Establish whether the data the server loads has the heights that the bound needs.",
+    "verify": "List the arrival cell of each case at gem levels 1 and 20, and the refusals. State where the missing height bound can put the player elsewhere than the client does, or show that it cannot.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Blink.cs",
+      "tests/GameServer.Core.Tests/SpiritConfirmPoe2Tests.cs"
+    ],
+    "test": "SpiritGuardsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-109",
+    "title": "Fireball: decide what the infused ring hits beside the struck enemy",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "FireballRing marks two rules as ours: the firebolts do not explode, and they do not strike what the ball struck. The open note on FireballPlayer in skill_checks_caster.json says that the struck enemy taking both projectile and explosion is inferred.",
+    "task": "Trace the client's fireball action and the stat sets for the ball, the explosion and the ring. Test a single enemy, a second one inside the explosion and a third one only the ring reaches.",
+    "verify": "For each enemy list the hits by stat set with and without a fire infusion. Every rule is backed by an address or a data row, or stays marked as ours with the reason.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Infusions.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Spells.cs",
+      "tests/GameServer.Core.Tests/InfusionsPoe2Tests.cs"
+    ],
+    "test": "InfusionsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-110",
+    "title": "Ember Fusillade: find where the infused beam starts",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "EmberBeam starts the beam at the monster the ember struck and chains from there, marked as ours. The open note on EmberFusilladePlayer says that the struck enemy taking projectile and explosion is inferred.",
+    "task": "Trace the start and the first target of EmberFusilladeBeamPlayer in the client. Compare one enemy, two enemies in chain reach and two behind a wall, each with several embers.",
+    "verify": "State the start, first target and number of links for each case. A lone enemy gives a defined result, a wall stops the beam and the number of beams matches the embers.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Infusions.cs",
+      "tests/GameServer.Core.Tests/InfusionsPoe2Tests.cs"
+    ],
+    "test": "InfusionsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-111",
+    "title": "Firestorm: check which gifts of a fire infusion the cold and lightning storms share",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "SpellStorm starts a storm of its own for a cold and for a lightning infusion. That the fire infusion's size, speed and damage also apply to them is marked as ours.",
+    "task": "Read the client's stat sets FirestormColdInfusionPlayer and FirestormLightningInfusionPlayer with their ignored stats. Cast with each combination of the three infusions.",
+    "verify": "Tabulate bolt interval, bolt radius, storm radius and damage for the eight combinations against the data. Extra storms never count towards the limit of storms.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Spells.cs",
+      "tests/GameServer.Core.Tests/InfusionsPoe2Tests.cs"
+    ],
+    "test": "InfusionsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-112",
+    "title": "Living Bomb: early burst, expiry and a target that dies first",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "CasterSkillsPoe2Tests.Living_bomb_waits_for_twice_the_ailment_threshold covers the early burst. The open note on LivingBombPlayer says that the explosion was not seen in the client, because the bomb was only cast.",
+    "task": "Drive one bomb to its threshold, let one run out and kill one target by other damage. Put a second bomb over the limit in each case.",
+    "verify": "Each bomb bursts at most once and leaves at most one infusion. The early burst sends its action event, and a bomb pushed out by the limit follows a stated rule.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Spells.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Infusions.cs",
+      "tests/GameServer.Core.Tests/CasterSkillsPoe2Tests.cs"
+    ],
+    "test": "CasterSkillsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-113",
+    "title": "Flame Wall: cover its quality and find the wall's real width",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "The open note on FlameWallPlayer in skill_checks_west.json says that its quality has no test. In the wall's code the width of 3.5 cells is marked as ours.",
+    "task": "Test the quality at gem levels 1 and 20 with a control without quality. Compare the 3.5 cells with the size of the burning pieces' object type, for monsters of different sizes.",
+    "verify": "The quality changes exactly the stat the data names. A monster at the edge burns or not by a stated rule, which holds for the line, circle and fissure forms.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Spells.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.FlameWall.cs",
+      "tests/GameServer.Core.Tests/CasterQualityPoe2Tests.cs"
+    ],
+    "test": "CasterQualityPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-114",
+    "title": "Flameblast: choose a Solar Orb by direction with a gamepad",
+    "priority": "P2",
+    "kind": "Implementation",
+    "evidence": "FlameblastOrb.cs takes the orb within 24 cells of the aim. Its comment says that the client takes the orb best in the aim's direction within 96 cells for a gamepad, and that the server does not follow that yet.",
+    "task": "Read the client's choice for a gamepad and build it for players whose input is one. Leave the choice for mouse and keyboard unchanged.",
+    "verify": "With two orbs in different directions and distances the server takes the client's orb for both kinds of input. One beyond 96 cells or out of sight is not taken.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.FlameblastOrb.cs",
+      "tests/GameServer.Core.Tests/FlameblastOrbPoe2Tests.cs"
+    ],
+    "test": "FlameblastOrbPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-115",
+    "title": "Arc: replace the assumed chain reach",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "Arc's chains use DefaultChainCells when the data has no reach, marked as ours. InfusionsPoe2Tests.Arc_deals_double_and_chains_six_times_more covers the number of links only.",
+    "task": "Find the reach that the client's Arc uses from one enemy to the next. Test a line of monsters just inside and outside of it, with a wall between two of them.",
+    "verify": "Name the source of the reach. The chain ends at the first gap that is too wide, does not pass the wall and never returns to an enemy it has struck, unless the client does.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Spells.cs",
+      "tests/GameServer.Core.Tests/CasterSpellsPoe2Tests.cs"
+    ],
+    "test": "CasterSpellsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-116",
+    "title": "Ball Lightning: match each ball of a cast with its detached action",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "EndBall names a ball by its index. That the balls of one cast are its detached actions in the order they fly is inferred. That an infused ball stops at its range before it stands still is marked as ours.",
+    "task": "Cast several balls at once and end one early by a wall or by Lightning Warp. Compare the client's clone numbers with the index the server sends.",
+    "verify": "Each end event names the ball that ended, and the others fly on. The stop of an infused ball by range or by slowing down is stated with its time and cell.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Infusions.cs",
+      "tests/GameServer.Core.Tests/InfusionsPoe2Tests.cs"
+    ],
+    "test": "InfusionsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-117",
+    "title": "Lightning Conduit: the bolts past one for each enemy",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "SpellConduit marks as ours: whole steps of 5 % shock, the order of the extra bolts and their clone numbers from 64 on. The open note on LightningConduitPlayer says that the lab saw the cast and the lost life, but no bolts.",
+    "task": "Trace how the client draws the cast's own bolts and what an added action needs. Test shocks just below and above a step, and an enemy that dies before its extra bolt.",
+    "verify": "Damage is given for shocks on both sides of a step. Each extra bolt has a living target and one message, and the reason for the missing bolts is found or narrowed to one cause.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.SpellActions.cs",
+      "tests/GameServer.Core.Tests/CasterSkillsPoe2Tests.cs"
+    ],
+    "test": "CasterSkillsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-118",
+    "title": "Mana Tempest: leave, linger and come back",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "ManaTempest.cs marks as ours that the storm and its effect go on for the linger time after the player has left, that casts then count as inside, and that the cooldown runs from the storm's end. COMBAT-81 and COMBAT-82 cover the split targets.",
+    "task": "Leave the storm and cast during and after the linger time. Come back before and after it ends, and run out of mana while outside. Compare the client's reading of the buff and the event 0x30e.",
+    "verify": "Give drain, empowerment, storm state and cooldown at each step. The inside and outside events match the state, and each rule names its source or stays marked as ours.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.ManaTempest.cs",
+      "tests/GameServer.Core.Tests/ManaTempestPoe2Tests.cs"
+    ],
+    "test": "ManaTempestPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-119",
+    "title": "Frostbolt: the burst at the end of its range and its Chilled Ground",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "The open note on FrostboltPlayer says that it bursts at the end of its range too while the text names terrain only, and that the radius of its Chilled Ground has no value in the data.",
+    "task": "Trace what the client's projectile does at a wall, at the end of its range and after its last pierce. Find what gives its Chilled Ground a size.",
+    "verify": "State burst or no burst for the three ends with the source. The ground's radius has a source, or the assumed value is named in the documentation.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Spells.cs",
+      "tests/GameServer.Core.Tests/CasterSpellsPoe2Tests.cs"
+    ],
+    "test": "CasterSpellsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-120",
+    "title": "Frost Bomb: a weaker Exposure and the frost that stays on the ground",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "poe2-gem-mechanics.md marks as ours that a weaker Exposure leaves a stronger one alone. The open note on FrostBombPlayer says that the client still showed the frost 75 s after the burst.",
+    "task": "Expose one enemy by two bombs of different levels in both orders and let the stronger one end first. Trace which message or state ends the bomb's object in the client.",
+    "verify": "Give strength and end of the Exposure at every pulse in both orders. The object's end is found, or the messages already tried are listed.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.CasterSkills.cs",
+      "tests/GameServer.Core.Tests/CasterSkillsPoe2Tests.cs"
+    ],
+    "test": "CasterSkillsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-121",
+    "title": "Ice Nova: start from a Frostbolt that is about to end",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "CasterSkillsPoe2Tests.Ice_nova_starts_from_the_frostbolt_it_is_aimed_at covers a bolt in flight. The note on IceNovaPlayer says that the start from a Frostbolt and the infused nova were not seen in the client.",
+    "task": "Aim at a bolt that ends between the use and the release, at two bolts equally near and at one behind a wall. Repeat with a cold infusion.",
+    "verify": "One nova has one centre. A bolt that has ended falls back to the player by a stated rule, the choice between two is fixed and the push is measured from the nova's centre.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.CasterSkills.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Spells.cs",
+      "tests/GameServer.Core.Tests/CasterSkillsPoe2Tests.cs"
+    ],
+    "test": "CasterSkillsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-122",
+    "title": "Comet: the echo of its quality together with infusions",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "CasterDetailsPoe2Tests.Comets_quality_echoes_one_cast_in_ten covers the plain cast. The note on CometPlayer says that neither the echo nor the infused comet was seen in the client.",
+    "task": "Fix the roll so that the cast echoes. Cast with no infusion, with one and with several, and with Spell Echo socketed as a control.",
+    "verify": "Infusions are consumed once for a cast. Whether the echo has their effect is stated with its source, and mana, centre, radius and number of comets are given for each case.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Spells.cs",
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Infusions.cs",
+      "tests/GameServer.Core.Tests/CasterDetailsPoe2Tests.cs"
+    ],
+    "test": "CasterDetailsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-123",
+    "title": "Frost Wall: where the crystals stand and what breaks them",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "The note on FrostWallPlayer says that the places of the crystals are inferred from the client's old wall action. poe2-gem-mechanics.md marks as ours that no explosion breaks another crystal and how far a knockback must move one.",
+    "task": "Trace how the client's FrostWallNew gets its crystals. Compare number, places and order at the first and last gem level, near a wall and with increased area.",
+    "verify": "List the cells beside those the client expects, or show that the client takes any. A chain of explosions and a short knockback each have a stated outcome.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.FrostWall.cs",
+      "tests/GameServer.Core.Tests/FrostWallPoe2Tests.cs"
+    ],
+    "test": "FrostWallPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-124",
+    "title": "Frost Darts: delay the explosion and the chunks as the client does",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "FrostDartHit deals the explosion and the chunks together with the hit. Its comment marks that as ours, because the time a dart is lodged and a chunk flies is not known.",
+    "task": "Find both times in the client's action, projectile or animation data. Test a target that moves or dies between the hit and the explosion.",
+    "verify": "Each time has a source, or the places searched are listed. A dead or moved target has a stated place for its explosion, and the damage in total does not change.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.CasterSkills.cs",
+      "tests/GameServer.Core.Tests/CasterSkillsPoe2Tests.cs"
+    ],
+    "test": "CasterSkillsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-125",
+    "title": "Eye of Winter: how near an orb must be, and the first shard",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "CasterSkills.cs marks as ours that an orb counts within 5 cells (EyeOrbCells), that the first shard comes after one interval, and the default range of the flight.",
+    "task": "Trace how the client's Eye finds an orb or ground below it. Fly past an Orb of Storms just inside and outside the distance, and over ground that ends as the Eye arrives.",
+    "verify": "Name the source of the distance and the first shard's time, or keep them marked. Each element is gained once and only shards thrown afterwards have it.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.CasterSkills.cs",
+      "tests/GameServer.Core.Tests/CasterSkillsPoe2Tests.cs"
+    ],
+    "test": "CasterSkillsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-126",
+    "title": "Snap on a Frostbolt: infusion, ailments and a bolt used twice",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "SpellSnap marks as ours that a Snap on a Frostbolt leaves no infusion and that enemies reached by the spreading keep their ailment. SKILL-99 covers the spreading where two branches meet.",
+    "task": "Snap a Frostbolt beside frozen and healthy enemies. Aim two Snaps at one bolt, and one at a bolt with a frozen enemy just as near.",
+    "verify": "One bolt gives one blast. The choice between bolt and enemy, the infusion and the ailments left are stated for each case with their source.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Infusions.cs",
+      "tests/GameServer.Core.Tests/CasterSkillsPoe2Tests.cs"
+    ],
+    "test": "CasterSkillsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-127",
+    "title": "Temporal Chains: slow the expiry of effects that start before and after it",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "CasterSkillsPoe2Tests.Temporal_chains_keeps_other_effects_on_longer covers an effect under the curse. The note on TemporalChainsPlayer says that the pose of an electrocution is sent with its plain length.",
+    "task": "Put chill, shock and an electrocution on an enemy before the curse lands, during it and just before it ends. Let the curse run out or be replaced in between.",
+    "verify": "Each effect's end follows the time it spent under the curse, on the server and in what is sent. No effect is lengthened twice, and the electrocution's pose has a stated length.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Curses.cs",
+      "tests/GameServer.Core.Tests/CasterSkillsPoe2Tests.cs"
+    ],
+    "test": "CasterSkillsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-128",
+    "title": "Elemental Weakness: replace it while its hits are on the way",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "A monster carries one curse and a new one replaces it. CasterSkillsPoe2Tests.A_curse_lands_late_on_its_area_for_its_time covers one cast. The curse's resistances count for hits of all three elements.",
+    "task": "Cast two at different gem levels in both orders, and another curse over one. Let fire, cold and lightning hits land before, between and after them.",
+    "verify": "Each hit uses the curse that is on the enemy when it lands. The later curse replaces the earlier one with its own values and time, and the shown buff matches at every step.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Curses.cs",
+      "tests/GameServer.Core.Tests/CasterSkillsPoe2Tests.cs"
+    ],
+    "test": "CasterSkillsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-129",
+    "title": "Arctic Armour: two attackers inside one cooldown",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "ArcticArmourBurst spends a stage only when its cooldown is over. The note on ArcticArmourPlayer says that it is not known whether the client plays the burst.",
+    "task": "Let two monsters strike in the same frame, then just before and after a quarter of a second. Repeat with one stage left, with a blocked hit and with an attacker killed by the first answer.",
+    "verify": "An answer costs one stage and strikes the attacker that caused it. The attack inside the cooldown costs none, the stages shown match and the next stage comes at its time.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.SpiritBuffs.cs",
+      "tests/GameServer.Core.Tests/SpiritGapsPoe2Tests.cs"
+    ],
+    "test": "SpiritGapsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-130",
+    "title": "Elemental Conflux: a spell cast in one element that lands in the next",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "ElementalConfluxTick draws a new element when the time is over, and ConfluxMore reads the element of the moment. That the three are equally likely is inferred from the word randomly.",
+    "task": "Fix the draw. Cast a slow projectile and a storm shortly before the change and let them hit after it. Repeat with the same element drawn twice.",
+    "verify": "State whether a hit takes the element of its cast or of its landing, with the source. The buff, the player's stats and the damage change in the same step, and the same element twice leaves no gap.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.SpiritBuffs.cs",
+      "tests/GameServer.Core.Tests/SpiritConfirmPoe2Tests.cs"
+    ],
+    "test": "SpiritConfirmPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-131",
+    "title": "Archmage: maximum mana that changes between the cost and the hit",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "ArchmageTick gives lightning damage for each whole 100 of maximum mana and adds a rounded share of it to the cost. That a spell without a mana cost stays free is inferred.",
+    "task": "Cast with a maximum mana of 99, 100, 199 and 200. Change the maximum by equipment between use and hit. Include a channelled spell, a free one and one paid with life.",
+    "verify": "Give cost and added damage for each case. Both use the maximum of a stated moment, the sheet agrees with the server, and the free and channelled spells follow a named source.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.SpiritBuffs.cs",
+      "tests/GameServer.Core.Tests/HeraldsPoe2Tests.cs"
+    ],
+    "test": "HeraldsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-132",
+    "title": "Convalescence: a full shield, death and its held cooldown",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "ConvalescenceTick ends the effect at its time, at a full shield or at death, and starts the cooldown then. poe2-gem-mechanics.md says that the effect of convalescence_cooldown_stop on the client's icon is not checked.",
+    "task": "End it by each of the three ways and take a hit in the same frame. Switch the gem off or take it out while it runs, and use it again at once.",
+    "verify": "Every way out removes both buffs once and starts one cooldown of the gem's length. No recharge goes on afterwards without the normal delay, and a second use is refused until then.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.SpiritBuffs.cs",
+      "tests/GameServer.Core.Tests/SpiritGapsPoe2Tests.cs"
+    ],
+    "test": "SpiritGapsPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-133",
+    "title": "Mana Remnants: a critical hit that also kills",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "ManaRemnantOnCritical has a cooldown of its own and ManaRemnantOnKill a chance. The ailments are those from before the hit. GainOverflowingMana lets mana go up to one and a half times the maximum.",
+    "task": "Kill an ailing enemy by a critical hit inside and outside the cooldown. Kill one whose first ailment comes from the killing hit. Collect at a full, an overflowing and a lowered maximum.",
+    "verify": "List the remnants of each kill with their cause. The overflow never passes its limit, never lowers mana that is there and goes when the mana is spent.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.RemnantGems.cs",
+      "tests/GameServer.Core.Tests/SpiritConfirmPoe2Tests.cs"
+    ],
+    "test": "SpiritReservedPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-134",
+    "title": "Siphon Elements: one hit that gives several ailments",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "SiphonElement rolls for each ailment, for a freeze with the chance times the enemy's Power. The ailment must be new to a target for shock and ignite.",
+    "task": "Give one hit that freezes, shocks and ignites a clean enemy, then the same enemy again while all last. Repeat for normal, rare and unique enemies with fixed rolls, and at the maximum of remnants.",
+    "verify": "Each new ailment rolls once and leaves its own element. A refreshed shock or ignite rolls nothing, and the chance for a freeze follows the Power and stops at certainty.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.RemnantGems.cs",
+      "tests/GameServer.Core.Tests/SpiritConfirmPoe2Tests.cs"
+    ],
+    "test": "SpiritReservedPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-135",
+    "title": "Spirits of Solerai: which spells bring one, and the limit",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "ManifestSolerai brings the spirit when the spell leaves. That moment, its place beside the player and that a triggered spell brings none are inferred, as the class comment says.",
+    "task": "Cast a fire spell with repeats, one stopped before its release, one turned to fire by conversion and one that is triggered. Go over the limit while a spirit is casting.",
+    "verify": "State for each case whether a spirit comes, when and where, with the source. The oldest goes at the limit, and its spell on the way still hits or not by a stated rule.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.Solerai.cs",
+      "tests/GameServer.Core.Tests/SpiritConfirmPoe2Tests.cs"
+    ],
+    "test": "SpiritReservedPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-136",
+    "title": "Cast on Elemental Ailment: energy past the maximum and from several enemies",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "A Cast on gem triggers all of its spells at its maximum and then loses all energy. SpiritTriggersPoe2Tests covers one ailment at a time. The energy is not shown on the icon, as the note on MetaCastOnElementalAilmentPlayer says.",
+    "task": "Freeze, shock and ignite several enemies by one area hit with the energy just below its maximum. Let one spell lack mana and one be on cooldown.",
+    "verify": "One filling gives one trigger with one cause. State what becomes of energy past the maximum and of a spell that could not go off. The triggered spells give no energy by their own ailments.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TriggerGems.cs",
+      "tests/GameServer.Core.Tests/SpiritTriggersPoe2Tests.cs"
+    ],
+    "test": "SpiritTriggersPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-137",
+    "title": "Barrier Invocation: energy from partial and over-killing shield damage",
+    "priority": "P1",
+    "kind": "Regression",
+    "evidence": "GainBarrierEnergy gives energy for the energy shield that an enemy's hit takes. SpiritTriggersPoe2Tests covers the energy held and how it is spent, not the size of the hit.",
+    "task": "Take hits of less than one step of energy, several of them in turn, one larger than the shield left and one while the shield is empty. Add damage over time and shield spent as a cost.",
+    "verify": "Only shield lost to an enemy's hit counts, and never more than there was. Parts of a step are kept or dropped by a stated rule, and the maximum holds.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TriggerGems.cs",
+      "tests/GameServer.Core.Tests/SpiritTriggersPoe2Tests.cs"
+    ],
+    "test": "SpiritTriggersPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
+  },
+  {
+    "id": "SKILL-138",
+    "title": "Elemental Invocation: energy that its spells cannot use",
+    "priority": "P1",
+    "kind": "Investigation",
+    "evidence": "poe2-gem-mechanics.md marks two rules as ours: energy for a spell without mana or on cooldown is spent all the same, and a gem keeps its energy while it is off. SKILL-81 and SKILL-87 cover order and refund.",
+    "task": "Trace what the client's text and data say on both. Invoke with one spell out of mana, one on cooldown and one ready, then switch the gem off and on with energy left.",
+    "verify": "Give the energy before and after and the spells that went off. Each rule names its source, or stays marked as ours with the places searched.",
+    "files": [
+      "src/GameServer.Core/Protocol/Instance/InstanceSessionPoe2.TriggerGems.cs",
+      "tests/GameServer.Core.Tests/SpiritTriggersPoe2Tests.cs"
+    ],
+    "test": "SpiritTriggersPoe2Tests",
+    "suite": "Core",
+    "needs": [],
+    "done": false,
+    "proof": ""
   }
 ]

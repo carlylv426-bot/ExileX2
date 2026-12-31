@@ -162,6 +162,84 @@ public class ReforgingPoe2Tests : SharedState
     }
 
     [Fact]
+    public void Three_to_one_debits_uneven_nonadjacent_stacks_in_coordinate_order_across_a_reload()
+    {
+        var input = new Poe2Items.ItemType("Metadata/Items/Currency/SyntheticShard", 1, "Synthetic Shard", 11111, 1, 1, 1, 100, ["Base", "Stack"], 10);
+        var output = new Poe2Items.ItemType("Metadata/Items/Currency/SyntheticOrb", 2, "Synthetic Orb", 22222, 1, 1, 1, 101, ["Base", "Stack"], 10);
+        var types = new Dictionary<string, Poe2Items.ItemType> { [input.Id] = input, [output.Id] = output };
+        var data = new Poe2CraftingData(new Dictionary<string, int>(), [], [])
+        {
+            ThreeToOne = new Dictionary<string, string?> { [input.Id] = output.Id },
+        };
+
+        InstanceSessionPoe2 SyntheticBench(IEnumerable<SavedItem> items, Action<IReadOnlyList<SavedItem>>? onItems)
+        {
+            var s = new InstanceSessionPoe2(new PlayerObjectPoe2(GridX: 200, GridY: 200, Life: 100, Mana: 30, ClassRow: 6), walkSpeed: 10,
+                levelStarts: [0, 1, 2], itemTypes: types, items: items, onItems: onItems,
+                serverObjects: Poe2Benches.WithTransitions([Poe2ServerObjects.Of(Poe2Benches.Types.First(t => t.Id == Poe2Benches.ForgemastersBenchPath), 210, 200)]),
+                questFlags: [Poe2Benches.VaalHammerUsed], quests: Poe2Quests.Empty)
+            { Benches = true, CraftingData = data, BenchRandom = new Random(1) };
+            s.Handle(AreaGenerated, 0);
+            Open(s);
+            return s;
+        }
+
+        static (int X, int Stack)[] Inputs(InstanceSessionPoe2 s) =>
+            [.. s.BenchItems.Where(b => b.InventoryId == In).OrderBy(b => b.Entry.X).ThenBy(b => b.Entry.Y).Select(b => ((int)b.Entry.X, (int)b.Entry.Item.StackSize))];
+
+        static (int X, int Taken)[] TakenPerCell((int X, int Stack)[] before, (int X, int Stack)[] after)
+        {
+            var left = after.ToDictionary(c => c.X, c => c.Stack);
+            return [.. before.Select(c => (c.X, c.Stack - left.GetValueOrDefault(c.X)))];
+        }
+
+        var saves = new List<IReadOnlyList<SavedItem>>();
+        var session = SyntheticBench([new(Main, 0, 0, input.Hash, 3), new(Main, 1, 0, input.Hash, 5)], saves.Add);
+        var ids = Bag(session);
+
+        // Place uneven stacks by hand into nonadjacent input cells (slots X=0 and X=4, leaving X=2 empty).
+        session.Handle(PickUp(Main, ids[0]), 2);
+        session.Handle(Place(In, 0, 0), 2);
+        session.Handle(PickUp(Main, ids[1]), 2);
+        session.Handle(Place(In, 4, 0), 2);
+        var beforeFirst = Inputs(session);
+        Assert.Equal([(0, 3), (4, 5)], beforeFirst);
+
+        // First craft: takes 1 from X=0, 1 from X=4, then 1 from X=0 -> (0: 2, 4: 1), total 3; output stack = 1.
+        Assert.NotEmpty(session.Handle(Confirm, 3));
+        var afterFirst = Inputs(session);
+        var takenFirst = TakenPerCell(beforeFirst, afterFirst);
+        Assert.Equal([(0, 2), (4, 1)], takenFirst);
+        Assert.Equal(Poe2Crafting.ThreeToOneItems, takenFirst.Sum(t => t.Taken));
+        Assert.Equal([(0, 1), (4, 4)], afterFirst);
+        Assert.Equal((output.Hash, 1), (At(session, Out)!.Item.TypeHash, (int)At(session, Out)!.Item.StackSize));
+
+        // Reload from saved items, leaving the first output in place, and confirm a second time.
+        var reloadedSaves = new List<IReadOnlyList<SavedItem>>();
+        var reloaded = SyntheticBench(saves[^1], reloadedSaves.Add);
+        Assert.Equal(afterFirst, Inputs(reloaded));
+        Assert.Equal((output.Hash, 1), (At(reloaded, Out)!.Item.TypeHash, (int)At(reloaded, Out)!.Item.StackSize));
+
+        // Second craft: takes 1 from X=0 (exhausted), 1 from X=4, then 1 from X=4 -> (0: 1, 4: 2), total 3; output stack = 2.
+        Assert.NotEmpty(reloaded.Handle(Confirm, 3));
+        var afterSecond = Inputs(reloaded);
+        var takenSecond = TakenPerCell(afterFirst, afterSecond);
+        Assert.Equal([(0, 1), (4, 2)], takenSecond);
+        Assert.Equal(Poe2Crafting.ThreeToOneItems, takenSecond.Sum(t => t.Taken));
+        Assert.Equal([(4, 2)], afterSecond);
+        Assert.Equal((output.Hash, 2), (At(reloaded, Out)!.Item.TypeHash, (int)At(reloaded, Out)!.Item.StackSize));
+
+        // Only 2 units remain: confirming with too few units changes nothing.
+        string beforeRefusal = Json(reloaded.SavedItems);
+        int savesBeforeRefusal = reloadedSaves.Count;
+        Assert.Empty(reloaded.Handle(Confirm, 4));
+        Assert.Equal(beforeRefusal, Json(reloaded.SavedItems));
+        Assert.Equal(savesBeforeRefusal, reloadedSaves.Count);
+        Assert.Equal([(4, 2)], Inputs(reloaded));
+        Assert.Equal((output.Hash, 2), (At(reloaded, Out)!.Item.TypeHash, (int)At(reloaded, Out)!.Item.StackSize));
+    }
+
+    [Fact]
     public void A_recipe_without_an_output_gives_one_of_its_kind()
     {
         if (!Ready) return;

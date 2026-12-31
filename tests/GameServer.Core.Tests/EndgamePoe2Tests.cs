@@ -821,6 +821,60 @@ public class EndgamePoe2Tests : SharedState
         Assert.DoesNotContain(Enter().SavedItems, i => i.TypeHash == Waystone.Hash);   // a second time: nothing more
     }
 
+    // The bag was filled after the waystone was spent: its old cell has another item, and one cell or none is free.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_waystone_given_back_to_a_full_bag_waits_until_there_is_room(bool oneFree)
+    {
+        string[] flags = ["DoryaniGoToZigguratEndgameSeen"];
+        var state = Poe2Endgame.StateOf("Exile")!;
+        var node = state.Layout.Nodes.First(n => n.Area == "MapBloomingField");
+        foreach (var n in state.Layout.Nodes.Where(n => n.Id != node.Id).OrderBy(n => Poe2Atlas.Distance(n.Q, n.R, 0, 0))) state.Complete(n.Id);
+        var filler = Waystone with { Id = Waystone.Id + "Filler", Hash = Waystone.Hash + 1 };
+        var types = new Dictionary<string, Poe2Items.ItemType> { [Waystone.Id] = Waystone, [filler.Id] = filler };
+        // Its rolls: the item level, a quality and a corruption of its own.
+        var stone = new SavedItem(1, 3, 0, Waystone.Hash, 1, ItemLevel: 67, Craft: new SavedCraft(Quality: 13, Corrupted: true));
+        var hub = Session(Hub, flags, items: [stone], types: types);
+        hub.Handle(Chat($"/atlas run {node.Id}"), 1);
+        var opened = hub.EnteringMap;
+        Assert.DoesNotContain(hub.SavedItems, i => i.TypeHash == Waystone.Hash);
+        List<SavedItem> bag = [.. from x in Enumerable.Range(0, 12) from y in Enumerable.Range(0, 5)
+            where !oneFree || (x, y) != (11, 4) select new SavedItem(1, (byte)x, (byte)y, filler.Hash, 1, ItemLevel: (byte)(x * 5 + y + 2))];
+        SavedAtlasPoe2? atlas = null;
+        IReadOnlyList<SavedItem>? written = null;
+        InstanceSessionPoe2 Enter(IEnumerable<SavedItem> items) => Session(Blooming, flags, items: items, map: opened, types: types,
+            onAtlasWithItems: a => atlas = a, onItems: i => written = i, monsters:
+            [new("Metadata/Monsters/Zombies/CourtGuardZombieUnarmed", 1736, 65, new MonsterObjectPoe2(260, 200, 1, MonsterObjectPoe2.BaseComponents))]);
+        static (byte, byte, byte)[] Fillers(IEnumerable<SavedItem> items, uint hash) => [.. items.Where(i => i.TypeHash == hash).Select(i => (i.X, i.Y, i.ItemLevel)).Order()];
+        static void Same(SavedItem expected, SavedItem found) => Assert.Equal((expected.ItemLevel, expected.Craft!.Quality, expected.Craft.Corrupted, expected.Stack),
+            (found.ItemLevel, found.Craft!.Quality, found.Craft.Corrupted, found.Stack));
+
+        var map = Enter(bag);
+
+        Same(stone, Assert.Single(map.SavedItems, i => i.TypeHash == Waystone.Hash));
+        Assert.Equal(oneFree ? 1 : 0, map.MainInventory.Count(e => e.Item.TypeHash == Waystone.Hash));
+        Assert.Equal(Fillers(bag, filler.Hash), Fillers(map.SavedItems, filler.Hash));
+        // One write: the stone is in it and the map is closed.
+        Same(stone, Assert.Single(written!, i => i.TypeHash == Waystone.Hash));
+        Assert.Null(atlas!.Open);
+        Assert.Null(Poe2Endgame.OpenOf("Exile"));
+        Assert.True(state.CanRun(node.Id));
+
+        // The old visit again: no second stone.
+        Same(stone, Assert.Single(Enter(map.SavedItems).SavedItems, i => i.TypeHash == Waystone.Hash));
+
+        // Still full: it waits. With room it lies in the bag, once, and stays there.
+        var full = Session(Hub, flags, items: map.SavedItems, types: types);
+        Same(stone, Assert.Single(full.SavedItems, i => i.TypeHash == Waystone.Hash));
+        Assert.Equal(oneFree ? 1 : 0, full.MainInventory.Count(e => e.Item.TypeHash == Waystone.Hash));
+        var room = Session(Hub, flags, items: full.SavedItems.Where(i => i.TypeHash == Waystone.Hash || (i.X, i.Y) != (5, 2)), types: types);
+        Same(stone, Assert.Single(Session(Hub, flags, items: room.SavedItems, types: types).SavedItems, i => i.TypeHash == Waystone.Hash));
+        var at = Assert.Single(room.MainInventory, e => e.Item.TypeHash == Waystone.Hash);
+        Assert.Equal(oneFree ? ((byte)11, (byte)4) : ((byte)5, (byte)2), (at.X, at.Y));
+        Assert.Equal(59 - (oneFree ? 1 : 0), room.MainInventory.Count(e => e.Item.TypeHash == filler.Hash));
+    }
+
     [Fact]
     public void A_map_with_its_boss_stays_open_and_keeps_the_waystone_spent()
     {

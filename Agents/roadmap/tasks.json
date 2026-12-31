@@ -12457,8 +12457,8 @@
     "test": "EndgamePoe2Tests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "EndgamePoe2Tests.A_waystone_given_back_to_a_full_bag_waits_until_there_is_room, with no free cell and with one: no defect found, the server is unchanged. One stone with its item level, quality and corruption is in the same write that closes the map, no other item moves, the node stays runnable, the old visit gives nothing more, and once there is room the stone lies in the bag and stays after a reload. Run on the server alone, not in the client."
   },
   {
     "id": "ATLAS-35",

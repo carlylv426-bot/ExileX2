@@ -599,7 +599,8 @@ def main():
                            {level: gepl_rows[row]["ActorLevel"] for level, row in per_level.get(e["_row"], {}).items()})}
                           if into is skills else {}),
                        "effect": {"row": e["_row"], "id": e["Id"], "hash": e["HASH32"],
-                                  "activeSkill": skill and skill["Id"], "skillName": skill and skill["DisplayedName"],
+                                  "activeSkill": skill and skill["Id"], "activeSkillRow": skill and skill["_row"],
+                                  "skillName": skill and skill["DisplayedName"],
                                   # The skill's action in the client (its +0x44): ActionTypes HASH16.
                                   "action": actions[skill["ActionType"]]["_1"] if skill and skill["ActionType"] is not None else 0,
                                   # The Actor's skill record of such an effect has a minion list.

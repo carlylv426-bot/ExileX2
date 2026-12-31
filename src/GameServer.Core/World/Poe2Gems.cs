@@ -39,6 +39,9 @@ public sealed class Poe2Gems
         /// clip's markers, 3 at the event 0xf41f, 4 at the contact, 8 to 10 the action class's own way. 0 in a file written before it.</summary>
         public int CooldownAt { get; init; }
 
+        /// <summary>The ActiveSkills row of <see cref="ActiveSkill"/>; null in a gems.json from before it was written.</summary>
+        public int? ActiveSkillRow { get; init; }
+
         // ---- What a stat set has: the one place for it, attacks and spells alike. A further set has every stat and flag of the
         // main set but its IgnoredStats, and its own value adds to the inherited one. ----
 
@@ -639,7 +642,8 @@ public sealed class Poe2Gems
                             IntMap(s, "stats")) { Ignores = s.TryGetProperty("ignores", out var no) ? [.. no.EnumerateArray().Select(One)] : [] })] : null, (ushort)Int(fx, "action"),
                     fx.TryGetProperty("minionType", out var minionType) && minionType.ValueKind == JsonValueKind.Number ? minionType.GetInt32() : NoMinionType)
                     { Variations = fx.TryGetProperty("variations", out var v) && v.ValueKind == JsonValueKind.Array && v.GetArrayLength() == 3 ? (v[0].GetInt32(), v[1].GetInt32(), v[2].GetInt32()) : default,
-                      Form = fx.TryGetProperty("form", out var form) ? form.GetInt32() : 0, CooldownAt = Int(fx, "cooldownAt") },
+                      Form = fx.TryGetProperty("form", out var form) ? form.GetInt32() : 0, CooldownAt = Int(fx, "cooldownAt"),
+                      ActiveSkillRow = fx.TryGetProperty("activeSkillRow", out var skillRow) && skillRow.ValueKind == JsonValueKind.Number ? skillRow.GetInt32() : null },
                 levels,
                 e.TryGetProperty("gemType", out var gemType) && gemType.ValueKind == JsonValueKind.Number ? gemType.GetInt32() : -1,
                 e.TryGetProperty("experience", out var xp) && xp.ValueKind == JsonValueKind.Array

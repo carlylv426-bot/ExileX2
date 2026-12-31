@@ -436,6 +436,13 @@ public static class Poe2SkillRecordStats
     /// ends, the dash of a melee attack): env Game_POE2_SHARED_ACTION_STATS=0 leaves these out.</summary>
     public static bool SharedActionStatsEnabled { get; set; } = Environment.GetEnvironmentVariable("Game_POE2_SHARED_ACTION_STATS") != "0";
 
+    /// <summary>active_skill_index, the skill's ActiveSkills row + 1: the client takes the file with the skill panel's detail lines from
+    /// that row (0x1407e6374 on 1.0.1). Without it the details showed the description alone (live 2026-12-27).</summary>
+    public static IReadOnlyList<(uint Key, int Value)> IndexStats(Poe2Gems.Effect effect) =>
+        effect.ActiveSkillRow is int row ? [(ActiveSkillIndexStat, row + 1)] : [];
+
+    public const uint ActiveSkillIndexStat = 0xc81;
+
     /// <summary>
     /// What the action of Spearfield and Bonespear Field reads beside its area (client keys), which the generated table lacks: how many
     /// spears a use makes (0x141e8cd00 on build 27643583: a seventh of it, rounded up, in each ring), how many stay (0x141e8da30: at 0 the client
@@ -466,6 +473,7 @@ public static class Poe2SkillRecordStats
     public static IEnumerable<(uint Key, int Value)> ActionStats(Poe2Gems.Effect effect, IReadOnlyDictionary<string, int> own, Func<string, int> stat, double area, double lasts, int limitAdded = 0)
     {
         if (!ActionStatsEnabled) yield break;
+        foreach (var index in IndexStats(effect)) yield return index;
         IEnumerable<string> names = Poe2ActionStatReads100.ByEffect.GetValueOrDefault(effect.Id) ?? [];
         if (SharedActionStatsEnabled) names = names.Concat(Poe2ActionStatReads100.SharedByEffect.GetValueOrDefault(effect.Id) ?? []);
         // The maximum distance most attack classes share reads it (0x141d812f0); the table has it only where a class' own code does. Without it

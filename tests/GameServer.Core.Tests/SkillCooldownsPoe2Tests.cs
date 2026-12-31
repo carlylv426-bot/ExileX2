@@ -94,6 +94,19 @@ public class SkillCooldownsPoe2Tests
         Assert.Empty(SkillCooldownPoe2.None.RecordStats());
     }
 
+    // The client finds a stat of a record by halves (0x142b77100), so one out of order reads as absent.
+    [Fact]
+    public void A_skill_record_is_written_with_its_stats_in_key_order()
+    {
+        static byte[] Written(params (uint, int)[] stats)
+        {
+            var w = new BlobWriter();
+            ActorSkillsPoe2.WriteRecord(w, new GrantedSkillPoe2(0x112, 7, 9, Stats: stats));
+            return w.ToArray();
+        }
+        Assert.Equal(Written((0x100, 1), (0x2000, 2), (0x75e6, 3)), Written((0x75e6, 3), (0x100, 1), (0x2000, 2)));
+    }
+
     [Fact]
     public void The_skill_records_third_u32_is_the_cooldown()
     {

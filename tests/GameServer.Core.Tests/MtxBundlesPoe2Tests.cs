@@ -184,6 +184,34 @@ public class MtxBundlesPoe2Tests
     }
 
     [Fact]
+    public void A_bundle_part_whose_id_and_hash_name_different_cosmetics_is_refused_before_any_change()
+    {
+        var conflicting = new Poe2ShopBundles.Bundle("ConflictingBundle", "Conflicting Bundle", 150, false,
+            [new(Helmet.Id, 1, Helmet.Hash), new(Boots.Id, 1, Rain.Hash)]);
+        var bundles = new Poe2ShopBundles([conflicting, ByHash]);
+        var shop = InWorld(300, bundles: bundles);
+
+        var refused = shop.Session.Handle(Purchase(conflicting.Id, 150), 1);
+        Assert.Equal(InstanceShopPoe2.DoesNotExist, ResultOf(Assert.Single(refused)));
+        Assert.Equal(300u, shop.Session.ShopPoints);
+        Assert.Empty(shop.Session.OwnedMicrotransactions);
+        Assert.Empty(shop.Saved);
+        Assert.Empty((System.Collections.IDictionary)SkillsEastWorldPoe2.Field(shop.Session, "_shopReceipts")!);
+        Assert.Contains(shop.Log, l => l.Contains("conflicts with hash"));
+
+        // Control: an absent alias resolved by hash still succeeds and owns the advertised cosmetic after reload.
+        var accepted = shop.Session.Handle(Purchase(ByHash.Id, 80), 2);
+        Assert.Equal(InstanceShopPoe2.Success, ResultOf(accepted[^1]));
+        Assert.Equal(220u, shop.Session.ShopPoints);
+        Assert.Equal([Rain.Hash], shop.Session.OwnedMicrotransactions);
+        var (savedPoints, savedOwned) = Assert.Single(shop.Saved);
+        Assert.Equal((220u, Rain.Hash), (savedPoints, Assert.Single(savedOwned)));
+
+        var reloaded = InWorld(savedPoints, savedOwned, bundles: bundles);
+        Assert.Equal([Rain.Hash], reloaded.Session.OwnedMicrotransactions);
+    }
+
+    [Fact]
     public void Without_the_bundles_a_bundle_is_refused_and_single_items_are_unchanged()
     {
         var shop = InWorld(500, bundles: Poe2ShopBundles.Empty);

@@ -9222,8 +9222,8 @@
     "test": "SqliteAccountStoreTests",
     "suite": "Core",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Added SqliteAccountStoreTests.A_broken_character_record_reports_unreadable_without_blocking_other_accounts_or_losing_its_bytes verifying FindCharacter, GetCharacter, and CharactersOf each throw UnreadableSaveException for one damaged account_characters JSON row while leaving damaged bytes intact, allowing an independent account/character update to survive reopening, and restoring the full list once repaired; verified with full Release build, Core/Data/Gateway suites, and Python suites."
   },
   {
     "id": "SAVE-46",

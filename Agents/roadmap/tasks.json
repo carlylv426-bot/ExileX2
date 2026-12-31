@@ -9595,8 +9595,8 @@
     "test": "Poe2InventorySavesTestsOverlap",
     "suite": "Gateway",
     "needs": [],
-    "done": false,
-    "proof": ""
+    "done": true,
+    "proof": "Added Poe2InventorySavesTestsOverlap.An_abandoned_transfer_leaves_the_player_at_its_source_while_an_abandoned_leave_still_empties_the_field over the loopback control fixture, confirming abandoned new-area transfer creates no target instance and keeps source membership, active retry creates one field, and abandoned leave still empties it (113/113 Poe2InventorySavesTestsOverlap)."
   },
   {
     "id": "WORLD-58",

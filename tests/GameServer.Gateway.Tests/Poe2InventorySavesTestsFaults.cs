@@ -145,6 +145,69 @@ public sealed partial class Poe2InventorySavesTestsOverlap
     });
 
     [Fact]
+    public Task An_abandoned_transfer_leaves_the_player_at_its_source_while_an_abandoned_leave_still_empties_the_field() => WithPort(async listener =>
+    {
+        TaskCompletionSource? gate = null;
+        TaskCompletionSource? accepted = null;
+        _ = _directory.ServeControlAsync(async stop =>
+        {
+            var tcp = await listener.AcceptTcpClientAsync(stop);
+            if (Interlocked.Exchange(ref gate, null) is { } pause)
+            {
+                Interlocked.Exchange(ref accepted, null)?.TrySetResult();
+                await pause.Task.WaitAsync(stop);
+            }
+            return tcp;
+        });
+
+        async Task Abandon(ControlRequest request)
+        {
+            var hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var seen = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            Volatile.Write(ref gate, hold);
+            Volatile.Write(ref accepted, seen);
+            using var patience = new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => InstanceControl.CallAsync(request, ct: patience.Token));
+            await seen.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            // Give the loopback FIN a moment to arrive before releasing Auth to handle the request.
+            await Task.Delay(100);
+            hold.SetResult();
+            await Task.Delay(300);
+        }
+
+        uint loginTicket = await Login("Shared", 0);
+        var source = await InstanceControl.CallAsync(new() { Op = "resolve", Ticket = loginTicket }).WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.True(source.Ok, source.Error);
+        Assert.Contains("First", _directory.Registry.Get(source.Instance)!.Players);
+
+        const ushort clearfell = 0x9875;
+        await Abandon(new() { Op = "transfer", Ticket = loginTicket, Area = clearfell, New = true });
+
+        // Abandoned transfer created no target field and kept the sender in the source instance.
+        var listBefore = await InstanceControl.CallAsync(new() { Op = "list", Ticket = loginTicket, Area = clearfell }).WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.True(listBefore.Ok, listBefore.Error);
+        Assert.Empty(listBefore.Instances!);
+        Assert.Contains("First", _directory.Registry.Get(source.Instance)!.Players);
+
+        // Retrying with an active caller creates exactly one target field and moves the sender there.
+        var moved = await InstanceControl.CallAsync(new() { Op = "transfer", Ticket = loginTicket, Area = clearfell, New = true }).WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.True(moved.Ok, moved.Error);
+        var listAfter = await InstanceControl.CallAsync(new() { Op = "list", Ticket = moved.Ticket, Area = clearfell }).WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.True(listAfter.Ok, listAfter.Error);
+        var field = Assert.Single(listAfter.Instances!);
+        Assert.Equal(moved.Instance, field.Id);
+        Assert.Equal(["First"], field.Players);
+        Assert.DoesNotContain("First", _directory.Registry.Get(source.Instance)!.Players);
+
+        // An abandoned leave still empties the field even when nobody waits for its reply.
+        await Abandon(new() { Op = "leave", Ticket = moved.Ticket });
+        var state = _directory.Registry.Get(moved.Instance)!;
+        for (int i = 0; i < 20 && state.Players.Count > 0; i++) await Task.Delay(50);
+        Assert.Empty(state.Players);
+        Assert.NotNull(state.EmptySince);
+    });
+
+    [Fact]
     public async Task A_late_save_does_not_go_over_a_later_one_of_its_session()
     {
         var loaded = (await Enter("Shared", 0, "First")).Loaded;
